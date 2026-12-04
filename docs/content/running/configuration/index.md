@@ -3,7 +3,7 @@ title: Configuration
 description: The files in Yui's folder, what each decides and what a missing one means.
 ---
 
-Yui reads its configuration from YAML files in its folder and never writes them. A file you do not write takes its defaults, and so does a setting a file leaves out. Values may name environment variables, `"${DATABASE_PASSWORD}"`, so secrets stay out of the files. `/yui reload` reads the files again without a restart.
+Yui reads its configuration from YAML files in its folder and never writes them. A file you do not write takes its defaults, and so does a setting a file leaves out. Values may name environment variables, `"${DATABASE_PASSWORD}"`, so secrets stay out of the files. `/yui reload` reads the files again without a restart. The files may be JSON instead, `settings.json` and the rest: Yui reads every file in the format of the settings file it finds, and refuses to start with both `settings.yml` and `settings.json`.
 
 ```text
 settings.yml          the bot's token, your server, the default language, the updater

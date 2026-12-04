@@ -7,19 +7,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
-import java.util.stream.Stream;
+import java.util.Arrays;
+import java.util.List;
 
 /**
- * Tells the format of Yui's configuration files from a marker file in the data folder, named {@code type=yaml} or
- * {@code type=json}. A folder without one gets {@code type=YAML} and is read as YAML; the providers read their files
- * in the format this resolver gives.
+ * Tells the format of Yui's configuration files from the one its settings are written in: {@code settings.yml} is
+ * YAML, {@code settings.json} JSON. A data folder without settings is a new one, and Yui writes its files in YAML. A
+ * folder with both is refused, as Yui cannot tell which the installation means.
  */
 @Service
 public class FileSystemConfigurationTypeResolver implements ConfigurationTypeResolver {
+	private static final String SETTINGS = "settings";
+
 	private final Path dataPath;
 
 	@Autowired
@@ -28,22 +29,13 @@ public class FileSystemConfigurationTypeResolver implements ConfigurationTypeRes
 	}
 
 	@Override
-	public ConfigurationType getConfigurationType() {
-		try (Stream<Path> paths = Files.list(dataPath)) {
-			Optional<Path> configFile = paths
-					.filter(Files::isRegularFile)
-					.filter(p -> p.getFileName().toString().startsWith("type="))
-					.findFirst();
+	public @NotNull ConfigurationType getConfigurationType() {
+		List<ConfigurationType> written = Arrays.stream(ConfigurationType.values())
+				.filter(type -> Files.isRegularFile(dataPath.resolve(SETTINGS + type.getExtension())))
+				.toList();
+		if (written.size() > 1)
+			throw new IllegalStateException(dataPath + " holds settings in more than one format: " + written + "; keep one");
 
-			if (configFile.isPresent()) {
-				String[] parts = configFile.get().getFileName().toString().split("=", 2);
-				return ConfigurationType.fromWord(parts[1]);
-			} else {
-				Files.createFile(dataPath.resolve("type=YAML"));
-				return ConfigurationType.YAML;
-			}
-		} catch (IOException e) {
-			throw new RuntimeException("Failed to get configuration type", e);
-		}
+		return written.isEmpty() ? ConfigurationType.YAML : written.getFirst();
 	}
 }
