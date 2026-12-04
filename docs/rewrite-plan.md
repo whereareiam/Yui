@@ -22,6 +22,7 @@ Breaking changes are allowed wherever they remove a workaround or give a clearer
 | Dependencies | Latest majors: JDA 6, Spring Boot 4.1, Gradle 9.9 and the rest of the catalog. |
 | Texts | Semantica `@Messages` interfaces, declared in each module beside its code; an open set (topics, products, languages) is an `@Segment` group (owner, 4 December 2026). |
 | Versions | A local build is a development build of the next release, from git (`0.0.1-dev.<n>+<commit>`), as devops' `resolve@v3` names one in CI (owner, 4 December 2026). |
+| Languages | Yui and its plugins ship their texts in English, Russian and German in their jars, checked by `verifyTexts`; an installation's own wording stays in its `messages/<locale>/`. Russian addresses members with «ты» (owner, 4 December 2026). |
 | Plugins' conditions | A plugin's condition types are named with its id, as its audiences are: `onboarding:verified: true`, `arcadeya-products:owns: [yui]` (owner, C2, 4 December 2026). |
 | Standard | Toolkit's Shipshape checks every category and fails the build. Embeds, audit entries and buttons come from injected services (`Embeds`, `AuditService`, `InteractionService`), not static helpers; `api/util` is gone. Role folders (`command`, `entity`, `repository`, and the built-in `config`, `exception`, `model`, `type`) may hold one file; any other one-file package folds into its subject (owner, 4 December 2026). |
 
