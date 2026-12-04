@@ -9,6 +9,7 @@ import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,6 +19,7 @@ import java.util.List;
 /**
  * Writes {@code yui-plugin.yml}, the descriptor Yui reads from a plugin's jar.
  */
+@DisableCachingByDefault(because = "It writes one small file from its inputs, as fast as the build cache would restore it")
 public abstract class WriteDescriptor extends DefaultTask {
 	@Input
 	public abstract Property<String> getId();
