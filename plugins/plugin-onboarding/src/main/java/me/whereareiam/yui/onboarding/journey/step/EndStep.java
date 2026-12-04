@@ -3,12 +3,14 @@ package me.whereareiam.yui.onboarding.journey.step;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.journey.JourneyStep;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.journey.JourneyInstruction;
 import me.whereareiam.yui.api.model.journey.JourneyStepContext;
 import me.whereareiam.yui.api.util.style.StyleKit;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
+import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
+import me.whereareiam.yui.onboarding.message.JourneyMessages;
 import me.whereareiam.yui.onboarding.service.VerifiedMembers;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -22,7 +24,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @JourneyStep(journeyId = OnboardingJourneys.ID, stepId = "end", order = 999)
 public class EndStep implements JourneyStepDefinition<OnboardingState> {
+	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
+
 	private final VerifiedMembers verified;
+	private final TextService texts;
 
 	@Override
 	public @NotNull JourneyInstruction onEnter(@NotNull JourneyStepContext<OnboardingState> context) {
@@ -37,10 +42,10 @@ public class EndStep implements JourneyStepDefinition<OnboardingState> {
 		return JourneyInstruction.complete();
 	}
 
-	private static MessageEmbed embed(long member) {
+	private MessageEmbed embed(long member) {
 		return StyleKit.embeds().success()
-				.setTitle(Translatable.text("onboarding.journey.end.title").resolve(member))
-				.setDescription(Translatable.text("onboarding.journey.end.description").with("mention", "<@" + member + ">").resolve(member))
+				.setTitle(texts.resolve(MESSAGES.end().title(), member))
+				.setDescription(texts.resolve(MESSAGES.end().description("<@" + member + ">"), member))
 				.build();
 	}
 }

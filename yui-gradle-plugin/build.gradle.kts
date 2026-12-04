@@ -29,6 +29,18 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// The Semantica processor Yui is built with, read by YuiPluginBuild so every plugin declares its texts with it.
+val writeYuiLibraries = tasks.register<WriteProperties>("writeYuiLibraries") {
+    destinationFile.set(layout.buildDirectory.file("generated/yui-libraries/me/whereareiam/yui/gradle/yui-libraries.properties"))
+    property("semantica-processor", libs.semantica.processor.map { "${it.module}:${it.version}" })
+}
+
+sourceSets.main {
+    resources.srcDir(files(layout.buildDirectory.dir("generated/yui-libraries")).builtBy(writeYuiLibraries))
+}
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // The test plugins compile messages against the Semantica the processor comes from.
+    systemProperty("semantica.version", libs.versions.semantica.get())
 }

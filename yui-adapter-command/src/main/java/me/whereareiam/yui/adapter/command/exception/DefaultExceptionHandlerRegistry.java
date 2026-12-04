@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
 import me.whereareiam.yui.api.exception.command.base.CommandException;
+import me.whereareiam.yui.api.message.TextService;
 import net.dv8tion.jda.api.EmbedBuilder;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
@@ -28,6 +29,7 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public final class DefaultExceptionHandlerRegistry {
 	private final JDA6CommandManager<Interaction> commandManager;
+	private final TextService texts;
 
 	private final Map<Class<? extends CommandException>, Function<CommandException, ExceptionResponse>> handlers = new HashMap<>();
 
@@ -91,7 +93,7 @@ public final class DefaultExceptionHandlerRegistry {
 					if (handler != null) {
 						response = handler.apply(exception);
 					} else {
-						response = exception.createResponse(interaction);
+						response = exception.createResponse(interaction, texts);
 					}
 					
 					// Send the response via hook
@@ -124,7 +126,7 @@ public final class DefaultExceptionHandlerRegistry {
 			if (handler != null) {
 				response = handler.apply(exception);
 			} else {
-				response = exception.createResponse(interaction);
+				response = exception.createResponse(interaction, texts);
 			}
 			
 			// Send the response

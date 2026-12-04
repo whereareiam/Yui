@@ -1,6 +1,9 @@
 package me.whereareiam.yui.api.util.style;
 
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.semantica.Message;
+import me.whereareiam.yui.api.message.EmbedMessages;
+import me.whereareiam.yui.api.message.GeneratedEmbedMessages;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.StyleColor;
 import me.whereareiam.yui.api.model.config.style.embed.Embed;
@@ -14,50 +17,55 @@ import java.util.Objects;
 
 /**
  * Embeds of each kind in {@code style/embeds.yml}, coloured through the palette, with the author and footer texts
- * of {@code messages/<locale>/embeds.yml}. Each call returns a new builder.
+ * of {@code messages/<locale>/embeds.yml}, in Yui's default locale; an empty one is left out. Each call returns a new
+ * builder.
  * A kind whose colour names no palette colour is refused when the embeds are built, so Yui does not start with it.
  */
 public class Embeds {
+	private static final EmbedMessages MESSAGES = new GeneratedEmbedMessages();
+
 	private final Palette palette;
 	private final EmbedStyle embedStyle;
+	private final TextService texts;
 
-	public Embeds(Palette palette, EmbedStyle embedStyle) {
+	public Embeds(Palette palette, EmbedStyle embedStyle, TextService texts) {
 		this.palette = Objects.requireNonNull(palette, "palette must not be null");
 		this.embedStyle = Objects.requireNonNull(embedStyle, "embedStyle must not be null");
+		this.texts = Objects.requireNonNull(texts, "texts must not be null");
 
 		kinds().forEach(this::check);
 	}
 
 	public EmbedBuilder primary() {
-		return build("primary", embedStyle.getPrimary());
+		return build(embedStyle.getPrimary(), MESSAGES.primary().author(), MESSAGES.primary().footer());
 	}
 
 	public EmbedBuilder secondary() {
-		return build("secondary", embedStyle.getSecondary());
+		return build(embedStyle.getSecondary(), MESSAGES.secondary().author(), MESSAGES.secondary().footer());
 	}
 
 	public EmbedBuilder success() {
-		return build("success", embedStyle.getSuccess());
+		return build(embedStyle.getSuccess(), MESSAGES.success().author(), MESSAGES.success().footer());
 	}
 
 	public EmbedBuilder warning() {
-		return build("warning", embedStyle.getWarning());
+		return build(embedStyle.getWarning(), MESSAGES.warning().author(), MESSAGES.warning().footer());
 	}
 
 	public EmbedBuilder error() {
-		return build("error", embedStyle.getError());
+		return build(embedStyle.getError(), MESSAGES.error().author(), MESSAGES.error().footer());
 	}
 
 	public EmbedBuilder info() {
-		return build("info", embedStyle.getInfo());
+		return build(embedStyle.getInfo(), MESSAGES.info().author(), MESSAGES.info().footer());
 	}
 
-	private EmbedBuilder build(String kind, Embed embed) {
+	private EmbedBuilder build(Embed embed, Message author, Message footer) {
 		EmbedBuilder builder = new EmbedBuilder();
 		if (embed == null) return builder;
 
-		author(builder, text(kind, "author"), embed.getAuthor());
-		footer(builder, text(kind, "footer"), embed.getFooter());
+		author(builder, texts.resolve(author), embed.getAuthor());
+		footer(builder, texts.resolve(footer), embed.getFooter());
 		if (present(embed.getLink())) builder.setUrl(embed.getLink());
 		if (present(embed.getThumbnail())) builder.setThumbnail(embed.getThumbnail());
 		if (present(embed.getImage())) builder.setImage(embed.getImage());
@@ -97,14 +105,6 @@ public class Embeds {
 		if (!present(text)) return;
 
 		builder.setFooter(text, footer == null ? null : footer.getIcon());
-	}
-
-	// An embed's author and footer are texts in Yui's default locale; a kind without one shows none.
-	private static String text(String kind, String part) {
-		String key = "embeds." + kind + "." + part;
-		String text = Translatable.text(key).resolveDefault();
-
-		return text.equals(key) ? null : text;
 	}
 
 	private static boolean present(String text) {

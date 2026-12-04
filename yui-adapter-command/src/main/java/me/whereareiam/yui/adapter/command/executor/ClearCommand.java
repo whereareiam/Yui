@@ -1,13 +1,19 @@
 package me.whereareiam.yui.adapter.command.executor;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.adapter.command.message.CommandMessages;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.fluctlight.FluctlightService;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.CommandErrorMessages;
+import me.whereareiam.yui.api.message.GeneratedCommandErrorMessages;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.util.Components;
 import me.whereareiam.yui.api.util.style.StyleKit;
@@ -19,12 +25,16 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import org.springframework.stereotype.Component;
 
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class ClearCommand {
 	private final FluctlightService fluctlightService;
+	private final TextService texts;
 
 	private static final String CONFIRM_LISTENER = "command_clear_confirm";
 	private static final String CANCEL_LISTENER = "command_clear_cancel";
+	private static final CommandMessages.Clear MESSAGES = new GeneratedCommandMessages().clear();
+	private static final CommandErrorMessages ERRORS = new GeneratedCommandErrorMessages();
+	private static final Words WORDS = new GeneratedWords();
 
 	@Definition("clear")
 	@Command("clear <user>")
@@ -35,7 +45,7 @@ public class ClearCommand {
 		if (target.getId() == executor.getId()) {
 			interaction.replyCallback()
 					.replyEmbeds(StyleKit.embeds().error()
-							.setTitle(Translatable.text("commands.error.validation.sameUser").resolve(executor))
+							.setTitle(texts.resolve(ERRORS.validation().sameUser(), executor))
 							.build())
 					.setEphemeral(true)
 					.queue();
@@ -44,17 +54,17 @@ public class ClearCommand {
 
 		// Create confirmation embed
 		EmbedBuilder embed = StyleKit.embeds().warning();
-		embed.setTitle(Translatable.text("commands.clear.confirmation.title").resolve(executor));
-		embed.setDescription(Translatable.text("commands.clear.confirmation.description").resolve(executor));
+		embed.setTitle(texts.resolve(MESSAGES.confirmation().title(), executor));
+		embed.setDescription(texts.resolve(MESSAGES.confirmation().description(), executor));
 		embed.addField(
-				Translatable.text("commands.clear.confirmation.userInfo").resolve(executor),
+				texts.resolve(MESSAGES.confirmation().userInfo(), executor),
 				String.format("**%s** (`%s`)", target.getAsMention(), target.getId()),
 				false
 		);
 
 		// Create buttons using the proper Components utility with embedded payload
-		var confirmButton = Components.button(ButtonStyle.DANGER, CONFIRM_LISTENER, Translatable.text("words.confirm").resolve(executor), String.valueOf(target.getId()));
-		var cancelButton = Components.button(ButtonStyle.SECONDARY, CANCEL_LISTENER, Translatable.text("words.cancel").resolve(executor), String.valueOf(target.getId()));
+		var confirmButton = Components.button(ButtonStyle.DANGER, CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), executor), String.valueOf(target.getId()));
+		var cancelButton = Components.button(ButtonStyle.SECONDARY, CANCEL_LISTENER, texts.resolve(WORDS.cancel(), executor), String.valueOf(target.getId()));
 
 		// Send the confirmation message with buttons
 		interaction.replyCallback()
@@ -73,7 +83,7 @@ public class ClearCommand {
 		String payload = Components.payload(event);
 		if (payload == null) {
 			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-							.setTitle(Translatable.text("commands.error.validation.invalidButton").resolve(fluctlight))
+							.setTitle(texts.resolve(ERRORS.validation().invalidButton(), fluctlight))
 							.build())
 					.setComponents()
 					.queue();
@@ -88,10 +98,10 @@ public class ClearCommand {
 			Fluctlight target = result.get();
 			// Success embed
 			EmbedBuilder successEmbed = StyleKit.embeds().success();
-			successEmbed.setTitle(Translatable.text("commands.clear.success.title").resolve(fluctlight));
-			successEmbed.setDescription(Translatable.text("commands.clear.success.description").resolve(fluctlight));
+			successEmbed.setTitle(texts.resolve(MESSAGES.success().title(), fluctlight));
+			successEmbed.setDescription(texts.resolve(MESSAGES.success().description(), fluctlight));
 			successEmbed.addField(
-					Translatable.text("commands.clear.success.userInfo").resolve(fluctlight),
+					texts.resolve(MESSAGES.success().userInfo(), fluctlight),
 					String.format("**%s** (`%s`)", target.getAsMention(), target.getId()),
 					false
 			);
@@ -102,7 +112,7 @@ public class ClearCommand {
 		} else {
 			// Use predefined error embed with exception message
 			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-					.setTitle(Translatable.text("commands.error.exception").resolve(fluctlight))
+					.setTitle(texts.resolve(ERRORS.exception(), fluctlight))
 					.build()).queue();
 		}
 	}
@@ -114,8 +124,8 @@ public class ClearCommand {
 
 		// Show cancellation message
 		event.getHook().editOriginalEmbeds(StyleKit.embeds().info()
-						.setTitle(Translatable.text("commands.clear.cancelled.title").resolve(fluctlight))
-						.setDescription(Translatable.text("commands.clear.cancelled.description").resolve(fluctlight))
+						.setTitle(texts.resolve(MESSAGES.cancelled().title(), fluctlight))
+						.setDescription(texts.resolve(MESSAGES.cancelled().description(), fluctlight))
 						.build())
 				.setComponents()
 				.queue();

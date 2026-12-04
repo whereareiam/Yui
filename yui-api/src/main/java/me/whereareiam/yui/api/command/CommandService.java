@@ -44,7 +44,7 @@ public interface CommandService {
 	 * The handler function receives the exception and should return an {@link ExceptionResponse}
 	 * that defines what message or embed to send to the fluctlight.
 	 * <p>
-	 * If no handler is registered, the exception's {@link CommandException#createResponse(Interaction)}
+	 * If no handler is registered, the exception's {@link CommandException#createResponse(Interaction, me.whereareiam.yui.api.message.TextService)}
 	 * method will be used instead.
 	 * <p>
 	 * Example:

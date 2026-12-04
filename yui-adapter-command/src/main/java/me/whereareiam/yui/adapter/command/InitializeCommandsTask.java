@@ -10,6 +10,7 @@ import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.command.CommandService;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.exception.command.base.CommandException;
+import me.whereareiam.yui.api.message.TextService;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.incendo.cloud.exception.ArgumentParseException;
 import org.incendo.cloud.exception.InvalidCommandSenderException;
@@ -32,6 +33,7 @@ public class InitializeCommandsTask implements LifecycleTask {
 	private final ApplicationContext ctx;
 	private final JDA6CommandManager<Interaction> commandManager;
 	private final DefaultExceptionHandlerRegistry exceptionHandlerRegistry;
+	private final TextService texts;
 
 	@PostConstruct
 	public void registerSelf() {
@@ -66,7 +68,7 @@ public class InitializeCommandsTask implements LifecycleTask {
 		commandManager.exceptionController().clearHandlers();
 
 		// Create formatter with command manager
-		DefaultExceptionFormatter formatter = new DefaultExceptionFormatter(commandManager);
+		DefaultExceptionFormatter formatter = new DefaultExceptionFormatter(commandManager, texts);
 
 		// Register custom handlers for default cloud exceptions
 		commandManager.exceptionController().registerHandler(

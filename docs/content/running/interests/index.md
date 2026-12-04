@@ -22,6 +22,6 @@ development:
   description: "Code, tools and the dev channel"
 ```
 
-Without a name, the menu shows the topic's id. Without `topics.yml`, the step is skipped.
+Without a name, the menu shows the topic's id; without a description, it shows none. Without `topics.yml`, the step is skipped.
 
 By default `/topics` needs `audience: onboarding:verified`; change it in `plugins/interests/commands.yml`. A member who leaves and rejoins gets their topics' roles back; `/yui clear` forgets them.

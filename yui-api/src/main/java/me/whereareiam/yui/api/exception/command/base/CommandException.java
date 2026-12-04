@@ -2,26 +2,21 @@ package me.whereareiam.yui.api.exception.command.base;
 
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
+import me.whereareiam.yui.api.message.TextService;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Base exception class for custom command exceptions in Yui.
  * <p>
- * Custom exceptions should extend this class and implement {@link #createResponse(Interaction)}
+ * Custom exceptions should extend this class and implement {@link #createResponse(Interaction, TextService)}
  * to define what message or embed should be sent when the exception occurs.
  * <p>
  * Example usage:
  * <pre>{@code
- * public class RequirementFailedException extends CommandException {
- *     public RequirementFailedException() {
- *         super();
- *     }
- *     
+ * public class MutedException extends CommandException {
  *     @Override
- *     public ExceptionResponse createResponse(Interaction interaction) {
- *         long userId = interaction.fluctlight().getId();
- *         String message = Translatable.forUser("error.requirement.failed", userId);
- *         return ExceptionResponse.message(message);
+ *     public ExceptionResponse createResponse(Interaction interaction, TextService texts) {
+ *         return ExceptionResponse.message(texts.resolve(MESSAGES.muted(), interaction.fluctlight()));
  *     }
  * }
  * }</pre>
@@ -70,8 +65,9 @@ public abstract class CommandException extends RuntimeException {
 	 * what message or embed to send to the fluctlight.
 	 *
 	 * @param interaction The interaction providing fluctlight and command information
+	 * @param texts       resolves the response's messages in the member's language
 	 * @return The response to send (message or embed)
 	 */
 	@NotNull
-	public abstract ExceptionResponse createResponse(@NotNull Interaction interaction);
+	public abstract ExceptionResponse createResponse(@NotNull Interaction interaction, @NotNull TextService texts);
 }

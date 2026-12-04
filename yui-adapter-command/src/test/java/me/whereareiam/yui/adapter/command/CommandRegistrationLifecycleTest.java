@@ -105,7 +105,7 @@ class CommandRegistrationLifecycleTest {
 		var manager = registerAll(registry, defRegistry, List.of(new InternalCmd()));
 		assertEquals(1, manager.commands().size());
 		assertTrue(defRegistry.get("internal-cmd").isPresent(), "Internal def present");
-		assertDescription(manager, "internal", "commands.internalCmd.description");
+		assertDescription(manager, "internal", "commands.internal-cmd.description");
 
 		// add plugin provider (one enabled, one disabled)
 		CommandDefinition pluginEnabledV1 = def(true, List.of("plugA"));
@@ -119,8 +119,8 @@ class CommandRegistrationLifecycleTest {
 		assertTrue(defRegistry.get("plugin-enabled").isPresent());
 		assertTrue(defRegistry.get("plugin-disabled").isPresent());
 		assertTrue(defRegistry.get("internal-cmd").isPresent());
-		assertDescription(manager, "plugA", "commands.pluginEnabled.description");
-		assertDescription(manager, "internal", "commands.internalCmd.description");
+		assertDescription(manager, "plugA", "commands.plugin-enabled.description");
+		assertDescription(manager, "internal", "commands.internal-cmd.description");
 
 		// the plugin provider again, with a new definition
 		CommandDefinition pluginEnabledV2 = def(true, List.of("plugA"));
@@ -130,7 +130,7 @@ class CommandRegistrationLifecycleTest {
 
 		manager = registerAll(registry, defRegistry, List.of(new InternalCmd(), new PluginCmdEnabled(), new PluginCmdDisabled()));
 		assertEquals(2, manager.commands().size(), "Internal + updated plugin");
-		assertDescription(manager, "plugA", "commands.pluginEnabled.description");
+		assertDescription(manager, "plugA", "commands.plugin-enabled.description");
 
 		// remove plugin provider (simulate unload)
 		registry.removeExternalProvider("plugin:demo");
@@ -150,7 +150,7 @@ class CommandRegistrationLifecycleTest {
 		assertEquals(2, manager.commands().size(), "Internal + updated plugin command only");
 		assertFalse(manager.commands().stream().anyMatch(c -> c.rootComponent().name().equals("plugA")), "Disabled command should not be registered");
 		assertTrue(manager.commands().stream().anyMatch(c -> c.rootComponent().name().equals("plugC")));
-		assertDescription(manager, "plugC", "commands.pluginUpdated.description");
+		assertDescription(manager, "plugC", "commands.plugin-updated.description");
 	}
 
 	private CommandDefinition def(boolean enabled, List<String> aliases) {

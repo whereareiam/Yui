@@ -1,8 +1,13 @@
 package me.whereareiam.yui.onboarding.journey.step;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.journey.JourneyKeys;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.GeneratedLanguageMessages;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.LanguageMessages;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.component.ComponentAttributes;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
@@ -31,10 +36,13 @@ import java.util.function.Predicate;
 @RequiredArgsConstructor
 class LanguageButtons {
 	private static final int ROW = 5;
+	private static final Words WORDS = new GeneratedWords();
+	private static final LanguageMessages NAMES = new GeneratedLanguageMessages();
 
 	private final InteractionService interactions;
 	private final LanguagePersistence offered;
 	private final ObjectProvider<Languages> languages;
+	private final TextService texts;
 
 	/**
 	 * @return the languages the server offers that pass the filter
@@ -48,7 +56,7 @@ class LanguageButtons {
 		List<Button> buttons = new ArrayList<>();
 		choices.forEach(language -> buttons.add(button(language, reader, attributes)));
 		if (proceed) {
-			String label = Translatable.text("words.proceed").resolve(reader);
+			String label = texts.resolve(WORDS.proceed(), reader);
 			buttons.add(interactions.createButton(ButtonStyle.SUCCESS, Choice.CONTINUE.getPath(), label, attributes));
 		}
 
@@ -69,10 +77,9 @@ class LanguageButtons {
 	}
 
 	// A language's name is a text of messages/<locale>/languages.yml; without one, Discord's own.
-	private static String name(DiscordLocale language, Fluctlight reader) {
-		String key = "languages." + language.getLocale();
-		String name = Translatable.text(key).resolve(reader);
+	private String name(DiscordLocale language, Fluctlight reader) {
+		Message name = NAMES.language(language.getLocale()).name();
 
-		return name.equals(key) ? language.getNativeName() : name;
+		return texts.has(name) ? texts.resolve(name, reader) : language.getNativeName();
 	}
 }

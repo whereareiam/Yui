@@ -1,12 +1,19 @@
 package me.whereareiam.yui.adapter.command.executor;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.semantica.Message;
+import me.whereareiam.yui.adapter.command.message.CommandMessages;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.fluctlight.FluctlightService;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.GeneratedLanguageMessages;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.LanguageMessages;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.PayloadButton;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
@@ -29,17 +36,21 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class LanguageCommand {
 	private final FluctlightService fluctlightService;
 	private final LanguagePersistence languagePersistence;
 	private final ObjectProvider<Languages> languagesProvider;
+	private final TextService texts;
 
 	private static final String SELECT_PRIMARY_LISTENER = "command_language_select_primary";
 	private static final String SELECT_ADDITIONAL_LISTENER = "command_language_select_additional";
 	private static final String CONTINUE_LISTENER = "command_language_continue";
 	private static final String CONFIRM_LISTENER = "command_language_confirm";
 	private static final String CANCEL_LISTENER = "command_language_cancel";
+	private static final CommandMessages.Language MESSAGES = new GeneratedCommandMessages().language();
+	private static final LanguageMessages LANGUAGES = new GeneratedLanguageMessages();
+	private static final Words WORDS = new GeneratedWords();
 
 	@Definition("language")
 	@Command("language")
@@ -90,7 +101,7 @@ public class LanguageCommand {
 
 	@ComponentListener(CONFIRM_LISTENER)
 	public void onConfirm(Fluctlight fluctlight, ButtonInteractionEvent event) {
-		EmbedBuilder embed = StyleKit.embeds().success().setTitle(Translatable.text("commands.language.success.title").resolve(fluctlight));
+		EmbedBuilder embed = StyleKit.embeds().success().setTitle(texts.resolve(MESSAGES.success().title(), fluctlight));
 		event.editMessageEmbeds(embed.build())
 				.setComponents()
 				.queue();
@@ -99,7 +110,7 @@ public class LanguageCommand {
 	@ComponentListener(CANCEL_LISTENER)
 	public void onCancel(Fluctlight fluctlight, ButtonInteractionEvent event) {
 		event.editMessageEmbeds(StyleKit.embeds().info()
-						.setTitle(Translatable.text("commands.language.cancelled.title").resolve(fluctlight))
+						.setTitle(texts.resolve(MESSAGES.cancelled().title(), fluctlight))
 						.build())
 				.setComponents()
 				.queue();
@@ -107,8 +118,8 @@ public class LanguageCommand {
 
 	private void showPrimaryLanguageSelection(IReplyCallback event, Fluctlight fluctlight, boolean postSelection) {
 		EmbedBuilder embed = StyleKit.embeds().primary()
-				.setTitle(Translatable.text("commands.language.primary.title").resolve(fluctlight))
-				.setDescription(Translatable.text("commands.language.primary.description").resolve(fluctlight));
+				.setTitle(texts.resolve(MESSAGES.primary().title(), fluctlight))
+				.setDescription(texts.resolve(MESSAGES.primary().description(), fluctlight));
 
 		// Exclude ONLY the current primary (ignore additional languages here)
 		Set<DiscordLocale> excluded = new HashSet<>();
@@ -126,18 +137,18 @@ public class LanguageCommand {
 			footer.add(Components.button(
 					ButtonStyle.SUCCESS,
 					CONTINUE_LISTENER,
-					Translatable.text("words.proceed").resolve(fluctlight)
+					texts.resolve(WORDS.proceed(), fluctlight)
 			));
 			footer.add(Components.button(
 					ButtonStyle.SECONDARY,
 					CONFIRM_LISTENER,
-					Translatable.text("words.confirm").resolve(fluctlight)
+					texts.resolve(WORDS.confirm(), fluctlight)
 			));
 		} else {
 			footer.add(Components.button(
 					ButtonStyle.SECONDARY,
 					CANCEL_LISTENER,
-					Translatable.text("words.cancel").resolve(fluctlight)
+					texts.resolve(WORDS.cancel(), fluctlight)
 			));
 		}
 
@@ -148,8 +159,8 @@ public class LanguageCommand {
 
 	private void showAdditionalLanguageSelection(IReplyCallback event, Fluctlight fluctlight) {
 		EmbedBuilder embed = StyleKit.embeds().primary()
-				.setTitle(Translatable.text("commands.language.additional.title").resolve(fluctlight))
-				.setDescription(Translatable.text("commands.language.additional.description").resolve(fluctlight));
+				.setTitle(texts.resolve(MESSAGES.additional().title(), fluctlight))
+				.setDescription(texts.resolve(MESSAGES.additional().description(), fluctlight));
 
 		Set<DiscordLocale> currentAdditionals = fluctlight.getAdditionalLanguages();
 
@@ -169,13 +180,13 @@ public class LanguageCommand {
 			footer.add(Components.button(
 					ButtonStyle.SECONDARY,
 					CONFIRM_LISTENER,
-					Translatable.text("words.confirm").resolve(fluctlight)
+					texts.resolve(WORDS.confirm(), fluctlight)
 			));
 		} else {
 			footer.add(Components.button(
 					ButtonStyle.SECONDARY,
 					CANCEL_LISTENER,
-					Translatable.text("words.cancel").resolve(fluctlight)
+					texts.resolve(WORDS.cancel(), fluctlight)
 			));
 		}
 
@@ -292,10 +303,10 @@ public class LanguageCommand {
 	}
 
 	// A language's name is a text of messages/<locale>/languages.yml, in Yui's default locale; without one, Discord's own.
-	private static String name(DiscordLocale language) {
-		String key = "languages." + language.getLocale();
-		String name = Translatable.text(key).resolveDefault();
+	// The language's name in Yui's default locale, from languages.yml's texts; Discord's own name without one.
+	private String name(DiscordLocale language) {
+		Message name = LANGUAGES.language(language.getLocale()).name();
 
-		return name.equals(key) ? language.getNativeName() : name;
+		return texts.has(name) ? texts.resolve(name) : language.getNativeName();
 	}
 }

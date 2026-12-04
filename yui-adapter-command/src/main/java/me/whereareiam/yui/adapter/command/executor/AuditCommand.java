@@ -1,12 +1,14 @@
 package me.whereareiam.yui.adapter.command.executor;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.adapter.command.message.CommandMessages;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.annotation.command.Optional;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.persistence.AuditPersistence;
@@ -28,38 +30,40 @@ import java.util.Locale;
 public class AuditCommand {
 	private static final int SHOWN = 10;
 	private static final int DESCRIPTION = 4000;
+	private static final CommandMessages.Audit MESSAGES = new GeneratedCommandMessages().audit();
 
 	private final ObjectProvider<AuditTrail> trail;
 	private final ObjectProvider<AuditPersistence> persistence;
+	private final TextService texts;
 
 	@Definition("audit")
 	@Command("audit [entry]")
 	public void onCommand(Interaction interaction, @Optional @Argument("entry") String entry) {
 		Fluctlight fluctlight = interaction.fluctlight();
-		EmbedBuilder embed = StyleKit.embeds().info().setTitle(Translatable.text("commands.audit.title").resolve(fluctlight));
+		EmbedBuilder embed = StyleKit.embeds().info().setTitle(texts.resolve(MESSAGES.title(), fluctlight));
 
 		AuditPersistence kept = persistence.getIfAvailable();
 		if (!trail.getObject().getStore().isEnabled() || kept == null) {
-			reply(interaction, embed.setDescription(Translatable.text("commands.audit.disabled").resolve(fluctlight)));
+			reply(interaction, embed.setDescription(texts.resolve(MESSAGES.disabled(), fluctlight)));
 			return;
 		}
 
 		String filter = entry == null || entry.isBlank() ? null : entry.trim().toLowerCase(Locale.ROOT);
 		List<AuditPersistence.Record> records = kept.search(null, filter, SHOWN);
 		reply(interaction, embed.setDescription(records.isEmpty()
-				? Translatable.text("commands.audit.empty").resolve(fluctlight)
+				? texts.resolve(MESSAGES.empty(), fluctlight)
 				: lines(records, fluctlight)));
 	}
 
-	private static String lines(List<AuditPersistence.Record> records, Fluctlight fluctlight) {
+	private String lines(List<AuditPersistence.Record> records, Fluctlight fluctlight) {
 		StringBuilder text = new StringBuilder();
 		for (AuditPersistence.Record record : records) {
-			String line = Translatable.text("commands.audit.line")
-					.with("posted", TimeFormat.RELATIVE.format(record.postedAt()))
-					.with("category", record.category().name().toLowerCase(Locale.ROOT))
-					.with("entry", record.entry())
-					.with("content", record.content())
-					.resolve(fluctlight);
+			String head = texts.resolve(MESSAGES.line(
+					TimeFormat.RELATIVE.format(record.postedAt()),
+					record.category().name().toLowerCase(Locale.ROOT),
+					record.entry()
+			), fluctlight);
+			String line = head + "\n" + record.content();
 			if (text.length() + line.length() + 2 > DESCRIPTION) break;
 
 			text.append(line).append("\n\n");

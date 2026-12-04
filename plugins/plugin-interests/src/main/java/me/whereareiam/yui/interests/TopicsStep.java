@@ -7,7 +7,9 @@ import me.whereareiam.yui.api.fluctlight.FluctlightService;
 import me.whereareiam.yui.api.journey.JourneyKeys;
 import me.whereareiam.yui.api.journey.JourneyService;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.component.ComponentAttributes;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.model.journey.JourneyInstruction;
@@ -17,6 +19,8 @@ import me.whereareiam.yui.api.model.journey.JourneyStepContext;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.api.util.style.StyleKit;
+import me.whereareiam.yui.interests.message.GeneratedJourneyMessages;
+import me.whereareiam.yui.interests.message.JourneyMessages;
 import me.whereareiam.yui.interests.model.Topics;
 import me.whereareiam.yui.interests.service.TopicMenu;
 import me.whereareiam.yui.interests.service.TopicPicks;
@@ -46,6 +50,8 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 	static final String JOURNEY = "onboarding";
 
 	private static final String DONE = "topics-done";
+	private static final Words WORDS = new GeneratedWords();
+	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
 
 	private final OnboardingService onboarding;
 	private final JourneyService journeys;
@@ -54,6 +60,7 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 	private final ObjectProvider<Topics> topics;
 	private final TopicPicks picks;
 	private final TopicMenu menu;
+	private final TextService texts;
 
 	@Override
 	public @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull JourneyStepContext<Object> context) {
@@ -67,7 +74,7 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 		if (member == null) return JourneyInstruction.fail();
 
 		ComponentAttributes attributes = JourneyKeys.forSession(context.getSession().getId());
-		String label = Translatable.text("words.proceed").resolve(member);
+		String label = texts.resolve(WORDS.proceed(), member);
 		Button done = interactions.createButton(ButtonStyle.SUCCESS, DONE, label, attributes);
 		onboarding.show(id, embed(member), List.of(
 				ActionRow.of(menu.menu(member, picks.of(id), attributes)),
@@ -94,10 +101,10 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 		journeys.signal(found.getId(), Object.class, JourneySignal.builder(DONE).actorId(user).build());
 	}
 
-	private static MessageEmbed embed(Fluctlight member) {
+	private MessageEmbed embed(Fluctlight member) {
 		return StyleKit.embeds().primary()
-				.setTitle(Translatable.text("interests.journey.topics.title").resolve(member))
-				.setDescription(Translatable.text("interests.journey.topics.description").resolve(member))
+				.setTitle(texts.resolve(MESSAGES.topics().title(), member))
+				.setDescription(texts.resolve(MESSAGES.topics().description(), member))
 				.build();
 	}
 }

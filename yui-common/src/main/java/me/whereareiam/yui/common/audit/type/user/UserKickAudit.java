@@ -2,10 +2,12 @@ package me.whereareiam.yui.common.audit.type.user;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.Constants;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.type.audit.AuditCategory;
 import me.whereareiam.yui.api.util.Audit;
 import me.whereareiam.yui.api.util.style.StyleKit;
+import me.whereareiam.yui.common.message.AuditMessages;
+import me.whereareiam.yui.common.message.GeneratedAuditMessages;
 import net.dv8tion.jda.api.audit.ActionType;
 import net.dv8tion.jda.api.audit.AuditLogEntry;
 import net.dv8tion.jda.api.entities.User;
@@ -19,6 +21,10 @@ import java.time.OffsetDateTime;
 @Component
 @RequiredArgsConstructor
 public class UserKickAudit extends ListenerAdapter {
+	private static final AuditMessages.Kick MESSAGES = new GeneratedAuditMessages().member().kick();
+
+	private final TextService texts;
+
 	@Override
 	public void onGuildMemberRemove(GuildMemberRemoveEvent event) {
 		event.getGuild()
@@ -43,13 +49,11 @@ public class UserKickAudit extends ListenerAdapter {
 
 					Audit.log(AuditCategory.MODERATION, Constants.AuditEntries.MEMBER_KICK)
 							.withLocalizedEmbed(locale -> {
-								String title = Translatable.text("audit.member.kick.title").resolve(locale);
-								String description = Translatable.text("audit.member.kick.description")
-										.with("mention", target.getAsMention())
-										.resolve(locale);
-								String targetField = Translatable.text("audit.member.kick.fields.target").resolve(locale);
-								String reasonField = Translatable.text("audit.member.kick.fields.reason").resolve(locale);
-								String moderatorField = Translatable.text("audit.member.kick.fields.moderator").resolve(locale);
+								String title = texts.resolve(MESSAGES.title(), locale);
+								String description = texts.resolve(MESSAGES.description(target.getAsMention()), locale);
+								String targetField = texts.resolve(MESSAGES.fields().target(), locale);
+								String reasonField = texts.resolve(MESSAGES.fields().reason(), locale);
+								String moderatorField = texts.resolve(MESSAGES.fields().moderator(), locale);
 
 								return StyleKit.embeds().error()
 										.setTitle(title)

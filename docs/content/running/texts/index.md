@@ -24,7 +24,23 @@ A file needs only the texts you change; everything else keeps its default. Yui s
 # messages/de/commands.yml
 clear:
   description: "Löscht das Profil eines Mitglieds"
+  confirmation:
+    user-info: "**Mitglied:**"
+update-check:
+  description: "Sucht nach Updates von Yui und seinen Plugins"
 ```
+
+Keys are written in kebab case. A command's texts are under its id in `commands.yml`, such as `update-check`, with its `description`, its `example` for `/help` and a description of each argument under `variables`. A language's name is under its locale:
+
+```yaml
+# messages/de/languages.yml
+de:
+  name: "Deutsch"
+en-US:
+  name: "Englisch"
+```
+
+A plugin's texts work the same way in `plugins/<id>/messages/<locale>/`, with its own file names.
 
 Texts are ICU messages: values go in braces, and plurals and choices are written in the text itself:
 

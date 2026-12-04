@@ -4,7 +4,7 @@
 java = "25"
 
 # build
-toolkit = "0.3.0"
+toolkit = "0.5.0-dev.13+28b55b3"
 freefair = "9.8.3"
 buildconfig = "6.1.2"
 spring-dependency-management = "1.1.7"
@@ -19,9 +19,9 @@ h2 = "2.5.252"
 flyway = "13.12.1"
 configura = "2.1.0"
 conditia = "dev-3090ccb"
-semantica = "dev-0d7e717"
-attache = "dev-940ee5b"
-chassis = "dev-379d949"
+semantica = "0.0.1-dev.61+e30438f"
+attache = "2.0.0-dev.12+4a1cb83"
+chassis = "dev-75f6c6a"
 
 # spring
 spring = "4.1.2"
@@ -60,6 +60,7 @@ semantica-api = { group = "me.whereareiam.semantica", name = "semantica-api", ve
 semantica-common = { group = "me.whereareiam.semantica", name = "semantica-common", version.ref = "semantica" }
 semantica-icu = { group = "me.whereareiam.semantica", name = "syntax-icu", version.ref = "semantica" }
 semantica-file = { group = "me.whereareiam.semantica", name = "source-file", version.ref = "semantica" }
+semantica-processor = { group = "me.whereareiam.semantica", name = "semantica-processor", version.ref = "semantica" }
 
 # spring
 spring-boot = { group = "org.springframework.boot", name = "spring-boot-starter", version.ref = "spring" }

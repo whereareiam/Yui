@@ -19,7 +19,8 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.release.set(javaVersion)
     options.encoding = "UTF-8"
-    options.compilerArgs.add("-parameters")
+    // -parameters lets Semantica's processor read the arguments of declared messages by their parameters' names.
+    options.compilerArgs.addAll(listOf("-parameters", "-Asemantica.locale=en-US"))
 }
 
 lombok {
@@ -38,6 +39,9 @@ configurations.configureEach {
 
 dependencies {
     compileOnly(catalog.library("annotations"))
+    // Texts are declared with Semantica's @Messages; its processor checks them and writes their defaults into the jar.
+    annotationProcessor(catalog.library("semantica-processor"))
+    testAnnotationProcessor(catalog.library("semantica-processor"))
     providedLibraries.forEach { compileOnly(catalog.library(it)) }
 
     testCompileOnly(catalog.library("annotations"))

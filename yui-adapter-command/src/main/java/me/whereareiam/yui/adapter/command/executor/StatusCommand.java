@@ -1,12 +1,15 @@
 package me.whereareiam.yui.adapter.command.executor;
 
 import com.sun.management.OperatingSystemMXBean;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.model.InstalledExtension;
+import me.whereareiam.semantica.Message;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.adapter.command.message.StatusMessages;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.persistence.LanguagePersistence;
@@ -21,11 +24,14 @@ import java.lang.management.ManagementFactory;
 import java.util.*;
 
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class StatusCommand {
+	private static final StatusMessages MESSAGES = new GeneratedCommandMessages().status();
+
 	private final PluginManager pluginManager;
 	private final LanguagePersistence languagePersistence;
 	private final ObjectProvider<Settings> settingsProvider;
+	private final TextService texts;
 
 	@Definition("status")
 	@Command("status")
@@ -33,7 +39,7 @@ public class StatusCommand {
 		Fluctlight fluctlight = interaction.fluctlight();
 
 		EmbedBuilder embed = StyleKit.embeds().info();
-		embed.setTitle(Translatable.text("commands.status.overview.title").resolve(fluctlight));
+		embed.setTitle(texts.resolve(MESSAGES.overview().title(), fluctlight));
 		embed.setDescription(buildDescription(fluctlight));
 
 		addMemoryField(embed, fluctlight);
@@ -55,14 +61,10 @@ public class StatusCommand {
 		long maxBytes = runtime.maxMemory();
 		int percent = allocatedBytes > 0 ? (int) Math.round((usedBytes * 100.0) / allocatedBytes) : 0;
 
-		String title = Translatable.text("commands.status.overview.fields.memory.title").resolve(fluctlight);
-		Map<String, Object> placeholders = new HashMap<>();
-		placeholders.put("used", formatBytes(usedBytes));
-		placeholders.put("allocated", formatBytes(allocatedBytes));
-		placeholders.put("percent", percent);
-		placeholders.put("max", formatBytes(maxBytes));
-
-		String value = resolveLines("commands.status.overview.fields.memory.value", placeholders, fluctlight);
+		String title = texts.resolve(MESSAGES.overview().fields().memory().title(), fluctlight);
+		Message memory = MESSAGES.overview().fields().memory()
+				.value(formatBytes(usedBytes), formatBytes(allocatedBytes), percent, formatBytes(maxBytes));
+		String value = texts.resolve(memory, fluctlight);
 
 		embed.addField(title, value, true);
 	}
@@ -72,12 +74,8 @@ public class StatusCommand {
 
 		int cores = Runtime.getRuntime().availableProcessors();
 
-		String title = Translatable.text("commands.status.overview.fields.cpu.title").resolve(fluctlight);
-		Map<String, Object> placeholders = new HashMap<>();
-		placeholders.put("process", processLoad);
-		placeholders.put("cores", cores);
-
-		String value = resolveLines("commands.status.overview.fields.cpu.value", placeholders, fluctlight);
+		String title = texts.resolve(MESSAGES.overview().fields().cpu().title(), fluctlight);
+		String value = texts.resolve(MESSAGES.overview().fields().cpu().value(processLoad, cores), fluctlight);
 
 		embed.addField(title, value, true);
 	}
@@ -89,13 +87,9 @@ public class StatusCommand {
 		String vendor = System.getProperty("java.vendor");
 		String vm = System.getProperty("java.vm.name");
 
-		String title = Translatable.text("commands.status.overview.fields.java.title").resolve(fluctlight);
-		Map<String, Object> placeholders = new HashMap<>();
-		placeholders.put("runtime", nullToFallback(runtime));
-		placeholders.put("vendor", nullToFallback(vendor));
-		placeholders.put("vm", nullToFallback(vm));
-
-		String value = resolveLines("commands.status.overview.fields.java.value", placeholders, fluctlight);
+		String title = texts.resolve(MESSAGES.overview().fields().java().title(), fluctlight);
+		Message java = MESSAGES.overview().fields().java().value(nullToFallback(runtime), nullToFallback(vendor), nullToFallback(vm));
+		String value = texts.resolve(java, fluctlight);
 
 		embed.addField(title, value, false);
 	}
@@ -105,12 +99,9 @@ public class StatusCommand {
 		String version = System.getProperty("os.version");
 		String arch = System.getProperty("os.arch");
 
-		String title = Translatable.text("commands.status.overview.fields.os.title").resolve(fluctlight);
+		String title = texts.resolve(MESSAGES.overview().fields().os().title(), fluctlight);
 		String osValue = joinNonBlank(name, version, arch);
-		Map<String, Object> placeholders = new HashMap<>();
-		placeholders.put("system", nullToFallback(osValue));
-
-		String value = resolveLines("commands.status.overview.fields.os.value", placeholders, fluctlight);
+		String value = texts.resolve(MESSAGES.overview().fields().os().value(nullToFallback(osValue)), fluctlight);
 
 		embed.addField(title, value, false);
 	}
@@ -122,23 +113,19 @@ public class StatusCommand {
 		available.removeIf(Objects::isNull);
 		available.sort(Comparator.comparing(DiscordLocale::getLocale));
 
-		String title = Translatable.text("commands.status.overview.fields.locale.title").resolve(fluctlight);
+		String title = texts.resolve(MESSAGES.overview().fields().locale().title(), fluctlight);
 		String defaultValue = defaultLocale != null ? defaultLocale.getLocale() : "N/A";
 		String availableValue = available.isEmpty()
 				? "N/A"
 				: String.join(", ", available.stream().map(DiscordLocale::getLocale).toList());
 
-		Map<String, Object> placeholders = new HashMap<>();
-		placeholders.put("default", defaultValue);
-		placeholders.put("available", availableValue);
-
-		String value = resolveLines("commands.status.overview.fields.locale.value", placeholders, fluctlight);
+		String value = texts.resolve(MESSAGES.overview().fields().locale().value(defaultValue, availableValue), fluctlight);
 
 		embed.addField(title, value, false);
 	}
 
 	private String buildDescription(Fluctlight fluctlight) {
-		String template = Translatable.text("commands.status.overview.description").resolve(fluctlight);
+		String template = texts.resolve(MESSAGES.overview().description(), fluctlight);
 		String plugins = buildPluginsBlock(fluctlight);
 		if (template == null || template.isBlank()) return plugins;
 		if (template.contains("<plugins>")) return template.replace("<plugins>", plugins).trim();
@@ -146,8 +133,8 @@ public class StatusCommand {
 	}
 
 	private String buildPluginsBlock(Fluctlight fluctlight) {
-		String title = Translatable.text("commands.status.overview.plugins.title").resolve(fluctlight);
-		String format = Translatable.text("commands.status.overview.plugins.format").resolve(fluctlight);
+		String title = texts.resolve(MESSAGES.overview().plugins().title(), fluctlight);
+		String format = texts.resolve(MESSAGES.overview().plugins().format(), fluctlight);
 
 		List<String> lines = new ArrayList<>();
 		pluginManager.plugins().stream()
@@ -163,7 +150,7 @@ public class StatusCommand {
 				)));
 
 		if (lines.isEmpty()) {
-			lines.add(Translatable.text("commands.status.overview.plugins.empty").resolve(fluctlight));
+			lines.add(texts.resolve(MESSAGES.overview().plugins().empty(), fluctlight));
 		}
 
 		return title + "\n" + String.join("\n", lines);
@@ -173,10 +160,16 @@ public class StatusCommand {
 		return plugin.getDescriptor() == null ? plugin.getId() : plugin.getDescriptor().getName();
 	}
 
-	private static String status(InstalledExtension plugin, Fluctlight fluctlight) {
-		String state = plugin.getState().name().toLowerCase(Locale.ROOT);
+	private String status(InstalledExtension plugin, Fluctlight fluctlight) {
+		StatusMessages.States states = MESSAGES.overview().plugins().status();
+		Message state = switch (plugin.getState()) {
+			case ENABLED -> states.enabled();
+			case DISABLED -> states.disabled();
+			case WAITING -> states.waiting();
+			case FAILED -> states.failed();
+		};
 
-		return Translatable.text("commands.status.overview.plugins.status." + state).resolve(fluctlight);
+		return texts.resolve(state, fluctlight);
 	}
 
 	private String formatPluginLine(
@@ -226,12 +219,6 @@ public class StatusCommand {
 	private String normalizeSpaces(String value) {
 		if (value == null) return "";
 		return value.replaceAll("\\s{2,}", " ").trim();
-	}
-
-	private String resolveLines(String key, Map<String, Object> placeholders, Fluctlight fluctlight) {
-		return Translatable.text(key)
-				.with(placeholders)
-				.resolve(fluctlight);
 	}
 
 	private String replaceTokens(String format, Map<String, String> tokens) {

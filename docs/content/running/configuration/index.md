@@ -71,7 +71,7 @@ de:
   emoji: "🇩🇪"
 ```
 
-A language's name is a text of `messages/<locale>/languages.yml`; without one, Discord's own name for it is shown. Whether Yui has texts in a language is a separate matter: members may speak a language Yui does not translate to.
+A language's name is a text of `messages/<locale>/languages.yml`, under its locale (`de: { name: "Deutsch" }`); without one, Discord's own name for it is shown. Whether Yui has texts in a language is a separate matter: members may speak a language Yui does not translate to.
 
 ## style/
 

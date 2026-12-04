@@ -1,14 +1,16 @@
 package me.whereareiam.yui.adapter.command.executor;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.chassis.model.InstalledExtension;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.adapter.command.message.UpdateCheckMessages;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.plugin.PluginManager;
 import me.whereareiam.yui.api.type.update.UpdateTarget;
@@ -30,12 +32,14 @@ import java.util.List;
  */
 @Slf4j
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class UpdateCheckCommand {
     private static final String PLUGIN_SELECT_LISTENER = "update_check_plugin_select";
+    private static final UpdateCheckMessages MESSAGES = new GeneratedCommandMessages().updateCheck();
 
     private final UpdateService updateService;
     private final PluginManager pluginManager;
+    private final TextService texts;
 
     @Definition("update-check")
     @Command("update <target>")
@@ -57,9 +61,8 @@ public class UpdateCheckCommand {
             updateService.checkUpdates();
 
             EmbedBuilder embed = StyleKit.embeds().success();
-            embed.setTitle(Translatable.text("commands.update_check.check.core.title").resolve(fluctlight));
-            embed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.check.core.description").resolve(fluctlight)));
+            embed.setTitle(texts.resolve(MESSAGES.check().core().title(), fluctlight));
+            embed.setDescription(texts.resolve(MESSAGES.check().core().description(), fluctlight));
 
             interaction.getHook().editOriginalEmbeds(embed.build()).queue();
         } catch (Exception e) {
@@ -74,9 +77,8 @@ public class UpdateCheckCommand {
             updateService.checkAllPluginUpdates();
 
             EmbedBuilder embed = StyleKit.embeds().success();
-            embed.setTitle(Translatable.text("commands.update_check.check.all.title").resolve(fluctlight));
-            embed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.check.all.description").resolve(fluctlight)));
+            embed.setTitle(texts.resolve(MESSAGES.check().all().title(), fluctlight));
+            embed.setDescription(texts.resolve(MESSAGES.check().all().description(), fluctlight));
 
             interaction.getHook().editOriginalEmbeds(embed.build()).queue();
         } catch (Exception e) {
@@ -91,9 +93,8 @@ public class UpdateCheckCommand {
 
         if (plugins.isEmpty()) {
             EmbedBuilder embed = StyleKit.embeds().warning();
-            embed.setTitle(Translatable.text("commands.update_check.selection.no_plugins.title").resolve(fluctlight));
-            embed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.selection.no_plugins.description").resolve(fluctlight)));
+            embed.setTitle(texts.resolve(MESSAGES.selection().noPlugins().title(), fluctlight));
+            embed.setDescription(texts.resolve(MESSAGES.selection().noPlugins().description(), fluctlight));
             interaction.getHook().editOriginalEmbeds(embed.build()).queue();
             return;
         }
@@ -106,14 +107,13 @@ public class UpdateCheckCommand {
                 .toList();
 
         StringSelectMenu menu = Components.menu(PLUGIN_SELECT_LISTENER)
-                .setPlaceholder(Translatable.text("commands.update_check.selection.placeholder").resolve(fluctlight))
+                .setPlaceholder(texts.resolve(MESSAGES.selection().placeholder(), fluctlight))
                 .addOptions(options)
                 .build();
 
         EmbedBuilder embed = StyleKit.embeds().info();
-        embed.setTitle(Translatable.text("commands.update_check.selection.title").resolve(fluctlight));
-        embed.setDescription(String.join("\n",
-                Translatable.text("commands.update_check.selection.description").resolve(fluctlight)));
+        embed.setTitle(texts.resolve(MESSAGES.selection().title(), fluctlight));
+        embed.setDescription(texts.resolve(MESSAGES.selection().description(), fluctlight));
 
         interaction.getHook()
                 .editOriginalEmbeds(embed.build())
@@ -133,18 +133,16 @@ public class UpdateCheckCommand {
             updateService.checkPluginUpdates(pluginId);
 
             EmbedBuilder embed = StyleKit.embeds().success();
-            embed.setTitle(Translatable.text("commands.update_check.check.plugin.title").resolve(fluctlight));
-            embed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.check.plugin.description").resolve(fluctlight)));
+            embed.setTitle(texts.resolve(MESSAGES.check().plugin().title(), fluctlight));
+            embed.setDescription(texts.resolve(MESSAGES.check().plugin().description(), fluctlight));
 
             event.getHook().editOriginalEmbeds(embed.build()).setComponents().queue();
         } catch (Exception e) {
             log.error("Error checking updates for plugin '{}'", pluginId, e);
 
             EmbedBuilder errorEmbed = StyleKit.embeds().error();
-            errorEmbed.setTitle(Translatable.text("commands.update_check.check.error.title").resolve(fluctlight));
-            errorEmbed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.check.error.description").resolve(fluctlight)));
+            errorEmbed.setTitle(texts.resolve(MESSAGES.check().error().title(), fluctlight));
+            errorEmbed.setDescription(texts.resolve(MESSAGES.check().error().description(), fluctlight));
 
             event.getHook().editOriginalEmbeds(errorEmbed.build()).setComponents().queue();
         }
@@ -154,9 +152,8 @@ public class UpdateCheckCommand {
         log.error("Error checking updates", e);
 
         EmbedBuilder errorEmbed = StyleKit.embeds().error();
-        errorEmbed.setTitle(Translatable.text("commands.update_check.check.error.title").resolve(fluctlight));
-        errorEmbed.setDescription(String.join("\n",
-                Translatable.text("commands.update_check.check.error.description").resolve(fluctlight)));
+        errorEmbed.setTitle(texts.resolve(MESSAGES.check().error().title(), fluctlight));
+        errorEmbed.setDescription(texts.resolve(MESSAGES.check().error().description(), fluctlight));
 
         interaction.getHook().editOriginalEmbeds(errorEmbed.build()).queue();
     }

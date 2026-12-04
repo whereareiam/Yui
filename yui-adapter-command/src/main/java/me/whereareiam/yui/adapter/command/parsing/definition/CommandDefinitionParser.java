@@ -273,7 +273,7 @@ public final class CommandDefinitionParser<S> {
     ) {
         builder = builder.meta(YuiCommandMetaKeys.DEFINITION, definitionId);
 
-        builder = builder.commandDescription(Description.of(definition.description()));
+        builder = builder.commandDescription(Description.of(definition.description().getKey()));
 
         return builder;
     }
@@ -304,7 +304,7 @@ public final class CommandDefinitionParser<S> {
      * If not specified in the variables map, uses the variable name as description.
      */
     private Description getVariableDescription(String variableName, CommandTexts definition) {
-        return Description.of(definition.variable(variableName));
+        return Description.of(definition.variable(variableName).getKey());
     }
 
     /**
@@ -320,11 +320,13 @@ public final class CommandDefinitionParser<S> {
     }
 
     /**
-     * Parses the usage string into variable tokens.
-     * <p>
-     * This is public for testing purposes.
+     * The arguments a usage names, in order: {@code <name>} is required, {@code [name]} optional and a name ending in
+     * {@code ...} greedy; {@code {command}} and {@code {alias}} are no arguments.
+     *
+     * @param usage a command's usage in {@code commands.yml}, such as {@code {command} {alias} <user>}
+     * @return its arguments
      */
-    public List<VariableToken> parseUsage(@Nullable String usage) {
+    public static List<VariableToken> parseUsage(@Nullable String usage) {
         if (usage == null || usage.isBlank()) return Collections.emptyList();
 
         List<VariableToken> tokens = new ArrayList<>();
@@ -350,7 +352,7 @@ public final class CommandDefinitionParser<S> {
      * Gets the component description from CommandDefinition.
      */
     private Description getComponentDescription(CommandTexts definition) {
-        return Description.of(definition.description());
+        return Description.of(definition.description().getKey());
     }
 
     /**

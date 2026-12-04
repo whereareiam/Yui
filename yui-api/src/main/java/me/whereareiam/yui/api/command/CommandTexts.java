@@ -2,17 +2,37 @@ package me.whereareiam.yui.api.command;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.semantica.Message;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Locale;
-
 /**
- * The keys of one command's texts in {@code messages/<locale>/commands.yml}: its description, its example and the
- * description of each argument. A plugin's command has them under the plugin's id, as all its texts.
+ * The messages Discord shows for one command, found by its id: its description, its example and the description of
+ * each argument, under {@code commands.<id>} (a plugin's under its id). Each command declares them with
+ * {@code @Messages}, with a group per command whose method names are the command's id and arguments in kebab case,
+ * so the keys found here exist; a key without a text shows as written in Discord.
  *
  * <pre>{@code
- * CommandTexts.of("internal", "update-check").description();   // commands.updateCheck.description
- * CommandTexts.of("onboarding", "verify").variable("user");    // onboarding.commands.verify.variables.user
+ * @Messages("onboarding.commands")
+ * public interface CommandMessages {
+ *     Verify verify();                         // onboarding.commands.verify.*
+ * }
+ *
+ * public interface Verify {
+ *     @Default("Starts onboarding for a member by hand")
+ *     Message description();
+ *
+ *     @Default("/yui verify @Asuna")
+ *     Message example();
+ *
+ *     Variables variables();
+ * }
+ *
+ * public interface Variables {
+ *     @Default("The member to verify")
+ *     Message user();                          // onboarding.commands.verify.variables.user
+ * }
+ *
+ * CommandTexts.of("onboarding", "verify").variable("user");
  * }</pre>
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
@@ -27,44 +47,26 @@ public final class CommandTexts {
 	/**
 	 * @param owner the provider of the command's definition: {@link #CORE} or a plugin's id
 	 * @param id    the command's id in {@code commands.yml}, such as {@code update-check}
-	 * @return the keys of its texts
+	 * @return the messages of the command
 	 */
 	public static @NotNull CommandTexts of(@NotNull String owner, @NotNull String id) {
-		String owned = owner.equals(CORE) ? "" : owner.toLowerCase(Locale.ROOT) + ".";
-
-		return new CommandTexts(owned + "commands." + camel(id) + ".");
+		String owned = owner.equals(CORE) ? "" : owner + ".";
+		return new CommandTexts(owned + "commands." + id + ".");
 	}
 
-	public @NotNull String description() {
-		return prefix + "description";
+	public @NotNull Message description() {
+		return Message.of(prefix + "description");
 	}
 
-	public @NotNull String example() {
-		return prefix + "example";
+	public @NotNull Message example() {
+		return Message.of(prefix + "example");
 	}
 
 	/**
 	 * @param argument an argument's name in the command's usage
-	 * @return the key of its description
+	 * @return the message that describes it
 	 */
-	public @NotNull String variable(@NotNull String argument) {
-		return prefix + "variables." + argument;
-	}
-
-	// The texts' models write keys in camel case: update-check is updateCheck.
-	private static String camel(String id) {
-		StringBuilder camel = new StringBuilder();
-		boolean upper = false;
-		for (char character : id.toCharArray()) {
-			if (character == '-' || character == '_') {
-				upper = true;
-				continue;
-			}
-
-			camel.append(upper ? Character.toUpperCase(character) : character);
-			upper = false;
-		}
-
-		return camel.toString();
+	public @NotNull Message variable(@NotNull String argument) {
+		return Message.of(prefix + "variables." + argument);
 	}
 }

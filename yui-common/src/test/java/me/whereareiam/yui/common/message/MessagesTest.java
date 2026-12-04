@@ -1,33 +1,20 @@
 package me.whereareiam.yui.common.message;
 
-import me.whereareiam.semantica.Text;
-import me.whereareiam.semantica.catalog.Layer;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.issue.Issue;
-import me.whereareiam.yui.api.command.CommandTexts;
-import me.whereareiam.yui.api.message.MessageDefaults;
-import me.whereareiam.yui.api.model.config.messages.Words;
-import me.whereareiam.yui.common.config.template.messages.AuditMessagesDefaults;
-import me.whereareiam.yui.common.config.template.messages.CommandMessagesDefaults;
-import me.whereareiam.yui.common.config.template.messages.ConversationMessagesDefaults;
-import me.whereareiam.yui.common.config.template.messages.EmbedMessagesDefaults;
-import me.whereareiam.yui.common.config.template.messages.ErrorMessagesTemplate;
-import me.whereareiam.yui.common.config.template.messages.WordsDefaults;
-import me.whereareiam.yui.common.config.template.messages.command.AuditCommandMessagesTemplate;
-import me.whereareiam.yui.common.config.template.messages.command.ClearCommandMessagesTemplate;
-import me.whereareiam.yui.common.config.template.messages.command.HelpCommandMessagesTemplate;
-import me.whereareiam.yui.common.config.template.messages.command.LanguageCommandMessagesTemplate;
-import me.whereareiam.yui.common.config.template.messages.command.MainCommandMessagesTemplate;
-import me.whereareiam.yui.common.config.template.messages.command.PluginCommandMessagesTemplate;
-import me.whereareiam.yui.common.config.template.messages.command.ReloadCommandMessagesTemplate;
-import me.whereareiam.yui.common.config.template.messages.command.StatusCommandMessagesTemplate;
-import me.whereareiam.yui.common.config.template.messages.command.UpdateCheckCommandMessagesTemplate;
+import me.whereareiam.yui.api.fluctlight.FluctlightService;
+import me.whereareiam.yui.api.message.DeclaredTexts;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
+import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.common.config.template.SettingsTemplate;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -35,26 +22,35 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
- * Yui's texts as Semantica serves them: the defaults, files over them, plugins' layers and Discord's rendering.
+ * Yui's texts as Semantica serves them: the defaults the api's and common's jars carry, files over them, plugins'
+ * layers and Discord's rendering.
  */
 class MessagesTest {
+	private static final Words WORDS = new GeneratedWords();
+	private static final GreetingMessages GREETING = new GeneratedGreetingMessages();
+
 	@TempDir
 	Path folder;
 
 	private Semantica semantica;
-	private SemanticaTextService texts;
+	private TextService texts;
 
 	@BeforeEach
+	@SuppressWarnings("unchecked")
 	void setUp() throws IOException {
-		Files.createDirectories(folder.resolve("messages/de"));
-		Files.writeString(folder.resolve("messages/de/words.yml"), "cancel: \"Abbrechen\"\n");
+		write("messages/de/words.yml", "cancel: \"Abbrechen\"\n");
+		List<DeclaredTexts> declared = List.of(new DeclaredTexts(TextService.class), new DeclaredTexts(MessageConfiguration.class));
+		semantica = new MessageConfiguration().semantica(declared, folder.resolve("messages"));
 
-		semantica = new MessageConfiguration().semantica(defaults(), folder.resolve("messages"));
-		texts = new SemanticaTextService(semantica);
+		ObjectProvider<Settings> settings = mock(ObjectProvider.class);
+		when(settings.getObject()).thenReturn(new SettingsTemplate().supply(new Settings()));
+		texts = new SemanticaTextService(semantica, mock(ObjectProvider.class), settings);
 	}
 
 	@AfterEach
@@ -70,81 +66,51 @@ class MessagesTest {
 	}
 
 	@Test
-	void everyCoreCommand_HasItsDescriptionAndExample() {
-		for (String id : List.of("main", "help", "clear", "reload", "plugin", "status", "language", "update-check", "audit")) {
-			CommandTexts keys = CommandTexts.of(CommandTexts.CORE, id);
-
-			assertNotEquals(keys.description(), texts.resolve(Text.of(keys.description()), DiscordLocale.ENGLISH_US), id);
-			assertNotEquals(keys.example(), texts.resolve(Text.of(keys.example()), DiscordLocale.ENGLISH_US), id);
-		}
+	void theDefaultsOfEachModule_AreRead() {
+		assertEquals("Cancel", texts.resolve(WORDS.cancel(), DiscordLocale.ENGLISH_US));
+		assertEquals("Transcript of the onboarding conversation", texts.resolve(new GeneratedConversationMessages().transcript("onboarding")));
 	}
 
 	@Test
 	void aFile_OverridesTheDefaultInItsLocale() {
-		assertEquals("Abbrechen", texts.resolve(Text.of("words.cancel"), DiscordLocale.GERMAN));
-		assertEquals("Cancel", texts.resolve(Text.of("words.cancel"), DiscordLocale.FRENCH));
+		assertEquals("Abbrechen", texts.resolve(WORDS.cancel(), DiscordLocale.GERMAN));
+		assertEquals("Cancel", texts.resolve(WORDS.cancel(), DiscordLocale.FRENCH));
 	}
 
 	@Test
 	void values_AreInsertedWhileTheTextKeepsItsMarkdown() {
-		String closing = texts.resolve(Text.of("conversations.close.description").with("seconds", 30), DiscordLocale.ENGLISH_US);
+		String closing = texts.resolve(new GeneratedConversationMessages().close().description(30), DiscordLocale.ENGLISH_US);
 
 		assertEquals("This conversation will be closed in *30* seconds.", closing);
 	}
 
 	@Test
 	void values_AreEscapedForDiscord() {
-		semantica.add(Layer.owned("test", new DefaultsSource("test", "test", List.of(new Echo()), MessageConfiguration.TEXTS.mapper())));
+		String joined = texts.resolve(new GeneratedAuditMessages().member().join().description("**Bob**"), DiscordLocale.ENGLISH_US);
 
-		assertEquals("\\*\\*Bob\\*\\*", texts.resolve(Text.of("test.echo.cancel").with("value", "**Bob**"), DiscordLocale.ENGLISH_US));
+		assertEquals("\\*\\*Bob\\*\\* joined the server", joined);
 	}
 
 	@Test
-	void aPlugin_GetsItsOwnKeys() throws IOException {
-		Path plugin = folder.resolve("plugins/onboarding/messages");
-		Files.createDirectories(plugin.resolve("de"));
-		Files.writeString(plugin.resolve("de/words.yml"), "cancel: \"Verwerfen\"\n");
+	void aPlugin_HasItsDefaultsAndItsFolder_UntilItIsRemoved() throws IOException {
+		write("plugins/greeting/messages/de/hello.yml", "reply: \"Hallo {name}\"\n");
+		PluginTextLayers plugins = new PluginTextLayers(semantica);
 
-		new SemanticaMessageLayers(semantica).add("onboarding", List.of(new WordsDefaults()), plugin);
+		plugins.add("greeting", GreetingMessages.class, folder.resolve("plugins/greeting/messages"));
 
-		assertEquals("Cancel", texts.resolve(Text.of("onboarding.words.cancel"), DiscordLocale.ENGLISH_US));
-		assertEquals("Verwerfen", texts.resolve(Text.of("onboarding.words.cancel"), DiscordLocale.GERMAN));
-		assertEquals("Abbrechen", texts.resolve(Text.of("words.cancel"), DiscordLocale.GERMAN));
+		assertEquals("Hello Asuna", texts.resolve(GREETING.reply("Asuna"), DiscordLocale.ENGLISH_US));
+		assertEquals("Hallo Asuna", texts.resolve(GREETING.reply("Asuna"), DiscordLocale.GERMAN));
+		assertEquals("Abbrechen", texts.resolve(WORDS.cancel(), DiscordLocale.GERMAN));
+
+		plugins.remove("greeting");
+
+		assertFalse(texts.has(GREETING.reply("Asuna")));
+		assertTrue(texts.has(WORDS.cancel()));
 	}
 
-	private static List<MessageDefaults<?>> defaults() {
-		return List.of(
-				new CommandMessagesDefaults(
-						new ErrorMessagesTemplate(),
-						new MainCommandMessagesTemplate(),
-						new HelpCommandMessagesTemplate(),
-						new ClearCommandMessagesTemplate(),
-						new ReloadCommandMessagesTemplate(),
-						new PluginCommandMessagesTemplate(),
-						new StatusCommandMessagesTemplate(),
-						new LanguageCommandMessagesTemplate(),
-						new UpdateCheckCommandMessagesTemplate(),
-						new AuditCommandMessagesTemplate()
-				),
-				new AuditMessagesDefaults(),
-				new ConversationMessagesDefaults(),
-				new EmbedMessagesDefaults(),
-				new WordsDefaults()
-		);
-	}
-
-	private static final class Echo implements MessageDefaults<Words> {
-		@Override
-		public @NotNull String file() {
-			return "echo";
-		}
-
-		@Override
-		public @NotNull Words defaults() {
-			Words words = new Words();
-			words.setCancel("{value}");
-
-			return words;
-		}
+	private void write(String path, String content) throws IOException {
+		Path file = folder.resolve(path);
+		Files.createDirectories(file.getParent());
+		Files.writeString(file, content);
 	}
 }

@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.config;
 
 import me.whereareiam.configura.Configura;
 import me.whereareiam.configura.exception.ConfigException;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.model.config.Commands;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 /**
  * Reads files the way Yui's providers do, through the instance {@link ConfiguraConfiguration} builds.
@@ -172,7 +174,7 @@ class ConfiguraConfigurationTest {
 		style.getInfo().setColor(StyleColor.named("violet"));
 		Palette palette = new PaletteTemplate().supply(new Palette());
 
-		IllegalStateException refused = assertThrows(IllegalStateException.class, () -> new Embeds(palette, style));
+		IllegalStateException refused = assertThrows(IllegalStateException.class, () -> new Embeds(palette, style, mock(TextService.class)));
 		assertEquals("style/embeds.yml: info.color names no colour 'violet' in style/palette.yml", refused.getMessage());
 	}
 

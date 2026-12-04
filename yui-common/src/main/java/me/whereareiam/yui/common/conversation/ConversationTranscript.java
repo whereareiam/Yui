@@ -2,9 +2,11 @@ package me.whereareiam.yui.common.conversation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.service.AuditService;
 import me.whereareiam.yui.api.type.audit.AuditCategory;
+import me.whereareiam.yui.common.message.ConversationMessages;
+import me.whereareiam.yui.common.message.GeneratedConversationMessages;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.utils.FileUpload;
@@ -29,9 +31,11 @@ public class ConversationTranscript {
 	static final String ENTRY = "conversation.transcript";
 	private static final int MESSAGES = 1000;
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+	private static final ConversationMessages TEXTS = new GeneratedConversationMessages();
 
 	private final AuditService audit;
 	private final JDA jda;
+	private final TextService texts;
 
 	CompletableFuture<Void> send(OpenConversation conversation) {
 		boolean toAudit = conversation.getSetup().transcript().isAudit() && audit.isPosted(AuditCategory.MODERATION, ENTRY);
@@ -62,9 +66,9 @@ public class ConversationTranscript {
 				.toArray(CompletableFuture[]::new));
 	}
 
-	private static MessageCreateData message(OpenConversation conversation, byte[] text) {
+	private MessageCreateData message(OpenConversation conversation, byte[] text) {
 		return new MessageCreateBuilder()
-				.setContent(Translatable.text("conversations.transcript").with("purpose", conversation.getPurpose()).resolveDefault()
+				.setContent(texts.resolve(TEXTS.transcript(conversation.getPurpose()))
 						+ " " + String.join(" ", conversation.getMembers().stream().map(member -> "<@" + member + ">").toList()))
 				.addFiles(FileUpload.fromData(text, conversation.getPurpose() + "-transcript.txt"))
 				.build();

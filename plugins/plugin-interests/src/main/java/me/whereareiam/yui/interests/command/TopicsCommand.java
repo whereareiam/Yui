@@ -4,10 +4,12 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.component.ComponentAttributes;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.util.style.StyleKit;
+import me.whereareiam.yui.interests.message.CommandMessages;
+import me.whereareiam.yui.interests.message.GeneratedCommandMessages;
 import me.whereareiam.yui.interests.service.TopicMenu;
 import me.whereareiam.yui.interests.service.TopicPicks;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
@@ -19,8 +21,11 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class TopicsCommand {
+	private static final CommandMessages MESSAGES = new GeneratedCommandMessages();
+
 	private final TopicPicks picks;
 	private final TopicMenu menu;
+	private final TextService texts;
 
 	@Definition("topics")
 	@Command("topics")
@@ -30,8 +35,8 @@ public class TopicsCommand {
 
 		interaction.replyCallback()
 				.replyEmbeds(StyleKit.embeds().primary()
-						.setTitle(Translatable.text("interests.commands.topics.menu.title").resolve(member))
-						.setDescription(Translatable.text("interests.commands.topics.menu.description").resolve(member))
+						.setTitle(texts.resolve(MESSAGES.topics().menu().title(), member))
+						.setDescription(texts.resolve(MESSAGES.topics().menu().description(), member))
 						.build())
 				.addComponents(ActionRow.of(menu.menu(member, picks.of(member.getId()), attributes)))
 				.setEphemeral(true)

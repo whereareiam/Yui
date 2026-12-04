@@ -3,31 +3,32 @@ package me.whereareiam.yui.common.plugin.part;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.Constants;
-import me.whereareiam.yui.api.message.MessageDefaults;
-import me.whereareiam.yui.api.message.MessageLayers;
+import me.whereareiam.yui.api.plugin.Plugin;
+import me.whereareiam.yui.common.message.PluginTextLayers;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.util.ClassUtils;
 
 /**
- * A plugin's texts: its {@link MessageDefaults} and {@code plugins/<id>/messages/<locale>/}, under its id.
+ * A plugin's texts: the defaults of the messages its jar declares, found through its main class, and
+ * {@code plugins/<id>/messages/<locale>/}, under its id.
  */
 @Component
 @Order(1)
 @RequiredArgsConstructor
 class TextsPart implements PluginPart {
-	private final MessageLayers texts;
+	private final PluginTextLayers texts;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {
 		String id = extension.descriptor().getId();
-		List<MessageDefaults<?>> defaults = new ArrayList<>();
-		for (MessageDefaults<?> file : plugin.getBeansOfType(MessageDefaults.class).values()) defaults.add(file);
+		Class<?> main = plugin.getBeansWithAnnotation(Plugin.class).values().stream()
+				.map(ClassUtils::getUserClass)
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException("'" + id + "' has no main class with @Plugin"));
 
-		texts.add(id, defaults, extension.dataFolder().resolve(Constants.Structure.messagesDir));
+		texts.add(id, main, extension.dataFolder().resolve(Constants.Structure.messagesDir));
 		return () -> texts.remove(id);
 	}
 }

@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.journey.JourneyStep;
 import me.whereareiam.yui.api.fluctlight.FluctlightService;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.model.journey.JourneyInstruction;
 import me.whereareiam.yui.api.model.journey.JourneySignal;
@@ -13,6 +13,8 @@ import me.whereareiam.yui.api.util.style.StyleKit;
 import me.whereareiam.yui.onboarding.journey.Choice;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
+import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
+import me.whereareiam.yui.onboarding.message.JourneyMessages;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
@@ -25,8 +27,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @JourneyStep(journeyId = OnboardingJourneys.ID, stepId = "welcome", order = 10)
 public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
+	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
+
 	private final FluctlightService fluctlights;
 	private final LanguageButtons buttons;
+	private final TextService texts;
 
 	@Override
 	public @NotNull JourneyInstruction onEnter(@NotNull JourneyStepContext<OnboardingState> context) {
@@ -63,10 +68,10 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 		return JourneyInstruction.waitForSignal();
 	}
 
-	private static MessageEmbed embed(Fluctlight member) {
+	private MessageEmbed embed(Fluctlight member) {
 		return StyleKit.embeds().primary()
-				.setTitle(Translatable.text("onboarding.journey.welcome.title").resolve(member))
-				.setDescription(Translatable.text("onboarding.journey.welcome.description").with("mention", member.getAsMention()).resolve(member))
+				.setTitle(texts.resolve(MESSAGES.welcome().title(), member))
+				.setDescription(texts.resolve(MESSAGES.welcome().description(member.getAsMention()), member))
 				.build();
 	}
 }

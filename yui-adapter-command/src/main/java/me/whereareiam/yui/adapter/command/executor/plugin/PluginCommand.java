@@ -1,16 +1,23 @@
 package me.whereareiam.yui.adapter.command.executor.plugin;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.exception.ExtensionException;
 import me.whereareiam.chassis.model.InstalledExtension;
 import me.whereareiam.chassis.type.ExtensionState;
+import me.whereareiam.semantica.Message;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.adapter.command.message.PluginMessages;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.fluctlight.FluctlightService;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.CommandErrorMessages;
+import me.whereareiam.yui.api.message.GeneratedCommandErrorMessages;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.PayloadButton;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.plugin.PluginManager;
@@ -27,12 +34,18 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.IntFunction;
 
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class PluginCommand {
+	private static final PluginMessages MESSAGES = new GeneratedCommandMessages().plugin();
+	private static final CommandErrorMessages ERRORS = new GeneratedCommandErrorMessages();
+	private static final Words WORDS = new GeneratedWords();
+
 	private final PluginManager pluginManager;
 	private final FluctlightService fluctlightService;
+	private final TextService texts;
 
 	private static final String CATEGORY_LISTENER = "command_plugin_category";
 	private static final String SELECT_LISTENER = "command_plugin_select";
@@ -66,7 +79,7 @@ public class PluginCommand {
 		if (!Category.isSupported(action)) {
 			interaction.replyCallback()
 					.replyEmbeds(StyleKit.embeds().error()
-									.setTitle(Translatable.text("commands.error.validation.invalidButton").resolve(fluctlight))
+									.setTitle(texts.resolve(ERRORS.validation().invalidButton(), fluctlight))
 									.build())
 					.setEphemeral(true)
 					.queue();
@@ -88,7 +101,7 @@ public class PluginCommand {
 		if (payload == null) {
 			event.deferEdit().queue();
 			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-							.setTitle(Translatable.text("commands.error.validation.invalidButton").resolve(fluctlight))
+							.setTitle(texts.resolve(ERRORS.validation().invalidButton(), fluctlight))
 							.build())
 					.setComponents()
 					.queue();
@@ -106,7 +119,7 @@ public class PluginCommand {
 		if (payload == null || !payload.contains("|")) {
 			event.deferEdit().queue();
 			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-							.setTitle(Translatable.text("commands.error.validation.invalidButton").resolve(fluctlight))
+							.setTitle(texts.resolve(ERRORS.validation().invalidButton(), fluctlight))
 							.build())
 					.setComponents()
 					.queue();
@@ -170,11 +183,7 @@ public class PluginCommand {
 	}
 
 	private EmbedBuilder buildError(Fluctlight fluctlight, String value) {
-		return StyleKit.embeds().error().setTitle(
-			Translatable.text("commands.plugin.action.errorTitle")
-				.with("actionName", value)
-				.resolve(fluctlight)
-		);
+		return StyleKit.embeds().error().setTitle(texts.resolve(MESSAGES.action().errorTitle(value), fluctlight));
 	}
 
 	private void renderCategory(IReplyCallback event, Fluctlight fluctlight, String action, boolean showBack) {
@@ -211,13 +220,13 @@ public class PluginCommand {
 
 		// The rescan view can rescan again
 		if (RESCAN_ACTION.equals(action)) {
-			Button rescan = Components.button(ButtonStyle.PRIMARY, CATEGORY_LISTENER, Translatable.text("commands.plugin.controls.rescan").resolve(fluctlight), RESCAN_ACTION).getButton();
+			Button rescan = Components.button(ButtonStyle.PRIMARY, CATEGORY_LISTENER, texts.resolve(MESSAGES.controls().rescan(), fluctlight), RESCAN_ACTION).getButton();
 			if (showBack) {
-				Button back = Components.button(ButtonStyle.SUCCESS, BACK_LISTENER, Translatable.text("words.back").resolve(fluctlight));
+				Button back = Components.button(ButtonStyle.SUCCESS, BACK_LISTENER, texts.resolve(WORDS.back(), fluctlight));
 				rows.add(ActionRow.of(rescan, back));
 			} else rows.add(ActionRow.of(rescan));
 		} else if (showBack) {
-			rows.add(ActionRow.of(Components.button(ButtonStyle.SUCCESS, BACK_LISTENER, Translatable.text("words.back").resolve(fluctlight))));
+			rows.add(ActionRow.of(Components.button(ButtonStyle.SUCCESS, BACK_LISTENER, texts.resolve(WORDS.back(), fluctlight))));
 		}
 
 		return rows;
@@ -235,11 +244,11 @@ public class PluginCommand {
 		long fluctlightId = fluctlight.getId();
 
 		EmbedBuilder embed = StyleKit.embeds().warning();
-		embed.setTitle(Translatable.text("commands.plugin.action.reload.confirmation.title").resolve(fluctlightId));
-		embed.setDescription(Translatable.text("commands.plugin.action.reload.confirmation.description").resolve(fluctlightId));
+		embed.setTitle(texts.resolve(MESSAGES.action().reload().confirmation().title(), fluctlightId));
+		embed.setDescription(texts.resolve(MESSAGES.action().reload().confirmation().description(), fluctlightId));
 
-		Button confirm = Components.button(ButtonStyle.DANGER, RELOAD_ALL_CONFIRM_LISTENER, Translatable.text("words.confirm").resolve(fluctlightId));
-		Button cancel = Components.button(ButtonStyle.SECONDARY, RELOAD_ALL_CANCEL_LISTENER, Translatable.text("words.cancel").resolve(fluctlightId));
+		Button confirm = Components.button(ButtonStyle.DANGER, RELOAD_ALL_CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), fluctlightId));
+		Button cancel = Components.button(ButtonStyle.SECONDARY, RELOAD_ALL_CANCEL_LISTENER, texts.resolve(WORDS.cancel(), fluctlightId));
 
 		event.getHook()
 				.editOriginalEmbeds(embed.build())
@@ -270,8 +279,8 @@ public class PluginCommand {
 						.queue();
 			} catch (Exception e) {
 				EmbedBuilder error = StyleKit.embeds().error();
-				error.setTitle(Translatable.text("commands.plugin.action.reload.error.title").resolve(fluctlightId));
-				error.setDescription(Translatable.text("commands.plugin.action.reload.error.description").resolve(fluctlightId));
+				error.setTitle(texts.resolve(MESSAGES.action().reload().error().title(), fluctlightId));
+				error.setDescription(texts.resolve(MESSAGES.action().reload().error().description(), fluctlightId));
 
 				event.getHook()
 						.editOriginalEmbeds(error.build())
@@ -289,8 +298,8 @@ public class PluginCommand {
 		long fluctlightId = fluctlightOpt.map(Fluctlight::getId).orElse(userId);
 
 		EmbedBuilder cancelled = StyleKit.embeds().secondary();
-		cancelled.setTitle(Translatable.text("commands.plugin.action.reload.cancelled.title").resolve(fluctlightId));
-		cancelled.setDescription(Translatable.text("commands.plugin.action.reload.cancelled.description").resolve(fluctlightId));
+		cancelled.setTitle(texts.resolve(MESSAGES.action().reload().cancelled().title(), fluctlightId));
+		cancelled.setDescription(texts.resolve(MESSAGES.action().reload().cancelled().description(), fluctlightId));
 
 		event.getHook()
 				.editOriginalEmbeds(cancelled.build())
@@ -300,39 +309,39 @@ public class PluginCommand {
 
 	private EmbedBuilder buildMainEmbed(Fluctlight fluctlight) {
 		EmbedBuilder embed = StyleKit.embeds().primary();
-		embed.setTitle(Translatable.text("commands.plugin.main.title").resolve(fluctlight));
-		embed.setDescription(Translatable.text("commands.plugin.main.description").resolve(fluctlight));
+		embed.setTitle(texts.resolve(MESSAGES.main().title(), fluctlight));
+		embed.setDescription(texts.resolve(MESSAGES.main().description(), fluctlight));
 
 		List<InstalledExtension> all = pluginManager.plugins().stream()
 				.sorted(Comparator.comparing(plugin -> Category.name(plugin).toLowerCase(Locale.ROOT)))
 				.toList();
-		field(embed, fluctlight, "enabled", all.stream().filter(plugin -> plugin.getState() == ExtensionState.ENABLED).toList());
-		field(embed, fluctlight, "disabled", all.stream().filter(plugin -> plugin.getState() == ExtensionState.DISABLED).toList());
-		field(embed, fluctlight, "waiting", all.stream()
+		PluginMessages.Main.Fields fields = MESSAGES.main().fields();
+		field(embed, fluctlight, fields::enabled, all.stream().filter(plugin -> plugin.getState() == ExtensionState.ENABLED).toList());
+		field(embed, fluctlight, fields::disabled, all.stream().filter(plugin -> plugin.getState() == ExtensionState.DISABLED).toList());
+		field(embed, fluctlight, fields::waiting, all.stream()
 				.filter(plugin -> plugin.getState() == ExtensionState.WAITING || plugin.getState() == ExtensionState.FAILED)
 				.toList());
 
 		return embed;
 	}
 
-	private void field(EmbedBuilder embed, Fluctlight fluctlight, String state, List<InstalledExtension> plugins) {
+	private void field(EmbedBuilder embed, Fluctlight fluctlight, IntFunction<Message> heading, List<InstalledExtension> plugins) {
 		if (plugins.isEmpty()) return;
 
-		String format = Translatable.text("commands.plugin.main.format").resolve(fluctlight);
+		String format = texts.resolve(MESSAGES.main().format(), fluctlight);
 		List<String> lines = new ArrayList<>();
 		for (int i = 0; i < plugins.size(); i++) lines.add(Category.line(format, i + 1, plugins.get(i)).replace("\n", "\n    "));
 
-		String heading = Translatable.text("commands.plugin.main.fields." + state).with("count", plugins.size()).resolve(fluctlight);
-		embed.addField(heading, shorten(String.join("\n", lines)), true);
+		embed.addField(texts.resolve(heading.apply(plugins.size()), fluctlight), shorten(String.join("\n", lines)), true);
 	}
 
 	private List<Button> mainControls(Fluctlight fluctlight) {
-		PayloadButton enable = Components.button(ButtonStyle.SECONDARY, CATEGORY_LISTENER, Translatable.text("commands.plugin.controls.enable").resolve(fluctlight), "enable");
-		PayloadButton disable = Components.button(ButtonStyle.SECONDARY, CATEGORY_LISTENER, Translatable.text("commands.plugin.controls.disable").resolve(fluctlight), "disable");
-		PayloadButton reload = Components.button(ButtonStyle.SECONDARY, CATEGORY_LISTENER, Translatable.text("commands.plugin.controls.reload").resolve(fluctlight), "reload");
-		PayloadButton rescan = Components.button(ButtonStyle.SECONDARY, CATEGORY_LISTENER, Translatable.text("commands.plugin.controls.rescan").resolve(fluctlight), RESCAN_ACTION);
+		PayloadButton enable = Components.button(ButtonStyle.SECONDARY, CATEGORY_LISTENER, texts.resolve(MESSAGES.controls().enable(), fluctlight), "enable");
+		PayloadButton disable = Components.button(ButtonStyle.SECONDARY, CATEGORY_LISTENER, texts.resolve(MESSAGES.controls().disable(), fluctlight), "disable");
+		PayloadButton reload = Components.button(ButtonStyle.SECONDARY, CATEGORY_LISTENER, texts.resolve(MESSAGES.controls().reload(), fluctlight), "reload");
+		PayloadButton rescan = Components.button(ButtonStyle.SECONDARY, CATEGORY_LISTENER, texts.resolve(MESSAGES.controls().rescan(), fluctlight), RESCAN_ACTION);
 
-		Button reloadAll = Components.button(ButtonStyle.PRIMARY, RELOAD_ALL_LISTENER, Translatable.text("commands.plugin.controls.reloadAll").resolve(fluctlight));
+		Button reloadAll = Components.button(ButtonStyle.PRIMARY, RELOAD_ALL_LISTENER, texts.resolve(MESSAGES.controls().reloadAll(), fluctlight));
 
 		return List.of(enable.getButton(), disable.getButton(), reload.getButton(), rescan.getButton(), reloadAll);
 	}
@@ -342,12 +351,25 @@ public class PluginCommand {
 		if (category == Category.RESCAN) pluginManager.rescan();
 
 		EmbedBuilder embed = StyleKit.embeds().secondary();
-		embed.setTitle(Translatable.text(category.getTitleKey()).resolve(fluctlight));
+		embed.setTitle(texts.resolve(category.texts(MESSAGES).title(), fluctlight));
 
-		String content = category.content(pluginManager, fluctlight.getId());
+		String content = content(category, fluctlight);
 		if (!content.isBlank()) embed.setDescription(content);
 
 		return embed;
+	}
+
+	// The view's plugins, a line each in its format, in its description's <list>.
+	private String content(Category category, Fluctlight fluctlight) {
+		PluginMessages.View view = category.texts(MESSAGES);
+		List<InstalledExtension> listed = category.candidates(pluginManager);
+		if (listed.isEmpty()) return texts.resolve(view.empty(), fluctlight);
+
+		String format = texts.resolve(view.format(), fluctlight);
+		List<String> lines = new ArrayList<>();
+		for (int i = 0; i < listed.size(); i++) lines.add(Category.line(format, i + 1, listed.get(i)));
+
+		return texts.resolve(view.description(), fluctlight).replace("<list>", String.join("\n", lines));
 	}
 
 	private List<Button> buildCategoryButtons(String action) {

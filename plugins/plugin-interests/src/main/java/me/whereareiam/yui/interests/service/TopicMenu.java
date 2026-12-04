@@ -1,11 +1,15 @@
 package me.whereareiam.yui.interests.service;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.model.component.ComponentAttributes;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.service.InteractionService;
+import me.whereareiam.yui.interests.message.GeneratedJourneyMessages;
+import me.whereareiam.yui.interests.message.GeneratedTopicMessages;
+import me.whereareiam.yui.interests.message.JourneyMessages;
+import me.whereareiam.yui.interests.message.TopicMessages;
 import me.whereareiam.yui.interests.model.Topics;
 import net.dv8tion.jda.api.components.selections.SelectOption;
 import net.dv8tion.jda.api.components.selections.StringSelectMenu;
@@ -33,9 +37,12 @@ public class TopicMenu {
 	public static final Key<Boolean> COMMAND = Key.of("interests.command", Boolean.class);
 
 	private static final int DESCRIPTION = 100;
+	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
+	private static final TopicMessages TOPICS = new GeneratedTopicMessages();
 
 	private final InteractionService interactions;
 	private final ObjectProvider<Topics> topics;
+	private final TextService texts;
 
 	public StringSelectMenu menu(Fluctlight member, Set<String> picked, ComponentAttributes attributes) {
 		List<SelectOption> options = topics.getObject().all().keySet().stream()
@@ -43,26 +50,22 @@ public class TopicMenu {
 				.toList();
 
 		return interactions.createStringSelectMenu(PATH, attributes)
-				.setPlaceholder(Translatable.text("interests.journey.topics.placeholder").resolve(member))
+				.setPlaceholder(texts.resolve(MESSAGES.topics().placeholder(), member))
 				.setMinValues(0)
 				.setMaxValues(Math.max(1, options.size()))
 				.addOptions(options)
 				.build();
 	}
 
-	private static SelectOption option(String topic, Fluctlight member, boolean picked) {
-		String key = "interests.topics." + topic + ".";
-		SelectOption option = SelectOption.of(text(key + "name", topic, member), topic).withDefault(picked);
-		String description = text(key + "description", "", member);
+	private SelectOption option(String id, Fluctlight member, boolean picked) {
+		TopicMessages.Topic topic = TOPICS.topic(id);
+		String name = texts.has(topic.name()) ? texts.resolve(topic.name(), member) : id;
+		SelectOption option = SelectOption.of(name, id).withDefault(picked);
+		if (!texts.has(topic.description())) return option;
+
+		String description = texts.resolve(topic.description(), member);
 		if (description.isBlank()) return option;
 
 		return option.withDescription(description.length() > DESCRIPTION ? description.substring(0, DESCRIPTION) : description);
-	}
-
-	// A text the administrator did not write shows the fallback, not its key.
-	private static String text(String key, String fallback, Fluctlight member) {
-		String text = Translatable.text(key).resolve(member);
-
-		return text.equals(key) ? fallback : text;
 	}
 }

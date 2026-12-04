@@ -4,7 +4,9 @@ import lombok.Getter;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
 import me.whereareiam.yui.api.exception.command.base.CommandException;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.CommandErrorMessages;
+import me.whereareiam.yui.api.message.GeneratedCommandErrorMessages;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.util.style.StyleKit;
 import org.jetbrains.annotations.NotNull;
 
@@ -21,11 +23,10 @@ public class CooldownActiveException extends CommandException {
 	}
 
 	@Override
-	public @NotNull ExceptionResponse createResponse(@NotNull Interaction interaction) {
-		long user = interaction.fluctlight().getId();
-
+	public @NotNull ExceptionResponse createResponse(@NotNull Interaction interaction, @NotNull TextService texts) {
+		CommandErrorMessages.Cooldown cooldown = new GeneratedCommandErrorMessages().cooldown();
 		return ExceptionResponse.embed(StyleKit.embeds().warning()
-				.setTitle(Translatable.text("commands.error.cooldown.title").resolve(user))
-				.setDescription(Translatable.text("commands.error.cooldown.description").with("seconds", secondsLeft).resolve(user)));
+				.setTitle(texts.resolve(cooldown.title(), interaction.fluctlight()))
+				.setDescription(texts.resolve(cooldown.description(secondsLeft), interaction.fluctlight())));
 	}
 }

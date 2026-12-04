@@ -2,12 +2,15 @@ package me.whereareiam.yui.common.role;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.Constants;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.role.FactRoles;
 import me.whereareiam.yui.api.type.audit.AuditCategory;
 import me.whereareiam.yui.api.util.Audit;
+import me.whereareiam.yui.common.message.AuditMessages;
+import me.whereareiam.yui.common.message.GeneratedAuditMessages;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Role;
@@ -25,8 +28,11 @@ import java.util.concurrent.CompletableFuture;
 @Service
 @RequiredArgsConstructor
 public class DefaultFactRoles implements FactRoles {
+	private static final AuditMessages.Role MESSAGES = new GeneratedAuditMessages().member().role();
+
 	private final JDA jda;
 	private final ObjectProvider<Settings> settings;
+	private final TextService texts;
 
 	@Override
 	public @NotNull CompletableFuture<Void> hold(long member, @NotNull String role, boolean holds, @NotNull String fact) {
@@ -48,14 +54,15 @@ public class DefaultFactRoles implements FactRoles {
 				});
 	}
 
-	private static void logged(long member, Role role, boolean holds, String fact) {
+	private void logged(long member, Role role, boolean holds, String fact) {
 		log.info("[Roles] {} {} {} for {}", holds ? "Gave" : "Took", member, role.getName(), fact);
+		String mention = "<@" + member + ">";
+		Message change = holds
+				? MESSAGES.given(mention, role.getAsMention(), fact)
+				: MESSAGES.taken(mention, role.getAsMention(), fact);
+
 		Audit.log(AuditCategory.MEMBERS, Constants.AuditEntries.MEMBER_ROLE)
-				.withLocalizedText(locale -> Translatable.text(holds ? "audit.member.role.given" : "audit.member.role.taken")
-						.with("mention", "<@" + member + ">")
-						.with("role", role.getAsMention())
-						.with("fact", fact)
-						.resolve(locale))
+				.withLocalizedText(locale -> texts.resolve(change, locale))
 				.send();
 	}
 }

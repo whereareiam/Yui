@@ -1,12 +1,15 @@
 package me.whereareiam.yui.common.conversation;
 
 import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.conversation.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.util.style.StyleKit;
+import me.whereareiam.yui.common.message.ConversationMessages;
+import me.whereareiam.yui.common.message.GeneratedConversationMessages;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -25,10 +28,14 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class ConversationClosing {
+	private static final ConversationMessages.Close MESSAGES = new GeneratedConversationMessages().close();
+
 	private final ConversationLedger ledger;
 	private final ConversationTranscript transcript;
 	private final ApplicationEventPublisher events;
+	private final TextService texts;
 	private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "conversation-closing");
 		thread.setDaemon(true);
@@ -36,12 +43,6 @@ public class ConversationClosing {
 	});
 	private final Map<OpenConversation, ScheduledFuture<?>> idle = new ConcurrentHashMap<>();
 	private final Map<OpenConversation, ScheduledFuture<?>> lifetime = new ConcurrentHashMap<>();
-
-	public ConversationClosing(ConversationLedger ledger, ConversationTranscript transcript, ApplicationEventPublisher events) {
-		this.ledger = ledger;
-		this.transcript = transcript;
-		this.events = events;
-	}
 
 	/**
 	 * Starts counting down a conversation's idle time and lifetime.
@@ -100,12 +101,10 @@ public class ConversationClosing {
 
 	private CompletableFuture<?> warn(OpenConversation conversation, Duration warn) {
 		long member = conversation.getMembers().iterator().next();
-		Translatable title = Translatable.text("conversations.close.title");
-		Translatable description = Translatable.text("conversations.close.description").with("seconds", warn.getSeconds());
 
 		return conversation.getChannel().sendMessageEmbeds(StyleKit.embeds().warning()
-						.setTitle(title.resolve(member))
-						.setDescription(description.resolve(member))
+						.setTitle(texts.resolve(MESSAGES.title(), member))
+						.setDescription(texts.resolve(MESSAGES.description(warn.getSeconds()), member))
 						.build())
 				.submit()
 				.exceptionally(error -> {

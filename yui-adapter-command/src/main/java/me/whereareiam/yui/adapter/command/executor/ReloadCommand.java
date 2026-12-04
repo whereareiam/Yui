@@ -1,14 +1,18 @@
 package me.whereareiam.yui.adapter.command.executor;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.adapter.command.message.CommandMessages;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.util.Components;
 import me.whereareiam.yui.api.util.style.StyleKit;
@@ -34,12 +38,15 @@ import java.util.concurrent.CompletableFuture;
  */
 @Slf4j
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class ReloadCommand {
 	private final Registry<Reloadable> reloadableRegistry;
+	private final TextService texts;
 
 	private static final String CONFIRM_LISTENER = "command_reload_confirm";
 	private static final String CANCEL_LISTENER = "command_reload_cancel";
+	private static final CommandMessages.Reload MESSAGES = new GeneratedCommandMessages().reload();
+	private static final Words WORDS = new GeneratedWords();
 
 	@Definition("reload")
 	@Command("reload")
@@ -48,12 +55,12 @@ public class ReloadCommand {
 
 		// Create confirmation embed
 		EmbedBuilder embed = StyleKit.embeds().warning();
-		embed.setTitle(Translatable.text("commands.reload.confirmation.title").resolve(fluctlight));
-		embed.setDescription(Translatable.text("commands.reload.confirmation.description").resolve(fluctlight));
+		embed.setTitle(texts.resolve(MESSAGES.confirmation().title(), fluctlight));
+		embed.setDescription(texts.resolve(MESSAGES.confirmation().description(), fluctlight));
 
 		// Create buttons
-		var confirmButton = Components.button(ButtonStyle.DANGER, CONFIRM_LISTENER, Translatable.text("words.confirm").resolve(fluctlight));
-		var cancelButton = Components.button(ButtonStyle.SECONDARY, CANCEL_LISTENER, Translatable.text("words.cancel").resolve(fluctlight));
+		var confirmButton = Components.button(ButtonStyle.DANGER, CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), fluctlight));
+		var cancelButton = Components.button(ButtonStyle.SECONDARY, CANCEL_LISTENER, texts.resolve(WORDS.cancel(), fluctlight));
 
 		// Send the confirmation message with buttons
 		interaction.replyCallback()
@@ -74,8 +81,8 @@ public class ReloadCommand {
 					log.error("Error during reload process", throwable);
 
 					event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-									.setTitle(Translatable.text("commands.reload.error.title").resolve(fluctlight))
-									.setDescription(Translatable.text("commands.reload.error.description").resolve(fluctlight))
+									.setTitle(texts.resolve(MESSAGES.error().title(), fluctlight))
+									.setDescription(texts.resolve(MESSAGES.error().description(), fluctlight))
 									.build())
 							.setComponents()
 							.queue();
@@ -105,8 +112,8 @@ public class ReloadCommand {
 
 			// Success embed
 			EmbedBuilder successEmbed = StyleKit.embeds().success();
-			successEmbed.setTitle(Translatable.text("commands.reload.success.title").resolve(fluctlight));
-			successEmbed.setDescription(Translatable.text("commands.reload.success.description").resolve(fluctlight));
+			successEmbed.setTitle(texts.resolve(MESSAGES.success().title(), fluctlight));
+			successEmbed.setDescription(texts.resolve(MESSAGES.success().description(), fluctlight));
 
 			// Remove buttons and show success message
 			event.getHook()
@@ -117,7 +124,7 @@ public class ReloadCommand {
 		} catch (Exception e) {
 			log.error("Error during reload process", e);
 			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-							.setTitle(Translatable.text("commands.reload.error.title").resolve(fluctlight))
+							.setTitle(texts.resolve(MESSAGES.error().title(), fluctlight))
 							.build())
 					.setComponents()
 					.queue();
@@ -131,8 +138,8 @@ public class ReloadCommand {
 
 		// Show cancellation message and remove buttons
 		event.getHook().editOriginalEmbeds(StyleKit.embeds().info()
-						.setTitle(Translatable.text("commands.reload.cancelled.title").resolve(fluctlight))
-						.setDescription(Translatable.text("commands.reload.cancelled.description").resolve(fluctlight))
+						.setTitle(texts.resolve(MESSAGES.cancelled().title(), fluctlight))
+						.setDescription(texts.resolve(MESSAGES.cancelled().description(), fluctlight))
 						.build())
 				.setComponents()
 				.queue();

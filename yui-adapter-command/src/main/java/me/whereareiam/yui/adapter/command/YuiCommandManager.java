@@ -1,10 +1,7 @@
 package me.whereareiam.yui.adapter.command;
 
 import lombok.Getter;
-import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
-import me.whereareiam.yui.adapter.command.factory.YuiJDACommandFactory;
-import me.whereareiam.yui.adapter.command.parser.FluctlightParser;
-import me.whereareiam.yui.adapter.command.permission.CommandDefaultPermissions;
+import me.whereareiam.yui.adapter.command.factory.YuiCommandFactories;
 import me.whereareiam.yui.adapter.command.registration.JDARegistrationHandler;
 import me.whereareiam.yui.api.command.Interaction;
 import net.dv8tion.jda.api.JDA;
@@ -32,9 +29,7 @@ public final class YuiCommandManager extends JDA6CommandManager<Interaction> {
 			final @NotNull ExecutionCoordinator<Interaction> executionCoordinator,
 			final @NotNull JDAInteraction.InteractionMapper<Interaction> senderMapper,
 			final @NotNull ScheduledExecutorService scheduledExecutorService,
-			final @NotNull CommandDefinitionRegistry definitionRegistry,
-			final @NotNull FluctlightParser fluctlightParser,
-			final @NotNull CommandDefaultPermissions defaultPermissions,
+			final @NotNull YuiCommandFactories commandFactories,
 			final @NotNull JDA jda
 	) {
 		super(executionCoordinator, senderMapper);
@@ -45,6 +40,6 @@ public final class YuiCommandManager extends JDA6CommandManager<Interaction> {
 		this.commandRegistrationHandler(new JDARegistrationHandler(scheduledExecutorService, this, jda));
 
 		// Install custom command factory with multilanguage support
-		this.commandFactory(new YuiJDACommandFactory(this.commandTree(), definitionRegistry, fluctlightParser, defaultPermissions));
+		this.commandFactory(commandFactories.create(this.commandTree()));
 	}
 }

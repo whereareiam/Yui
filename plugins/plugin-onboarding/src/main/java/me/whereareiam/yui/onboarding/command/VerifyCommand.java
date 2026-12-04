@@ -5,17 +5,18 @@ import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.util.style.StyleKit;
 import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
 import me.whereareiam.yui.onboarding.api.OnboardingService;
+import me.whereareiam.yui.onboarding.message.CommandMessages;
+import me.whereareiam.yui.onboarding.message.GeneratedCommandMessages;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -25,6 +26,7 @@ import java.util.function.Supplier;
 @Component
 @RequiredArgsConstructor
 public class VerifyCommand {
+	private static final CommandMessages.Verify MESSAGES = new GeneratedCommandMessages().verify();
 	private static final Map<Start, Supplier<EmbedBuilder>> KINDS = new EnumMap<>(Map.of(
 			Start.STARTED, () -> StyleKit.embeds().success(),
 			Start.VERIFIED, () -> StyleKit.embeds().info(),
@@ -33,6 +35,7 @@ public class VerifyCommand {
 	));
 
 	private final OnboardingService onboarding;
+	private final TextService texts;
 
 	@Definition("verify")
 	@Command("verify <user>")
@@ -44,12 +47,21 @@ public class VerifyCommand {
 				.thenAccept(start -> interaction.getHook().editOriginalEmbeds(reply(start, target, moderator)).queue());
 	}
 
-	private static MessageEmbed reply(Start start, Fluctlight target, Fluctlight moderator) {
-		String texts = "onboarding.commands.verify." + start.name().toLowerCase(Locale.ROOT) + ".";
+	private MessageEmbed reply(Start start, Fluctlight target, Fluctlight moderator) {
+		CommandMessages.Reply reply = reply(start);
 
 		return KINDS.get(start).get()
-				.setTitle(Translatable.text(texts + "title").resolve(moderator))
-				.setDescription(Translatable.text(texts + "description").with("user", target.getAsMention()).resolve(moderator))
+				.setTitle(texts.resolve(reply.title(), moderator))
+				.setDescription(texts.resolve(reply.description(target.getAsMention()), moderator))
 				.build();
+	}
+
+	private static CommandMessages.Reply reply(Start start) {
+		return switch (start) {
+			case STARTED -> MESSAGES.started();
+			case VERIFIED -> MESSAGES.verified();
+			case RUNNING -> MESSAGES.running();
+			case REFUSED -> MESSAGES.refused();
+		};
 	}
 }

@@ -8,8 +8,10 @@ import me.whereareiam.yui.api.event.journey.JourneyCompletedEvent;
 import me.whereareiam.yui.api.event.journey.JourneyFailedEvent;
 import me.whereareiam.yui.api.event.journey.base.JourneyEvent;
 import me.whereareiam.yui.api.event.journey.session.JourneySessionTimeoutEvent;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.onboarding.message.GeneratedSettingsMessages;
+import me.whereareiam.yui.onboarding.message.SettingsMessages;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.service.OnboardingAudit;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
@@ -29,11 +31,14 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class JourneyOutcomes {
+	private static final SettingsMessages MESSAGES = new GeneratedSettingsMessages();
+
 	private final ConversationService conversations;
 	private final OnboardingAudit audit;
 	private final ObjectProvider<OnboardingSettings> settings;
 	private final ObjectProvider<Settings> yui;
 	private final JDA jda;
+	private final TextService texts;
 
 	@EventListener
 	public void onCompleted(JourneyCompletedEvent event) {
@@ -72,7 +77,7 @@ public class JourneyOutcomes {
 		Guild guild = jda.getGuildById(yui.getObject().getGuild());
 		if (guild == null) return;
 
-		String reason = Translatable.text("onboarding.settings.deadline.kick").resolve(member);
+		String reason = texts.resolve(MESSAGES.deadline().kick(), member);
 		guild.kick(UserSnowflake.fromId(member)).reason(reason).queue(
 				done -> log.info("[Onboarding] Kicked {}: {}", member, reason),
 				error -> log.warn("[Onboarding] Could not kick {}: {}", member, error.getMessage())

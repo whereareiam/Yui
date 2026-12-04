@@ -5,7 +5,9 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
 import me.whereareiam.yui.api.exception.command.base.CommandException;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.CommandErrorMessages;
+import me.whereareiam.yui.api.message.GeneratedCommandErrorMessages;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.util.style.StyleKit;
 import net.dv8tion.jda.api.EmbedBuilder;
 import org.incendo.cloud.context.CommandContext;
@@ -29,7 +31,10 @@ import java.util.function.Supplier;
 @Slf4j
 @RequiredArgsConstructor
 public final class DefaultExceptionFormatter {
+	private static final CommandErrorMessages MESSAGES = new GeneratedCommandErrorMessages();
+
 	private final JDA6CommandManager<Interaction> commandManager;
+	private final TextService texts;
 
 	/**
 	 * Creates an exception handler for {@link NoSuchCommandException}.
@@ -40,9 +45,8 @@ public final class DefaultExceptionFormatter {
 			CommandContext<Interaction> commandContext = context.context();
 			handleWithDefer(commandContext, () -> {
 				Interaction interaction = commandContext.sender();
-				long userId = interaction.fluctlight().getId();
-				String title = Translatable.text("commands.error.command.title").resolve(userId);
-				String description = Translatable.text("commands.error.command.description").resolve(userId);
+				String title = texts.resolve(MESSAGES.command().title(), interaction.fluctlight());
+				String description = texts.resolve(MESSAGES.command().description(), interaction.fluctlight());
 
 				return StyleKit.embeds().error()
 						.setTitle(title)
@@ -61,10 +65,9 @@ public final class DefaultExceptionFormatter {
 			String correctSyntax = context.exception().correctSyntax();
 			handleWithDefer(commandContext, () -> {
 				Interaction interaction = commandContext.sender();
-				long userId = interaction.fluctlight().getId();
-				String title = Translatable.text("commands.error.syntax.title").resolve(userId);
-				String description = Translatable.text("commands.error.syntax.description").resolve(userId);
-				String fieldName = Translatable.text("commands.error.syntax.fields.correctUsage").resolve(userId);
+				String title = texts.resolve(MESSAGES.syntax().title(), interaction.fluctlight());
+				String description = texts.resolve(MESSAGES.syntax().description(), interaction.fluctlight());
+				String fieldName = texts.resolve(MESSAGES.syntax().correctUsage(), interaction.fluctlight());
 
 				return StyleKit.embeds().error()
 						.setTitle(title)
@@ -85,10 +88,9 @@ public final class DefaultExceptionFormatter {
 			String errorMessage = cause.getMessage();
 			handleWithDefer(commandContext, () -> {
 				Interaction interaction = commandContext.sender();
-				long userId = interaction.fluctlight().getId();
-				String title = Translatable.text("commands.error.argument.title").resolve(userId);
-				String description = Translatable.text("commands.error.argument.description").resolve(userId);
-				String fieldName = Translatable.text("commands.error.argument.fields.errorDetails").resolve(userId);
+				String title = texts.resolve(MESSAGES.argument().title(), interaction.fluctlight());
+				String description = texts.resolve(MESSAGES.argument().description(), interaction.fluctlight());
+				String fieldName = texts.resolve(MESSAGES.argument().errorDetails(), interaction.fluctlight());
 
 				return StyleKit.embeds().error()
 						.setTitle(title)
@@ -108,10 +110,9 @@ public final class DefaultExceptionFormatter {
 			String permission = context.exception().permissionResult().permission().permissionString();
 			handleWithDefer(commandContext, () -> {
 				Interaction interaction = commandContext.sender();
-				long userId = interaction.fluctlight().getId();
-				String title = Translatable.text("commands.error.permission.title").resolve(userId);
-				String description = Translatable.text("commands.error.permission.description").resolve(userId);
-				String fieldName = Translatable.text("commands.error.permission.fields.requiredPermission").resolve(userId);
+				String title = texts.resolve(MESSAGES.permission().title(), interaction.fluctlight());
+				String description = texts.resolve(MESSAGES.permission().description(), interaction.fluctlight());
+				String fieldName = texts.resolve(MESSAGES.permission().requiredPermission(), interaction.fluctlight());
 
 				return StyleKit.embeds().error()
 						.setTitle(title)
@@ -130,9 +131,8 @@ public final class DefaultExceptionFormatter {
 			CommandContext<Interaction> commandContext = context.context();
 			handleWithDefer(commandContext, () -> {
 				Interaction interaction = commandContext.sender();
-				long userId = interaction.fluctlight().getId();
-				String title = Translatable.text("commands.error.sender.title").resolve(userId);
-				String description = Translatable.text("commands.error.sender.description").resolve(userId);
+				String title = texts.resolve(MESSAGES.sender().title(), interaction.fluctlight());
+				String description = texts.resolve(MESSAGES.sender().description(), interaction.fluctlight());
 
 				return StyleKit.embeds().error()
 						.setTitle(title)
@@ -191,7 +191,7 @@ public final class DefaultExceptionFormatter {
 						if (handler != null) {
 							response = handler.apply(commandException);
 						} else {
-							response = commandException.createResponse(interaction);
+							response = commandException.createResponse(interaction, texts);
 						}
 						
 						// Send the response via hook
@@ -201,7 +201,7 @@ public final class DefaultExceptionFormatter {
 				}
 				
 				// Fallback if defer failed
-				ExceptionResponse response = commandException.createResponse(interaction);
+				ExceptionResponse response = commandException.createResponse(interaction, texts);
 				exceptionHandlerRegistry.sendResponse(commandContext, response);
 				return;
 			}
@@ -218,9 +218,8 @@ public final class DefaultExceptionFormatter {
 			String finalErrorMessage = errorMessage;
 			handleWithDefer(commandContext, () -> {
 				Interaction interaction = commandContext.sender();
-				long userId = interaction.fluctlight().getId();
-				String title = Translatable.text("commands.error.unexpected.title").resolve(userId);
-				String description = Translatable.text("commands.error.unexpected.description").with("value", finalErrorMessage).resolve(userId);
+				String title = texts.resolve(MESSAGES.unexpected().title(), interaction.fluctlight());
+				String description = texts.resolve(MESSAGES.unexpected().description(finalErrorMessage), interaction.fluctlight());
 
 				return StyleKit.embeds().error()
 						.setTitle(title)
@@ -254,9 +253,8 @@ public final class DefaultExceptionFormatter {
 			String finalErrorMessage = errorMessage;
 			handleWithDefer(commandContext, () -> {
 				Interaction interaction = commandContext.sender();
-				long userId = interaction.fluctlight().getId();
-				String title = Translatable.text("commands.error.unexpected.title").resolve(userId);
-				String description = Translatable.text("commands.error.unexpected.description").with("value", finalErrorMessage).resolve(userId);
+				String title = texts.resolve(MESSAGES.unexpected().title(), interaction.fluctlight());
+				String description = texts.resolve(MESSAGES.unexpected().description(finalErrorMessage), interaction.fluctlight());
 
 				return StyleKit.embeds().error()
 						.setTitle(title)

@@ -5,9 +5,10 @@ import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
 import me.whereareiam.yui.adapter.command.manager.YuiCommandMetaKeys;
 import me.whereareiam.yui.adapter.command.parser.FluctlightParser;
 import me.whereareiam.yui.adapter.command.permission.CommandDefaultPermissions;
+import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.fluctlight.FluctlightService;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
@@ -44,6 +45,7 @@ public final class YuiJDACommandFactory implements JDACommandFactory<Interaction
     private final DiscordCommandFactory<Interaction> discordCommandFactory;
     private final NodeProcessor<Interaction> nodeProcessor;
     private final CommandDefaultPermissions defaultPermissions;
+    private final TextService texts;
 
     private CommandScopePredicate<Interaction> commandScopePredicate = CommandScopePredicate.alwaysTrue();
 
@@ -51,10 +53,12 @@ public final class YuiJDACommandFactory implements JDACommandFactory<Interaction
             @NotNull CommandTree<Interaction> commandTree,
             @NotNull CommandDefinitionRegistry definitionRegistry,
             @NotNull FluctlightParser fluctlightParser,
-            @NotNull CommandDefaultPermissions defaultPermissions
+            @NotNull CommandDefaultPermissions defaultPermissions,
+            @NotNull TextService texts
     ) {
         this.commandTree = Objects.requireNonNull(commandTree, "commandTree");
         this.defaultPermissions = Objects.requireNonNull(defaultPermissions, "defaultPermissions");
+        this.texts = Objects.requireNonNull(texts, "texts");
         this.definitionRegistry = Objects.requireNonNull(definitionRegistry, "definitionRegistry");
 
         // Reuse Cloud's standard option registry setup
@@ -137,32 +141,12 @@ public final class YuiJDACommandFactory implements JDACommandFactory<Interaction
                 data.setContexts(InteractionContextType.GUILD);
 
             // Descriptions are keys of texts, set in every locale they have
-            localize(data, command.description());
+            data.setDescriptionLocalizations(localizations(command.description()));
 
             commands.add(data);
         }
 
         return commands;
-    }
-
-    /**
-     * Sets a component's descriptions in every locale its text has: a description is the key of a text
-     * ({@code commands.clear.description}), or plain text that stays as written.
-     */
-    private static void localize(@NotNull Object localizable, @Nullable String description) {
-        if (description == null || description.isBlank()) return;
-
-        Map<DiscordLocale, String> localizations = localizations(description);
-        if (localizations.isEmpty()) return;
-
-        switch (localizable) {
-            case SlashCommandData data -> data.setDescriptionLocalizations(localizations);
-            case SubcommandData data -> data.setDescriptionLocalizations(localizations);
-            case SubcommandGroupData data -> data.setDescriptionLocalizations(localizations);
-            case OptionData data -> data.setDescriptionLocalizations(localizations);
-            default -> {
-            }
-        }
     }
 
     /**
@@ -174,7 +158,7 @@ public final class YuiJDACommandFactory implements JDACommandFactory<Interaction
             @Nullable CommandDefinition definition
     ) {
         SubcommandData subcommandData = new SubcommandData(option.name(), text(option.description()));
-        localize(subcommandData, option.description());
+        subcommandData.setDescriptionLocalizations(localizations(option.description()));
 
         for (DiscordOption<Interaction> child : option.options()) {
             if (child instanceof DiscordOption.SubCommand)
@@ -200,7 +184,7 @@ public final class YuiJDACommandFactory implements JDACommandFactory<Interaction
             List<String> currentPath
     ) {
         SubcommandGroupData subcommandGroupData = new SubcommandGroupData(option.name(), text(option.description()));
-        localize(subcommandGroupData, option.description());
+        subcommandGroupData.setDescriptionLocalizations(localizations(option.description()));
 
         for (DiscordOption<Interaction> child : option.options()) {
             if (child instanceof DiscordOption.Variable)
@@ -232,7 +216,7 @@ public final class YuiJDACommandFactory implements JDACommandFactory<Interaction
                 text(option.description())
         ).setRequired(option.required());
 
-        localize(optionData, option.description());
+        optionData.setDescriptionLocalizations(localizations(option.description()));
 
         // Standard option configuration (mirrors StandardJDACommandFactory)
         if (option.range() != null)
@@ -314,24 +298,29 @@ public final class YuiJDACommandFactory implements JDACommandFactory<Interaction
     }
 
     /**
-     * The description in Yui's default locale: its text, or the description itself when it is no key of one.
+     * The description in Yui's default locale. A description is the key of a command's message, as
+     * {@link me.whereareiam.yui.api.command.CommandTexts} names it ({@code commands.clear.description}), or plain text
+     * that stays as written.
      */
-    private static @NotNull String text(@Nullable String description) {
+    private @NotNull String text(@Nullable String description) {
         if (description == null || description.isBlank()) return "";
 
-        return Translatable.text(description).resolveDefault();
+        Message message = Message.of(description);
+        return texts.has(message) ? texts.resolve(message) : description;
     }
 
     /**
-     * The description in each Discord locale the text resolves in.
+     * The description in each Discord locale, when it is the key of a message; plain text has none.
      */
-    private static @NotNull Map<DiscordLocale, String> localizations(@NotNull String description) {
+    private @NotNull Map<DiscordLocale, String> localizations(@Nullable String description) {
         Map<DiscordLocale, String> localizations = new HashMap<>();
+        if (description == null || description.isBlank() || !texts.has(Message.of(description))) return localizations;
+
         for (DiscordLocale locale : DiscordLocale.values()) {
             if (locale == DiscordLocale.UNKNOWN) continue;
 
-            String translated = Translatable.text(description).resolve(locale);
-            if (!translated.isBlank() && !translated.equals(description)) localizations.put(locale, translated);
+            String translated = texts.resolve(Message.of(description), locale);
+            if (!translated.isBlank()) localizations.put(locale, translated);
         }
 
         return localizations;

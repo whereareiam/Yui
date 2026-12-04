@@ -11,12 +11,14 @@ import me.whereareiam.yui.api.fluctlight.FluctlightService;
 import me.whereareiam.yui.api.journey.JourneyKeys;
 import me.whereareiam.yui.api.journey.JourneyService;
 import me.whereareiam.yui.api.journey.definition.JourneyConfigurationDefinition;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.conversation.Conversations;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
 import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
 import me.whereareiam.yui.api.type.journey.JourneyStatus;
+import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
+import me.whereareiam.yui.onboarding.message.JourneyMessages;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.entities.Message;
@@ -48,11 +50,13 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 	public static final String ID = "onboarding";
 
 	private static final Set<JourneyStatus> ACTIVE = EnumSet.of(JourneyStatus.RUNNING, JourneyStatus.WAITING);
+	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
 
 	private final JourneyService journeys;
 	private final ConversationService conversations;
 	private final FluctlightService fluctlights;
 	private final ObjectProvider<OnboardingSettings> settings;
+	private final TextService texts;
 
 	public boolean isRunning(long member) {
 		return session(member).isPresent();
@@ -130,8 +134,8 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 
 	private ConversationOptions options(Fluctlight fluctlight) {
 		return ConversationOptions.builder()
-				.name(Translatable.text("onboarding.journey.conversation.name").with("name", fluctlight.getName()).resolve(fluctlight))
-				.message(Translatable.text("onboarding.journey.conversation.message").with("mention", fluctlight.getAsMention()).resolve(fluctlight))
+				.name(texts.resolve(MESSAGES.conversation().name(fluctlight.getName()), fluctlight))
+				.message(texts.resolve(MESSAGES.conversation().message(fluctlight.getAsMention()), fluctlight))
 				.close(close())
 				.build();
 	}

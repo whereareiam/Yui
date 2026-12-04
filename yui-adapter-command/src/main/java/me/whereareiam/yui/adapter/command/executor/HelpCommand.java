@@ -1,6 +1,9 @@
 package me.whereareiam.yui.adapter.command.executor;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.semantica.Message;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.adapter.command.message.HelpMessages;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
@@ -9,7 +12,9 @@ import me.whereareiam.yui.api.annotation.command.Optional;
 import me.whereareiam.yui.api.command.CommandService;
 import me.whereareiam.yui.api.command.CommandTexts;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.type.CommandCategory;
@@ -29,11 +34,14 @@ import java.util.List;
 import java.util.Map;
 
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class HelpCommand {
-	private final CommandService commandService;
-
 	private static final String CATEGORY_LISTENER = "command_help_category";
+	private static final HelpMessages MESSAGES = new GeneratedCommandMessages().help();
+	private static final Words.Categories CATEGORIES = new GeneratedWords().category();
+
+	private final CommandService commandService;
+	private final TextService texts;
 
 	@Definition("help")
 	@Command("help [category]")
@@ -58,16 +66,16 @@ public class HelpCommand {
 
 	private void globalHelp(IReplyCallback reply, Fluctlight fluctlight) {
 		EmbedBuilder embed = StyleKit.embeds().primary();
-		embed.setTitle(Translatable.text("commands.help.information.global.title").resolve(fluctlight));
-		embed.setDescription(Translatable.text("commands.help.information.global.description").resolve(fluctlight));
+		embed.setTitle(texts.resolve(MESSAGES.information().global().title(), fluctlight));
+		embed.setDescription(texts.resolve(MESSAGES.information().global().description(), fluctlight));
 
 		for (CommandCategory category : CommandCategory.values()) {
 			if (category == CommandCategory.NONE)
 				continue;
 
 			embed.addField(
-					Translatable.text(category.getKey()).resolve(fluctlight),
-					Translatable.text("commands.help.category." + category.name().toLowerCase()).resolve(fluctlight),
+					texts.resolve(category.title(CATEGORIES), fluctlight),
+					texts.resolve(about(category), fluctlight),
 					false
 			);
 		}
@@ -75,7 +83,7 @@ public class HelpCommand {
 		List<SelectOption> options = Arrays.stream(CommandCategory.values())
 				.filter(category -> category != CommandCategory.NONE)
 				.map(category -> SelectOption.of(
-						Translatable.text(category.getKey()).resolve(fluctlight),
+						texts.resolve(category.title(CATEGORIES), fluctlight),
 						category.name().toLowerCase()
 				))
 				.toList();
@@ -93,15 +101,10 @@ public class HelpCommand {
 	private void categoryHelp(IReplyCallback event, Fluctlight fluctlight, CommandCategory category) {
 		EmbedBuilder embed = StyleKit.embeds().primary();
 		
-		String categoryName = Translatable.text(category.getKey()).resolve(fluctlight);
-		
-		embed.setTitle(Translatable.text("commands.help.information.specific.title")
-			.with("categoryName", categoryName)
-			.resolve(fluctlight));
-		
-		embed.setDescription(Translatable.text("commands.help.information.specific.description")
-			.with("categoryName", categoryName)
-			.resolve(fluctlight));
+		HelpMessages.Specific specific = MESSAGES.information().specific();
+		String categoryName = texts.resolve(category.title(CATEGORIES), fluctlight);
+		embed.setTitle(texts.resolve(specific.title(categoryName), fluctlight));
+		embed.setDescription(texts.resolve(specific.description(categoryName), fluctlight));
 
 		// Get commands for this category, showing only primary command names (first alias)
 		for (Map.Entry<String, CommandDefinition> entry : commandService.getDefinitions().entrySet().stream()
@@ -118,22 +121,11 @@ public class HelpCommand {
 			if (aliases == null || aliases.isEmpty())
 				continue;
 
-			String primaryName = aliases.getFirst();
-			CommandTexts texts = commandService.texts(entry.getKey());
-
-			String commandName = Translatable.text(primaryName).resolve(fluctlight);
-			String exampleText = Translatable.text(texts.example()).resolve(fluctlight);
-			String descriptionText = Translatable.text(texts.description()).resolve(fluctlight);
-
+			CommandTexts command = commandService.texts(entry.getKey());
 			embed.addField(
-				Translatable.text("commands.help.information.specific.headFormat")
-					.with("commandName", commandName)
-					.resolve(fluctlight),
-				Translatable.text("commands.help.information.specific.footFormat")
-					.with("example", exampleText)
-					.with("description", descriptionText)
-					.resolve(fluctlight),
-				false
+					texts.resolve(specific.headFormat(aliases.getFirst()), fluctlight),
+					texts.resolve(specific.footFormat(command.example(), command.description()), fluctlight),
+					false
 			);
 		}
 
@@ -145,5 +137,16 @@ public class HelpCommand {
 		event.replyEmbeds(embed.build())
 				.setEphemeral(true)
 				.queue();
+	}
+
+	// What a listed category is for; NONE holds the commands help does not list.
+	private static Message about(CommandCategory category) {
+		return switch (category) {
+			case UTILITY -> MESSAGES.category().utility();
+			case FUN -> MESSAGES.category().fun();
+			case MODERATION -> MESSAGES.category().moderation();
+			case ADMINISTRATION -> MESSAGES.category().administration();
+			case NONE -> throw new IllegalArgumentException("Help does not list the category NONE");
+		};
 	}
 }

@@ -37,7 +37,7 @@ dependencies {
 | `exports` | packages plugins that depend on it may use, such as its own `-api` |
 | `updates` | where its releases are, `GITHUB:owner/repository`, for Yui's updater |
 
-Modules listed under `bundled` in `dependencies { }` are packed into the jar; a plugin's own `-api` goes there. Yui's API, JDA, Spring, Conditia, Semantica and Jakarta Persistence are provided by Yui and are never packed.
+Modules listed under `bundled` in `dependencies { }` are packed into the jar; a plugin's own `-api` goes there. Yui's API, JDA, Spring, Conditia, Semantica and Jakarta Persistence are provided by Yui and are never packed. The Gradle plugin also runs Semantica's processor, of the Semantica the Yui it was released with uses, which checks the plugin's [texts](./texts/index.md) and packs their defaults.
 
 ## The main class
 
@@ -89,27 +89,47 @@ public class CommandsProvider extends PluginConfigProvider<Commands> implements 
 }
 ```
 
+Its texts, the description and example Discord shows and the reply, are declared with their English defaults:
+
+```java
+@Messages("greeting.commands")
+public interface CommandMessages {
+	Hello hello();
+
+	interface Hello {
+		@Default("Says hello")
+		Message description();
+
+		@Default("/hello")
+		Message example();
+
+		@Default("Hello {mention} {emoji}")
+		Message reply(String mention, String emoji);
+	}
+}
+```
+
 ```java
 @Component
 @RequiredArgsConstructor
 public class HelloCommand {
+	private static final CommandMessages MESSAGES = new GeneratedCommandMessages();
+
 	private final ObjectProvider<GreetingSettings> settings;
+	private final TextService texts;
 
 	@Definition("hello")
 	@Command("hello")
 	public void onCommand(Interaction interaction) {
 		Fluctlight member = interaction.fluctlight();
-		String reply = Translatable.text("greeting.commands.hello.reply")
-				.with("mention", member.getAsMention())
-				.with("emoji", settings.getObject().getEmoji())
-				.resolve(member);
+		String reply = texts.resolve(MESSAGES.hello().reply(member.getAsMention(), settings.getObject().getEmoji()), member);
 
 		interaction.replyCallback().reply(reply).setEphemeral(true).queue();
 	}
 }
 ```
 
-The usage `{alias}` makes `/hello` a command of its own; `{command} {alias}` makes it `/yui hello`. Its description and reply are [texts](./texts/index.md).
+The usage `{alias}` makes `/hello` a command of its own; `{command} {alias}` makes it `/yui hello`. `GeneratedCommandMessages` is written by Semantica's processor, which Yui's Gradle plugin runs; see [Texts](./texts/index.md).
 
 ## Loading it
 

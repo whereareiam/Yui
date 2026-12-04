@@ -5,9 +5,16 @@ import me.whereareiam.conditia.result.Verdict;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
 import me.whereareiam.yui.api.exception.command.base.CommandException;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.semantica.Message;
+import me.whereareiam.semantica.Value;
+import me.whereareiam.yui.api.message.CommandErrorMessages;
+import me.whereareiam.yui.api.message.GeneratedCommandErrorMessages;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.util.style.StyleKit;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * A command's {@code requires:} did not hold for the member who used it. The reply says why: the text of the failed
@@ -26,24 +33,28 @@ public class RequirementFailedException extends CommandException {
 	}
 
 	@Override
-	public @NotNull ExceptionResponse createResponse(@NotNull Interaction interaction) {
-		long user = interaction.fluctlight().getId();
-
+	public @NotNull ExceptionResponse createResponse(@NotNull Interaction interaction, @NotNull TextService texts) {
+		CommandErrorMessages.Requirement requirement = new GeneratedCommandErrorMessages().requirement();
 		return ExceptionResponse.embed(StyleKit.embeds().error()
-				.setTitle(Translatable.text("commands.error.requirement.title").resolve(user))
-				.setDescription(description(user)));
+				.setTitle(texts.resolve(requirement.title(), interaction.fluctlight()))
+				.setDescription(texts.resolve(description(requirement, texts), interaction.fluctlight())));
 	}
 
-	private String description(long user) {
+	// The failed condition's reason when its owner wrote one, else the command's own denied text, else Yui's.
+	private Message description(CommandErrorMessages.Requirement requirement, TextService texts) {
 		if (verdict instanceof Verdict.Failed failed && failed.key().isPresent()) {
-			String key = "commands.error.requirement.reasons." + failed.key().get();
-			String reason = Translatable.text(key).with(failed.reason().orElseThrow().values()).resolve(user);
-			if (!reason.equals(key)) return reason;
+			Message reason = requirement.reasons(failed.key().get()).with(values(failed.reason().orElseThrow().values()));
+			if (texts.has(reason)) return reason;
 		}
 
-		String key = "commands." + command + ".denied";
-		String denied = Translatable.text(key).resolve(user);
+		Message denied = Message.of("commands." + command + ".denied");
+		return texts.has(denied) ? denied : requirement.description();
+	}
 
-		return denied.equals(key) ? Translatable.text("commands.error.requirement.description").resolve(user) : denied;
+	private static Map<String, Value> values(Map<String, ?> values) {
+		Map<String, Value> typed = new LinkedHashMap<>();
+		values.forEach((name, value) -> typed.put(name, Value.text(String.valueOf(value))));
+
+		return typed;
 	}
 }

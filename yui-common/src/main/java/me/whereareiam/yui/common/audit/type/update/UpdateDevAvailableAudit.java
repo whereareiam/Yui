@@ -1,14 +1,16 @@
 package me.whereareiam.yui.common.audit.type.update;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.api.event.update.UpdateAvailableEvent;
-import me.whereareiam.yui.api.message.Translatable;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.type.audit.AuditCategory;
 import me.whereareiam.yui.api.type.audit.AuditSeverity;
 import me.whereareiam.yui.api.util.Audit;
 import me.whereareiam.yui.api.util.style.StyleKit;
-import net.dv8tion.jda.api.EmbedBuilder;
+import me.whereareiam.yui.common.message.AuditMessages;
+import me.whereareiam.yui.common.message.GeneratedAuditMessages;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -17,44 +19,31 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class UpdateDevAvailableAudit {
-    @EventListener
-    public void onUpdateAvailableEvent(UpdateAvailableEvent event) {
-        if (!event.isDevBuild()) return;
+	private static final AuditMessages.Dev MESSAGES = new GeneratedAuditMessages().update().available().dev();
 
-        Integer commitsBehind = event.getCommitsBehind();
-        if (commitsBehind == null) {
-            log.debug("Skipping dev build audit for {} - missing commitsBehind", event.getComponentId());
-            return;
-        }
+	private final TextService texts;
 
-        Audit.log(AuditCategory.SYSTEM, Constants.AuditEntries.UPDATE_AVAILABLE)
-                .withSeverity(AuditSeverity.WARNING)
-                .withLocalizedEmbed(locale -> {
-                    String title = Translatable.text("audit.update.available.dev.title")
-                            .with("name", event.getComponentName())
-                            .resolve(locale);
-                    String description = Translatable.text("audit.update.available.dev.description")
-                            .with("name", event.getComponentName())
-                            .with("commits", String.valueOf(commitsBehind))
-                            .resolve(locale);
+	@EventListener
+	public void onUpdateAvailableEvent(UpdateAvailableEvent event) {
+		if (!event.isDevBuild()) return;
 
-                    EmbedBuilder embed = StyleKit.embeds().warning();
-                    embed.setTitle(title);
-                    embed.setDescription(description);
-                    embed.addField(
-                            Translatable.text("audit.update.available.dev.fields.latest").resolve(locale),
-                            event.getLatestVersion(),
-                            true
-                    );
-                    embed.addField(
-                            Translatable.text("audit.update.available.dev.fields.current").resolve(locale),
-                            event.getCurrentVersion(),
-                            true
-                    );
+		Integer commitsBehind = event.getCommitsBehind();
+		if (commitsBehind == null) {
+			log.debug("Skipping dev build audit for {} - missing commitsBehind", event.getComponentId());
+			return;
+		}
 
-                    return embed.build();
-                })
-                .send();
-    }
+		String name = event.getComponentName();
+		Audit.log(AuditCategory.SYSTEM, Constants.AuditEntries.UPDATE_AVAILABLE)
+				.withSeverity(AuditSeverity.WARNING)
+				.withLocalizedEmbed(locale -> StyleKit.embeds().warning()
+						.setTitle(texts.resolve(MESSAGES.title(name), locale))
+						.setDescription(texts.resolve(MESSAGES.description(name, event.getLatestVersion(), commitsBehind), locale))
+						.addField(texts.resolve(MESSAGES.fields().latest(), locale), event.getLatestVersion(), true)
+						.addField(texts.resolve(MESSAGES.fields().current(), locale), event.getCurrentVersion(), true)
+						.build())
+				.send();
+	}
 }

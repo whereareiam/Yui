@@ -131,11 +131,8 @@ class CommandDefinitionParserTest {
 
 	@Test
 	void parsesVariablesFromUsageString() {
-		// given
-		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(new TestCommandManager());
-
 		// when
-		List<CommandDefinitionParser.VariableToken> tokens = parser.parseUsage("<name> [optional] <required>");
+		List<CommandDefinitionParser.VariableToken> tokens = CommandDefinitionParser.parseUsage("<name> [optional] <required>");
 
 		// then
 		assertEquals(3, tokens.size(), "Should parse 3 variable tokens");
@@ -156,12 +153,9 @@ class CommandDefinitionParserTest {
 
 	@Test
 	void ignoresPlaceholderTokensInUsage() {
-		// given
-		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(new TestCommandManager());
-
 		// when: parsing usage with {command} placeholder (e.g., "{command} {alias}" means
 		// the root command name will be substituted here, like "yui reload")
-		List<CommandDefinitionParser.VariableToken> tokens = parser.parseUsage("{command} <name>");
+		List<CommandDefinitionParser.VariableToken> tokens = CommandDefinitionParser.parseUsage("{command} <name>");
 
 		// then: should ignore {command} placeholder during variable parsing
 		// (it's used for command path construction, not as a variable)
@@ -171,12 +165,9 @@ class CommandDefinitionParserTest {
 
 	@Test
 	void ignoresAliasPlaceholderInUsage() {
-		// given
-		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(new TestCommandManager());
-
 		// when: parsing usage with {alias} placeholder (e.g., "{command} {alias}" means
 		// "yui reload" where "reload" is the command's alias)
-		List<CommandDefinitionParser.VariableToken> tokens = parser.parseUsage("{command} {alias} <name>");
+		List<CommandDefinitionParser.VariableToken> tokens = CommandDefinitionParser.parseUsage("{command} {alias} <name>");
 
 		// then: should ignore both {command} and {alias} placeholders during variable parsing
 		assertEquals(1, tokens.size(), "Should only parse actual variables, ignoring placeholders");
@@ -185,11 +176,8 @@ class CommandDefinitionParserTest {
 
 	@Test
 	void handlesGreedyVariables() {
-		// given
-		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(new TestCommandManager());
-
 		// when
-		List<CommandDefinitionParser.VariableToken> tokens = parser.parseUsage("<message...>");
+		List<CommandDefinitionParser.VariableToken> tokens = CommandDefinitionParser.parseUsage("<message...>");
 
 		// then
 		assertEquals(1, tokens.size());
@@ -236,7 +224,7 @@ class CommandDefinitionParserTest {
 
 		// The description is the key of the command's text
 		String description = command.commandDescription().description().textDescription();
-		assertEquals("commands.testMain.description", description);
+		assertEquals("commands.test-main.description", description);
 	}
 
 	@Test
