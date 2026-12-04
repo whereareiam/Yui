@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.Constants;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.service.AuditService;
@@ -13,12 +14,15 @@ import me.whereareiam.yui.common.message.AuditMessages;
 import me.whereareiam.yui.common.message.GeneratedAuditMessages;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.UserSnowflake;
+import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -34,6 +38,7 @@ public class DefaultFactRoles implements FactRoles {
 	private final @NotNull ObjectProvider<Settings> settings;
 	private final @NotNull TextService texts;
 	private final @NotNull AuditService audit;
+	private final @NotNull Embeds embeds;
 
 	@Override
 	public @NotNull CompletableFuture<Void> hold(long member, @NotNull String role, boolean holds, @NotNull String fact) {
@@ -58,11 +63,24 @@ public class DefaultFactRoles implements FactRoles {
 
 	private void logged(long member, Role role, boolean holds, String fact) {
 		log.info("[Roles] {} {} {} for {}", holds ? "Gave" : "Took", member, role.getName(), fact);
-		String mention = "<@" + member + ">";
-		Message change = holds
-				? MESSAGES.given(mention, role.getAsMention(), fact)
-				: MESSAGES.taken(mention, role.getAsMention(), fact);
+		audit.embed(AuditCategory.MEMBERS, Constants.AuditEntries.MEMBER_ROLE, locale -> embed(member, role, holds, fact, locale));
+	}
 
-		audit.text(AuditCategory.MEMBERS, Constants.AuditEntries.MEMBER_ROLE, locale -> texts.resolve(change, locale));
+	// The entry as the other entries of members are: a title, what happened, and who, which role and why.
+	private MessageEmbed embed(long member, Role role, boolean holds, String fact, DiscordLocale locale) {
+		String mention = "<@" + member + ">";
+		Message title = holds ? MESSAGES.given().title() : MESSAGES.taken().title();
+		Message description = holds
+				? MESSAGES.given().description(mention, role.getAsMention())
+				: MESSAGES.taken().description(mention, role.getAsMention());
+
+		return (holds ? embeds.success() : embeds.warning())
+				.setTitle(texts.resolve(title, locale))
+				.setDescription(texts.resolve(description, locale))
+				.addField(texts.resolve(MESSAGES.fields().target(), locale), mention, true)
+				.addField(texts.resolve(MESSAGES.fields().role(), locale), role.getAsMention(), true)
+				.addField(texts.resolve(MESSAGES.fields().reason(), locale), fact, false)
+				.setTimestamp(Instant.now())
+				.build();
 	}
 }
