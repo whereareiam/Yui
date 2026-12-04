@@ -1,6 +1,5 @@
 package me.whereareiam.yui.adapter.command.permission;
 
-import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
 import me.whereareiam.yui.adapter.command.manager.YuiCommandMetaKeys;
@@ -24,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code cooldown.group} share the wait. Runs after the requirements, so only a use that may run starts a cooldown.
  */
 @Component
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 public class CommandCooldownPostprocessor implements CommandPostprocessor<Interaction> {
 	private final @NotNull CommandDefinitionRegistry definitions;
 
@@ -34,13 +33,6 @@ public class CommandCooldownPostprocessor implements CommandPostprocessor<Intera
 	private final @NotNull Clock clock;
 
 	private final Map<Key, Instant> ends = new ConcurrentHashMap<>();
-
-	/**
-	 * @param definitions the definitions that give each command its cooldown
-	 */
-	public CommandCooldownPostprocessor(@NotNull CommandDefinitionRegistry definitions) {
-		this(definitions, Clock.systemUTC());
-	}
 
 	@Override
 	public void accept(@NotNull CommandPostprocessingContext<Interaction> context) {
