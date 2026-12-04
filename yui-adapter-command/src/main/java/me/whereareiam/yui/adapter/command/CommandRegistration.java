@@ -6,6 +6,7 @@ import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
 import me.whereareiam.yui.adapter.command.definition.DefinitionProviderRegistry;
 import me.whereareiam.yui.adapter.command.definition.ProvidedDefinition;
 import me.whereareiam.yui.adapter.command.parsing.definition.CommandDefinitionParser;
+import me.whereareiam.yui.adapter.command.permission.CommandPlaces;
 import me.whereareiam.yui.adapter.command.registration.AnnotationCommandRegistrar;
 import me.whereareiam.yui.adapter.command.registration.CommandScanner;
 import me.whereareiam.yui.api.annotation.command.Definition;
@@ -38,18 +39,19 @@ class CommandRegistration {
 	private final @NotNull CommandDefinitionRegistry definitionRegistry;
 	private final @NotNull DefinitionProviderRegistry definitionProviderRegistry;
 	private final @NotNull CommandScanner commandScanner;
+	private final @NotNull CommandPlaces places;
 
 	private AnnotationCommandRegistrar<Interaction> registrar;
 
 	/**
-	 * Registers every command container of a context and tracks their definitions by it.
+	 * Registers every command container of a context, tracks their definitions by it and binds each definition's
+	 * {@code requires:}. A definition that cannot be bound fails the registration, so a plugin's fails that plugin's
+	 * start, and Yui's own stops Yui, with the path of the line at fault.
 	 */
 	void register(@NotNull ApplicationContext context) {
 		DefinitionSnapshot snapshot = buildSnapshot();
 		Collection<Object> containers = commandScanner.findCommand(context);
-		DefinitionNamespace namespace = DefinitionNamespace.of(context);
-
-		log.debug("Registering {} command containers for context (pluginId: {})", containers.size(), namespace.getPluginId());
+		log.debug("Registering {} command containers for context {}", containers.size(), context.getId());
 
 		registerContainers(snapshot, containers);
 
@@ -57,9 +59,9 @@ class CommandRegistration {
 			Set<String> definitionIds = extractDefinitionIds(container.getClass());
 			log.debug("Container {} has definition IDs: {}", container.getClass().getSimpleName(), definitionIds);
 			definitionIds.forEach(id -> {
-				String namespacedId = namespace.qualify(id);
-				definitionRegistry.trackDefinition(context, namespacedId);
-				log.debug("Tracked definition: {}", namespacedId);
+				definitionRegistry.trackDefinition(context, id);
+				definitionRegistry.get(id).ifPresent(definition -> places.place(id, definition));
+				log.debug("Tracked definition: {}", id);
 			});
 		}
 	}

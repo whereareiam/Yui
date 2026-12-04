@@ -69,11 +69,8 @@ class CommandUnregistration {
 			return;
 		}
 
-		DefinitionNamespace namespace = DefinitionNamespace.of(context);
-		for (String trackedId : trackedIds) {
-			String definitionId = namespace.unqualify(trackedId);
+		for (String definitionId : trackedIds)
 			definitionRegistry.get(definitionId).ifPresent(definition -> deleteRootCommands(definition, definitionId));
-		}
 
 		definitionRegistry.removeByContext(context);
 		log.debug("Unregistered {} command definitions from context", trackedIds.size());

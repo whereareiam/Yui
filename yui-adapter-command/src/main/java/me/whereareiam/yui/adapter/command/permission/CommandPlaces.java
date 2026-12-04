@@ -1,5 +1,6 @@
 package me.whereareiam.yui.adapter.command.permission;
 
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.DeferredPlace;
@@ -9,16 +10,15 @@ import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The place of each command's {@code requires:}, bound once and kept until its definition reloads. Every command is
- * bound when Yui is ready, so a condition that names an unknown type, audience or part stops startup with its path
+ * The place of each command's {@code requires:}, bound once and kept until its definition reloads. A command is bound
+ * as the context it belongs to registers it, so a condition that names an unknown type, audience or part stops Yui's
+ * start for one of Yui's commands, and the plugin's start for one of a plugin's, with its path
  * ({@code commands.clear.requires[0].audience}).
  */
 @Component
@@ -29,10 +29,9 @@ public class CommandPlaces implements Reloadable {
 	private final @NotNull Registry<Reloadable> reloadables;
 	private final Map<String, Bound> places = new ConcurrentHashMap<>();
 
-	@EventListener(ApplicationReadyEvent.class)
-	void bindAll() {
+	@PostConstruct
+	void start() {
 		reloadables.register(this);
-		definitions.getAll().forEach(this::place);
 	}
 
 	/**
