@@ -20,6 +20,6 @@ public class OnboardingAudiences implements AudienceDefaults {
 
 	@Override
 	public @NotNull Audiences defaults() {
-		return new Audiences(Map.of("verified", reader.parse("- verified: true", Requirements.class)));
+		return new Audiences(Map.of("verified", reader.parse("- onboarding:verified: true", Requirements.class)));
 	}
 }

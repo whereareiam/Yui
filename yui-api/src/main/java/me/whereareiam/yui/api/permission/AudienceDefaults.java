@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
  * @Component
  * public class OnboardingAudiences implements AudienceDefaults {
  *     public Audiences defaults() {
- *         return new Audiences(Map.of("verified", reader.parse("- verified: true", Requirements.class)));
+ *         return new Audiences(Map.of("verified", reader.parse("- onboarding:verified: true", Requirements.class)));
  *     }
  * }
  * }</pre>

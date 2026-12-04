@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 /**
- * {@code verified: true}: the actor finished onboarding; {@code verified: false}, they did not.
+ * {@code onboarding:verified: true}: the actor finished onboarding; {@code onboarding:verified: false}, they did not.
  */
 @Component
 @RequiredArgsConstructor
@@ -20,7 +20,7 @@ public final class VerifiedCondition implements ConditionType.Single<Actor, Veri
 	private final OnboardingService onboarding;
 
 	/**
-	 * How the condition is written: {@code verified: true} asks for a verified actor, {@code verified: false} for one
+	 * How the condition is written: {@code onboarding:verified: true} asks for a verified actor, {@code onboarding:verified: false} for one
 	 * who is not.
 	 */
 	@Getter

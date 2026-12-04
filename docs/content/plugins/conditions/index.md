@@ -43,7 +43,7 @@ public final class VerifiedCondition implements ConditionType.Single<Actor, Veri
 }
 ```
 
-`Actor` is the member: their user, their membership of the server and what Yui knows of them. Settings are a class of their own, read through the constructor marked `@JsonCreator`; settings of one field read the line's value directly: `verified: true`.
+`Actor` is the member: their user, their membership of the server and what Yui knows of them. Settings are a class of their own, read through the constructor marked `@JsonCreator`; settings of one field read the line's value directly. A plugin's condition is named with its id, in configs as in its own audiences: `onboarding:verified: true`.
 
 ## Audiences
 
@@ -57,7 +57,7 @@ public class OnboardingAudiences implements AudienceDefaults {
 
 	@Override
 	public @NotNull Audiences defaults() {
-		return new Audiences(Map.of("verified", reader.parse("- verified: true", Requirements.class)));
+		return new Audiences(Map.of("verified", reader.parse("- onboarding:verified: true", Requirements.class)));
 	}
 }
 ```

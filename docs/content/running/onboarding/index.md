@@ -3,7 +3,7 @@ title: Onboarding
 description: Greet new members in a private conversation, ask their languages and verify them.
 ---
 
-Onboarding greets each new member in a [conversation](../conversations/index.md) of its own. They pick the language they speak best, then any others, then read a closing text, and are verified: they get the verified role, and the condition `verified: true` and the audience `onboarding:verified` hold for them. Other plugins add steps between, such as [Interests](../interests/index.md).
+Onboarding greets each new member in a [conversation](../conversations/index.md) of its own. They pick the language they speak best, then any others, then read a closing text, and are verified: they get the verified role, and the condition `onboarding:verified: true` and the audience `onboarding:verified` hold for them. Other plugins add steps between, such as [Interests](../interests/index.md).
 
 ```yaml
 # plugins/onboarding/settings.yml

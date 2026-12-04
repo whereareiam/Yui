@@ -33,7 +33,7 @@ A command without `requires` is open to everyone. A command whose list comes dow
 | `not: { … }` | the nested condition does not hold |
 | `audience: moderator` | the named list holds, see below |
 
-Plugins add conditions of their own; their names carry no prefix (`verified: true` from Onboarding, `owns: [yui]` from Arcadeya's products), only their audiences do.
+Plugins add conditions of their own, named with the plugin's id as their audiences are: `onboarding:verified: true` from Onboarding, `arcadeya-products:owns: [yui]` from Arcadeya's products. Two plugins may each have a condition of the same name.
 
 ## Audiences
 
