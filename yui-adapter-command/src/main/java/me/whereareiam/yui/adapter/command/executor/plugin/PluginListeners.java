@@ -8,19 +8,19 @@ import lombok.NoArgsConstructor;
  * draw them.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class PluginListeners {
+public final class PluginListeners {
 	/**
 	 * A view's button; the payload is the action of the {@link Category}.
 	 */
-	static final String CATEGORY = "command_plugin_category";
+	public static final String CATEGORY = "command_plugin_category";
 
 	/**
 	 * A listed plugin's button; the payload is the view's action and the plugin's id, as {@code action|id}.
 	 */
-	static final String SELECT = "command_plugin_select";
+	public static final String SELECT = "command_plugin_select";
 
-	static final String BACK = "command_plugin_back";
-	static final String RELOAD_ALL = "command_plugin_reload_all";
-	static final String RELOAD_ALL_CONFIRM = "command_plugin_reload_all_confirm";
-	static final String RELOAD_ALL_CANCEL = "command_plugin_reload_all_cancel";
+	public static final String BACK = "command_plugin_back";
+	public static final String RELOAD_ALL = "command_plugin_reload_all";
+	public static final String RELOAD_ALL_CONFIRM = "command_plugin_reload_all_confirm";
+	public static final String RELOAD_ALL_CANCEL = "command_plugin_reload_all_cancel";
 }

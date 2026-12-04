@@ -1,6 +1,8 @@
 package me.whereareiam.yui.adapter.command.executor.plugin;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.adapter.command.executor.plugin.view.PluginCategoryView;
+import me.whereareiam.yui.adapter.command.executor.plugin.view.PluginOverview;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;

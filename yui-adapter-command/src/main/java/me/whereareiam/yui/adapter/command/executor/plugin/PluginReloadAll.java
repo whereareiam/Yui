@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.exception.ExtensionException;
 import me.whereareiam.chassis.model.InstalledExtension;
 import me.whereareiam.chassis.type.ExtensionState;
+import me.whereareiam.yui.adapter.command.executor.plugin.view.PluginOverview;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.adapter.command.message.PluginMessages;
 import me.whereareiam.yui.api.message.Embeds;

@@ -87,10 +87,6 @@ plugin:
       - ""
       - "Кнопки ниже включают, отключают и перезагружают плагины."
       - "Пересканируй папку плагинов, чтобы установить добавленные с тех пор jar-файлы."
-      - ""
-    format:
-      - "<index>. <name> [v<version>]"
-      - " <authors>"
     fields:
       enabled: "Активны [{count}]"
       disabled: "Отключены [{count}]"
@@ -100,39 +96,25 @@ plugin:
     empty: "Нет плагинов для включения"
     description:
       - "Здесь можно включить плагины, которые сейчас отключены."
-      - ""
-      - "<list>"
-    format:
-      - "<index>. <name> [v<version>]"
-      - " <authors>"
   disable:
     title: "Отключить плагины"
     empty: "Нет плагинов для отключения"
     description:
       - "Здесь можно отключить плагины, которые сейчас включены."
-      - ""
-      - "<list>"
-    format:
-      - "<index>. <name> [v<version>]"
-      - " <authors>"
   reload:
     title: "Перезагрузить плагины"
     empty: "Ни один плагин не запущен"
     description:
       - "Перезагрузка заново читает jar плагина и запускает с нуля его и зависящие от него плагины."
-      - ""
-      - "<list>"
-    format:
-      - "<index>. <name> [v<version>]"
-      - " <authors>"
   rescan:
     title: "Папка плагинов пересканирована"
     empty: "Все плагины запущены или отключены"
     description:
       - "Jar-файлы, добавленные в папку плагинов, установлены. Эти плагины ожидают или завершились с ошибкой:"
-      - ""
-      - "<list>"
-    format: "<index>. <name>: <reason>"
+  lines:
+    line: "{index}. {name} [v{version}]"
+    authors: "{authors}"
+    waiting: "{index}. {name}: {reason}"
   action:
     error-title: "Действие не выполнено: {actionName}"
     reload:

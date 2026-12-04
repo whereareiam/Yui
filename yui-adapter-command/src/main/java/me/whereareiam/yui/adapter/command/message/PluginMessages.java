@@ -5,9 +5,8 @@ import me.whereareiam.semantica.declaration.Default;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code commands.plugin}: managing plugins. In a view's description {@code <list>} is where its plugins go; a
- * plugin's line names its {@code <index>}, {@code <name>}, {@code <version>}, {@code <authors>}, {@code <id>} and,
- * after a rescan, {@code <reason>}.
+ * {@code commands.plugin}: managing plugins. A view lists its plugins below its description, a line each
+ * ({@link Lines}).
  */
 public interface PluginMessages {
 	@Default("Manage bot plugins")
@@ -21,6 +20,8 @@ public interface PluginMessages {
 	@NotNull Controls controls();
 
 	@NotNull Main main();
+
+	@NotNull Lines lines();
 
 	@NotNull Enable enable();
 
@@ -65,13 +66,9 @@ public interface PluginMessages {
 				"Here you can manage the plugins of the bot.",
 				"",
 				"Use the buttons below to enable, disable or reload plugins.",
-				"Rescan the plugins folder to install jars added since.",
-				""
+				"Rescan the plugins folder to install jars added since."
 		})
 		@NotNull Message description();
-
-		@Default({"<index>. <name> [v<version>]", " <authors>"})
-		@NotNull Message format();
 
 		@NotNull Fields fields();
 
@@ -88,6 +85,21 @@ public interface PluginMessages {
 	}
 
 	/**
+	 * A listed plugin: its number in the list, name and version, and below it its authors where it names any; after a
+	 * rescan, why it waits or failed.
+	 */
+	interface Lines {
+		@Default("{index}. {name} [v{version}]")
+		@NotNull Message line(int index, @NotNull String name, @NotNull String version);
+
+		@Default("{authors}")
+		@NotNull Message authors(@NotNull String authors);
+
+		@Default("{index}. {name}: {reason}")
+		@NotNull Message waiting(int index, @NotNull String name, @NotNull String reason);
+	}
+
+	/**
 	 * A view of the plugins one action applies to.
 	 */
 	interface View {
@@ -96,8 +108,6 @@ public interface PluginMessages {
 		@NotNull Message empty();
 
 		@NotNull Message description();
-
-		@NotNull Message format();
 	}
 
 	interface Enable extends View {
@@ -110,12 +120,8 @@ public interface PluginMessages {
 		Message empty();
 
 		@Override
-		@Default({"Here you can enable plugins that are currently disabled.", "", "<list>"})
+		@Default({"Here you can enable plugins that are currently disabled."})
 		Message description();
-
-		@Override
-		@Default({"<index>. <name> [v<version>]", " <authors>"})
-		Message format();
 	}
 
 	interface Disable extends View {
@@ -128,12 +134,8 @@ public interface PluginMessages {
 		Message empty();
 
 		@Override
-		@Default({"Here you can disable plugins that are currently enabled.", "", "<list>"})
+		@Default({"Here you can disable plugins that are currently enabled."})
 		Message description();
-
-		@Override
-		@Default({"<index>. <name> [v<version>]", " <authors>"})
-		Message format();
 	}
 
 	interface Reload extends View {
@@ -146,12 +148,8 @@ public interface PluginMessages {
 		Message empty();
 
 		@Override
-		@Default({"Reloading reads a plugin's jar again and starts it, and the plugins that depend on it, anew.", "", "<list>"})
+		@Default({"Reloading reads a plugin's jar again and starts it, and the plugins that depend on it, anew."})
 		Message description();
-
-		@Override
-		@Default({"<index>. <name> [v<version>]", " <authors>"})
-		Message format();
 	}
 
 	interface Rescan extends View {
@@ -164,12 +162,8 @@ public interface PluginMessages {
 		Message empty();
 
 		@Override
-		@Default({"Jars added to the plugins folder are installed. These plugins wait or failed:", "", "<list>"})
+		@Default({"Jars added to the plugins folder are installed. These plugins wait or failed:"})
 		Message description();
-
-		@Override
-		@Default("<index>. <name>: <reason>")
-		Message format();
 	}
 
 	interface Action {

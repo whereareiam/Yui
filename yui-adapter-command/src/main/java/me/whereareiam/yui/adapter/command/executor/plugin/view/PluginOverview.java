@@ -1,9 +1,11 @@
-package me.whereareiam.yui.adapter.command.executor.plugin;
+package me.whereareiam.yui.adapter.command.executor.plugin.view;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.model.InstalledExtension;
 import me.whereareiam.chassis.type.ExtensionState;
 import me.whereareiam.semantica.Message;
+import me.whereareiam.yui.adapter.command.executor.plugin.Category;
+import me.whereareiam.yui.adapter.command.executor.plugin.PluginListeners;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.adapter.command.message.PluginMessages;
 import me.whereareiam.yui.api.message.Embeds;
@@ -31,7 +33,7 @@ import java.util.function.IntFunction;
  */
 @Component
 @RequiredArgsConstructor
-class PluginOverview {
+public class PluginOverview {
 	private static final PluginMessages MESSAGES = new GeneratedCommandMessages().plugin();
 	private static final int SHOWN_LINES = 5;
 
@@ -39,18 +41,19 @@ class PluginOverview {
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
 	private final @NotNull InteractionService interactions;
+	private final @NotNull PluginLines lines;
 
 	/**
 	 * @param fluctlight the member it is shown to, whose language the texts are in
 	 * @return the overview of the plugins
 	 */
-	@NotNull EmbedBuilder embed(@NotNull Fluctlight fluctlight) {
+	public @NotNull EmbedBuilder embed(@NotNull Fluctlight fluctlight) {
 		EmbedBuilder embed = embeds.primary();
 		embed.setTitle(texts.resolve(MESSAGES.main().title(), fluctlight));
 		embed.setDescription(texts.resolve(MESSAGES.main().description(), fluctlight));
 
 		List<InstalledExtension> all = pluginManager.plugins().stream()
-				.sorted(Comparator.comparing(plugin -> Category.name(plugin).toLowerCase(Locale.ROOT)))
+				.sorted(Comparator.comparing(InstalledExtension::getId))
 				.toList();
 		PluginMessages.Main.Fields fields = MESSAGES.main().fields();
 		field(embed, fluctlight, fields::enabled, inState(all, ExtensionState.ENABLED));
@@ -66,7 +69,7 @@ class PluginOverview {
 	 * @param fluctlight the member they are shown to
 	 * @return the row of controls below the overview
 	 */
-	@NotNull ActionRow controls(@NotNull Fluctlight fluctlight) {
+	public @NotNull ActionRow controls(@NotNull Fluctlight fluctlight) {
 		PluginMessages.Controls controls = MESSAGES.controls();
 
 		return ActionRow.of(
@@ -87,9 +90,7 @@ class PluginOverview {
 	private void field(EmbedBuilder embed, Fluctlight fluctlight, IntFunction<Message> heading, List<InstalledExtension> plugins) {
 		if (plugins.isEmpty()) return;
 
-		String format = texts.resolve(MESSAGES.main().format(), fluctlight);
-		List<String> lines = new ArrayList<>();
-		for (int i = 0; i < plugins.size(); i++) lines.add(Category.line(format, i + 1, plugins.get(i)).replace("\n", "\n    "));
+		List<String> lines = this.lines.of(plugins, fluctlight);
 
 		embed.addField(texts.resolve(heading.apply(plugins.size()), fluctlight), shorten(String.join("\n", lines)), true);
 	}

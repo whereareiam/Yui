@@ -1,7 +1,6 @@
 package me.whereareiam.yui.adapter.command.executor.plugin;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.chassis.model.ExtensionDescriptor;
 import me.whereareiam.chassis.model.InstalledExtension;
 import me.whereareiam.chassis.type.ExtensionState;
 import me.whereareiam.yui.adapter.command.message.PluginMessages;
@@ -75,29 +74,11 @@ public enum Category {
 				.toList();
 	}
 
-	static String line(String format, int index, InstalledExtension plugin) {
-		ExtensionDescriptor descriptor = plugin.getDescriptor();
-		String authors = descriptor == null ? "" : String.join(", ", descriptor.getAuthors());
-		String line = format
-				.replace("<index>", String.valueOf(index))
-				.replace("<name>", name(plugin))
-				.replace("<version>", descriptor == null ? "?" : descriptor.getVersion().toString())
-				.replace("<authors>", authors)
-				.replace("<id>", plugin.getId())
-				.replace("<reason>", reason(plugin));
 
-		return line.trim();
-	}
-
-	static String name(InstalledExtension plugin) {
+	private static String name(InstalledExtension plugin) {
 		return plugin.getDescriptor() == null ? plugin.getId() : plugin.getDescriptor().getName();
 	}
 
-	private static String reason(InstalledExtension plugin) {
-		if (plugin.getFailure() != null) return String.valueOf(plugin.getFailure().getMessage());
-
-		return String.join(", ", plugin.getWaitingFor());
-	}
 
 	private static boolean waitingOrFailed(InstalledExtension plugin) {
 		return plugin.getState() == ExtensionState.WAITING || plugin.getState() == ExtensionState.FAILED;

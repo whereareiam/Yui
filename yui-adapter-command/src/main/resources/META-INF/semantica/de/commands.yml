@@ -87,10 +87,6 @@ plugin:
       - ""
       - "Nutze die Buttons unten, um Plugins zu aktivieren, zu deaktivieren oder neu zu laden."
       - "Scanne den Plugin-Ordner neu, um seitdem hinzugefügte Jars zu installieren."
-      - ""
-    format:
-      - "<index>. <name> [v<version>]"
-      - " <authors>"
     fields:
       enabled: "Aktiv [{count}]"
       disabled: "Deaktiviert [{count}]"
@@ -100,39 +96,25 @@ plugin:
     empty: "Keine Plugins zum Aktivieren verfügbar"
     description:
       - "Hier kannst du derzeit deaktivierte Plugins aktivieren."
-      - ""
-      - "<list>"
-    format:
-      - "<index>. <name> [v<version>]"
-      - " <authors>"
   disable:
     title: "Plugins deaktivieren"
     empty: "Keine Plugins zum Deaktivieren verfügbar"
     description:
       - "Hier kannst du derzeit aktive Plugins deaktivieren."
-      - ""
-      - "<list>"
-    format:
-      - "<index>. <name> [v<version>]"
-      - " <authors>"
   reload:
     title: "Plugins neu laden"
     empty: "Kein Plugin läuft"
     description:
       - "Beim Neuladen wird die Jar eines Plugins neu gelesen und das Plugin samt den davon abhängigen Plugins neu gestartet."
-      - ""
-      - "<list>"
-    format:
-      - "<index>. <name> [v<version>]"
-      - " <authors>"
   rescan:
     title: "Plugin-Ordner neu gescannt"
     empty: "Jedes Plugin läuft oder ist deaktiviert"
     description:
       - "Jars, die zum Plugin-Ordner hinzugefügt wurden, sind installiert. Diese Plugins warten oder sind fehlgeschlagen:"
-      - ""
-      - "<list>"
-    format: "<index>. <name>: <reason>"
+  lines:
+    line: "{index}. {name} [v{version}]"
+    authors: "{authors}"
+    waiting: "{index}. {name}: {reason}"
   action:
     error-title: "Aktion fehlgeschlagen: {actionName}"
     reload:

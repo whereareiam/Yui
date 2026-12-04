@@ -1,7 +1,9 @@
-package me.whereareiam.yui.adapter.command.executor.plugin;
+package me.whereareiam.yui.adapter.command.executor.plugin.view;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.model.InstalledExtension;
+import me.whereareiam.yui.adapter.command.executor.plugin.Category;
+import me.whereareiam.yui.adapter.command.executor.plugin.PluginListeners;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.adapter.command.message.PluginMessages;
 import me.whereareiam.yui.api.message.Embeds;
@@ -29,7 +31,7 @@ import java.util.List;
  */
 @Component
 @RequiredArgsConstructor
-class PluginCategoryView {
+public class PluginCategoryView {
 	private static final PluginMessages MESSAGES = new GeneratedCommandMessages().plugin();
 	private static final Words WORDS = new GeneratedWords();
 	private static final int BUTTONS_PER_ROW = 5;
@@ -38,6 +40,7 @@ class PluginCategoryView {
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
 	private final @NotNull InteractionService interactions;
+	private final @NotNull PluginLines lines;
 
 	/**
 	 * Shows the view: edits the message of a button, or answers the command with it.
@@ -47,7 +50,7 @@ class PluginCategoryView {
 	 * @param category   the view
 	 * @param showBack   whether the view leads back to the overview
 	 */
-	void render(@NotNull IReplyCallback event, @NotNull Fluctlight fluctlight, @NotNull Category category, boolean showBack) {
+	public void render(@NotNull IReplyCallback event, @NotNull Fluctlight fluctlight, @NotNull Category category, boolean showBack) {
 		EmbedBuilder embed = embed(category, fluctlight);
 		List<Button> buttons = buttons(category);
 
@@ -79,7 +82,7 @@ class PluginCategoryView {
 	 * @param fluctlight the member
 	 * @param category   the view
 	 */
-	void refresh(@NotNull ButtonInteractionEvent event, @NotNull Fluctlight fluctlight, @NotNull Category category) {
+	public void refresh(@NotNull ButtonInteractionEvent event, @NotNull Fluctlight fluctlight, @NotNull Category category) {
 		EmbedBuilder embed = embed(category, fluctlight);
 		List<ActionRow> rows = toRows(buttons(category), true, fluctlight, category);
 
@@ -98,17 +101,15 @@ class PluginCategoryView {
 		return embed;
 	}
 
-	// The view's plugins, a line each in its format, in its description's <list>.
+	// The view's description, and its plugins below it, a line each.
 	private String content(Category category, Fluctlight fluctlight) {
 		PluginMessages.View view = category.texts(MESSAGES);
 		List<InstalledExtension> listed = category.candidates(pluginManager);
 		if (listed.isEmpty()) return texts.resolve(view.empty(), fluctlight);
 
-		String format = texts.resolve(view.format(), fluctlight);
-		List<String> lines = new ArrayList<>();
-		for (int i = 0; i < listed.size(); i++) lines.add(Category.line(format, i + 1, listed.get(i)));
+		List<String> plugins = category == Category.RESCAN ? lines.waiting(listed, fluctlight) : lines.of(listed, fluctlight);
 
-		return texts.resolve(view.description(), fluctlight).replace("<list>", String.join("\n", lines));
+		return texts.resolve(view.description(), fluctlight) + "\n\n" + String.join("\n", plugins);
 	}
 
 	private List<Button> buttons(Category category) {

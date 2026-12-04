@@ -3,6 +3,7 @@ package me.whereareiam.yui.adapter.command.executor.plugin;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.exception.ExtensionException;
 import me.whereareiam.chassis.model.InstalledExtension;
+import me.whereareiam.yui.adapter.command.executor.plugin.view.PluginCategoryView;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.adapter.command.message.PluginMessages;
 import me.whereareiam.yui.api.message.Embeds;
