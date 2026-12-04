@@ -1,19 +1,26 @@
 package me.whereareiam.yui.onboarding.service;
 
+import me.whereareiam.yui.api.conversation.InMemoryConversationService;
+import me.whereareiam.yui.api.journey.InMemoryJourneyService;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.service.HeldFactRoles;
 import me.whereareiam.yui.api.service.HeldFactRoles.Hold;
+import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
+import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.repository.InMemoryVerifiedMemberRepository;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
+import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.requests.restaction.CacheRestAction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +43,8 @@ class DefaultOnboardingServiceTest {
 
 	private InMemoryVerifiedMemberRepository members;
 	private HeldFactRoles roles;
-	private ScriptedOnboardingJourneys journeys;
+	private InMemoryConversationService conversations;
+	private OnboardingJourneys journeys;
 	private RecordingAuditService audit;
 	private User user;
 	private DefaultOnboardingService service;
@@ -45,7 +53,6 @@ class DefaultOnboardingServiceTest {
 	void setUp() {
 		members = new InMemoryVerifiedMemberRepository();
 		roles = new HeldFactRoles();
-		journeys = new ScriptedOnboardingJourneys();
 		audit = new RecordingAuditService();
 		OnboardingSettings onboarding = new OnboardingSettings(
 				new OnboardingSettings.Triggers(),
@@ -57,9 +64,21 @@ class DefaultOnboardingServiceTest {
 		Settings settings = new Settings();
 		settings.setGuild("1");
 
+		JDA jda = jda();
+		InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
+		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());
+		conversations = new InMemoryConversationService(mock(MessageChannel.class));
+		journeys = new OnboardingJourneys(
+				new InMemoryJourneyService(),
+				conversations,
+				fluctlights,
+				provider(onboarding),
+				new KeyTextService()
+		);
+
 		OnboardingAudit onboardingAudit = new OnboardingAudit(new KeyTextService(), new PlainEmbeds(), audit);
 
-		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, provider(settings), jda());
+		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, provider(settings), jda);
 	}
 
 	@Test
@@ -80,7 +99,7 @@ class DefaultOnboardingServiceTest {
 
 	@Test
 	void aMemberInOnboarding_IsLeftAlone() {
-		journeys.run(MEMBER);
+		journeys.start(MEMBER, null).join();
 
 		assertEquals(Start.RUNNING, service.start(MEMBER, null).join());
 		assertEquals(List.of(), audit.recorded());
@@ -96,7 +115,7 @@ class DefaultOnboardingServiceTest {
 
 	@Test
 	void noConversation_RefusesWithoutAnAuditEntry() {
-		journeys.openNoConversation();
+		conversations.refuseOpening();
 
 		assertEquals(Start.REFUSED, service.start(MEMBER, null).join());
 		assertEquals(List.of(), audit.recorded());
@@ -104,7 +123,7 @@ class DefaultOnboardingServiceTest {
 
 	@Test
 	void aMemberWhoLeftDuringOnboarding_IsPostedAsAbandoned() {
-		journeys.run(MEMBER);
+		journeys.start(MEMBER, null).join();
 
 		service.left(MEMBER);
 
@@ -123,6 +142,9 @@ class DefaultOnboardingServiceTest {
 	@SuppressWarnings("unchecked")
 	private JDA jda() {
 		user = mock(User.class);
+		when(user.getIdLong()).thenReturn(MEMBER);
+		when(user.getName()).thenReturn("member");
+		when(user.getAsMention()).thenReturn("<@" + MEMBER + ">");
 		Member member = mock(Member.class);
 		when(member.getIdLong()).thenReturn(MEMBER);
 		when(member.getUser()).thenReturn(user);

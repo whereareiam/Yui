@@ -135,4 +135,4 @@ audit.embed(AuditCategory.MEMBERS, "interests.picked", locale -> embeds.info()
 		.build());
 ```
 
-In a plugin's tests, `testFixtures(projects.yuiApi)` holds `KeyTextService` (every text is its key and values), `PlainEmbeds` (every embed starts empty) and `RecordingAuditService` (records each entry as `<entry> <text>`), so a test runs the plugin's own classes on them instead of standing in for its classes.
+In a plugin's tests, `testFixtures(projects.yuiApi)` holds `KeyTextService` (every text is its key and values), `PlainEmbeds` (every embed starts empty), `RecordingAuditService` (records each entry as `<entry> <text>`), `InMemoryJourneyService`, `InMemoryConversationService` and `InMemoryFluctlightService`, so a test runs the plugin's own classes on them instead of standing in for its classes.
