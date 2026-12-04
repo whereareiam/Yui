@@ -8,8 +8,9 @@ plugins {
 group = "me.whereareiam.yui"
 description = "Builds a plugin of Yui: writes yui-plugin.yml from the build and bundles the plugin's own modules into its jar."
 
+// The plugin runs in Gradle's own JVM, which may be older than the Java 25 Yui and its plugins compile for.
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 }
 
 gradlePlugin {
