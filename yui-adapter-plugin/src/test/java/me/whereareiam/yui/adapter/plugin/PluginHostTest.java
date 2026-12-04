@@ -98,7 +98,7 @@ class PluginHostTest {
 		assertThrows(ClassNotFoundException.class, () -> plugin.loadClass(PluginHost.class.getName()));
 	}
 
-	// Records what Yui is told, as DefaultPluginRegistrations would act on it.
+	// Records what Yui is told, as DefaultPluginRegistrations would act on it; a plugin names its beans by their class.
 	private static final class Recording implements PluginRegistrations {
 		private final List<String> events = new ArrayList<>();
 		private ClassLoader loader;
@@ -107,7 +107,7 @@ class PluginHostTest {
 		public @NotNull AutoCloseable attach(@NotNull ApplicationContext plugin, @NotNull ExtensionContext extension) {
 			String id = extension.descriptor().getId();
 			events.add("attach " + id);
-			loader = plugin.getBean("greeter").getClass().getClassLoader();
+			loader = plugin.getBean(Greeter.class.getName()).getClass().getClassLoader();
 
 			return () -> events.add("detach " + id);
 		}
