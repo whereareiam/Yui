@@ -27,10 +27,14 @@ import java.nio.file.Paths;
  * Yui's Spring application: the context every module of Yui joins, and the beans of the application itself, its data
  * folder and the Attache library manager that loads its libraries. {@link YuiLauncher} starts it from
  * {@code Yui.jar} with the manager that loaded Yui's libraries; started on its own, as from an IDE, it makes one.
+ *
+ * <p>It scans Yui's implementation, {@code common} and the adapters, and never {@code api}: the configurations
+ * there ({@code PluginBeans}, {@code PluginTables}) belong in a plugin's context, which {@code @Plugin} and
+ * {@code @Tables} import them into.</p>
  */
 @EnableAsync
 @EnableScheduling
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = {"me.whereareiam.yui.common", "me.whereareiam.yui.adapter"})
 public class YuiApplication {
 	// The name under which the library manager YuiLauncher made is handed to the context.
 	private static final String LAUNCHER_LIBRARIES = "launcherLibraryManager";
