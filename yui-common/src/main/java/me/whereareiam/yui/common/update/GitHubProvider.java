@@ -1,6 +1,9 @@
 package me.whereareiam.yui.common.update;
 
-import lombok.Data;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Getter;
 import me.whereareiam.configura.Config;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.model.update.UpdateSource;
@@ -41,7 +44,7 @@ public class GitHubProvider implements UpdateProvider {
 
 		try (InputStream in = request(api)) {
 			GitHubRelease release = JSON.read(in, GitHubRelease.class);
-			return Optional.ofNullable(release.tag_name);
+			return Optional.ofNullable(release.getTagName());
 		} catch (IOException e) {
 			// If no releases exist, GitHub returns 404
 			if (e.getMessage() != null && e.getMessage().contains("404")) return Optional.empty();
@@ -57,7 +60,7 @@ public class GitHubProvider implements UpdateProvider {
 		try (InputStream in = request(api)) {
 			GitHubCommit[] commits = JSON.read(in, GitHubCommit[].class);
 			return Arrays.stream(commits)
-					.map(c -> c.sha)
+					.map(GitHubCommit::getSha)
 					.collect(Collectors.toList());
 		}
 	}
@@ -83,13 +86,27 @@ public class GitHubProvider implements UpdateProvider {
 		return value;
 	}
 
-	@Data
-	private static class GitHubRelease {
-		private @Nullable String tag_name;
+	/** A release as GitHub's API answers it; only its tag is read. */
+	@Getter
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	private static final class GitHubRelease {
+		private final @Nullable String tagName;
+
+		@JsonCreator
+		private GitHubRelease(@JsonProperty("tag_name") @Nullable String tagName) {
+			this.tagName = tagName;
+		}
 	}
 
-	@Data
-	private static class GitHubCommit {
-		private @NotNull String sha;
+	/** A commit as GitHub's API answers it; only its hash is read. */
+	@Getter
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	private static final class GitHubCommit {
+		private final @NotNull String sha;
+
+		@JsonCreator
+		private GitHubCommit(@JsonProperty("sha") @NotNull String sha) {
+			this.sha = sha;
+		}
 	}
 }
