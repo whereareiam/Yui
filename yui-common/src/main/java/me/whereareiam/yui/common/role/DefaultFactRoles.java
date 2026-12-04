@@ -2,85 +2,88 @@ package me.whereareiam.yui.common.role;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.semantica.Message;
-import me.whereareiam.yui.api.Constants;
-import me.whereareiam.yui.api.message.Embeds;
-import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.model.FactRole;
 import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.service.AuditService;
 import me.whereareiam.yui.api.service.FactRoles;
-import me.whereareiam.yui.api.type.AuditCategory;
-import me.whereareiam.yui.common.message.AuditMessages;
-import me.whereareiam.yui.common.message.GeneratedAuditMessages;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
-import net.dv8tion.jda.api.entities.UserSnowflake;
-import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Changes roles in Yui's guild for facts, logs each change and posts it as {@code member.role} (category members).
+ * Changes roles in Yui's guild for facts: only those the member does not hold as asked, each logged, and the ones that
+ * changed posted together as one {@code member.role} entry (category members).
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DefaultFactRoles implements FactRoles {
-	private static final AuditMessages.Role MESSAGES = new GeneratedAuditMessages().member().role();
-
 	private final @NotNull JDA jda;
 	private final @NotNull ObjectProvider<Settings> settings;
-	private final @NotNull TextService texts;
-	private final @NotNull AuditService audit;
-	private final @NotNull Embeds embeds;
+	private final @NotNull RoleChangeEntry entry;
 
 	@Override
-	public @NotNull CompletableFuture<Void> hold(long member, @NotNull String role, boolean holds, @NotNull String fact) {
+	public @NotNull CompletableFuture<Void> hold(long member, @NotNull Collection<FactRole> holds) {
 		Guild guild = jda.getGuildById(settings.getObject().getGuild());
-		Role found = guild == null ? null : guild.getRoleById(role);
-		if (found == null) {
-			log.warn("[Roles] No role {} in Yui's guild to {} for {}", role, holds ? "give" : "take", fact);
-			return CompletableFuture.completedFuture(null);
-		}
+		if (guild == null || holds.isEmpty()) return CompletableFuture.completedFuture(null);
 
-		UserSnowflake user = UserSnowflake.fromId(member);
-		var change = holds ? guild.addRoleToMember(user, found) : guild.removeRoleFromMember(user, found);
-
-		return change.reason(fact).submit()
-				.thenAccept(done -> logged(member, found, holds, fact))
+		return guild.retrieveMemberById(member).submit()
+				.thenCompose(found -> apply(guild, found, holds))
 				.exceptionally(error -> {
-					String verb = holds ? "give" : "take";
-					log.warn("[Roles] Could not {} {} {} for {}: {}", verb, member, found.getName(), fact, error.getMessage());
+					log.warn("[Roles] Could not change the roles of {}: {}", member, error.getMessage());
 					return null;
 				});
 	}
 
-	private void logged(long member, Role role, boolean holds, String fact) {
-		log.info("[Roles] {} {} {} for {}", holds ? "Gave" : "Took", member, role.getName(), fact);
-		audit.embed(AuditCategory.MEMBERS, Constants.AuditEntries.MEMBER_ROLE, locale -> embed(member, role, holds, fact, locale));
+	private CompletableFuture<Void> apply(Guild guild, Member member, Collection<FactRole> holds) {
+		List<CompletableFuture<Optional<RoleChange>>> changes = holds.stream()
+				.map(hold -> change(guild, member, hold))
+				.flatMap(Optional::stream)
+				.map(change -> submit(guild, member, change))
+				.toList();
+
+		return CompletableFuture.allOf(changes.toArray(CompletableFuture[]::new)).thenRun(() -> {
+			List<RoleChange> done = changes.stream().map(CompletableFuture::join).flatMap(Optional::stream).toList();
+			if (!done.isEmpty()) entry.post(member.getIdLong(), done);
+		});
 	}
 
-	// The entry as the other entries of members are: a title, what happened, and who, which role and why.
-	private MessageEmbed embed(long member, Role role, boolean holds, String fact, DiscordLocale locale) {
-		String mention = "<@" + member + ">";
-		Message title = holds ? MESSAGES.given().title() : MESSAGES.taken().title();
-		Message description = holds
-				? MESSAGES.given().description(mention, role.getAsMention())
-				: MESSAGES.taken().description(mention, role.getAsMention());
+	// A role to change: one Yui's guild has, which the member does not hold as asked.
+	private Optional<RoleChange> change(Guild guild, Member member, FactRole hold) {
+		Role role = guild.getRoleById(hold.getRoleId());
+		if (role == null) {
+			String verb = hold.isHeld() ? "give" : "take";
+			log.warn("[Roles] No role {} in Yui's guild to {} for {}", hold.getRoleId(), verb, hold.getFact());
+			return Optional.empty();
+		}
+		if (member.getRoles().contains(role) == hold.isHeld()) return Optional.empty();
 
-		return (holds ? embeds.success() : embeds.warning())
-				.setTitle(texts.resolve(title, locale))
-				.setDescription(texts.resolve(description, locale))
-				.addField(texts.resolve(MESSAGES.fields().target(), locale), mention, true)
-				.addField(texts.resolve(MESSAGES.fields().role(), locale), role.getAsMention(), true)
-				.addField(texts.resolve(MESSAGES.fields().reason(), locale), fact, false)
-				.setTimestamp(Instant.now())
-				.build();
+		return Optional.of(new RoleChange(role, hold.isHeld(), hold.getFact()));
+	}
+
+	private CompletableFuture<Optional<RoleChange>> submit(Guild guild, Member member, RoleChange change) {
+		Role role = change.getRole();
+		var action = change.isGiven() ? guild.addRoleToMember(member, role) : guild.removeRoleFromMember(member, role);
+		String verb = change.isGiven() ? "Gave" : "Took";
+
+		return action.reason(change.getFact()).submit()
+				.thenApply(done -> {
+					log.info("[Roles] {} {} {} for {}", verb, member.getIdLong(), change.getRole().getName(), change.getFact());
+					return Optional.of(change);
+				})
+				.exceptionally(error -> {
+					log.warn("[Roles] Could not change {} of {} for {}: {}", role.getName(), member.getIdLong(), change.getFact(),
+							error.getMessage());
+					return Optional.empty();
+				});
 	}
 }

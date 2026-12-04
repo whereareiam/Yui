@@ -21,16 +21,12 @@ member:
       reason: "Причина"
       moderator: "Модератор"
   role:
-    given:
-      title: "🎭 Роль выдана"
-      description: "{mention} получает {roleMention}"
-    taken:
-      title: "🎭 Роль снята"
-      description: "{mention} теряет {roleMention}"
+    title: "🎭 Роли изменены"
+    description: "Роли {mention} изменены"
     fields:
       target: "Цель"
-      role: "Роль"
-      reason: "Причина"
+      given: "Выданы"
+      taken: "Сняты"
 update:
   available:
     release:

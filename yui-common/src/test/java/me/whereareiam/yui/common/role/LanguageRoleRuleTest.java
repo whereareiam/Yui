@@ -8,7 +8,7 @@ import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.service.HeldFactRoles;
-import me.whereareiam.yui.api.service.HeldFactRoles.Hold;
+import me.whereareiam.yui.api.service.HeldFactRoles.Held;
 import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
@@ -55,8 +55,8 @@ class LanguageRoleRuleTest {
 		rule.onLanguageChanged(new FluctlightLanguageChangedEvent(german, DiscordLocale.ENGLISH_US));
 
 		assertEquals(List.of(
-				new Hold(USER, "200", false, "language en-US"),
-				new Hold(USER, "100", true, "language de")
+				new Held(USER, "200", false, "language en-US"),
+				new Held(USER, "100", true, "language de")
 		), roles.holds());
 	}
 
@@ -66,7 +66,7 @@ class LanguageRoleRuleTest {
 
 		rule.onLanguageChanged(new FluctlightLanguageChangedEvent(german, DiscordLocale.ENGLISH_US));
 
-		assertEquals(new Hold(USER, "200", true, "language en-US"), roles.holds().getFirst());
+		assertEquals(new Held(USER, "200", true, "language en-US"), roles.holds().getFirst());
 	}
 
 	@Test
@@ -75,7 +75,7 @@ class LanguageRoleRuleTest {
 
 		rule.onAdditionalLanguageAdded(new FluctlightAdditionalLanguageAddedEvent(english, DiscordLocale.GERMAN));
 
-		assertEquals(List.of(new Hold(USER, "100", true, "language de")), roles.holds());
+		assertEquals(List.of(new Held(USER, "100", true, "language de")), roles.holds());
 	}
 
 	@Test
@@ -84,7 +84,7 @@ class LanguageRoleRuleTest {
 
 		rule.onAdditionalLanguageRemoved(new FluctlightAdditionalLanguageRemovedEvent(english, DiscordLocale.GERMAN));
 
-		assertEquals(List.of(new Hold(USER, "100", false, "language de")), roles.holds());
+		assertEquals(List.of(new Held(USER, "100", false, "language de")), roles.holds());
 	}
 
 	@Test
@@ -104,8 +104,8 @@ class LanguageRoleRuleTest {
 		rule.onCleared(new FluctlightClearedEvent(before, after));
 
 		assertEquals(Set.of(
-				new Hold(USER, "100", false, "language de"),
-				new Hold(USER, "200", true, "language en-US")
+				new Held(USER, "100", false, "language de"),
+				new Held(USER, "200", true, "language en-US")
 		), Set.copyOf(roles.holds()));
 	}
 

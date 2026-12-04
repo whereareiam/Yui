@@ -7,7 +7,7 @@ import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.service.HeldFactRoles;
-import me.whereareiam.yui.api.service.HeldFactRoles.Hold;
+import me.whereareiam.yui.api.service.HeldFactRoles.Held;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
@@ -93,7 +93,7 @@ class DefaultOnboardingServiceTest {
 		members.save(new VerifiedMemberEntity(MEMBER, Instant.EPOCH));
 
 		assertEquals(Start.VERIFIED, service.start(MEMBER, null).join());
-		assertEquals(List.of(new Hold(MEMBER, "9", true, "verified")), roles.holds());
+		assertEquals(List.of(new Held(MEMBER, "9", true, "verified")), roles.holds());
 		assertFalse(journeys.isRunning(MEMBER));
 	}
 

@@ -1,6 +1,7 @@
 package me.whereareiam.yui.interests.service;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.model.FactRole;
 import me.whereareiam.yui.api.service.FactRoles;
 import me.whereareiam.yui.interests.entity.TopicPickEntity;
 import me.whereareiam.yui.interests.model.Topic;
@@ -9,8 +10,11 @@ import me.whereareiam.yui.interests.repository.TopicPickRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -38,26 +42,30 @@ public class TopicPicks {
 	public void pick(long member, Collection<String> picked) {
 		Set<String> wanted = picked.stream().filter(topics.getObject().all()::containsKey).collect(Collectors.toSet());
 		Set<String> had = of(member);
+		List<FactRole> holds = new ArrayList<>();
 
 		for (String topic : had) {
 			if (wanted.contains(topic)) continue;
 
 			picks.deleteById(new TopicPickEntity.Key(member, topic));
-			hold(member, topic, false);
+			hold(topic, false).ifPresent(holds::add);
 		}
 		for (String topic : wanted) {
 			if (had.contains(topic)) continue;
 
 			picks.save(new TopicPickEntity(member, topic));
-			hold(member, topic, true);
+			hold(topic, true).ifPresent(holds::add);
 		}
+
+		if (!holds.isEmpty()) roles.hold(member, holds);
 	}
 
 	/**
 	 * Gives a member the roles of their picks again, such as one who rejoined.
 	 */
 	public void restore(long member) {
-		of(member).forEach(topic -> hold(member, topic, true));
+		List<FactRole> holds = of(member).stream().flatMap(topic -> hold(topic, true).stream()).toList();
+		if (!holds.isEmpty()) roles.hold(member, holds);
 	}
 
 	/**
@@ -67,10 +75,10 @@ public class TopicPicks {
 		pick(member, Set.of());
 	}
 
-	private void hold(long member, String topic, boolean holds) {
+	private Optional<FactRole> hold(String topic, boolean holds) {
 		Topic offered = topics.getObject().all().get(topic);
-		if (offered == null || offered.getRoleId() == null || offered.getRoleId().isBlank()) return;
+		if (offered == null || offered.getRoleId() == null || offered.getRoleId().isBlank()) return Optional.empty();
 
-		roles.hold(member, offered.getRoleId(), holds, "topic " + topic);
+		return Optional.of(new FactRole(offered.getRoleId(), holds, "topic " + topic));
 	}
 }

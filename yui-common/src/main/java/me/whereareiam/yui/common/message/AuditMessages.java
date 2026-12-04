@@ -91,37 +91,23 @@ public interface AuditMessages {
 	 * A role given or taken for a fact, such as {@code onboarding:verified}.
 	 */
 	interface Role {
-		@NotNull Given given();
+		@Default("🎭 Roles Changed")
+		@NotNull Message title();
 
-		@NotNull Taken taken();
+		@Default("The roles of {mention} changed")
+		@NotNull Message description(@NotNull String mention);
 
 		@NotNull Fields fields();
-
-		interface Given {
-			@Default("🎭 Role Given")
-			@NotNull Message title();
-
-			@Default("{mention} got {roleMention}")
-			@NotNull Message description(@NotNull String mention, @NotNull String roleMention);
-		}
-
-		interface Taken {
-			@Default("🎭 Role Taken")
-			@NotNull Message title();
-
-			@Default("{mention} lost {roleMention}")
-			@NotNull Message description(@NotNull String mention, @NotNull String roleMention);
-		}
 
 		interface Fields {
 			@Default("Target")
 			@NotNull Message target();
 
-			@Default("Role")
-			@NotNull Message role();
+			@Default("Given")
+			@NotNull Message given();
 
-			@Default("Reason")
-			@NotNull Message reason();
+			@Default("Taken")
+			@NotNull Message taken();
 		}
 	}
 

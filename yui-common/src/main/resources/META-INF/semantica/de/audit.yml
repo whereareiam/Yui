@@ -21,16 +21,12 @@ member:
       reason: "Grund"
       moderator: "Moderator"
   role:
-    given:
-      title: "🎭 Rolle vergeben"
-      description: "{mention} hat {roleMention} erhalten"
-    taken:
-      title: "🎭 Rolle entzogen"
-      description: "{mention} hat {roleMention} verloren"
+    title: "🎭 Rollen geändert"
+    description: "Die Rollen von {mention} wurden geändert"
     fields:
       target: "Ziel"
-      role: "Rolle"
-      reason: "Grund"
+      given: "Erhalten"
+      taken: "Entzogen"
 update:
   available:
     release:

@@ -1,7 +1,7 @@
 package me.whereareiam.yui.interests.service;
 
 import me.whereareiam.yui.api.service.HeldFactRoles;
-import me.whereareiam.yui.api.service.HeldFactRoles.Hold;
+import me.whereareiam.yui.api.service.HeldFactRoles.Held;
 import me.whereareiam.yui.interests.entity.TopicPickEntity;
 import me.whereareiam.yui.interests.model.Topic;
 import me.whereareiam.yui.interests.model.Topics;
@@ -45,8 +45,8 @@ class TopicPicksTest {
 
 		assertEquals(Set.of("development"), picks.of(MEMBER));
 		assertEquals(List.of(
-				new Hold(MEMBER, "2", false, "topic minecraft"),
-				new Hold(MEMBER, "1", true, "topic development")
+				new Held(MEMBER, "2", false, "topic minecraft"),
+				new Held(MEMBER, "1", true, "topic development")
 		), roles.holds());
 	}
 

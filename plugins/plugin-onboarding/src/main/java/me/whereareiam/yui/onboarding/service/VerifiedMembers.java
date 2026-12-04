@@ -1,6 +1,7 @@
 package me.whereareiam.yui.onboarding.service;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.model.FactRole;
 import me.whereareiam.yui.api.service.FactRoles;
 import me.whereareiam.yui.onboarding.api.MemberVerifiedEvent;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
@@ -11,6 +12,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.util.List;
 
 /**
  * Owns the fact that a member is verified: keeps it in {@code onboarding_members} and makes the verified role
@@ -62,6 +64,6 @@ public class VerifiedMembers {
 		String role = settings.getObject().getVerifiedRole();
 		if (role == null || role.isBlank()) return;
 
-		roles.hold(member, role, holds, FACT);
+		roles.hold(member, List.of(new FactRole(role, holds, FACT)));
 	}
 }

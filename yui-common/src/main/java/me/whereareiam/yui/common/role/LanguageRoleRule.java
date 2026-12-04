@@ -6,6 +6,7 @@ import me.whereareiam.yui.api.event.fluctlight.FluctlightClearedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageAddedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageRemovedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangedEvent;
+import me.whereareiam.yui.api.model.FactRole;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.service.FactRoles;
@@ -74,10 +75,11 @@ public class LanguageRoleRule {
 	 * Makes the member hold the role of each given language exactly when they speak it.
 	 */
 	void apply(Fluctlight fluctlight, Collection<DiscordLocale> languages) {
-		for (DiscordLocale language : languages) {
-			String fact = "language " + language.getLocale();
-			role(language).ifPresent(role -> roles.hold(fluctlight.getId(), role, fluctlight.speaks(language), fact));
-		}
+		List<FactRole> holds = languages.stream()
+				.flatMap(language -> role(language).stream()
+						.map(role -> new FactRole(role, fluctlight.speaks(language), "language " + language.getLocale())))
+				.toList();
+		if (!holds.isEmpty()) roles.hold(fluctlight.getId(), holds);
 	}
 
 	private Optional<String> role(DiscordLocale language) {
