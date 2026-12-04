@@ -14,6 +14,7 @@ dependencies {
     testImplementation(projects.yuiApi)
     // Checks Yui's own commands, as commands.yml declares them, against their texts.
     testImplementation(projects.yuiCommon)
+    testImplementation(testFixtures(projects.yuiApi))
     testImplementation(libs.bundles.cloud)
     testImplementation(libs.threeten.extra)
 }

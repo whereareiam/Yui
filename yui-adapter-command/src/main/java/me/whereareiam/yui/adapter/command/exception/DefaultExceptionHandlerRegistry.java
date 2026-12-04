@@ -60,24 +60,21 @@ public final class DefaultExceptionHandlerRegistry {
 	public ExceptionHandler<Interaction, CommandException> createCloudHandler() {
 		return context -> {
 			CommandContext<Interaction> commandContext = context.context();
-			reply(commandContext, context.exception(), exception -> response(exception, commandContext.sender()));
+			reply(commandContext, context.exception());
 		};
 	}
 
 	/**
-	 * Answers a {@link CommandException} that Cloud handed over wrapped in another exception. Where the reply cannot
-	 * be deferred, the answer is the exception's own response.
+	 * Answers a {@link CommandException} that Cloud handed over wrapped in another exception, as one it handed over
+	 * as it is.
 	 */
 	void replyUnwrapped(@NotNull CommandContext<Interaction> commandContext, @NotNull CommandException exception) {
-		reply(commandContext, exception, unwrapped -> unwrapped.createResponse(commandContext.sender(), texts, embeds));
+		reply(commandContext, exception);
 	}
 
-	// Defers immediately to avoid Discord's timeout, then answers with the response of a registered handler.
-	private void reply(
-			CommandContext<Interaction> commandContext,
-			CommandException exception,
-			Function<CommandException, ExceptionResponse> undeferred
-	) {
+	// Defers at once where it can, to beat Discord's timeout, and answers with the response of a registered handler,
+	// else the exception's own.
+	private void reply(CommandContext<Interaction> commandContext, CommandException exception) {
 		Interaction interaction = commandContext.sender();
 		boolean ephemeralErrors = replies.ephemeralErrors();
 		IReplyCallback replyCallback = interaction.getReplyCallback();
@@ -89,7 +86,7 @@ public final class DefaultExceptionHandlerRegistry {
 			return;
 		}
 
-		replies.send(commandContext, undeferred.apply(exception));
+		replies.send(commandContext, response(exception, interaction));
 	}
 
 	// The response of the handler of the exception's type or its nearest supertype, else the exception's own.
