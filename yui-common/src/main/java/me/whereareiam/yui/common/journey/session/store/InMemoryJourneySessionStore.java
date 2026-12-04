@@ -1,18 +1,24 @@
 package me.whereareiam.yui.common.journey.session.store;
 
-import me.whereareiam.yui.journey.session.store.JourneySessionStore;
-import me.whereareiam.yui.model.journey.session.JourneySession;
-import me.whereareiam.yui.type.journey.JourneyStatus;
+import me.whereareiam.yui.api.journey.session.store.JourneySessionStore;
+import me.whereareiam.yui.api.model.journey.session.JourneySession;
+import me.whereareiam.yui.api.type.journey.JourneyStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * The store a journey session is kept in when nothing names another: a map in memory, indexed by journey and
+ * participant, so a restart ends every session it holds. A changed session replaces the one kept under its id.
+ */
 @Component
 public class InMemoryJourneySessionStore implements JourneySessionStore {
 	private final Map<String, JourneySession<?>> sessions = new ConcurrentHashMap<>();
@@ -24,7 +30,7 @@ public class InMemoryJourneySessionStore implements JourneySessionStore {
 	}
 
 	@Override
-	public @NotNull Optional<JourneySession<?>> get(String sessionId) {
+	public @NotNull Optional<JourneySession<?>> get(@Nullable String sessionId) {
 		return Optional.ofNullable(sessions.get(sessionId));
 	}
 
@@ -57,7 +63,7 @@ public class InMemoryJourneySessionStore implements JourneySessionStore {
 			@NotNull String journeyId,
 			@NotNull Set<JourneyStatus> statuses
 	) {
-		if (statuses.isEmpty()) return java.util.List.of();
+		if (statuses.isEmpty()) return List.of();
 
 		Collection<JourneySession<?>> found = new ArrayList<>();
 		for (JourneySession<?> session : sessions.values()) {
@@ -76,10 +82,9 @@ public class InMemoryJourneySessionStore implements JourneySessionStore {
 	}
 
 	@Override
-	public void delete(String sessionId) {
+	public void delete(@Nullable String sessionId) {
 		JourneySession<?> removed = sessions.remove(sessionId);
-		if (removed != null)
-			journeyParticipantIndex.remove(indexKey(removed.getJourneyId(), removed.getParticipantId()));
+		if (removed != null) journeyParticipantIndex.remove(indexKey(removed.getJourneyId(), removed.getParticipantId()));
 	}
 
 	@Override

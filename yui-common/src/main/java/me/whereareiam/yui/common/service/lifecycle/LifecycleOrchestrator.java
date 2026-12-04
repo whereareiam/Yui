@@ -2,22 +2,37 @@ package me.whereareiam.yui.common.service.lifecycle;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.LifecycleTask;
+import me.whereareiam.yui.api.LifecycleTask;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * Runs Yui's lifecycle tasks: at startup, once the application is ready, in the order of their dependencies, and at
+ * shutdown in the reverse order. Tasks that do not depend on each other run together in one wave; a task that fails
+ * is logged and does not stop the others or the start of Yui.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class LifecycleOrchestrator {
-	private final LifecycleTaskRegistry registry;
+	private final @NotNull LifecycleTaskRegistry registry;
 
 	@EventListener(ApplicationReadyEvent.class)
 	public void onStartup() {
@@ -88,12 +103,14 @@ public class LifecycleOrchestrator {
 				deps.retainAll(tasks.keySet());
 				int lv = deps.isEmpty() ? 0 : deps.stream().map(this).mapToInt(Integer::intValue).max().orElse(0) + 1;
 				level.put(name, lv);
+
 				return lv;
 			}
 		};
 		topoOrder.forEach(computeLevel::apply);
 
-		Map<Integer, List<String>> byLevel = topoOrder.stream().collect(Collectors.groupingBy(level::get, LinkedHashMap::new, Collectors.toList()));
+		Map<Integer, List<String>> byLevel = topoOrder.stream()
+				.collect(Collectors.groupingBy(level::get, LinkedHashMap::new, Collectors.toList()));
 		if (!startup) {
 			// reverse within each wave for shutdown for consistency
 			for (List<String> v : byLevel.values()) Collections.reverse(v);
@@ -109,6 +126,7 @@ public class LifecycleOrchestrator {
 			final boolean isStartup = startup;
 			chain = chain.thenCompose((Function<Void, CompletableFuture<Void>>) _ -> runWave(wave, tasks, isStartup));
 		}
+
 		return chain;
 	}
 
@@ -135,5 +153,3 @@ public class LifecycleOrchestrator {
 		return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
 	}
 }
-
-

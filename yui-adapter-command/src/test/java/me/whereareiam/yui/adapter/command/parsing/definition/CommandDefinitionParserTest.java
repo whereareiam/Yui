@@ -1,41 +1,29 @@
 package me.whereareiam.yui.adapter.command.parsing.definition;
 
+import me.whereareiam.yui.adapter.command.TestCommandManager;
 import me.whereareiam.yui.adapter.command.manager.YuiCommandMetaKeys;
 import me.whereareiam.yui.adapter.command.parsing.annotation.YuiAnnotationParser;
-import me.whereareiam.yui.annotation.command.Argument;
-import me.whereareiam.yui.annotation.command.Command;
-import me.whereareiam.yui.annotation.command.Definition;
-import me.whereareiam.yui.model.command.CommandDefinition;
+import me.whereareiam.yui.api.annotation.command.Argument;
+import me.whereareiam.yui.api.annotation.command.Command;
+import me.whereareiam.yui.api.annotation.command.Definition;
+import me.whereareiam.yui.api.model.command.CommandDefinition;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.component.CommandComponent;
 import org.incendo.cloud.context.CommandContext;
-import org.incendo.cloud.execution.ExecutionCoordinator;
-import org.incendo.cloud.internal.CommandRegistrationHandler;
 import org.incendo.cloud.key.CloudKey;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit tests for {@link CommandDefinitionParser}.
  */
 class CommandDefinitionParserTest {
-	private static final class TestCommandManager extends CommandManager<Object> {
-		TestCommandManager() {
-			super(ExecutionCoordinator.simpleCoordinator(), CommandRegistrationHandler.nullCommandRegistrationHandler());
-		}
-
-		@Override
-		public boolean hasPermission(@NotNull Object sender, @NotNull String permission) {
-			return true;
-		}
-	}
-
 	private static final class TestCommands {
 		@Definition("test-main")
 		@Command("test <name> [optional]")
@@ -52,17 +40,11 @@ class CommandDefinitionParserTest {
 		CommandManager<Object> parseManager = new TestCommandManager();
 		YuiAnnotationParser<Object> annotationParser = YuiAnnotationParser.create(parseManager, Object.class);
 
-		CommandDefinition definition = new CommandDefinition(
-				true,
-				List.of("cfgmain", "cfgm"),
-				"Test description",
-				null,
-				"<name>",
-				Map.of(),
-				null,
-				null,
-				null
-		);
+		CommandDefinition definition = CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("cfgmain", "cfgm"))
+				.usage("<name>")
+				.build();
 
 		org.incendo.cloud.Command<Object> parsedCommand = annotationParser.parse(new TestCommands()).iterator().next();
 
@@ -100,17 +82,11 @@ class CommandDefinitionParserTest {
 		YuiAnnotationParser<Object> annotationParser = YuiAnnotationParser.create(parseManager, Object.class);
 		org.incendo.cloud.Command<Object> parsedCommand = annotationParser.parse(new NoArgCommand()).iterator().next();
 
-		CommandDefinition definition = new CommandDefinition(
-				true,
-				List.of("config reload", "config save"),
-				null,
-				null,
-				"",
-				Map.of(),
-				null,
-				null,
-				null
-		);
+		CommandDefinition definition = CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("config reload", "config save"))
+				.usage("")
+				.build();
 
 		// when
 		var builders = parser.applyOverrides(
@@ -133,76 +109,6 @@ class CommandDefinitionParserTest {
 	}
 
 	@Test
-	void parsesVariablesFromUsageString() {
-		// given
-		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(new TestCommandManager());
-
-		// when
-		List<CommandDefinitionParser.VariableToken> tokens = parser.parseUsage("<name> [optional] <required>");
-
-		// then
-		assertEquals(3, tokens.size(), "Should parse 3 variable tokens");
-
-		CommandDefinitionParser.VariableToken nameToken = tokens.getFirst();
-		assertEquals("name", nameToken.name());
-		assertTrue(nameToken.required(), "name should be required");
-		assertFalse(nameToken.greedy(), "name should not be greedy");
-
-		CommandDefinitionParser.VariableToken optionalToken = tokens.get(1);
-		assertEquals("optional", optionalToken.name());
-		assertFalse(optionalToken.required(), "optional should not be required");
-
-		CommandDefinitionParser.VariableToken requiredToken = tokens.get(2);
-		assertEquals("required", requiredToken.name());
-		assertTrue(requiredToken.required(), "required should be required");
-	}
-
-	@Test
-	void ignoresPlaceholderTokensInUsage() {
-		// given
-		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(new TestCommandManager());
-
-		// when: parsing usage with {command} placeholder (e.g., "{command} {alias}" means
-		// the root command name will be substituted here, like "yui reload")
-		List<CommandDefinitionParser.VariableToken> tokens = parser.parseUsage("{command} <name>");
-
-		// then: should ignore {command} placeholder during variable parsing
-		// (it's used for command path construction, not as a variable)
-		assertEquals(1, tokens.size(), "Should only parse actual variables, ignoring placeholders");
-		assertEquals("name", tokens.getFirst().name());
-	}
-
-	@Test
-	void ignoresAliasPlaceholderInUsage() {
-		// given
-		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(new TestCommandManager());
-
-		// when: parsing usage with {alias} placeholder (e.g., "{command} {alias}" means
-		// "yui reload" where "reload" is the command's alias)
-		List<CommandDefinitionParser.VariableToken> tokens = parser.parseUsage("{command} {alias} <name>");
-
-		// then: should ignore both {command} and {alias} placeholders during variable parsing
-		assertEquals(1, tokens.size(), "Should only parse actual variables, ignoring placeholders");
-		assertEquals("name", tokens.getFirst().name());
-	}
-
-	@Test
-	void handlesGreedyVariables() {
-		// given
-		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(new TestCommandManager());
-
-		// when
-		List<CommandDefinitionParser.VariableToken> tokens = parser.parseUsage("<message...>");
-
-		// then
-		assertEquals(1, tokens.size());
-		CommandDefinitionParser.VariableToken token = tokens.getFirst();
-		assertEquals("message", token.name());
-		assertTrue(token.greedy(), "message should be greedy");
-		assertTrue(token.required(), "message should be required");
-	}
-
-	@Test
 	void appliesDefinitionMetadata() {
 		// given
 		CommandManager<Object> manager = new TestCommandManager();
@@ -210,17 +116,11 @@ class CommandDefinitionParserTest {
 		CommandManager<Object> parseManager = new TestCommandManager();
 		YuiAnnotationParser<Object> annotationParser = YuiAnnotationParser.create(parseManager, Object.class);
 
-		CommandDefinition definition = new CommandDefinition(
-				true,
-				List.of("test"),
-				"Test description",
-				null,
-				"",
-				Map.of(),
-				null,
-				null,
-				null
-		);
+		CommandDefinition definition = CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("test"))
+				.usage("")
+				.build();
 
 		org.incendo.cloud.Command<Object> parsedCommand = annotationParser.parse(new TestCommands()).iterator().next();
 
@@ -239,14 +139,9 @@ class CommandDefinitionParserTest {
 		String definitionId = command.commandMeta().optional(key).orElse(null);
 		assertEquals("test-main", definitionId, "Definition ID should be set in metadata");
 
-		// Description should be set from definition
-		// Note: Cloud might return empty description if not properly set
+		// The description is the key of the command's text
 		String description = command.commandDescription().description().textDescription();
-		assertNotNull(description, "Description should not be null");
-		// The description should match, but Cloud might handle empty descriptions differently
-		if (!description.isEmpty()) {
-			assertEquals("Test description", description, "Description should be set from definition");
-		}
+		assertEquals("commands.test-main.description", description);
 	}
 
 	@Test
@@ -259,17 +154,11 @@ class CommandDefinitionParserTest {
 		CommandManager<Object> parseManager = new TestCommandManager();
 		YuiAnnotationParser<Object> annotationParser = YuiAnnotationParser.create(parseManager, Object.class);
 
-		CommandDefinition disabled = new CommandDefinition(
-				false, // disabled
-				List.of("disabled"),
-				null,
-				null,
-				"",
-				Map.of(),
-				null,
-				null,
-				null
-		);
+		CommandDefinition disabled = CommandDefinition.builder()
+				.enabled(false)
+				.aliases(List.of("disabled"))
+				.usage("")
+				.build();
 
 		org.incendo.cloud.Command<Object> parsedCommand = annotationParser.parse(new TestCommands()).iterator().next();
 
@@ -306,17 +195,11 @@ class CommandDefinitionParserTest {
 		YuiAnnotationParser<Object> annotationParser = YuiAnnotationParser.create(parseManager, Object.class);
 		org.incendo.cloud.Command<Object> parsedCommand = annotationParser.parse(new NoArgCommand()).iterator().next();
 
-		CommandDefinition definition = new CommandDefinition(
-				true,
-				List.of("help", "h"),
-				null,
-				null,
-				"",
-				Map.of(),
-				null,
-				null,
-				null
-		);
+		CommandDefinition definition = CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("help", "h"))
+				.usage("")
+				.build();
 
 		var builders = parser.applyOverrides(
 				definition,
@@ -354,17 +237,11 @@ class CommandDefinitionParserTest {
 		YuiAnnotationParser<Object> annotationParser = YuiAnnotationParser.create(parseManager, Object.class);
 		org.incendo.cloud.Command<Object> parsedCommand = annotationParser.parse(new ReloadCommand()).iterator().next();
 
-		CommandDefinition definition = new CommandDefinition(
-				true,
-				List.of("reload"), // Single word alias
-				null,
-				null,
-				"",
-				Map.of(),
-				null,
-				null,
-				null
-		);
+		CommandDefinition definition = CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("reload"))
+				.usage("")
+				.build();
 
 		var builders = parser.applyOverrides(
 				definition,
@@ -406,17 +283,11 @@ class CommandDefinitionParserTest {
 		YuiAnnotationParser<Object> annotationParser = YuiAnnotationParser.create(parseManager, Object.class);
 		org.incendo.cloud.Command<Object> parsedCommand = annotationParser.parse(new SingleArgCommand()).iterator().next();
 
-		CommandDefinition definition = new CommandDefinition(
-				true,
-				List.of("test"),
-				null,
-				null,
-				"<name>",
-				Map.of(),
-				null,
-				null,
-				null
-		);
+		CommandDefinition definition = CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("test"))
+				.usage("<name>")
+				.build();
 
 		var builders = parser.applyOverrides(
 				definition,

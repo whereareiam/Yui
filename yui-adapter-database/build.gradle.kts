@@ -1,27 +1,22 @@
-import me.whereareiam.attache.plugin.gradle.extension.AttacheMetadataExtension
-
 plugins {
-    id("yui.java-common")
     alias(libs.plugins.attache)
+    id("module-java")
 }
 
 dependencies {
-    compileOnly(libs.spring.boot.data.jpa)
-    attache(libs.spring.boot.data.jpa)
-    attache(libs.postgres)
+    compileOnly(projects.yuiApi)
 
-    testImplementation(libs.postgres)
+    attache(libs.bundles.database)
+    attache(libs.spring.boot.data.jpa)
+
+    testImplementation(projects.yuiApi)
+    testImplementation(libs.bundles.database)
     testImplementation(libs.spring.boot.data.jpa)
     testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.mariadb)
     testImplementation(libs.testcontainers.postgres)
 }
 
-extensions.configure<AttacheMetadataExtension>("attacheMetadata") {
-    library(libs.spring.boot.data.jpa) {
-        transitive.set(true)
-    }
-
-    library(libs.postgres) {
-        transitive.set(true)
-    }
+attache {
+    transitive.set(true)
 }

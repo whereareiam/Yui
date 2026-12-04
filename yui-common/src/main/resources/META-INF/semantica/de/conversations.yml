@@ -1,0 +1,4 @@
+close:
+  title: "Unterhaltung wird geschlossen"
+  description: "Diese Unterhaltung wird in *{seconds}* Sekunden geschlossen."
+transcript: "Protokoll der Unterhaltung: {purpose}"

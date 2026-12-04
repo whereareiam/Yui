@@ -1,32 +1,29 @@
 package me.whereareiam.yui.adapter.database.adapter;
 
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.adapter.database.entity.LanguageEntity;
 import me.whereareiam.yui.adapter.database.repository.LanguageRepository;
-import me.whereareiam.yui.persistence.LanguagePersistence;
+import me.whereareiam.yui.api.persistence.LanguagePersistence;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * Keeps the languages Yui offers in {@code yui_languages}, one row per locale. A user's languages refer to these rows,
+ * so {@link FluctlightPersistenceAdapter} can store only a language that is offered here.
+ */
 @Service
+@RequiredArgsConstructor
 public class LanguagePersistenceAdapter implements LanguagePersistence {
-	private final LanguageRepository languageRepository;
-
-	@Autowired
-	public LanguagePersistenceAdapter(LanguageRepository languageRepository) {
-		this.languageRepository = languageRepository;
-	}
+	private final @NotNull LanguageRepository languageRepository;
 
 	@Override
 	public void addLanguage(DiscordLocale locale) {
 		if (!languageExists(locale))
-			languageRepository.save(
-					LanguageEntity.builder()
-							.locale(locale)
-							.build()
-			);
+			languageRepository.save(new LanguageEntity(locale));
 	}
 
 	@Override

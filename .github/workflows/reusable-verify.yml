@@ -1,0 +1,75 @@
+name: Verify
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to verify.
+        required: true
+        type: string
+      version:
+        description: Artifact version; defaults to a development build of the next release, such as 3.0.0-dev.17+a92e014.
+        required: false
+        type: string
+        default: ""
+      distribution:
+        description: Also upload Yui.jar as the yui-<version> artifact.
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      version:
+        description: Artifact version that was verified.
+        value: ${{ jobs.build.outputs.version }}
+      commit:
+        description: Commit that was verified.
+        value: ${{ jobs.build.outputs.commit }}
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.identity.outputs.version }}
+      commit: ${{ steps.identity.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Resolve artifact identity
+        id: identity
+        uses: whereareiam/devops/primitive/release/version/resolve@v3
+        with:
+          version: ${{ inputs.version }}
+
+      - uses: whereareiam/devops/primitive/setup/gradle@v3
+
+      # The database tests start PostgreSQL in Docker, which the runner provides.
+      - name: Build and test
+        env:
+          VERSION: ${{ steps.identity.outputs.version }}
+        run: ./gradlew --no-daemon build
+
+      - uses: whereareiam/devops/primitive/report/junit/publish@v3
+        if: always()
+        with:
+          name: Test results
+          artifact-name: test-results
+
+      - name: Upload Yui.jar
+        if: inputs.distribution
+        uses: actions/upload-artifact@v6
+        with:
+          name: yui-${{ steps.identity.outputs.version }}
+          path: build/libs/Yui.jar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

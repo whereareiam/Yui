@@ -1,12 +1,16 @@
 package me.whereareiam.yui.adapter.plugin;
 
-import me.whereareiam.yui.Constants;
+import me.whereareiam.yui.api.Constants;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.nio.file.Path;
 
+/**
+ * Where Yui's plugins lie: the folder {@code plugins/} in Yui's data folder, made when it is missing. {@link PluginHost}
+ * reads the plugins' jars from it.
+ */
 @Configuration
 public class PluginConfiguration {
 	@Bean

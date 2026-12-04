@@ -1,0 +1,57 @@
+plugins {
+    `maven-publish`
+    `java-gradle-plugin`
+    alias(libs.plugins.toolkit.versioning)
+}
+
+// Versioned as Yui is: VERSION in CI, else a development build of the next release, from git.
+group = "me.whereareiam.yui"
+description = "Builds a plugin of Yui: writes yui-plugin.yml from the build and bundles the plugin's own modules into its jar."
+
+// The plugin runs in Gradle's own JVM, which may be older than the Java 25 Yui and its plugins compile for.
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+}
+
+gradlePlugin {
+    plugins {
+        create("yuiPlugin") {
+            id = "me.whereareiam.yui.plugin"
+            implementationClass = "me.whereareiam.yui.gradle.YuiPluginBuild"
+            displayName = "Yui plugin"
+            description = project.description
+        }
+        create("yuiTexts") {
+            id = "me.whereareiam.yui.texts"
+            implementationClass = "me.whereareiam.yui.gradle.texts.YuiTexts"
+            displayName = "Yui texts"
+            description = "Declares texts with Semantica's processor and checks the texts shipped for other locales against them."
+        }
+    }
+}
+
+dependencies {
+    implementation(libs.snakeyaml)
+
+    testImplementation(gradleTestKit())
+    testImplementation(platform(libs.junit.bom))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+// The Semantica processor Yui is built with, read by YuiPluginBuild so every plugin declares its texts with it.
+val writeYuiLibraries = tasks.register<WriteProperties>("writeYuiLibraries") {
+    destinationFile.set(layout.buildDirectory.file("generated/yui-libraries/me/whereareiam/yui/gradle/texts/yui-libraries.properties"))
+    property("semantica-processor", libs.semantica.processor.map { "${it.module}:${it.version}" })
+}
+
+sourceSets.main {
+    resources.srcDir(files(layout.buildDirectory.dir("generated/yui-libraries")).builtBy(writeYuiLibraries))
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    // The test plugins compile messages against the Semantica the processor comes from.
+    systemProperty("semantica.version", libs.versions.semantica.get())
+}

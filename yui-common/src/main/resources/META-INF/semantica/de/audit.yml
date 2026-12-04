@@ -1,0 +1,43 @@
+member:
+  join:
+    title: "👋 Nutzer beigetreten"
+    description: "{mention} ist dem Server beigetreten"
+    fields:
+      target: "Ziel"
+      account-created: "Account erstellt"
+  leave:
+    title: "👋 Nutzer gegangen"
+    description: "{mention} hat den Server verlassen"
+    fields:
+      target: "Ziel"
+      user: "Nutzer"
+      roles: "Rollen"
+      none: "Keine"
+  kick:
+    title: "🔨 Nutzer gekickt"
+    description: "{mention} wurde vom Server gekickt"
+    fields:
+      target: "Ziel"
+      reason: "Grund"
+      moderator: "Moderator"
+  role:
+    title: "🎭 Rollen geändert"
+    description: "Die Rollen von {mention} wurden geändert"
+    fields:
+      target: "Ziel"
+      given: "Erhalten"
+      taken: "Entzogen"
+update:
+  available:
+    release:
+      title: "⬆️ Update verfügbar"
+      description: "Eine neue Version von {name} ist verfügbar!"
+      fields:
+        current: "Aktuelle Version"
+        latest: "Neueste Version"
+    dev:
+      title: "⬆️ Updates verfügbar"
+      description: "Ein neuerer Dev-Build von {name} ist verfügbar: {latest}"
+      fields:
+        latest: "Neueste Version"
+        current: "Aktuelle Version"

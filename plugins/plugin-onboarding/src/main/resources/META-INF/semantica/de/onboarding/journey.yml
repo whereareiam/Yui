@@ -1,0 +1,21 @@
+conversation:
+  name: "onboarding-{name}"
+  message: "{mention}, nur ein paar Schritte, dann bist du dabei."
+welcome:
+  title: "Willkommen auf dem Server"
+  description:
+    - "Willkommen {mention}! Bevor du chatten kannst, wähle die Sprache, die du am besten sprichst."
+    - ""
+    - "Klicke unten auf deine Sprache und fahre dann fort."
+languages:
+  title: "Weitere Sprachen"
+  description:
+    - "Wähle alle anderen Sprachen, die du verstehst, falls es welche gibt."
+    - ""
+    - "Jede öffnet dir die Kanäle dieser Sprache. Fahre fort, wenn du fertig bist."
+end:
+  title: "Alles erledigt!"
+  description:
+    - "Danke {mention}, du bist verifiziert und kannst jetzt mitreden."
+    - ""
+    - "Bitte lies die Regeln des Servers, bevor du loslegst. Viel Spaß hier!"

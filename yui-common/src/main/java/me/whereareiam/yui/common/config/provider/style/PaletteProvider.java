@@ -1,34 +1,36 @@
 package me.whereareiam.yui.common.config.provider.style;
 
-import me.whereareiam.configura.Config;
+import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.common.config.provider.DefaultConfigProvider;
 import me.whereareiam.yui.common.config.template.style.PaletteTemplate;
-import me.whereareiam.yui.model.config.style.Palette;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import java.nio.file.Path;
 
+/**
+ * Reads {@code style/palette.yml}: the named colours embeds and other styled messages refer to.
+ * A colour the file leaves out takes the value of {@link PaletteTemplate}.
+ */
 @Component
 public class PaletteProvider extends DefaultConfigProvider<Palette> {
+	@Autowired
+	private PaletteTemplate template;
+
 	@Autowired
 	@Qualifier("stylesPath")
 	private Path stylesPath;
 
 	@Override
-	protected Path getBasePath() {
+	protected @NotNull Path folder() {
 		return stylesPath;
 	}
 
 	@Override
 	protected Palette load() {
-		return Config.update(getBasePath().resolve("palette"), Palette.class);
-	}
-
-	@Override
-	protected void registerTemplate() {
-		Config.registerTemplate(PaletteTemplate.class);
+		return read("palette", template.supply(new Palette()));
 	}
 
 	@Override

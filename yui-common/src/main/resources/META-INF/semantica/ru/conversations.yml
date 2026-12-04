@@ -1,0 +1,4 @@
+close:
+  title: "Беседа закрывается"
+  description: "Эта беседа будет закрыта через *{seconds}* сек."
+transcript: "Запись беседы: {purpose}"

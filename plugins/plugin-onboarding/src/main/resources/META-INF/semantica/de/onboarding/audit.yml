@@ -1,0 +1,15 @@
+started:
+  title: "Onboarding gestartet"
+  description: "{initiator, select, none {{mention} hat mit dem Onboarding begonnen.} other {{initiator} hat das Onboarding für {mention} gestartet.}}"
+completed:
+  title: "Onboarding abgeschlossen"
+  description: "{mention} ist verifiziert."
+failed:
+  title: "Onboarding fehlgeschlagen"
+  description: "Das Onboarding von {mention} ist fehlgeschlagen."
+abandoned:
+  title: "Onboarding abgebrochen"
+  description: "{mention} hat das Onboarding verlassen, bevor es abgeschlossen war."
+timeout:
+  title: "Onboarding abgelaufen"
+  description: "{mention} hat das Onboarding nicht rechtzeitig abgeschlossen."
