@@ -4,10 +4,10 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.model.component.ComponentAttributes;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
-import me.whereareiam.yui.api.util.style.StyleKit;
+import me.whereareiam.yui.api.model.ComponentAttributes;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.interests.message.CommandMessages;
 import me.whereareiam.yui.interests.message.GeneratedCommandMessages;
 import me.whereareiam.yui.interests.service.TopicMenu;
@@ -26,15 +26,16 @@ public class TopicsCommand {
 	private final TopicPicks picks;
 	private final TopicMenu menu;
 	private final TextService texts;
+	private final Embeds embeds;
 
 	@Definition("topics")
 	@Command("topics")
 	public void onCommand(Interaction interaction) {
-		Fluctlight member = interaction.fluctlight();
+		Fluctlight member = interaction.getFluctlight();
 		ComponentAttributes attributes = ComponentAttributes.builder().put(TopicMenu.COMMAND, true).build();
 
-		interaction.replyCallback()
-				.replyEmbeds(StyleKit.embeds().primary()
+		interaction.getReplyCallback()
+				.replyEmbeds(embeds.primary()
 						.setTitle(texts.resolve(MESSAGES.topics().menu().title(), member))
 						.setDescription(texts.resolve(MESSAGES.topics().menu().description(), member))
 						.build())

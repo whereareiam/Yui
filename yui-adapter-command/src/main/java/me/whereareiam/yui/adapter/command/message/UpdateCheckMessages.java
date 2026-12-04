@@ -2,88 +2,89 @@ package me.whereareiam.yui.adapter.command.message;
 
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code commands.update-check}: checking Yui and its plugins for updates.
  */
 public interface UpdateCheckMessages {
 	@Default("Check for updates to Yui core or loaded plugins")
-	Message description();
+	@NotNull Message description();
 
 	@Default("/yui update core")
-	Message example();
+	@NotNull Message example();
 
-	Variables variables();
+	@NotNull Variables variables();
 
-	Check check();
+	@NotNull Check check();
 
-	Selection selection();
+	@NotNull Selection selection();
 
 	interface Variables {
 		@Default("Target to check for updates (core, plugin, or all)")
-		Message target();
+		@NotNull Message target();
 	}
 
 	interface Check {
-		Core core();
+		@NotNull Core core();
 
-		All all();
+		@NotNull All all();
 
-		Plugin plugin();
+		@NotNull Plugin plugin();
 
-		Error error();
+		@NotNull Error error();
 	}
 
 	interface Core {
 		@Default("Checking Updates")
-		Message title();
+		@NotNull Message title();
 
 		@Default({"Checking for updates to Yui core framework...", "Results will be available shortly."})
-		Message description();
+		@NotNull Message description();
 	}
 
 	interface All {
 		@Default("Checking all plugin updates")
-		Message title();
+		@NotNull Message title();
 
 		@Default({"Checking for updates to all loaded plugins...", "Results will be available shortly."})
-		Message description();
+		@NotNull Message description();
 	}
 
 	interface Plugin {
 		@Default("Checking plugin updates")
-		Message title();
+		@NotNull Message title();
 
 		@Default({"Checking for updates to the selected plugin...", "Results will be available shortly."})
-		Message description();
+		@NotNull Message description();
 	}
 
 	interface Error {
 		@Default("Update check failed")
-		Message title();
+		@NotNull Message title();
 
 		@Default({"An error occurred while checking for updates.", "Please try again later or check the logs for more details."})
-		Message description();
+		@NotNull Message description();
 	}
 
 	interface Selection {
 		@Default("Select plugin")
-		Message title();
+		@NotNull Message title();
 
 		@Default("Choose a plugin to check for updates:")
-		Message description();
+		@NotNull Message description();
 
 		@Default("Select a plugin to check for updates")
-		Message placeholder();
+		@NotNull Message placeholder();
 
-		NoPlugins noPlugins();
+		@NotNull NoPlugins noPlugins();
 
 		interface NoPlugins {
 			@Default("No plugins loaded")
-			Message title();
+			@NotNull Message title();
 
 			@Default("There are no plugins currently loaded.")
-			Message description();
+			@NotNull Message description();
 		}
 	}
 }

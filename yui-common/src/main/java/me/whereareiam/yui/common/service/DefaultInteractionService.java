@@ -2,11 +2,13 @@ package me.whereareiam.yui.common.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.api.Constants;
+import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.model.PayloadButton;
-import me.whereareiam.yui.api.model.component.ComponentAttributes;
 import me.whereareiam.yui.api.service.InteractionService;
+import me.whereareiam.yui.common.service.interaction.ComponentBindings;
+import me.whereareiam.yui.common.service.interaction.ComponentCreation;
+import me.whereareiam.yui.common.service.interaction.InteractionHandlers;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
@@ -20,65 +22,43 @@ import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
+/**
+ * Yui's {@link InteractionService}, the one door to its buttons, menus and their handlers. Each operation is its use
+ * case's: {@link ComponentCreation} makes the components, {@link ComponentBindings} keeps what they carry and
+ * {@link InteractionHandlers} holds the handlers, to which this service hands every component interaction JDA
+ * receives. Paths without an owner are Yui's own; a plugin's arrive qualified with its id through the plugin's own
+ * service.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class DefaultInteractionService implements InteractionService, InitializingBean {
-	private record Registered<E extends GenericComponentInteractionCreateEvent>(Class<E> type, Consumer<E> consumer) {
-	}
-
-	private final JDA jda;
-	private final Map<String, Registered<?>> handlers = new ConcurrentHashMap<>();
-	private final Map<String, String> payloadStore = new ConcurrentHashMap<>();
-	private final Map<String, ComponentAttributes> attributesByComponentId = new ConcurrentHashMap<>();
+	private final @NotNull JDA jda;
+	private final @NotNull InteractionHandlers handlers;
+	private final @NotNull ComponentBindings bindings;
+	private final @NotNull ComponentCreation creation;
 
 	@Override
-	@SuppressWarnings({"unchecked", "rawtypes"})
 	public void afterPropertiesSet() {
 		jda.addEventListener(new ListenerAdapter() {
 			@Override
 			public void onGenericComponentInteractionCreate(@NotNull GenericComponentInteractionCreateEvent event) {
-				String cid = event.getComponentId();
-				String base = cid.contains("|") ? cid.substring(0, cid.indexOf('|')) : cid;
-
-				var r = handlers.get(base);
-				if (r != null && r.type().isInstance(event)) {
-					((Consumer) r.consumer()).accept(event);
-				} else if (log.isDebugEnabled()) {
-					log.debug("No interaction handler found for path: {} (event: {})", base, event.getClass().getSimpleName());
-				}
+				handlers.dispatch(event);
 			}
 		});
 		log.info("InteractionService initialized and JDA listener attached");
 	}
 
-	private String full(String path) {
-		if (path != null && path.indexOf(':') >= 0)
-			return path;
-
-		return pluginId() + ":" + path;
+	@Override
+	public @NotNull Button createButton(@NotNull ButtonStyle style, @NotNull String path, @NotNull String label) {
+		return creation.plain(path, id -> Button.of(style, id, label));
 	}
 
 	@Override
-	public @NotNull Button createButton(
-			@NotNull ButtonStyle style,
-			@NotNull String path,
-			@NotNull String label
-	) {
-		return applyStyle(full(path), label, style);
-	}
-
-	@Override
-	public @NotNull Button createButton(
-			@NotNull ButtonStyle style,
-			@NotNull String path,
-			@NotNull Emoji emoji
-	) {
-		return applyStyle(full(path), emoji, style);
+	public @NotNull Button createButton(@NotNull ButtonStyle style, @NotNull String path, @NotNull Emoji emoji) {
+		return creation.plain(path, id -> Button.of(style, id, emoji));
 	}
 
 	@Override
@@ -88,14 +68,7 @@ public class DefaultInteractionService implements InteractionService, Initializi
 			@NotNull String label,
 			@NotNull String payload
 	) {
-		if (style == ButtonStyle.LINK)
-			throw new IllegalArgumentException("Link buttons cannot carry a payload");
-
-		String customId = full(path) + '|' + UUID.randomUUID();
-		Button btn = applyStyle(customId, label, style);
-
-		payloadStore.put(customId, payload);
-		return new PayloadButton(btn, payload);
+		return creation.payloadButton(style, path, payload, id -> Button.of(style, id, label));
 	}
 
 	@Override
@@ -105,14 +78,7 @@ public class DefaultInteractionService implements InteractionService, Initializi
 			@NotNull Emoji emoji,
 			@NotNull String payload
 	) {
-		if (style == ButtonStyle.LINK)
-			throw new IllegalArgumentException("Link buttons cannot carry a payload");
-
-		String customId = full(path) + '|' + UUID.randomUUID();
-		Button btn = applyStyle(customId, emoji, style);
-
-		payloadStore.put(customId, payload);
-		return new PayloadButton(btn, payload);
+		return creation.payloadButton(style, path, payload, id -> Button.of(style, id, emoji));
 	}
 
 	@Override
@@ -122,13 +88,7 @@ public class DefaultInteractionService implements InteractionService, Initializi
 			@NotNull String label,
 			@NotNull ComponentAttributes attributes
 	) {
-		if (style == ButtonStyle.LINK)
-			throw new IllegalArgumentException("Link buttons cannot carry attributes");
-
-		String customId = customId(path);
-		Button btn = applyStyle(customId, label, style);
-		bindAttributes(customId, attributes);
-		return btn;
+		return creation.attributedButton(style, path, attributes, id -> Button.of(style, id, label));
 	}
 
 	@Override
@@ -138,13 +98,7 @@ public class DefaultInteractionService implements InteractionService, Initializi
 			@NotNull Emoji emoji,
 			@NotNull ComponentAttributes attributes
 	) {
-		if (style == ButtonStyle.LINK)
-			throw new IllegalArgumentException("Link buttons cannot carry attributes");
-
-		String customId = customId(path);
-		Button btn = applyStyle(customId, emoji, style);
-		bindAttributes(customId, attributes);
-		return btn;
+		return creation.attributedButton(style, path, attributes, id -> Button.of(style, id, emoji));
 	}
 
 	@Override
@@ -155,15 +109,7 @@ public class DefaultInteractionService implements InteractionService, Initializi
 			@NotNull String payload,
 			@NotNull ComponentAttributes attributes
 	) {
-		if (style == ButtonStyle.LINK)
-			throw new IllegalArgumentException("Link buttons cannot carry a payload");
-
-		String customId = customId(path);
-		Button btn = applyStyle(customId, label, style);
-
-		payloadStore.put(customId, payload);
-		bindAttributes(customId, attributes);
-		return new PayloadButton(btn, payload);
+		return creation.payloadButton(style, path, payload, attributes, id -> Button.of(style, id, label));
 	}
 
 	@Override
@@ -174,38 +120,22 @@ public class DefaultInteractionService implements InteractionService, Initializi
 			@NotNull String payload,
 			@NotNull ComponentAttributes attributes
 	) {
-		if (style == ButtonStyle.LINK)
-			throw new IllegalArgumentException("Link buttons cannot carry a payload");
-
-		String customId = customId(path);
-		Button btn = applyStyle(customId, emoji, style);
-
-		payloadStore.put(customId, payload);
-		bindAttributes(customId, attributes);
-		return new PayloadButton(btn, payload);
+		return creation.payloadButton(style, path, payload, attributes, id -> Button.of(style, id, emoji));
 	}
 
 	@Override
 	public @NotNull StringSelectMenu.Builder createStringSelectMenu(@NotNull String path) {
-		return StringSelectMenu.create(full(path));
+		return creation.plain(path, StringSelectMenu::create);
 	}
 
 	@Override
-	public @NotNull StringSelectMenu.Builder createStringSelectMenu(
-			@NotNull String path,
-			@NotNull ComponentAttributes attributes
-	) {
-		String customId = customId(path);
-		bindAttributes(customId, attributes);
-		return StringSelectMenu.create(customId);
+	public @NotNull StringSelectMenu.Builder createStringSelectMenu(@NotNull String path, @NotNull ComponentAttributes attributes) {
+		return creation.attributed(path, attributes, StringSelectMenu::create);
 	}
 
 	@Override
-	public @NotNull EntitySelectMenu.Builder createEntitySelectMenu(
-			@NotNull String path,
-			@NotNull EntitySelectMenu.SelectTarget t
-	) {
-		return EntitySelectMenu.create(full(path), t);
+	public @NotNull EntitySelectMenu.Builder createEntitySelectMenu(@NotNull String path, @NotNull EntitySelectMenu.SelectTarget t) {
+		return creation.plain(path, id -> EntitySelectMenu.create(id, t));
 	}
 
 	@Override
@@ -214,41 +144,32 @@ public class DefaultInteractionService implements InteractionService, Initializi
 			@NotNull EntitySelectMenu.SelectTarget t,
 			@NotNull ComponentAttributes attributes
 	) {
-		String customId = customId(path);
-		bindAttributes(customId, attributes);
-		return EntitySelectMenu.create(customId, t);
+		return creation.attributed(path, attributes, id -> EntitySelectMenu.create(id, t));
 	}
 
 	@Override
 	public @Nullable String getPayload(@NotNull GenericComponentInteractionCreateEvent event) {
-		return payloadStore.get(event.getComponentId());
+		return bindings.payload(event.getComponentId());
 	}
 
 	@Override
 	public @NotNull ComponentAttributes getAttributes(@NotNull GenericComponentInteractionCreateEvent event) {
-		ComponentAttributes attributes = attributesByComponentId.get(event.getComponentId());
-		return attributes == null ? ComponentAttributes.empty() : attributes;
+		return bindings.attributes(event.getComponentId());
 	}
 
 	@Override
 	public void bindAttributes(@NotNull String componentId, @NotNull ComponentAttributes attributes) {
-		if (attributes.isEmpty()) {
-			attributesByComponentId.remove(componentId);
-			return;
-		}
-
-		attributesByComponentId.put(componentId, attributes);
+		bindings.bind(componentId, attributes);
 	}
 
 	@Override
 	public void unbindAttributes(@NotNull String componentId) {
-		attributesByComponentId.remove(componentId);
+		bindings.unbind(componentId);
 	}
 
 	@Override
 	public <T> void unbindAllByAttribute(@NotNull Key<T> key, @NotNull T value) {
-		attributesByComponentId.entrySet()
-				.removeIf(entry -> entry.getValue().get(key).filter(value::equals).isPresent());
+		bindings.unbindAllByAttribute(key, value);
 	}
 
 	@Override
@@ -257,14 +178,7 @@ public class DefaultInteractionService implements InteractionService, Initializi
 			@NotNull Class<E> type,
 			@NotNull Consumer<E> h
 	) {
-		String key = full(path);
-		Registered<?> previous = handlers.put(key, new Registered<>(type, h));
-		if (previous != null) {
-			log.warn("Overwriting existing interaction handler for path: {} (previous type: {}, new type: {})",
-					key, previous.type().getSimpleName(), type.getSimpleName());
-		}
-
-		log.debug("Registered interaction handler for path: {} with type: {}", key, type.getSimpleName());
+		handlers.register(path, type, h);
 	}
 
 	@Override
@@ -272,40 +186,11 @@ public class DefaultInteractionService implements InteractionService, Initializi
 		if (pluginId == null || pluginId.isBlank()) return;
 
 		String prefix = pluginId + ":";
-
-		long handlersBefore = handlers.size();
-		handlers.keySet().removeIf(k -> k.startsWith(prefix));
-		long handlersAfter = handlers.size();
-		long removedHandlers = handlersBefore - handlersAfter;
-
-		long payloadsBefore = payloadStore.size();
-		payloadStore.keySet().removeIf(k -> k.startsWith(prefix));
-		long payloadsAfter = payloadStore.size();
-		long removedPayloads = payloadsBefore - payloadsAfter;
-
-		long attributesBefore = attributesByComponentId.size();
-		attributesByComponentId.keySet().removeIf(k -> k.startsWith(prefix));
-		long attributesAfter = attributesByComponentId.size();
-		long removedAttributes = attributesBefore - attributesAfter;
+		long removedHandlers = handlers.remove(prefix);
+		long removedPayloads = bindings.removePayloads(prefix);
+		long removedAttributes = bindings.removeAttributes(prefix);
 
 		log.debug("Unregistered {} interaction handler(s), {} payload(s) and {} attribute binding(s) for plugin: {}",
 				removedHandlers, removedPayloads, removedAttributes, pluginId);
-	}
-
-	private @NotNull Button applyStyle(@NotNull String path, @NotNull String label, @NotNull ButtonStyle style) {
-		return Button.of(style, path, label);
-	}
-
-	private @NotNull Button applyStyle(@NotNull String path, @NotNull Emoji emoji, @NotNull ButtonStyle style) {
-		return Button.of(style, path, emoji);
-	}
-
-	private @NotNull String customId(@NotNull String path) {
-		return full(path) + '|' + UUID.randomUUID();
-	}
-
-	// Yui's own paths; a plugin's arrive qualified with its id through its own InteractionService.
-	private String pluginId() {
-		return Constants.PREFIX;
 	}
 }

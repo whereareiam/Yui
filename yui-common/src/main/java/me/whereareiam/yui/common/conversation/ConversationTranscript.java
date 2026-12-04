@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.service.AuditService;
-import me.whereareiam.yui.api.type.audit.AuditCategory;
+import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.common.message.ConversationMessages;
 import me.whereareiam.yui.common.message.GeneratedConversationMessages;
 import net.dv8tion.jda.api.JDA;
@@ -12,6 +12,7 @@ import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.utils.FileUpload;
 import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -33,13 +34,13 @@ public class ConversationTranscript {
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 	private static final ConversationMessages TEXTS = new GeneratedConversationMessages();
 
-	private final AuditService audit;
-	private final JDA jda;
-	private final TextService texts;
+	private final @NotNull AuditService audit;
+	private final @NotNull JDA jda;
+	private final @NotNull TextService texts;
 
 	CompletableFuture<Void> send(OpenConversation conversation) {
-		boolean toAudit = conversation.getSetup().transcript().isAudit() && audit.isPosted(AuditCategory.MODERATION, ENTRY);
-		boolean toMembers = conversation.getSetup().transcript().isMember();
+		boolean toAudit = conversation.getSetup().getTranscript().isAudit() && audit.isPosted(AuditCategory.MODERATION, ENTRY);
+		boolean toMembers = conversation.getSetup().getTranscript().isMember();
 		if (!toAudit && !toMembers) return CompletableFuture.completedFuture(null);
 
 		return conversation.getChannel().getIterableHistory().takeAsync(MESSAGES)
@@ -52,7 +53,8 @@ public class ConversationTranscript {
 					return toMembers ? audited.thenCompose(ignored -> members(conversation, text)) : audited;
 				})
 				.exceptionally(error -> {
-					log.warn("[Conversations] No transcript of the {} conversation of {}", conversation.getPurpose(), conversation.getMembers(), error);
+					log.warn("[Conversations] No transcript of the {} conversation of {}",
+							conversation.getPurpose(), conversation.getMembers(), error);
 					return null;
 				});
 	}

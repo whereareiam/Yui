@@ -3,12 +3,13 @@ package me.whereareiam.yui.adapter.command.message;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.issue.Issue;
-import me.whereareiam.yui.adapter.command.parsing.definition.CommandDefinitionParser;
+import me.whereareiam.yui.adapter.command.parsing.definition.UsageArgument;
 import me.whereareiam.yui.api.command.CommandTexts;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.model.config.Commands;
+import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.config.template.CommandsTemplate;
@@ -21,8 +22,10 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -63,12 +66,23 @@ class CommandMessagesTest {
 		for (Map.Entry<String, CommandDefinition> command : commands.getCommands().entrySet()) {
 			CommandTexts texts = CommandTexts.of(CommandTexts.CORE, command.getKey());
 			List<Message> expected = new ArrayList<>(List.of(texts.description(), texts.example()));
-			for (CommandDefinitionParser.VariableToken argument : CommandDefinitionParser.parseUsage(command.getValue().getUsage()))
-				expected.add(texts.variable(argument.name()));
+			for (UsageArgument argument : UsageArgument.parse(command.getValue().getUsage()))
+				expected.add(texts.variable(argument.getName()));
 
 			expected.stream().map(Message::getKey).filter(key -> !semantica.has(key)).forEach(missing::add);
 		}
 
 		assertTrue(missing.isEmpty(), () -> "No default for " + missing);
+	}
+
+	@Test
+	void auditLine_NamesTheCategoryAsAuditYmlDoes() {
+		CommandMessages.Audit audit = new GeneratedCommandMessages().audit();
+
+		for (AuditCategory category : AuditCategory.values()) {
+			String line = semantica.resolve(audit.line("now", category, "member.leave"), Locale.ENGLISH).plain();
+
+			assertEquals("**now** · " + category.name().toLowerCase(Locale.ROOT) + " · `member.leave`", line);
+		}
 	}
 }

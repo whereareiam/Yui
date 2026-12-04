@@ -2,6 +2,7 @@ package me.whereareiam.yui.api.model.config.persistence;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * An H2 database in a file of Yui's data folder.
@@ -14,5 +15,5 @@ import lombok.Setter;
 @Getter
 @Setter
 public final class EmbeddedPersistence extends Persistence {
-	private String file;
+	private @NotNull String file;
 }

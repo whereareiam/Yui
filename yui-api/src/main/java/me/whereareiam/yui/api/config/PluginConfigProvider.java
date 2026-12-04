@@ -2,9 +2,12 @@ package me.whereareiam.yui.api.config;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import lombok.AccessLevel;
+import lombok.Getter;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.Reloadable;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Map;
@@ -32,8 +35,12 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 	@Autowired
 	private ExtensionContext extension;
 
+	/**
+	 * The reader, to read a default written in code ({@link ConfigReader#parse}).
+	 */
 	@Autowired
-	private ConfigReader reader;
+	@Getter(AccessLevel.PROTECTED)
+	private @NotNull ConfigReader reader;
 
 	@Autowired
 	private Registry<Reloadable> reloadables;
@@ -53,7 +60,7 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 	 * @param defaults the values a missing setting takes
 	 * @return the file's content, completed by the defaults
 	 */
-	protected T read(String name, T defaults) {
+	protected @NotNull T read(@NotNull String name, @NotNull T defaults) {
 		return reader.read(extension.dataFolder().resolve(name), defaults);
 	}
 
@@ -62,14 +69,7 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 	 * @param value the type of each entry
 	 * @return the entries of a file whose top level is a map, in the file's order
 	 */
-	protected <V> Map<String, V> readMap(String name, Class<V> value) {
+	protected <V> @NotNull Map<String, V> readMap(@NotNull String name, @NotNull Class<V> value) {
 		return reader.readMap(extension.dataFolder().resolve(name), value);
-	}
-
-	/**
-	 * @return the reader, to read a default written in code ({@link ConfigReader#parse})
-	 */
-	protected ConfigReader reader() {
-		return reader;
 	}
 }

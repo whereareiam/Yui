@@ -18,12 +18,16 @@ import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Yui's journeys as plugins use them: starts a member's journey unless one already runs, hands signals to it and
+ * cancels it, each under the session's lock, with the definitions from the registry and the steps run by the engine.
+ */
 @Service
 @RequiredArgsConstructor
 public class DefaultJourneyService implements JourneyService {
-	private final JourneyDefinitionRegistry definitionRegistry;
-	private final JourneySessionService sessionService;
-	private final JourneyEngine engine;
+	private final @NotNull JourneyDefinitionRegistry definitionRegistry;
+	private final @NotNull JourneySessionService sessionService;
+	private final @NotNull JourneyEngine engine;
 
 	@Override
 	public <S> @NotNull JourneySession<S> start(@NotNull JourneySessionRequest<S> request) {
@@ -38,9 +42,8 @@ public class DefaultJourneyService implements JourneyService {
 		if (existing.isPresent()) return existing.get();
 
 		JourneySession<S> session = sessionService.create(request, definition);
-		sessionService.withLock(session.getId(), () -> engine.start(session, definition));
 
-		return session;
+		return sessionService.withLock(session.getId(), () -> engine.start(session, definition));
 	}
 
 	@Override
@@ -54,8 +57,7 @@ public class DefaultJourneyService implements JourneyService {
 					.orElseThrow(() -> new IllegalStateException("Journey session not found: " + sessionId));
 
 			JourneyDefinition<Object> definition = requireDefinition(current.getJourneyId());
-			engine.signal(current, definition, signal);
-			return current;
+			return engine.signal(current, definition, signal);
 		});
 	}
 
@@ -88,6 +90,7 @@ public class DefaultJourneyService implements JourneyService {
 	@Override
 	public boolean cancel(@Nullable String sessionId) {
 		if (sessionId == null || sessionId.isBlank()) return false;
+
 		return sessionService.withLock(sessionId, () -> {
 			JourneySession<?> session = sessionService.findAny(sessionId).orElse(null);
 			if (session == null) return false;

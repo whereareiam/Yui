@@ -23,7 +23,7 @@ import java.util.Optional;
  */
 @PreserveUnknownFields
 public class Languages {
-	private final Map<DiscordLocale, Language> languages;
+	private final @NotNull Map<DiscordLocale, Language> languages;
 
 	public Languages() {
 		this(Map.of());

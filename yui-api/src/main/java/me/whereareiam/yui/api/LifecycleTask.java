@@ -1,5 +1,7 @@
 package me.whereareiam.yui.api;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -10,9 +12,9 @@ import java.util.concurrent.CompletableFuture;
  * dependency model to avoid duplicated orchestration code.
  */
 public interface LifecycleTask {
-	String getName();
+	@NotNull String getName();
 
-	default Collection<String> getDependencies() {
+	default @NotNull Collection<String> getDependencies() {
 		return List.of();
 	}
 
@@ -20,11 +22,9 @@ public interface LifecycleTask {
 		return true;
 	}
 
-	CompletableFuture<Void> start();
+	@NotNull CompletableFuture<Void> start();
 
-	default CompletableFuture<Void> stop() {
+	default @NotNull CompletableFuture<Void> stop() {
 		return CompletableFuture.completedFuture(null);
 	}
 }
-
-

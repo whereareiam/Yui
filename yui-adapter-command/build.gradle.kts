@@ -1,6 +1,6 @@
 plugins {
-    id("module-java")
     alias(libs.plugins.attache)
+    id("module-java")
 }
 
 dependencies {
@@ -15,6 +15,7 @@ dependencies {
     // Checks Yui's own commands, as commands.yml declares them, against their texts.
     testImplementation(projects.yuiCommon)
     testImplementation(libs.bundles.cloud)
+    testImplementation(libs.threeten.extra)
 }
 
 attache {

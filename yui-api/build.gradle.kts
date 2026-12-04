@@ -1,7 +1,8 @@
 plugins {
-    id("module-api")
-    alias(libs.plugins.buildconfig)
+    `java-test-fixtures`
     alias(libs.plugins.attache)
+    alias(libs.plugins.buildconfig)
+    id("module-api")
 }
 
 description = "Public API of Yui, the modular Discord bot, that plugins compile against."
@@ -19,8 +20,8 @@ configurations.named("attacheApi") {
 }
 
 dependencies {
-    api(libs.attache.common)
     api(libs.annotations)
+    api(libs.attache.common)
 
     providedApi(libs.jda) {
         // Yui uses no voice: no Opus or NaCl natives.
@@ -54,6 +55,11 @@ buildConfig {
         buildConfigField("String", fieldName, "\"$version\"")
     }
 }
+
+// The test fixtures are fakes of the API for the tests of Yui and its own plugins, not a part of what is published.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 
 toolkitPublish {
     artifactId.set("api")

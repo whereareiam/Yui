@@ -1,20 +1,36 @@
 package me.whereareiam.yui.common.permission.type.member;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Getter;
 import me.whereareiam.conditia.ConditionType;
 import me.whereareiam.conditia.result.Outcome;
 import me.whereareiam.yui.api.permission.Actor;
 import net.dv8tion.jda.api.Permission;
-
-import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * {@code permission: MODERATE_MEMBERS}: the actor has every listed Discord permission in Yui's guild.
  */
 @Component
 public final class PermissionCondition implements ConditionType.Single<Actor, PermissionCondition.Settings> {
-	public record Settings(List<Permission> permissions) {
+	/**
+	 * The condition's settings, as Conditia reads them from its line.
+	 */
+	@Getter
+	public static final class Settings {
+		/**
+		 * The permissions the actor holds.
+		 */
+		private final @NotNull List<Permission> permissions;
+
+		@JsonCreator
+		private Settings(@JsonProperty("permissions") @NotNull List<Permission> permissions) {
+			this.permissions = permissions;
+		}
 	}
 
 	@Override
@@ -34,6 +50,6 @@ public final class PermissionCondition implements ConditionType.Single<Actor, Pe
 
 	@Override
 	public @NotNull Outcome holds(@NotNull Actor subject, @NotNull Settings settings) {
-		return Outcome.when(subject.member().map(member -> member.hasPermission(settings.permissions())).orElse(false));
+		return Outcome.when(subject.member().map(member -> member.hasPermission(settings.getPermissions())).orElse(false));
 	}
 }

@@ -2,8 +2,9 @@ package me.whereareiam.yui.api.event.fluctlight.language;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.model.Fluctlight;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Published after a user's primary language changed.
@@ -17,10 +18,10 @@ public class FluctlightLanguageChangedEvent {
 	/**
 	 * The user after the change.
 	 */
-	private final Fluctlight fluctlight;
+	private final @NotNull Fluctlight fluctlight;
 
 	/**
 	 * The primary language before the change.
 	 */
-	private final DiscordLocale previousLanguage;
+	private final @NotNull DiscordLocale previousLanguage;
 }

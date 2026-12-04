@@ -1,6 +1,6 @@
 package me.whereareiam.yui.common.config.provider;
 
-import me.whereareiam.yui.api.model.config.conversation.Conversations;
+import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.common.config.template.ConversationsTemplate;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;

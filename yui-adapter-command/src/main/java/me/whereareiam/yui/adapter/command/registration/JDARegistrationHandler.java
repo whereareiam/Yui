@@ -2,7 +2,7 @@ package me.whereareiam.yui.adapter.command.registration;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.adapter.command.YuiCommandManager;
+import me.whereareiam.yui.adapter.command.manager.YuiCommandManager;
 import me.whereareiam.yui.api.command.Interaction;
 import net.dv8tion.jda.api.JDA;
 import org.incendo.cloud.Command;
@@ -31,9 +31,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Slf4j
 @RequiredArgsConstructor
 public final class JDARegistrationHandler implements CommandRegistrationHandler<Interaction> {
-	private final ScheduledExecutorService scheduledPool;
-	private final YuiCommandManager commandManager;
-	private final JDA jda;
+	private final @NotNull ScheduledExecutorService scheduledPool;
+	private final @NotNull YuiCommandManager commandManager;
+	private final @NotNull JDA jda;
 
 	private final AtomicBoolean syncScheduled = new AtomicBoolean(false);
 
@@ -41,34 +41,27 @@ public final class JDARegistrationHandler implements CommandRegistrationHandler<
 	public boolean registerCommand(@NotNull Command<Interaction> command) {
 		if (!commandManager.discordSettings().get(DiscordSetting.AUTO_REGISTER_SLASH_COMMANDS) || jda.getStatus() != JDA.Status.CONNECTED)
 			return true;
-		
-		if (!syncScheduled.compareAndSet(false, true))
-			return true;
-		
+
+		if (!syncScheduled.compareAndSet(false, true)) return true;
+
 		// Schedule sync after a short delay to batch multiple command registrations
 		scheduledPool.schedule(() -> {
 			try {
 				syncScheduled.set(false);
 				log.debug("Synchronizing Discord slash commands");
-				
-				// Register global commands
-				commandManager.registerGlobalCommands(jda);
-				
-				// Register guild-specific commands for all known guilds
-				jda.getGuilds().forEach(commandManager::registerGuildCommands);
-			} catch (Exception e) {
+				synchronizeCommands();
+			} catch (IllegalArgumentException | IllegalStateException | RejectedExecutionException e) {
 				syncScheduled.set(false);
 				log.warn("Failed to synchronize Discord commands after command registration", e);
 			}
 		}, 100, TimeUnit.MILLISECONDS);
-		
+
 		return true;
 	}
 
 	@Override
 	public void unregisterRootCommand(@NotNull CommandComponent<Interaction> rootCommand) {
-		if (!commandManager.discordSettings().get(DiscordSetting.AUTO_REGISTER_SLASH_COMMANDS))
-			return;
+		if (!commandManager.discordSettings().get(DiscordSetting.AUTO_REGISTER_SLASH_COMMANDS)) return;
 
 		// If JDA is shutting down we can't talk to Discord; skip to avoid rejected requests
 		if (jda.getStatus() != JDA.Status.CONNECTED) {
@@ -79,16 +72,21 @@ public final class JDARegistrationHandler implements CommandRegistrationHandler<
 		log.debug("Re-synchronizing Discord slash commands after root command '{}' deletion", rootCommand.name());
 
 		try {
-			// Global commands
-			commandManager.registerGlobalCommands(jda);
-
-			// Guild-specific commands for all known guilds
-			jda.getGuilds().forEach(commandManager::registerGuildCommands);
+			synchronizeCommands();
 		} catch (RejectedExecutionException e) {
 			log.debug("Skipping Discord re-sync for '{}' because JDA is shutting down", rootCommand.name());
-		} catch (Exception e) {
+		} catch (IllegalArgumentException | IllegalStateException e) {
 			log.warn("Failed to re-register Discord commands after root command deletion", e);
 		}
 	}
-}
 
+	/**
+	 * Sends the global commands and those of every known guild to Discord. Discord's checks of a command throw
+	 * {@link IllegalArgumentException} or {@link IllegalStateException}; a JDA that shuts down rejects the request with
+	 * {@link RejectedExecutionException}.
+	 */
+	private void synchronizeCommands() {
+		commandManager.registerGlobalCommands(jda);
+		jda.getGuilds().forEach(commandManager::registerGuildCommands);
+	}
+}

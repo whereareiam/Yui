@@ -2,7 +2,6 @@ package me.whereareiam.yui.common.config;
 
 import me.whereareiam.configura.Configura;
 import me.whereareiam.configura.exception.ConfigException;
-import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.model.config.Commands;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
@@ -11,11 +10,10 @@ import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.StyleColor;
 import me.whereareiam.yui.api.model.config.style.embed.EmbedStyle;
+import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.api.type.ConfigurationType;
-import me.whereareiam.yui.api.type.audit.AuditCategory;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.api.type.update.UpdateWarning;
-import me.whereareiam.yui.api.util.style.Embeds;
 import me.whereareiam.yui.common.config.template.SettingsTemplate;
 import me.whereareiam.yui.common.config.template.style.EmbedsTemplate;
 import me.whereareiam.yui.common.config.template.style.PaletteTemplate;
@@ -37,7 +35,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
 
 /**
  * Reads files the way Yui's providers do, through the instance {@link ConfiguraConfiguration} builds.
@@ -70,7 +67,7 @@ class ConfiguraConfigurationTest {
 		assertEquals(5400, settings.getUpdater().getInterval().getSeconds());
 		assertEquals(Set.of(UpdateWarning.UPDATES, UpdateWarning.LOCAL_BUILDS), settings.getUpdater().getWarn());
 		assertEquals(Set.of(UpdateCheck.YUI, UpdateCheck.PLUGINS), settings.getUpdater().getCheck());
-		assertEquals("SET_YOUR_TOKEN", settings.getToken());
+		assertNull(settings.getToken());
 	}
 
 	@Test
@@ -107,8 +104,8 @@ class ConfiguraConfigurationTest {
 		Languages languages = configura.merge(file("languages"), new Languages());
 
 		assertEquals(List.of(DiscordLocale.GERMAN, DiscordLocale.ENGLISH_US), List.copyOf(languages.all().keySet()));
-		assertEquals("200", languages.get(DiscordLocale.ENGLISH_US).orElseThrow().getRole());
-		assertNull(languages.get(DiscordLocale.GERMAN).orElseThrow().getRole());
+		assertEquals("200", languages.get(DiscordLocale.ENGLISH_US).orElseThrow().getRoleId());
+		assertNull(languages.get(DiscordLocale.GERMAN).orElseThrow().getRoleId());
 	}
 
 	@Test
@@ -166,16 +163,6 @@ class ConfiguraConfigurationTest {
 		assertEquals("https://example.org/x.png", style.getError().getThumbnail());
 		assertEquals(StyleColor.named("violet"), style.getInfo().getColor());
 		assertEquals(StyleColor.named("brand"), style.getPrimary().getColor());
-	}
-
-	@Test
-	void embeds_WhoseColourIsNotInThePalette_AreRefused() {
-		EmbedStyle style = new EmbedsTemplate().supply(new EmbedStyle());
-		style.getInfo().setColor(StyleColor.named("violet"));
-		Palette palette = new PaletteTemplate().supply(new Palette());
-
-		IllegalStateException refused = assertThrows(IllegalStateException.class, () -> new Embeds(palette, style, mock(TextService.class)));
-		assertEquals("style/embeds.yml: info.color names no colour 'violet' in style/palette.yml", refused.getMessage());
 	}
 
 	private void write(String name, String content) throws IOException {

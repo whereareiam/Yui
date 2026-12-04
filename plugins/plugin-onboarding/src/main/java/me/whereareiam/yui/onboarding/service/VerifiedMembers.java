@@ -1,7 +1,7 @@
 package me.whereareiam.yui.onboarding.service;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.role.FactRoles;
+import me.whereareiam.yui.api.service.FactRoles;
 import me.whereareiam.yui.onboarding.api.MemberVerifiedEvent;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;

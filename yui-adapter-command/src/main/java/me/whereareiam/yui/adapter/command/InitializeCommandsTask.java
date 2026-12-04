@@ -9,31 +9,37 @@ import me.whereareiam.yui.api.LifecycleTask;
 import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.command.CommandService;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.exception.command.base.CommandException;
-import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.exception.command.CommandException;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.incendo.cloud.exception.ArgumentParseException;
 import org.incendo.cloud.exception.InvalidCommandSenderException;
 import org.incendo.cloud.exception.InvalidSyntaxException;
 import org.incendo.cloud.exception.NoPermissionException;
 import org.incendo.cloud.exception.NoSuchCommandException;
+import org.incendo.cloud.exception.handling.ExceptionController;
 import org.incendo.cloud.services.PipelineException;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+/**
+ * The startup step that makes Yui's commands usable: once the texts are loaded ({@code INIT_TRANSLATIONS}), it puts
+ * Yui's answers to failed commands in place of Cloud's and registers every command container of Yui's context through
+ * {@link CommandService}.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class InitializeCommandsTask implements LifecycleTask {
-	private final Registry<LifecycleTask> lifecycleRegistry;
-	private final CommandService commandService;
-	private final ApplicationContext ctx;
-	private final JDA6CommandManager<Interaction> commandManager;
-	private final DefaultExceptionHandlerRegistry exceptionHandlerRegistry;
-	private final TextService texts;
+	private final @NotNull Registry<LifecycleTask> lifecycleRegistry;
+	private final @NotNull CommandService commandService;
+	private final @NotNull ApplicationContext ctx;
+	private final @NotNull JDA6CommandManager<Interaction> commandManager;
+	private final @NotNull DefaultExceptionHandlerRegistry exceptionHandlerRegistry;
+	private final @NotNull DefaultExceptionFormatter formatter;
 
 	@PostConstruct
 	public void registerSelf() {
@@ -54,10 +60,9 @@ public class InitializeCommandsTask implements LifecycleTask {
 	public CompletableFuture<Void> start() {
 		// Initialize exception handlers before registering commands
 		initializeExceptionHandlers();
-		
-		// Register commands
+
 		commandService.register(ctx);
-		
+
 		return CompletableFuture.completedFuture(null);
 	}
 
@@ -65,57 +70,22 @@ public class InitializeCommandsTask implements LifecycleTask {
 		log.debug("Initializing exception handlers");
 
 		// Clear default cloud-jda6 exception handlers
-		commandManager.exceptionController().clearHandlers();
+		ExceptionController<Interaction> controller = commandManager.exceptionController();
+		controller.clearHandlers();
 
-		// Create formatter with command manager
-		DefaultExceptionFormatter formatter = new DefaultExceptionFormatter(commandManager, texts);
+		// Custom handlers for default cloud exceptions
+		controller.registerHandler(NoSuchCommandException.class, formatter.noSuchCommandHandler());
+		controller.registerHandler(InvalidSyntaxException.class, formatter.invalidSyntaxHandler());
+		controller.registerHandler(ArgumentParseException.class, formatter.argumentParseHandler());
+		controller.registerHandler(NoPermissionException.class, formatter.noPermissionHandler());
+		controller.registerHandler(InvalidCommandSenderException.class, formatter.invalidSenderHandler());
 
-		// Register custom handlers for default cloud exceptions
-		commandManager.exceptionController().registerHandler(
-				NoSuchCommandException.class,
-				formatter.noSuchCommandHandler()
-		);
-
-		commandManager.exceptionController().registerHandler(
-				InvalidSyntaxException.class,
-				formatter.invalidSyntaxHandler()
-		);
-
-		commandManager.exceptionController().registerHandler(
-				ArgumentParseException.class,
-				formatter.argumentParseHandler()
-		);
-
-		commandManager.exceptionController().registerHandler(
-				NoPermissionException.class,
-				formatter.noPermissionHandler()
-		);
-
-		commandManager.exceptionController().registerHandler(
-				InvalidCommandSenderException.class,
-				formatter.invalidSenderHandler()
-		);
-
-		// Register handler for custom CommandException types
-		commandManager.exceptionController().registerHandler(
-				CommandException.class,
-				exceptionHandlerRegistry.createCloudHandler()
-		);
-
-		// Register PipelineException handler to unwrap CommandException from it
-		// This must be registered before the catch-all handler
-		commandManager.exceptionController().registerHandler(
-				PipelineException.class,
-				formatter.pipelineExceptionHandler(exceptionHandlerRegistry)
-		);
-
-		// Register catch-all handler last - it will only be used if no specific handler matches
-		commandManager.exceptionController().registerHandler(
-				Throwable.class,
-				formatter.catchAllHandler()
-		);
+		// Custom CommandException types, then PipelineException to unwrap a CommandException from it; both before the
+		// catch-all, which is registered last and only used if no specific handler matches
+		controller.registerHandler(CommandException.class, exceptionHandlerRegistry.createCloudHandler());
+		controller.registerHandler(PipelineException.class, formatter.pipelineExceptionHandler());
+		controller.registerHandler(Throwable.class, formatter.catchAllHandler());
 
 		log.debug("Exception handlers initialized");
 	}
 }
-

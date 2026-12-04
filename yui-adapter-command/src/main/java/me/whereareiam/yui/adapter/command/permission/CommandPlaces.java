@@ -24,9 +24,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 @RequiredArgsConstructor
 public class CommandPlaces implements Reloadable {
-	private final Conditions conditions;
-	private final CommandDefinitionRegistry definitions;
-	private final Registry<Reloadable> reloadables;
+	private final @NotNull Conditions conditions;
+	private final @NotNull CommandDefinitionRegistry definitions;
+	private final @NotNull Registry<Reloadable> reloadables;
 	private final Map<String, Bound> places = new ConcurrentHashMap<>();
 
 	@EventListener(ApplicationReadyEvent.class)

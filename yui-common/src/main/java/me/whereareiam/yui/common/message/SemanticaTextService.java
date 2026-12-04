@@ -3,10 +3,10 @@ package me.whereareiam.yui.common.message;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.common.Semantica;
-import me.whereareiam.yui.api.fluctlight.FluctlightService;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.service.FluctlightService;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
@@ -14,12 +14,17 @@ import org.springframework.stereotype.Service;
 
 import java.util.Locale;
 
+/**
+ * Resolves Yui's and plugins' messages through Semantica and renders them for Discord. A text is read in the locale
+ * asked for, the reader's primary language, or the default locale of {@code settings.yml} when the user has no
+ * fluctlight; Discord's unknown locale reads English.
+ */
 @Service
 @RequiredArgsConstructor
 public class SemanticaTextService implements TextService {
-	private final Semantica semantica;
-	private final ObjectProvider<FluctlightService> fluctlights;
-	private final ObjectProvider<Settings> settings;
+	private final @NotNull Semantica semantica;
+	private final @NotNull ObjectProvider<FluctlightService> fluctlights;
+	private final @NotNull ObjectProvider<Settings> settings;
 
 	@Override
 	public @NotNull String resolve(@NotNull Message message, @NotNull DiscordLocale locale) {

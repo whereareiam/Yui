@@ -1,6 +1,5 @@
 package me.whereareiam.yui.example.config;
 
-import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.command.DefinitionProvider;
 import me.whereareiam.yui.api.config.PluginConfigProvider;
 import me.whereareiam.yui.api.model.command.CommandCooldown;
@@ -24,15 +23,13 @@ public class CommandsProvider extends PluginConfigProvider<Commands> implements 
 	@Override
 	protected Commands load() {
 		Commands defaults = new Commands();
-		defaults.getCommands().put("hello", new CommandDefinition(
-				true,
-				List.of("hello"),
-				"{alias}",
-				CommandCategory.FUN,
-				new CommandCooldown(true, Duration.ofSeconds(5), null),
-				Requirements.none(),
-				false
-		));
+		defaults.getCommands().put("hello", CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("hello"))
+				.usage("{alias}")
+				.category(CommandCategory.FUN)
+				.cooldown(new CommandCooldown(true, Duration.ofSeconds(5), null))
+				.build());
 
 		return read("commands", defaults);
 	}

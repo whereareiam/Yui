@@ -1,8 +1,13 @@
 package me.whereareiam.yui.api.model.type;
 
+import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -31,14 +36,11 @@ import java.util.regex.Pattern;
 @Getter
 @EqualsAndHashCode
 @SuppressWarnings("unused")
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class Duration {
 	private static final Pattern PATTERN = Pattern.compile("(\\d+)([smhdw])");
 
 	private final long seconds;
-
-	private Duration(long seconds) {
-		this.seconds = seconds;
-	}
 
 	/**
 	 * Parses a duration string into a Duration object.
@@ -47,9 +49,8 @@ public class Duration {
 	 * @return A Duration object representing the parsed time
 	 * @throws IllegalArgumentException if the input format is invalid
 	 */
-	public static Duration parse(String input) {
-		if (input == null || input.isBlank())
-			throw new IllegalArgumentException("Duration string cannot be null or empty");
+	public static @NotNull Duration parse(@Nullable String input) {
+		if (input == null || input.isBlank()) throw new IllegalArgumentException("Duration string cannot be null or empty");
 
 		String normalized = input.trim().toLowerCase();
 		Matcher matcher = PATTERN.matcher(normalized);
@@ -60,16 +61,7 @@ public class Duration {
 		while (matcher.find()) {
 			matched = true;
 			long value = Long.parseLong(matcher.group(1));
-			String unit = matcher.group(2);
-
-			totalSeconds += switch (unit) {
-				case "s" -> value;
-				case "m" -> value * 60;
-				case "h" -> value * 3600;
-				case "d" -> value * 86400;
-				case "w" -> value * 604800;
-				default -> throw new IllegalArgumentException("Unknown time unit: " + unit);
-			};
+			totalSeconds += value * Unit.of(matcher.group(2).charAt(0)).seconds;
 		}
 
 		if (!matched)
@@ -84,7 +76,7 @@ public class Duration {
 	 * @param seconds The number of seconds
 	 * @return A Duration object
 	 */
-	public static Duration ofSeconds(long seconds) {
+	public static @NotNull Duration ofSeconds(long seconds) {
 		return new Duration(seconds);
 	}
 
@@ -94,8 +86,8 @@ public class Duration {
 	 * @param minutes The number of minutes
 	 * @return A Duration object
 	 */
-	public static Duration ofMinutes(long minutes) {
-		return new Duration(minutes * 60);
+	public static @NotNull Duration ofMinutes(long minutes) {
+		return new Duration(minutes * Unit.MINUTE.seconds);
 	}
 
 	/**
@@ -104,8 +96,8 @@ public class Duration {
 	 * @param hours The number of hours
 	 * @return A Duration object
 	 */
-	public static Duration ofHours(long hours) {
-		return new Duration(hours * 3600);
+	public static @NotNull Duration ofHours(long hours) {
+		return new Duration(hours * Unit.HOUR.seconds);
 	}
 
 	/**
@@ -114,8 +106,8 @@ public class Duration {
 	 * @param days The number of days
 	 * @return A Duration object
 	 */
-	public static Duration ofDays(long days) {
-		return new Duration(days * 86400);
+	public static @NotNull Duration ofDays(long days) {
+		return new Duration(days * Unit.DAY.seconds);
 	}
 
 	/**
@@ -124,7 +116,7 @@ public class Duration {
 	 * @return The duration in minutes
 	 */
 	public long toMinutes() {
-		return seconds / 60;
+		return seconds / Unit.MINUTE.seconds;
 	}
 
 	/**
@@ -133,7 +125,7 @@ public class Duration {
 	 * @return The duration in hours
 	 */
 	public long toHours() {
-		return seconds / 3600;
+		return seconds / Unit.HOUR.seconds;
 	}
 
 	/**
@@ -142,7 +134,7 @@ public class Duration {
 	 * @return The duration in days
 	 */
 	public long toDays() {
-		return seconds / 86400;
+		return seconds / Unit.DAY.seconds;
 	}
 
 	/**
@@ -151,7 +143,7 @@ public class Duration {
 	 * @param unit The target TimeUnit
 	 * @return The duration in the specified unit
 	 */
-	public long to(TimeUnit unit) {
+	public long to(@NotNull TimeUnit unit) {
 		return unit.convert(seconds, TimeUnit.SECONDS);
 	}
 
@@ -168,35 +160,38 @@ public class Duration {
 
 		long remaining = seconds;
 		StringBuilder sb = new StringBuilder();
+		for (Unit unit : Unit.values()) {
+			long amount = remaining / unit.seconds;
+			if (amount <= 0) continue;
 
-		long weeks = remaining / 604800;
-		if (weeks > 0) {
-			sb.append(weeks).append("w");
-			remaining %= 604800;
+			sb.append(amount).append(unit.letter);
+			remaining %= unit.seconds;
 		}
 
-		long days = remaining / 86400;
-		if (days > 0) {
-			sb.append(days).append("d");
-			remaining %= 86400;
-		}
-
-		long hours = remaining / 3600;
-		if (hours > 0) {
-			sb.append(hours).append("h");
-			remaining %= 3600;
-		}
-
-		long minutes = remaining / 60;
-		if (minutes > 0) {
-			sb.append(minutes).append("m");
-			remaining %= 60;
-		}
-
-		if (remaining > 0 || sb.isEmpty()) {
-			sb.append(remaining).append("s");
-		}
+		if (sb.isEmpty()) sb.append(remaining).append(Unit.SECOND.letter);
 
 		return sb.toString();
+	}
+
+	/**
+	 * The units a duration is written in, largest first, each with the letter it is written with.
+	 */
+	@RequiredArgsConstructor
+	private enum Unit {
+		WEEK('w', 604800),
+		DAY('d', 86400),
+		HOUR('h', 3600),
+		MINUTE('m', 60),
+		SECOND('s', 1);
+
+		private final char letter;
+		private final long seconds;
+
+		private static @NotNull Unit of(char letter) {
+			return Arrays.stream(values())
+					.filter(unit -> unit.letter == letter)
+					.findFirst()
+					.orElseThrow(() -> new IllegalArgumentException("Unknown time unit: " + letter));
+		}
 	}
 }

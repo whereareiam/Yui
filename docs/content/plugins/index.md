@@ -60,9 +60,13 @@ public class CommandsProvider extends PluginConfigProvider<Commands> implements 
 	@Override
 	protected Commands load() {
 		Commands defaults = new Commands();
-		defaults.getCommands().put("hello", new CommandDefinition(
-				true, List.of("hello"), "{alias}", CommandCategory.FUN,
-				new CommandCooldown(true, Duration.ofSeconds(5), null), Requirements.none(), false));
+		defaults.getCommands().put("hello", CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("hello"))
+				.usage("{alias}")
+				.category(CommandCategory.FUN)
+				.cooldown(new CommandCooldown(true, Duration.ofSeconds(5), null))
+				.build());
 
 		return read("commands", defaults);
 	}
@@ -121,10 +125,10 @@ public class HelloCommand {
 	@Definition("hello")
 	@Command("hello")
 	public void onCommand(Interaction interaction) {
-		Fluctlight member = interaction.fluctlight();
+		Fluctlight member = interaction.getFluctlight();
 		String reply = texts.resolve(MESSAGES.hello().reply(member.getAsMention(), settings.getObject().getEmoji()), member);
 
-		interaction.replyCallback().reply(reply).setEphemeral(true).queue();
+		interaction.getReplyCallback().reply(reply).setEphemeral(true).queue();
 	}
 }
 ```

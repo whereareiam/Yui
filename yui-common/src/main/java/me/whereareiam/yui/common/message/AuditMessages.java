@@ -3,77 +3,78 @@ package me.whereareiam.yui.common.message;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
 import me.whereareiam.semantica.declaration.Messages;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code messages/<locale>/audit.yml}: the audit entries Yui posts about members and updates.
  */
 @Messages("audit")
 public interface AuditMessages {
-	Member member();
+	@NotNull Member member();
 
-	Update update();
+	@NotNull Update update();
 
 	interface Member {
-		Join join();
+		@NotNull Join join();
 
-		Leave leave();
+		@NotNull Leave leave();
 
-		Kick kick();
+		@NotNull Kick kick();
 
-		Role role();
+		@NotNull Role role();
 	}
 
 	interface Join {
 		@Default("👋 User Joined")
-		Message title();
+		@NotNull Message title();
 
 		@Default("{mention} joined the server")
-		Message description(String mention);
+		@NotNull Message description(@NotNull String mention);
 
-		Fields fields();
+		@NotNull Fields fields();
 
 		interface Fields {
 			@Default("Target")
-			Message target();
+			@NotNull Message target();
 
 			@Default("Account Created")
-			Message accountCreated();
+			@NotNull Message accountCreated();
 		}
 	}
 
 	interface Leave {
 		@Default("👋 User Left")
-		Message title();
+		@NotNull Message title();
 
 		@Default("{mention} left the server")
-		Message description(String mention);
+		@NotNull Message description(@NotNull String mention);
 
-		Fields fields();
+		@NotNull Fields fields();
 
 		interface Fields {
 			@Default("Target")
-			Message target();
+			@NotNull Message target();
 		}
 	}
 
 	interface Kick {
 		@Default("🔨 User Kicked")
-		Message title();
+		@NotNull Message title();
 
 		@Default("{mention} was kicked from the server")
-		Message description(String mention);
+		@NotNull Message description(@NotNull String mention);
 
-		Fields fields();
+		@NotNull Fields fields();
 
 		interface Fields {
 			@Default("Target")
-			Message target();
+			@NotNull Message target();
 
 			@Default("Reason")
-			Message reason();
+			@NotNull Message reason();
 
 			@Default("Moderator")
-			Message moderator();
+			@NotNull Message moderator();
 		}
 	}
 
@@ -81,66 +82,66 @@ public interface AuditMessages {
 	 * A role given or taken for a fact, such as {@code onboarding:verified}.
 	 */
 	interface Role {
-		@Default("{mention} got {role} ({fact})")
-		Message given(String mention, String role, String fact);
+		@Default("{mention} got {roleMention} ({fact})")
+		@NotNull Message given(@NotNull String mention, @NotNull String roleMention, @NotNull String fact);
 
-		@Default("{mention} lost {role} ({fact})")
-		Message taken(String mention, String role, String fact);
+		@Default("{mention} lost {roleMention} ({fact})")
+		@NotNull Message taken(@NotNull String mention, @NotNull String roleMention, @NotNull String fact);
 	}
 
 	interface Update {
-		Available available();
+		@NotNull Available available();
 
-		LocalBuild localBuild();
+		@NotNull LocalBuild localBuild();
 	}
 
 	interface Available {
-		Release release();
+		@NotNull Release release();
 
-		Dev dev();
+		@NotNull Dev dev();
 	}
 
 	interface Release {
 		@Default("⬆️ Update available")
-		Message title(String name);
+		@NotNull Message title(@NotNull String name);
 
 		@Default("A new version of {name} is available!")
-		Message description(String name, String current, String latest);
+		@NotNull Message description(@NotNull String name, @NotNull String current, @NotNull String latest);
 
-		Fields fields();
+		@NotNull Fields fields();
 
 		interface Fields {
 			@Default("Current version")
-			Message current();
+			@NotNull Message current();
 
 			@Default("Latest version")
-			Message latest();
+			@NotNull Message latest();
 		}
 	}
 
 	interface Dev {
 		@Default("⬆️ Updates available")
-		Message title(String name);
+		@NotNull Message title(@NotNull String name);
 
 		@Default("A newer dev build of {name} is available: {latest}")
-		Message description(String name, String latest, int commits);
+		@NotNull Message description(@NotNull String name, @NotNull String latest, int commits);
 
-		Fields fields();
+		@NotNull Fields fields();
 
 		interface Fields {
 			@Default("Latest version")
-			Message latest();
+			@NotNull Message latest();
 
 			@Default("Current version")
-			Message current();
+			@NotNull Message current();
 		}
 	}
 
 	interface LocalBuild {
 		@Default("🛠️ Local development build")
-		Message title(String name);
+		@NotNull Message title(@NotNull String name);
 
 		@Default("You are running a local dev build of {name}")
-		Message description(String name);
+		@NotNull Message description(@NotNull String name);
 	}
 }

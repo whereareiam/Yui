@@ -5,6 +5,7 @@ import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.api.plugin.Plugin;
 import me.whereareiam.yui.common.message.PluginTextLayers;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,7 @@ import org.springframework.util.ClassUtils;
 @Order(1)
 @RequiredArgsConstructor
 class TextsPart implements PluginPart {
-	private final PluginTextLayers texts;
+	private final @NotNull PluginTextLayers texts;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {
@@ -29,6 +30,7 @@ class TextsPart implements PluginPart {
 				.orElseThrow(() -> new IllegalStateException("'" + id + "' has no main class with @Plugin"));
 
 		texts.add(id, main, extension.dataFolder().resolve(Constants.Structure.messagesDir));
+
 		return () -> texts.remove(id);
 	}
 }

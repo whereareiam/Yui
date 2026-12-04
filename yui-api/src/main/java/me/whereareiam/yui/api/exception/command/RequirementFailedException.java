@@ -2,15 +2,15 @@ package me.whereareiam.yui.api.exception.command;
 
 import lombok.Getter;
 import me.whereareiam.conditia.result.Verdict;
-import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.command.exception.ExceptionResponse;
-import me.whereareiam.yui.api.exception.command.base.CommandException;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.Value;
+import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.command.exception.ExceptionResponse;
+import me.whereareiam.yui.api.exception.command.CommandException;
 import me.whereareiam.yui.api.message.CommandErrorMessages;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.GeneratedCommandErrorMessages;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.util.style.StyleKit;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
@@ -33,11 +33,15 @@ public class RequirementFailedException extends CommandException {
 	}
 
 	@Override
-	public @NotNull ExceptionResponse createResponse(@NotNull Interaction interaction, @NotNull TextService texts) {
+	public @NotNull ExceptionResponse createResponse(
+			@NotNull Interaction interaction,
+			@NotNull TextService texts,
+			@NotNull Embeds embeds
+	) {
 		CommandErrorMessages.Requirement requirement = new GeneratedCommandErrorMessages().requirement();
-		return ExceptionResponse.embed(StyleKit.embeds().error()
-				.setTitle(texts.resolve(requirement.title(), interaction.fluctlight()))
-				.setDescription(texts.resolve(description(requirement, texts), interaction.fluctlight())));
+		return ExceptionResponse.embed(embeds.error()
+				.setTitle(texts.resolve(requirement.title(), interaction.getFluctlight()))
+				.setDescription(texts.resolve(description(requirement, texts), interaction.getFluctlight())));
 	}
 
 	// The failed condition's reason when its owner wrote one, else the command's own denied text, else Yui's.
@@ -48,6 +52,7 @@ public class RequirementFailedException extends CommandException {
 		}
 
 		Message denied = Message.of("commands." + command + ".denied");
+
 		return texts.has(denied) ? denied : requirement.description();
 	}
 

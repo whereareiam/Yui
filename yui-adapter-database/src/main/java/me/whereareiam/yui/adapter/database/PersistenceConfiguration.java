@@ -13,7 +13,6 @@ import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 
-import java.util.Locale;
 import java.util.Map;
 import javax.sql.DataSource;
 
@@ -44,7 +43,7 @@ public class PersistenceConfiguration {
 	public Flyway flyway(DataSource dataSource, DatabaseType databaseType) {
 		return Flyway.configure(getClass().getClassLoader())
 				.dataSource(dataSource)
-				.locations(MIGRATIONS + "common", MIGRATIONS + databaseType.name().toLowerCase(Locale.ROOT))
+				.locations(MIGRATIONS + "common", MIGRATIONS + databaseType.getScheme())
 				.table(HISTORY_TABLE)
 				.load();
 	}

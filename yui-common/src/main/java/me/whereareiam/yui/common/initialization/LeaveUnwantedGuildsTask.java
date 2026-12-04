@@ -7,18 +7,23 @@ import me.whereareiam.yui.api.LifecycleTask;
 import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import net.dv8tion.jda.api.JDA;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.CompletableFuture;
 
+/**
+ * The startup task that has Yui leave every guild but the one its settings name, so a bot invited elsewhere serves
+ * only its own server. It runs once the lifecycle starts, through {@link LifecycleTask}.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class LeaveUnwantedGuildsTask implements LifecycleTask {
-	private final ObjectProvider<Settings> settingsProvider;
-	private final Registry<LifecycleTask> lifecycleRegistry;
-	private final JDA jda;
+	private final @NotNull ObjectProvider<Settings> settingsProvider;
+	private final @NotNull Registry<LifecycleTask> lifecycleRegistry;
+	private final @NotNull JDA jda;
 
 	@PostConstruct
 	public void registerSelf() {

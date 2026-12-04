@@ -8,35 +8,60 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.experimental.SuperBuilder;
-import me.whereareiam.yui.api.type.audit.AuditCategory;
+import me.whereareiam.yui.api.type.AuditCategory;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.time.Instant;
 
+/**
+ * A row of {@code yui_audit_entries}: one entry of the audit log as {@code AuditPersistenceAdapter} stores and searches
+ * it. The database numbers the rows, so a new entry has no id until it is saved.
+ */
 @Getter
 @Setter
 @Entity
 @Table(name = "yui_audit_entries")
-@SuperBuilder
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AuditEntryEntity {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
+	private @Nullable Long id;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 32)
-	private AuditCategory category;
+	private @NotNull AuditCategory category;
 
 	@Column(nullable = false, length = 128)
-	private String entry;
+	private @NotNull String entry;
 
 	@Column(name = "posted_at", nullable = false)
-	private Instant postedAt;
+	private @NotNull Instant postedAt;
 
 	@Column(nullable = false, length = 4000)
-	private String content;
+	private @NotNull String content;
+
+	/**
+	 * Makes an entry that is not saved yet.
+	 *
+	 * @param category the category the entry is filed under
+	 * @param entry    the entry's key, such as {@code member.kick}
+	 * @param postedAt when the entry was posted
+	 * @param content  the entry's text, no longer than its column
+	 */
+	public AuditEntryEntity(
+			@NotNull AuditCategory category,
+			@NotNull String entry,
+			@NotNull Instant postedAt,
+			@NotNull String content
+	) {
+		this.category = category;
+		this.entry = entry;
+		this.postedAt = postedAt;
+		this.content = content;
+	}
 }

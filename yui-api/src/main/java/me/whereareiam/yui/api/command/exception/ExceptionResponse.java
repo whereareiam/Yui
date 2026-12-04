@@ -1,5 +1,9 @@
 package me.whereareiam.yui.api.command.exception;
 
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.ToString;
 import net.dv8tion.jda.api.EmbedBuilder;
 import org.jetbrains.annotations.NotNull;
 
@@ -19,7 +23,7 @@ public sealed interface ExceptionResponse permits ExceptionResponse.MessageRespo
 	static ExceptionResponse message(@NotNull String message) {
 		return new MessageResponse(message);
 	}
-	
+
 	/**
 	 * Creates an embed response.
 	 *
@@ -30,16 +34,32 @@ public sealed interface ExceptionResponse permits ExceptionResponse.MessageRespo
 	static ExceptionResponse embed(@NotNull EmbedBuilder embedBuilder) {
 		return new EmbedResponse(embedBuilder);
 	}
-	
+
 	/**
 	 * Simple message response.
 	 */
-	record MessageResponse(@NotNull String message) implements ExceptionResponse {
+	@Getter
+	@ToString
+	@EqualsAndHashCode
+	@RequiredArgsConstructor
+	final class MessageResponse implements ExceptionResponse {
+		/**
+		 * The message to send.
+		 */
+		private final @NotNull String message;
 	}
-	
+
 	/**
 	 * Embed response.
 	 */
-	record EmbedResponse(@NotNull EmbedBuilder embedBuilder) implements ExceptionResponse {
+	@Getter
+	@ToString
+	@EqualsAndHashCode
+	@RequiredArgsConstructor
+	final class EmbedResponse implements ExceptionResponse {
+		/**
+		 * The embed builder to send.
+		 */
+		private final @NotNull EmbedBuilder embedBuilder;
 	}
 }

@@ -5,7 +5,8 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.Conditions;
 import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.Reloadable;
-import me.whereareiam.yui.api.model.config.audience.Audiences;
+import me.whereareiam.yui.api.model.config.Audiences;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
@@ -20,9 +21,9 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 public class AudienceNames implements Reloadable {
-	private final Conditions conditions;
-	private final ObjectProvider<Audiences> audiences;
-	private final Registry<Reloadable> reloadables;
+	private final @NotNull Conditions conditions;
+	private final @NotNull ObjectProvider<Audiences> audiences;
+	private final @NotNull Registry<Reloadable> reloadables;
 	private final Set<String> named = new HashSet<>();
 
 	@PostConstruct

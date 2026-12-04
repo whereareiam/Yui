@@ -3,38 +3,26 @@ package me.whereareiam.yui.interests;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.journey.JourneyStep;
-import me.whereareiam.yui.api.fluctlight.FluctlightService;
 import me.whereareiam.yui.api.journey.JourneyKeys;
 import me.whereareiam.yui.api.journey.JourneyService;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
-import me.whereareiam.yui.api.message.GeneratedWords;
-import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.message.Words;
-import me.whereareiam.yui.api.model.component.ComponentAttributes;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.model.ComponentAttributes;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.journey.JourneyInstruction;
 import me.whereareiam.yui.api.model.journey.JourneyPolicyDecision;
 import me.whereareiam.yui.api.model.journey.JourneySignal;
 import me.whereareiam.yui.api.model.journey.JourneyStepContext;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
+import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.api.service.InteractionService;
-import me.whereareiam.yui.api.util.style.StyleKit;
-import me.whereareiam.yui.interests.message.GeneratedJourneyMessages;
-import me.whereareiam.yui.interests.message.JourneyMessages;
+import me.whereareiam.yui.api.type.journey.JourneySignalType;
 import me.whereareiam.yui.interests.model.Topics;
-import me.whereareiam.yui.interests.service.TopicMenu;
-import me.whereareiam.yui.interests.service.TopicPicks;
+import me.whereareiam.yui.interests.service.TopicScreen;
 import me.whereareiam.yui.onboarding.api.OnboardingService;
-import net.dv8tion.jda.api.components.actionrow.ActionRow;
-import net.dv8tion.jda.api.components.buttons.Button;
-import net.dv8tion.jda.api.components.buttons.ButtonStyle;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 /**
  * A step of onboarding, after the languages: the member picks the topics they are here for on the onboarding message,
@@ -50,17 +38,13 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 	static final String JOURNEY = "onboarding";
 
 	private static final String DONE = "topics-done";
-	private static final Words WORDS = new GeneratedWords();
-	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
 
 	private final OnboardingService onboarding;
 	private final JourneyService journeys;
 	private final FluctlightService fluctlights;
 	private final InteractionService interactions;
 	private final ObjectProvider<Topics> topics;
-	private final TopicPicks picks;
-	private final TopicMenu menu;
-	private final TextService texts;
+	private final TopicScreen screen;
 
 	@Override
 	public @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull JourneyStepContext<Object> context) {
@@ -74,19 +58,14 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 		if (member == null) return JourneyInstruction.fail();
 
 		ComponentAttributes attributes = JourneyKeys.forSession(context.getSession().getId());
-		String label = texts.resolve(WORDS.proceed(), member);
-		Button done = interactions.createButton(ButtonStyle.SUCCESS, DONE, label, attributes);
-		onboarding.show(id, embed(member), List.of(
-				ActionRow.of(menu.menu(member, picks.of(id), attributes)),
-				ActionRow.of(done)
-		));
+		onboarding.show(id, screen.embed(member), screen.rows(member, attributes, DONE));
 
 		return JourneyInstruction.waitForSignal();
 	}
 
 	@Override
 	public @NotNull JourneyInstruction onSignal(@NotNull JourneyStepContext<Object> context, @NotNull JourneySignal signal) {
-		return DONE.equals(signal.getType()) ? JourneyInstruction.next() : JourneyInstruction.waitForSignal();
+		return signal.getType() == Signal.DONE ? JourneyInstruction.next() : JourneyInstruction.waitForSignal();
 	}
 
 	@ComponentListener(DONE)
@@ -98,13 +77,13 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 		JourneySession<Object> found = journeys.findSession(session, Object.class).orElse(null);
 		if (found == null || found.getParticipantId() != user) return;
 
-		journeys.signal(found.getId(), Object.class, JourneySignal.builder(DONE).actorId(user).build());
+		journeys.signal(found.getId(), Object.class, JourneySignal.builder(Signal.DONE).actorId(user).build());
 	}
 
-	private MessageEmbed embed(Fluctlight member) {
-		return StyleKit.embeds().primary()
-				.setTitle(texts.resolve(MESSAGES.topics().title(), member))
-				.setDescription(texts.resolve(MESSAGES.topics().description(), member))
-				.build();
+	/**
+	 * The signals the step hears: the member is done picking.
+	 */
+	private enum Signal implements JourneySignalType {
+		DONE
 	}
 }

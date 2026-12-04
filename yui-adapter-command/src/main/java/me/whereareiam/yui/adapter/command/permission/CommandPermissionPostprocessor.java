@@ -26,13 +26,13 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class CommandPermissionPostprocessor implements CommandPostprocessor<Interaction> {
-	private final CommandDefinitionRegistry definitions;
-	private final CommandPlaces places;
+	private final @NotNull CommandDefinitionRegistry definitions;
+	private final @NotNull CommandPlaces places;
 
 	@Override
 	public void accept(@NotNull CommandPostprocessingContext<Interaction> context) {
 		Interaction interaction = context.commandContext().sender();
-		GenericCommandInteractionEvent event = interaction.interactionEvent();
+		GenericCommandInteractionEvent event = interaction.getInteractionEvent();
 		if (event == null) return;
 
 		Optional<String> id = context.command().commandMeta().optional(YuiCommandMetaKeys.DEFINITION);
@@ -46,8 +46,8 @@ public class CommandPermissionPostprocessor implements CommandPostprocessor<Inte
 
 	private static Actor actor(Interaction interaction, GenericCommandInteractionEvent event) {
 		Member member = event.getMember();
-		if (member == null && interaction.guild() != null) member = interaction.guild().getMember(event.getUser());
+		if (member == null && interaction.getGuild() != null) member = interaction.getGuild().getMember(event.getUser());
 
-		return new Actor(event.getUser(), member, interaction.fluctlight());
+		return new Actor(event.getUser(), member, interaction.getFluctlight());
 	}
 }

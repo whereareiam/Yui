@@ -21,7 +21,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class DefaultPluginRegistrations implements PluginRegistrations {
-	private final List<PluginPart> parts;
+	private final @NotNull List<PluginPart> parts;
 
 	@Override
 	public @NotNull AutoCloseable attach(@NotNull ApplicationContext plugin, @NotNull ExtensionContext extension) {
@@ -30,6 +30,7 @@ public class DefaultPluginRegistrations implements PluginRegistrations {
 		parts.forEach(part -> undo.push(part.attach(plugin, extension)));
 
 		log.info("[Plugins] Attached {}", id);
+
 		return () -> close(id, undo);
 	}
 

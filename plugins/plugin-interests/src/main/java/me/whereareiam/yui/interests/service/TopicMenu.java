@@ -2,9 +2,9 @@ package me.whereareiam.yui.interests.service;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.model.ComponentAttributes;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.Key;
-import me.whereareiam.yui.api.model.component.ComponentAttributes;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.interests.message.GeneratedJourneyMessages;
 import me.whereareiam.yui.interests.message.GeneratedTopicMessages;

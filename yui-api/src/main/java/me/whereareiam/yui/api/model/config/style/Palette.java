@@ -20,7 +20,7 @@ import java.util.Optional;
  */
 @PreserveUnknownFields
 public class Palette {
-	private final Map<String, Color> colors;
+	private final @NotNull Map<String, Color> colors;
 
 	public Palette() {
 		this(Map.of());

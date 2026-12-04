@@ -6,9 +6,9 @@ import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.role.FactRoles;
-import me.whereareiam.yui.api.type.audit.AuditCategory;
-import me.whereareiam.yui.api.util.Audit;
+import me.whereareiam.yui.api.service.AuditService;
+import me.whereareiam.yui.api.service.FactRoles;
+import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.common.message.AuditMessages;
 import me.whereareiam.yui.common.message.GeneratedAuditMessages;
 import net.dv8tion.jda.api.JDA;
@@ -30,9 +30,10 @@ import java.util.concurrent.CompletableFuture;
 public class DefaultFactRoles implements FactRoles {
 	private static final AuditMessages.Role MESSAGES = new GeneratedAuditMessages().member().role();
 
-	private final JDA jda;
-	private final ObjectProvider<Settings> settings;
-	private final TextService texts;
+	private final @NotNull JDA jda;
+	private final @NotNull ObjectProvider<Settings> settings;
+	private final @NotNull TextService texts;
+	private final @NotNull AuditService audit;
 
 	@Override
 	public @NotNull CompletableFuture<Void> hold(long member, @NotNull String role, boolean holds, @NotNull String fact) {
@@ -49,7 +50,8 @@ public class DefaultFactRoles implements FactRoles {
 		return change.reason(fact).submit()
 				.thenAccept(done -> logged(member, found, holds, fact))
 				.exceptionally(error -> {
-					log.warn("[Roles] Could not {} {} {} for {}: {}", holds ? "give" : "take", member, found.getName(), fact, error.getMessage());
+					String verb = holds ? "give" : "take";
+					log.warn("[Roles] Could not {} {} {} for {}: {}", verb, member, found.getName(), fact, error.getMessage());
 					return null;
 				});
 	}
@@ -61,8 +63,6 @@ public class DefaultFactRoles implements FactRoles {
 				? MESSAGES.given(mention, role.getAsMention(), fact)
 				: MESSAGES.taken(mention, role.getAsMention(), fact);
 
-		Audit.log(AuditCategory.MEMBERS, Constants.AuditEntries.MEMBER_ROLE)
-				.withLocalizedText(locale -> texts.resolve(change, locale))
-				.send();
+		audit.text(AuditCategory.MEMBERS, Constants.AuditEntries.MEMBER_ROLE, locale -> texts.resolve(change, locale));
 	}
 }

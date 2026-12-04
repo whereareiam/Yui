@@ -3,6 +3,7 @@ package me.whereareiam.yui.api.message;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
 import me.whereareiam.semantica.declaration.Messages;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code messages/<locale>/words.yml}: the small words of buttons and lists, shared by Yui and its plugins.
@@ -10,48 +11,48 @@ import me.whereareiam.semantica.declaration.Messages;
 @Messages("words")
 public interface Words {
 	@Default("Cancel")
-	Message cancel();
+	@NotNull Message cancel();
 
 	@Default("Continue")
-	Message proceed();
+	@NotNull Message proceed();
 
 	@Default("Confirm")
-	Message confirm();
+	@NotNull Message confirm();
 
 	@Default("Edit")
-	Message edit();
+	@NotNull Message edit();
 
 	@Default("Back")
-	Message back();
+	@NotNull Message back();
 
 	@Default("Next")
-	Message next();
+	@NotNull Message next();
 
 	@Default("Yes")
-	Message yes();
+	@NotNull Message yes();
 
 	@Default("No")
-	Message no();
+	@NotNull Message no();
 
-	Categories category();
+	@NotNull Categories category();
 
 	/**
 	 * The names of the command categories {@code /help} lists.
 	 */
 	interface Categories {
 		@Default("🛠️ Utility")
-		Message utility();
+		@NotNull Message utility();
 
 		@Default("🎮 Fun")
-		Message fun();
+		@NotNull Message fun();
 
 		@Default("🛡️ Moderation")
-		Message moderation();
+		@NotNull Message moderation();
 
 		@Default("⚙️ Administration")
-		Message administration();
+		@NotNull Message administration();
 
 		@Default("📌 None")
-		Message none();
+		@NotNull Message none();
 	}
 }

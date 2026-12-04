@@ -46,7 +46,7 @@ public class MessageConfiguration {
 				.syntax(new IcuSyntax())
 				.defaultLocale(ENGLISH);
 		for (DeclaredTexts module : declared)
-			semantica.layer(Layer.of(ClasspathSource.of(module.anchor(), TEXTS), Layer.DEFAULTS));
+			semantica.layer(Layer.of(ClasspathSource.of(module.getAnchor(), TEXTS), Layer.DEFAULTS));
 
 		return semantica.layer(Layer.of(FileSource.of(messages, TEXTS), Layer.OVERRIDES)).build();
 	}

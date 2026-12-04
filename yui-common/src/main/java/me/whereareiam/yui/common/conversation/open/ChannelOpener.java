@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.conversation.open;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.model.config.conversation.Conversations;
+import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.OpenConversation;
@@ -12,6 +12,7 @@ import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.channel.concrete.Category;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.requests.restaction.ChannelAction;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
@@ -38,8 +39,8 @@ public class ChannelOpener implements ConversationOpener {
 			Permission.MESSAGE_ATTACH_FILES
 	);
 
-	private final JDA jda;
-	private final ObjectProvider<Conversations> config;
+	private final @NotNull JDA jda;
+	private final @NotNull ObjectProvider<Conversations> config;
 
 	@Override
 	public ConversationType type() {
@@ -57,7 +58,8 @@ public class ChannelOpener implements ConversationOpener {
 			return CompletableFuture.failedFuture(new IllegalStateException("Every conversation category is full or missing"));
 
 		return create(category.get(), purpose, members, setup)
-				.thenCompose(channel -> greet(channel, members, setup).thenApply(ignored -> conversation(purpose, members, setup, channel)));
+				.thenCompose(channel -> greet(channel, members, setup)
+						.thenApply(ignored -> conversation(purpose, members, setup, channel)));
 	}
 
 	/**
@@ -65,7 +67,7 @@ public class ChannelOpener implements ConversationOpener {
 	 *
 	 * @return completes once every leftover is deleted
 	 */
-	public CompletableFuture<Void> purge() {
+	public @NotNull CompletableFuture<Void> purge() {
 		Conversations.Channel channel = config.getObject().getTypes().getChannel();
 		if (!channel.isEnabled() || !channel.isPurge()) return CompletableFuture.completedFuture(null);
 
@@ -83,12 +85,12 @@ public class ChannelOpener implements ConversationOpener {
 
 	private static CompletableFuture<TextChannel> create(Category category, String purpose, Set<Long> members, ConversationSetup setup) {
 		Guild guild = category.getGuild();
-		ChannelAction<TextChannel> action = category.createTextChannel(Objects.requireNonNullElse(setup.name(), purpose))
+		ChannelAction<TextChannel> action = category.createTextChannel(Objects.requireNonNullElse(setup.getTexts().getName(), purpose))
 				.addPermissionOverride(guild.getPublicRole(), null, EnumSet.of(Permission.VIEW_CHANNEL));
 		for (long member : members)
 			action = action.addMemberPermissionOverride(member, SPEAK, null);
 
-		for (String staff : setup.staff()) {
+		for (String staff : setup.getStaff()) {
 			Role role = guild.getRoleById(staff);
 			if (role != null) action = action.addPermissionOverride(role, SPEAK, null);
 		}
@@ -103,7 +105,11 @@ public class ChannelOpener implements ConversationOpener {
 	}
 
 	private static OpenConversation conversation(String purpose, Set<Long> members, ConversationSetup setup, TextChannel channel) {
-		return new OpenConversation(purpose, members, ConversationType.CHANNEL, channel, setup,
-				() -> channel.delete().reason("The conversation closed").submit());
+		OpenConversation.Kind kind = new OpenConversation.Kind(
+				ConversationType.CHANNEL,
+				() -> channel.delete().reason("The conversation closed").submit()
+		);
+
+		return new OpenConversation(purpose, members, channel, setup, kind);
 	}
 }

@@ -4,8 +4,9 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import me.whereareiam.yui.api.event.Cancellable;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.model.Fluctlight;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Published before a user's primary language changes.
@@ -19,12 +20,12 @@ public class FluctlightLanguageChangeEvent implements Cancellable {
 	/**
 	 * The user before the change.
 	 */
-	private final Fluctlight fluctlight;
+	private final @NotNull Fluctlight fluctlight;
 
 	/**
 	 * The new primary language.
 	 */
-	private final DiscordLocale language;
+	private final @NotNull DiscordLocale language;
 
 	@Setter
 	private boolean cancelled;

@@ -3,6 +3,7 @@ package me.whereareiam.yui.api.message;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
 import me.whereareiam.semantica.declaration.Messages;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code messages/<locale>/embeds.yml}: the author and footer of each kind of embed, in Yui's default locale; an
@@ -10,31 +11,31 @@ import me.whereareiam.semantica.declaration.Messages;
  */
 @Messages("embeds")
 public interface EmbedMessages {
-	Primary primary();
+	@NotNull Primary primary();
 
-	Kind secondary();
+	@NotNull Kind secondary();
 
-	Kind success();
+	@NotNull Kind success();
 
-	Kind warning();
+	@NotNull Kind warning();
 
-	Kind error();
+	@NotNull Kind error();
 
-	Kind info();
+	@NotNull Kind info();
 
 	interface Primary {
 		@Default("")
-		Message author();
+		@NotNull Message author();
 
 		@Default("Yui")
-		Message footer();
+		@NotNull Message footer();
 	}
 
 	interface Kind {
 		@Default("")
-		Message author();
+		@NotNull Message author();
 
 		@Default("")
-		Message footer();
+		@NotNull Message footer();
 	}
 }

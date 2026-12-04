@@ -2,7 +2,6 @@ package me.whereareiam.yui.adapter.command.definition;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.command.DefinitionProvider;
-import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.type.Source;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
@@ -21,7 +20,7 @@ import java.util.stream.Stream;
 @Component
 @RequiredArgsConstructor
 public class DefinitionProviderRegistry {
-	private final ObjectProvider<DefinitionProvider> providers;
+	private final @NotNull ObjectProvider<DefinitionProvider> providers;
 	private final Map<String, DefinitionProvider> externalProviders = new ConcurrentHashMap<>();
 
 	private static final Map<Source, Integer> SOURCE_PRIORITY = Map.of(
@@ -29,17 +28,13 @@ public class DefinitionProviderRegistry {
 			Source.EXTERNAL, 1
 	);
 
-	public record ProviderEntry(
-			String id,
-			Source source,
-			CommandDefinition definition
-	) {}
-
 	/**
 	 * Merge definitions from all providers, applying a deterministic priority:
 	 * INTERNAL before EXTERNAL.
+	 *
+	 * @return every provided definition by its command's id, a later provider's replacing an earlier one's
 	 */
-	public Map<String, ProviderEntry> merged() {
+	public @NotNull Map<String, ProvidedDefinition> merged() {
 		List<DefinitionProvider> ordered = Stream.concat(
 						providers.orderedStream(),
 						externalProviders.values().stream()
@@ -47,11 +42,10 @@ public class DefinitionProviderRegistry {
 				.sorted(Comparator.comparingInt(p -> SOURCE_PRIORITY.getOrDefault(p.source(), 0)))
 				.toList();
 
-		Map<String, ProviderEntry> merged = new LinkedHashMap<>();
-		for (DefinitionProvider provider : ordered) {
-			provider.definitions().forEach((id, def) -> merged.put(id,
-					new ProviderEntry(provider.id(), provider.source(), def)));
-		}
+		Map<String, ProvidedDefinition> merged = new LinkedHashMap<>();
+		for (DefinitionProvider provider : ordered)
+			provider.definitions().forEach((id, def) -> merged.put(id, new ProvidedDefinition(provider.id(), provider.source(), def)));
+
 		return merged;
 	}
 

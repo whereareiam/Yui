@@ -1,6 +1,6 @@
 plugins {
-    id("module-plugin")
     id("me.whereareiam.yui.plugin")
+    id("module-plugin")
 }
 
 description = "Onboarding for Yui: a new member picks their languages and gets the verified role."
@@ -9,6 +9,7 @@ dependencies {
     bundled(projects.plugins.pluginOnboarding.onboardingApi)
 
     testImplementation(projects.yuiCommon)
+    testImplementation(testFixtures(projects.yuiApi))
     testImplementation(libs.spring.boot.data.jpa)
 }
 

@@ -1,6 +1,6 @@
 package me.whereareiam.yui.api.model.config.audit;
 
-import me.whereareiam.yui.api.type.audit.AuditCategory;
+import me.whereareiam.yui.api.type.AuditCategory;
 import org.jetbrains.annotations.NotNull;
 
 /**

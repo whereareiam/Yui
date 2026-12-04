@@ -26,8 +26,7 @@ final class EnvironmentText {
 		StringBuilder resolved = new StringBuilder();
 		while (matcher.find()) {
 			String value = environment.apply(matcher.group(1));
-			if (value == null)
-				throw new IllegalStateException("The environment variable " + matcher.group(1) + " is not set");
+			if (value == null) throw new IllegalStateException("The environment variable " + matcher.group(1) + " is not set");
 
 			matcher.appendReplacement(resolved, Matcher.quoteReplacement(value));
 		}

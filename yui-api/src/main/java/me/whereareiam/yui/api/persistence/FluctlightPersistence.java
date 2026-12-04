@@ -1,5 +1,8 @@
 package me.whereareiam.yui.api.persistence;
 
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -9,7 +12,7 @@ import java.util.Set;
 
 /**
  * Stores the facts Yui keeps about a user. It runs in the caller's transaction and neither caches nor publishes
- * events; that is {@link me.whereareiam.yui.api.fluctlight.FluctlightService}'s job.
+ * events; that is {@link me.whereareiam.yui.api.service.FluctlightService}'s job.
  */
 public interface FluctlightPersistence {
 	/**
@@ -31,13 +34,28 @@ public interface FluctlightPersistence {
 
 	/**
 	 * The facts stored about a user.
-	 *
-	 * @param primaryLanguage     the primary language, or {@code null} when none is stored
-	 * @param additionalLanguages the further languages the user speaks
 	 */
-	record Facts(@Nullable DiscordLocale primaryLanguage, @NotNull Set<DiscordLocale> additionalLanguages) {
-		public Facts {
-			additionalLanguages = Set.copyOf(additionalLanguages);
+	@Getter
+	@ToString
+	@EqualsAndHashCode
+	final class Facts {
+		/**
+		 * The primary language, or {@code null} when none is stored.
+		 */
+		private final @Nullable DiscordLocale primaryLanguage;
+
+		/**
+		 * The further languages the user speaks.
+		 */
+		private final @NotNull Set<DiscordLocale> additionalLanguages;
+
+		/**
+		 * @param primaryLanguage     the primary language, or {@code null} when none is stored
+		 * @param additionalLanguages the further languages the user speaks
+		 */
+		public Facts(@Nullable DiscordLocale primaryLanguage, @NotNull Set<DiscordLocale> additionalLanguages) {
+			this.primaryLanguage = primaryLanguage;
+			this.additionalLanguages = Set.copyOf(additionalLanguages);
 		}
 	}
 }

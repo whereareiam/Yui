@@ -7,7 +7,10 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -16,9 +19,7 @@ import java.util.stream.Collectors;
  */
 @Component
 public class CommandDefinitionRegistry {
-	public record Entry(String id, Source source, CommandDefinition definition) {}
-
-	private final Map<String, Entry> definitions = new ConcurrentHashMap<>();
+	private final Map<String, ProvidedDefinition> definitions = new ConcurrentHashMap<>();
 	private final Map<ApplicationContext, Set<String>> definitionIdsByContext = new ConcurrentHashMap<>();
 
 	/**
@@ -26,13 +27,13 @@ public class CommandDefinitionRegistry {
 	 * @return the keys of its texts, under its provider's id
 	 */
 	public @NotNull CommandTexts texts(@NotNull String id) {
-		Entry entry = definitions.get(id);
+		ProvidedDefinition provided = definitions.get(id);
 
-		return CommandTexts.of(entry == null ? CommandTexts.CORE : entry.id(), id);
+		return CommandTexts.of(provided == null ? CommandTexts.CORE : provided.getProviderId(), id);
 	}
 
 	public @NotNull Optional<CommandDefinition> get(@NotNull String id) {
-		return Optional.ofNullable(definitions.get(id)).map(Entry::definition);
+		return Optional.ofNullable(definitions.get(id)).map(ProvidedDefinition::getDefinition);
 	}
 
 	/**
@@ -44,11 +45,17 @@ public class CommandDefinitionRegistry {
 
 	public @NotNull Map<String, CommandDefinition> getAll() {
 		return Collections.unmodifiableMap(definitions.entrySet().stream()
-				.collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().definition())));
+				.collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getDefinition())));
 	}
 
-	public void put(@NotNull String id, @NotNull String sourceId, @NotNull Source source, @NotNull CommandDefinition definition) {
-		definitions.put(id, new Entry(sourceId, source, definition));
+	/**
+	 * Keeps a command's definition, replacing the one it had.
+	 *
+	 * @param id       the command's id
+	 * @param provided its definition and the provider it came from
+	 */
+	public void put(@NotNull String id, @NotNull ProvidedDefinition provided) {
+		definitions.put(id, provided);
 	}
 
 	/**
@@ -97,7 +104,7 @@ public class CommandDefinitionRegistry {
 
 	public void removeByAlias(@NotNull String alias) {
 		definitions.entrySet().removeIf(entry -> {
-			CommandDefinition def = entry.getValue().definition();
+			CommandDefinition def = entry.getValue().getDefinition();
 			boolean matches = def.getAliases() != null && !def.getAliases().isEmpty()
 					&& alias.equals(def.getAliases().getFirst());
 
@@ -111,7 +118,7 @@ public class CommandDefinitionRegistry {
 
 	public void removeBySource(@NotNull String id, @NotNull Source source) {
 		definitions.entrySet().removeIf(entry -> {
-			boolean matches = entry.getValue().source() == source && id.equals(entry.getValue().id());
+			boolean matches = entry.getValue().getSource() == source && id.equals(entry.getValue().getProviderId());
 			if (matches) {
 				String defId = entry.getKey();
 				definitionIdsByContext.values().forEach(set -> set.remove(defId));

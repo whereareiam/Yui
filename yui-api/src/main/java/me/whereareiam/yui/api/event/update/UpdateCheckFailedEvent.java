@@ -2,6 +2,7 @@ package me.whereareiam.yui.api.event.update;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Event published when an update check fails.
@@ -9,6 +10,6 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public class UpdateCheckFailedEvent {
-    private final String componentId;
-    private final Throwable cause;
+	private final @NotNull String componentId;
+	private final @NotNull Throwable cause;
 }

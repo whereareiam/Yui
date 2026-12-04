@@ -3,7 +3,7 @@ package me.whereareiam.yui.onboarding.permission;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.config.ConfigReader;
-import me.whereareiam.yui.api.model.config.audience.Audiences;
+import me.whereareiam.yui.api.model.config.Audiences;
 import me.whereareiam.yui.api.permission.AudienceDefaults;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;

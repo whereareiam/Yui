@@ -4,18 +4,18 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.annotation.journey.JourneyConfiguration;
 import me.whereareiam.yui.api.conversation.Conversation;
-import me.whereareiam.yui.api.conversation.ConversationOptions;
 import me.whereareiam.yui.api.conversation.ConversationService;
+import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
-import me.whereareiam.yui.api.fluctlight.FluctlightService;
 import me.whereareiam.yui.api.journey.JourneyKeys;
 import me.whereareiam.yui.api.journey.JourneyService;
 import me.whereareiam.yui.api.journey.definition.JourneyConfigurationDefinition;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.model.config.conversation.Conversations;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
 import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
+import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.api.type.journey.JourneyStatus;
 import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
 import me.whereareiam.yui.onboarding.message.JourneyMessages;
@@ -133,9 +133,11 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 	}
 
 	private ConversationOptions options(Fluctlight fluctlight) {
+		String name = texts.resolve(MESSAGES.conversation().name(fluctlight.getName()), fluctlight);
+		String message = texts.resolve(MESSAGES.conversation().message(fluctlight.getAsMention()), fluctlight);
+
 		return ConversationOptions.builder()
-				.name(texts.resolve(MESSAGES.conversation().name(fluctlight.getName()), fluctlight))
-				.message(texts.resolve(MESSAGES.conversation().message(fluctlight.getAsMention()), fluctlight))
+				.texts(new ConversationOptions.Texts(name, message))
 				.close(close())
 				.build();
 	}

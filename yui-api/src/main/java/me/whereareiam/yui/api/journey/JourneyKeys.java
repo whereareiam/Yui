@@ -1,7 +1,7 @@
 package me.whereareiam.yui.api.journey;
 
+import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Key;
-import me.whereareiam.yui.api.model.component.ComponentAttributes;
 import org.jetbrains.annotations.NotNull;
 
 /**

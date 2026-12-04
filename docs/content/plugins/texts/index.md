@@ -50,10 +50,10 @@ public class HelloCommand {
 	@Definition("hello")
 	@Command("hello")
 	public void onCommand(Interaction interaction) {
-		Fluctlight member = interaction.fluctlight();
+		Fluctlight member = interaction.getFluctlight();
 		String reply = texts.resolve(MESSAGES.hello().reply(member.getAsMention(), "👋"), member);
 
-		interaction.replyCallback().reply(reply).setEphemeral(true).queue();
+		interaction.getReplyCallback().reply(reply).setEphemeral(true).queue();
 	}
 }
 ```
@@ -121,3 +121,18 @@ String shown = texts.has(name) ? texts.resolve(name, member) : id;
 ## Yui's own texts
 
 Yui's API declares texts plugins share: `Words` (`Cancel`, `Continue`, `Back`, ... and the command categories), `LanguageMessages` (the names of the languages `languages.yml` offers) and `CommandErrorMessages` (what a member reads when a command cannot run). Use them through `new GeneratedWords()` and the others, like a plugin's own.
+
+## Embeds and the audit trail
+
+Inject `Embeds` for an embed in the server's style: each kind (`primary`, `secondary`, `success`, `warning`, `error`, `info`) starts with the colour, author and footer `style/embeds.yml` gives it, as the style stands after the last `/reload`.
+
+Inject `AuditService` to post an entry of the audit trail. `embed` and `text` build the entry in Yui's default locale, and only when `audit.yml` posts or keeps it:
+
+```java
+audit.embed(AuditCategory.MEMBERS, "interests.picked", locale -> embeds.info()
+		.setTitle(texts.resolve(MESSAGES.picked().title(), locale))
+		.setDescription(texts.resolve(MESSAGES.picked().description(member.getAsMention()), locale))
+		.build());
+```
+
+In a plugin's tests, `testFixtures(projects.yuiApi)` holds `KeyTextService` (every text is its key and values), `PlainEmbeds` (every embed starts empty) and `RecordingAuditService` (records each entry as `<entry> <text>`), so a test runs the plugin's own classes on them instead of standing in for its classes.

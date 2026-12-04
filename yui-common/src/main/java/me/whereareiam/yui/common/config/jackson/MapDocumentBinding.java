@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import lombok.Builder;
-import lombok.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.util.Iterator;
@@ -27,12 +27,12 @@ import java.util.function.Function;
  */
 @Builder
 final class MapDocumentBinding<D, K, V> {
-	private final @NonNull Class<D> document;
-	private final @NonNull Class<V> value;
-	private final @NonNull Function<String, K> readKey;
-	private final @NonNull Function<K, String> writeKey;
-	private final @NonNull Function<Map<K, V>, D> create;
-	private final @NonNull Function<D, Map<K, V>> entries;
+	private final @NotNull Class<D> document;
+	private final @NotNull Class<V> value;
+	private final @NotNull Function<String, K> readKey;
+	private final @NotNull Function<K, String> writeKey;
+	private final @NotNull Function<Map<K, V>, D> create;
+	private final @NotNull Function<D, Map<K, V>> entries;
 
 	void register(SimpleModule module) {
 		module.addDeserializer(document, new Reader());

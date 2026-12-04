@@ -7,6 +7,7 @@ import me.whereareiam.yui.common.scanner.ComponentListenerScanner;
 import me.whereareiam.yui.common.scanner.ListenerScanner;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -20,10 +21,10 @@ import java.util.List;
 @Order(3)
 @RequiredArgsConstructor
 class ListenersPart implements PluginPart {
-	private final JDA jda;
-	private final ListenerScanner listeners;
-	private final ComponentListenerScanner components;
-	private final InteractionService interactions;
+	private final @NotNull JDA jda;
+	private final @NotNull ListenerScanner listeners;
+	private final @NotNull ComponentListenerScanner components;
+	private final @NotNull InteractionService interactions;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {

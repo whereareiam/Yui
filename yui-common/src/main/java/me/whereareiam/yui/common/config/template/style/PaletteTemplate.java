@@ -16,6 +16,7 @@ public class PaletteTemplate implements DefaultsProvider<Palette> {
 	@Override
 	public Palette supply(Palette palette) {
 		Map<String, Color> colors = new LinkedHashMap<>();
+
 		colors.put("brand", Color.decode("#B57E3F"));
 		colors.put("sand", Color.decode("#E6CBA8"));
 		colors.put("green", Color.decode("#00FF00"));

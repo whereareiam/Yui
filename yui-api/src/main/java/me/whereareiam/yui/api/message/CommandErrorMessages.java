@@ -4,6 +4,7 @@ import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
 import me.whereareiam.semantica.declaration.Messages;
 import me.whereareiam.semantica.declaration.Segment;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code messages/<locale>/commands.yml}, {@code error}: what a member reads when a command cannot run.
@@ -11,113 +12,113 @@ import me.whereareiam.semantica.declaration.Segment;
 @Messages("commands.error")
 public interface CommandErrorMessages {
 	@Default("An unexpected error occurred. Please try again later.")
-	Message exception();
+	@NotNull Message exception();
 
-	NotFound command();
+	@NotNull NotFound command();
 
-	Syntax syntax();
+	@NotNull Syntax syntax();
 
-	Argument argument();
+	@NotNull Argument argument();
 
-	Permission permission();
+	@NotNull Permission permission();
 
-	Sender sender();
+	@NotNull Sender sender();
 
-	Unexpected unexpected();
+	@NotNull Unexpected unexpected();
 
-	Requirement requirement();
+	@NotNull Requirement requirement();
 
-	Cooldown cooldown();
+	@NotNull Cooldown cooldown();
 
-	Validation validation();
+	@NotNull Validation validation();
 
 	interface NotFound {
 		@Default("Command not found")
-		Message title();
+		@NotNull Message title();
 
 		@Default("The command you tried to use does not exist. Please check the command name and try again.")
-		Message description();
+		@NotNull Message description();
 	}
 
 	interface Syntax {
 		@Default("Invalid syntax")
-		Message title();
+		@NotNull Message title();
 
 		@Default("The command syntax is incorrect.")
-		Message description();
+		@NotNull Message description();
 
 		@Default("Correct usage")
-		Message correctUsage();
+		@NotNull Message correctUsage();
 	}
 
 	interface Argument {
 		@Default("Invalid argument")
-		Message title();
+		@NotNull Message title();
 
 		@Default("One of the arguments you provided could not be parsed.")
-		Message description();
+		@NotNull Message description();
 
 		@Default("Error details")
-		Message errorDetails();
+		@NotNull Message errorDetails();
 	}
 
 	interface Permission {
 		@Default("Permission denied")
-		Message title();
+		@NotNull Message title();
 
 		@Default("You do not have permission to use this command.")
-		Message description();
+		@NotNull Message description();
 
 		@Default("Required permission")
-		Message requiredPermission();
+		@NotNull Message requiredPermission();
 	}
 
 	interface Sender {
 		@Default("Invalid command sender")
-		Message title();
+		@NotNull Message title();
 
 		@Default("This command cannot be used in this context.")
-		Message description();
+		@NotNull Message description();
 	}
 
 	interface Unexpected {
 		@Default("Unexpected error")
-		Message title();
+		@NotNull Message title();
 
 		@Default({"An unexpected error occurred while processing your command:", "```", "{value}", "```"})
-		Message description(String value);
+		@NotNull Message description(@NotNull String value);
 	}
 
 	interface Requirement {
 		@Default("Seems like you don't have the rights")
-		Message title();
+		@NotNull Message title();
 
 		@Default("Unfortunately, you do not meet the requirements to use this command.")
-		Message description();
+		@NotNull Message description();
 
 		/**
 		 * Why a condition failed, by its reason's key, such as {@code owns.missing}; written by whoever defines the
 		 * condition.
 		 */
-		Message reasons(@Segment String key);
+		@NotNull Message reasons(@Segment @NotNull String key);
 	}
 
 	interface Cooldown {
 		@Default("Not so fast")
-		Message title();
+		@NotNull Message title();
 
 		@Default("You can use this command again in {seconds, plural, one {# second} other {# seconds}}.")
-		Message description(long seconds);
+		@NotNull Message description(long seconds);
 	}
 
 	interface Validation {
 		@Default("You cannot use this command on yourself!")
-		Message sameUser();
+		@NotNull Message sameUser();
 
 		@Default("User parameter is required!")
-		Message userRequired();
+		@NotNull Message userRequired();
 
 		@Default("Invalid button configuration!")
-		Message invalidButton();
+		@NotNull Message invalidButton();
 	}
 }

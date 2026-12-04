@@ -11,7 +11,14 @@ A condition is a `ConditionType` bean. It names itself, says what it is about an
 public final class VerifiedCondition implements ConditionType.Single<Actor, VerifiedCondition.Settings> {
 	private final OnboardingService onboarding;
 
-	public record Settings(boolean verified) {
+	@Getter
+	public static final class Settings {
+		private final boolean verified;
+
+		@JsonCreator
+		public Settings(@JsonProperty("verified") boolean verified) {
+			this.verified = verified;
+		}
 	}
 
 	@Override
@@ -31,12 +38,12 @@ public final class VerifiedCondition implements ConditionType.Single<Actor, Veri
 
 	@Override
 	public @NotNull Outcome holds(@NotNull Actor subject, @NotNull Settings settings) {
-		return Outcome.when(onboarding.isVerified(subject.getUser().getIdLong()) == settings.verified());
+		return Outcome.when(onboarding.isVerified(subject.getUser().getIdLong()) == settings.isVerified());
 	}
 }
 ```
 
-`Actor` is the member: their user, their membership of the server and what Yui knows of them. A one-field record reads the line's value directly: `verified: true`.
+`Actor` is the member: their user, their membership of the server and what Yui knows of them. Settings are a class of their own, read through the constructor marked `@JsonCreator`; settings of one field read the line's value directly: `verified: true`.
 
 ## Audiences
 

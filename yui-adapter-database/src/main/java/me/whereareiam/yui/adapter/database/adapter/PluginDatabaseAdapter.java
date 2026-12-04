@@ -1,6 +1,7 @@
 package me.whereareiam.yui.adapter.database.adapter;
 
 import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.PersistenceException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.persistence.PluginDatabase;
@@ -13,11 +14,11 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.stereotype.Component;
 
-import javax.sql.DataSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import javax.sql.DataSource;
 
 /**
  * Opens a plugin's tables over Yui's pool: Flyway with the plugin's migrations and a history table of its own, then a
@@ -27,8 +28,8 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class PluginDatabaseAdapter implements PluginDatabase {
-	private final DataSource dataSource;
-	private final DatabaseType databaseType;
+	private final @NotNull DataSource dataSource;
+	private final @NotNull DatabaseType databaseType;
 
 	@Override
 	public @NotNull EntityManagerFactory open(
@@ -43,7 +44,7 @@ public class PluginDatabaseAdapter implements PluginDatabase {
 		EntityManagerFactory factory = map(plugin, loader, entities, dataSource);
 		try {
 			checkNames(plugin, factory, entities, prefix);
-		} catch (RuntimeException exception) {
+		} catch (IllegalStateException | PersistenceException exception) {
 			factory.close();
 			throw exception;
 		}
@@ -55,7 +56,7 @@ public class PluginDatabaseAdapter implements PluginDatabase {
 		String location = "classpath:" + migrations;
 		Flyway flyway = Flyway.configure(loader)
 				.dataSource(dataSource)
-				.locations(location + "common", location + databaseType.name().toLowerCase(Locale.ROOT))
+				.locations(location + "common", location + databaseType.getScheme())
 				.table(prefix + "schema_history")
 				// Yui's tables are there before any plugin's: a plugin's history starts empty, below its V1.
 				.baselineOnMigrate(true)
@@ -74,6 +75,7 @@ public class PluginDatabaseAdapter implements PluginDatabase {
 		unit.setDataSource(dataSource);
 		unit.setBeanClassLoader(loader);
 		unit.setResourceLoader(new DefaultResourceLoader(loader));
+
 		unit.setPackagesToScan(entities);
 		unit.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
 		unit.setJpaPropertyMap(Map.of(
@@ -91,8 +93,7 @@ public class PluginDatabaseAdapter implements PluginDatabase {
 		List<String> tables = new ArrayList<>();
 		factory.unwrap(SessionFactoryImplementor.class).getMappingMetamodel()
 				.forEachEntityDescriptor(entity -> tables.addAll(List.of((String[]) entity.getPropertySpaces())));
-		if (tables.isEmpty())
-			throw new IllegalStateException("'" + plugin + "' declares @Tables, but has no entities in " + entities);
+		if (tables.isEmpty()) throw new IllegalStateException("'" + plugin + "' declares @Tables, but has no entities in " + entities);
 
 		List<String> foreign = tables.stream().filter(table -> !table.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
 		if (!foreign.isEmpty())

@@ -1,8 +1,11 @@
 package me.whereareiam.yui.api.model.journey;
 
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.model.journey.session.JourneyAttributes;
+import me.whereareiam.yui.api.type.journey.JourneySignalType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,17 +17,15 @@ import java.util.Optional;
 @Getter
 @SuppressWarnings("unused")
 public final class JourneySignal {
-	private final @NotNull String type;
+	private final @NotNull JourneySignalType type;
 	private final @NotNull JourneyAttributes attributes;
 	private final @Nullable Long actorId;
 
 	public JourneySignal(
-			@NotNull String type,
+			@NotNull JourneySignalType type,
 			@Nullable JourneyAttributes attributes,
 			@Nullable Long actorId
 	) {
-		if (type.isBlank()) throw new IllegalArgumentException("Signal type cannot be null or blank");
-
 		this.type = type;
 		this.attributes = attributes == null ? JourneyAttributes.empty() : attributes;
 		this.actorId = actorId;
@@ -36,7 +37,7 @@ public final class JourneySignal {
 	 * @param type signal type
 	 * @return signal instance
 	 */
-	public static @NotNull JourneySignal of(@NotNull String type) {
+	public static @NotNull JourneySignal of(@NotNull JourneySignalType type) {
 		return new JourneySignal(type, JourneyAttributes.empty(), null);
 	}
 
@@ -48,13 +49,13 @@ public final class JourneySignal {
 	 * @return signal instance
 	 */
 	public static @NotNull JourneySignal of(
-			@NotNull String type,
+			@NotNull JourneySignalType type,
 			@Nullable JourneyAttributes attributes
 	) {
 		return new JourneySignal(type, attributes, null);
 	}
 
-	public static @NotNull Builder builder(@NotNull String type) {
+	public static @NotNull Builder builder(@NotNull JourneySignalType type) {
 		return new Builder(type);
 	}
 
@@ -62,14 +63,11 @@ public final class JourneySignal {
 		return attributes.get(key);
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class Builder {
-		private final @NotNull String type;
+		private final @NotNull JourneySignalType type;
 		private @Nullable JourneyAttributes attributes;
 		private @Nullable Long actorId;
-
-		private Builder(@NotNull String type) {
-			this.type = type;
-		}
 
 		public @NotNull Builder attributes(@Nullable JourneyAttributes attributes) {
 			this.attributes = attributes;

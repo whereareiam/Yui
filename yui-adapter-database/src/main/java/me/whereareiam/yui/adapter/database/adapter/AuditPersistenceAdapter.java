@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.adapter.database.entity.AuditEntryEntity;
 import me.whereareiam.yui.adapter.database.repository.AuditEntryRepository;
 import me.whereareiam.yui.api.persistence.AuditPersistence;
-import me.whereareiam.yui.api.type.audit.AuditCategory;
+import me.whereareiam.yui.api.type.AuditCategory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
@@ -25,17 +25,12 @@ import java.util.Set;
 public class AuditPersistenceAdapter implements AuditPersistence {
 	private static final int CONTENT = 4000;
 
-	private final AuditEntryRepository entries;
+	private final @NotNull AuditEntryRepository entries;
 
 	@Override
 	public void save(@NotNull Record record) {
-		String content = record.content().length() > CONTENT ? record.content().substring(0, CONTENT) : record.content();
-		entries.save(AuditEntryEntity.builder()
-				.category(record.category())
-				.entry(record.entry())
-				.postedAt(record.postedAt())
-				.content(content)
-				.build());
+		String content = record.getContent().length() > CONTENT ? record.getContent().substring(0, CONTENT) : record.getContent();
+		entries.save(new AuditEntryEntity(record.getCategory(), record.getEntry(), record.getPostedAt(), content));
 	}
 
 	@Override

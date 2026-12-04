@@ -1,20 +1,36 @@
 package me.whereareiam.yui.common.permission.type.interaction;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Getter;
 import me.whereareiam.conditia.ConditionType;
 import me.whereareiam.conditia.result.Outcome;
 import net.dv8tion.jda.api.entities.channel.ChannelType;
 import net.dv8tion.jda.api.interactions.Interaction;
-
-import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * {@code channel-type: [text, thread]}: the interaction happened in a channel of one of the listed kinds.
  */
 @Component
 public final class ChannelTypeCondition implements ConditionType.Single<Interaction, ChannelTypeCondition.Settings> {
-	public record Settings(List<Kind> kinds) {
+	/**
+	 * The condition's settings, as Conditia reads them from its line.
+	 */
+	@Getter
+	public static final class Settings {
+		/**
+		 * The kinds of channel the interaction may happen in.
+		 */
+		private final @NotNull List<Kind> kinds;
+
+		@JsonCreator
+		private Settings(@JsonProperty("kinds") @NotNull List<Kind> kinds) {
+			this.kinds = kinds;
+		}
 	}
 
 	/**
@@ -61,6 +77,6 @@ public final class ChannelTypeCondition implements ConditionType.Single<Interact
 
 	@Override
 	public @NotNull Outcome holds(@NotNull Interaction subject, @NotNull Settings settings) {
-		return Outcome.when(subject.getChannel() != null && settings.kinds().contains(Kind.of(subject.getChannel().getType())));
+		return Outcome.when(subject.getChannel() != null && settings.getKinds().contains(Kind.of(subject.getChannel().getType())));
 	}
 }

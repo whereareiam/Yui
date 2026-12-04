@@ -1,22 +1,28 @@
 package me.whereareiam.yui.api.model.journey.session;
 
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.With;
 import me.whereareiam.yui.api.type.journey.JourneyPolicyDecisionType;
 import me.whereareiam.yui.api.type.journey.JourneyStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Mutable runtime session for one journey participant execution.
+ * Immutable runtime session for one journey participant execution. A change, such as entering a step or finishing,
+ * gives a new session; whoever keeps the session (the engine, a store) replaces the old value with the new one.
  *
  * @param <S> journey state type
  */
 @Getter
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @SuppressWarnings("unused")
 public final class JourneySession<S> {
 	private final @NotNull String id;
@@ -25,35 +31,37 @@ public final class JourneySession<S> {
 	private final long participantId;
 
 	private final @NotNull Payload<S> payload;
+
+	@With(AccessLevel.PRIVATE)
 	private final @NotNull Lifecycle lifecycle;
+
+	@With(AccessLevel.PRIVATE)
 	private final @NotNull Runtime runtime;
 
 	/**
-	 * Creates a new running session.
+	 * Starts a new running session for a request.
 	 *
-	 * @param id            unique session id
-	 * @param journeyId     journey identifier
-	 * @param participantId participant identifier
-	 * @param stateType     journey state class
-	 * @param state         journey state object
-	 * @param attributes    immutable typed attributes
-	 * @param storeId       backing store identifier
+	 * @param id      unique session id
+	 * @param request the request the session starts for: journey, participant, state and attributes
+	 * @param storeId backing store identifier
+	 * @param <S>     journey state type
+	 * @return the running session, on no step yet
 	 */
-	public JourneySession(
+	public static <S> @NotNull JourneySession<S> start(
 			@NotNull String id,
-			@NotNull String journeyId,
-			long participantId,
-			@NotNull Class<S> stateType,
-			@NotNull S state,
-			@Nullable JourneyAttributes attributes,
+			@NotNull JourneySessionRequest<S> request,
 			@NotNull String storeId
 	) {
-		this.id = id;
-		this.journeyId = journeyId;
-		this.participantId = participantId;
-		this.payload = new Payload<>(state, stateType, attributes);
-		this.lifecycle = new Lifecycle();
-		this.runtime = new Runtime(storeId);
+		Payload<S> payload = new Payload<>(request.getState(), request.getStateType(), request.getAttributes());
+
+		return new JourneySession<>(
+				id,
+				request.getJourneyId(),
+				request.getParticipantId(),
+				payload,
+				Lifecycle.started(),
+				new Runtime(storeId, Map.of(), Set.of())
+		);
 	}
 
 	/**
@@ -79,21 +87,44 @@ public final class JourneySession<S> {
 		return (T) payload.state;
 	}
 
-	public void setStatus(@NotNull JourneyStatus status) {
-		lifecycle.status = status;
-		touch();
-	}
-
-	public void setCurrentStepId(@Nullable String currentStepId) {
-		lifecycle.currentStepId = currentStepId;
-		touch();
+	/**
+	 * Gives the session as it is once it entered a step: running on it, with the step among those entered.
+	 *
+	 * @param stepId the step entered
+	 * @return the session on the step
+	 */
+	public @NotNull JourneySession<S> entering(@NotNull String stepId) {
+		return withLifecycle(lifecycle.moved(stepId, JourneyStatus.RUNNING)).withRuntime(runtime.entered(stepId));
 	}
 
 	/**
-	 * Refreshes the session update timestamp.
+	 * Gives the session as it is while it waits for a signal on its current step.
+	 *
+	 * @return the waiting session
 	 */
-	public void touch() {
-		lifecycle.updatedAt = Instant.now();
+	public @NotNull JourneySession<S> waiting() {
+		return withLifecycle(lifecycle.moved(lifecycle.currentStepId, JourneyStatus.WAITING));
+	}
+
+	/**
+	 * Gives the session as it is once it ended: in the given status, on no step.
+	 *
+	 * @param status how it ended, such as {@link JourneyStatus#COMPLETED}
+	 * @return the ended session
+	 */
+	public @NotNull JourneySession<S> ended(@NotNull JourneyStatus status) {
+		return withLifecycle(lifecycle.moved(null, status));
+	}
+
+	/**
+	 * Gives the session with a group's policy decision remembered, so the group is not asked again.
+	 *
+	 * @param groupId  the group decided on
+	 * @param decision what the group decided
+	 * @return the session remembering the decision
+	 */
+	public @NotNull JourneySession<S> deciding(@NotNull String groupId, @NotNull JourneyPolicyDecisionType decision) {
+		return withRuntime(runtime.decided(groupId, decision));
 	}
 
 	/**
@@ -122,11 +153,22 @@ public final class JourneySession<S> {
 	 * Session lifecycle values.
 	 */
 	@Getter
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class Lifecycle {
-		private @Nullable String currentStepId;
-		private @NotNull JourneyStatus status = JourneyStatus.RUNNING;
-		private final @NotNull Instant startedAt = Instant.now();
-		private @NotNull Instant updatedAt = startedAt;
+		private final @Nullable String currentStepId;
+		private final @NotNull JourneyStatus status;
+		private final @NotNull Instant startedAt;
+		private final @NotNull Instant updatedAt;
+
+		private static @NotNull Lifecycle started() {
+			Instant now = Instant.now();
+
+			return new Lifecycle(null, JourneyStatus.RUNNING, now, now);
+		}
+
+		private @NotNull Lifecycle moved(@Nullable String stepId, @NotNull JourneyStatus status) {
+			return new Lifecycle(stepId, status, startedAt, Instant.now());
+		}
 	}
 
 	/**
@@ -135,11 +177,31 @@ public final class JourneySession<S> {
 	@Getter
 	public static final class Runtime {
 		private final @NotNull String storeId;
-		private final @NotNull Map<String, JourneyPolicyDecisionType> groupDecisions = new ConcurrentHashMap<>();
-		private final @NotNull Set<String> enteredSteps = ConcurrentHashMap.newKeySet();
+		private final @NotNull Map<String, JourneyPolicyDecisionType> groupDecisions;
+		private final @NotNull Set<String> enteredSteps;
 
-		private Runtime(@NotNull String storeId) {
+		private Runtime(
+				@NotNull String storeId,
+				@NotNull Map<String, JourneyPolicyDecisionType> groupDecisions,
+				@NotNull Set<String> enteredSteps
+		) {
 			this.storeId = storeId;
+			this.groupDecisions = Map.copyOf(groupDecisions);
+			this.enteredSteps = Set.copyOf(enteredSteps);
+		}
+
+		private @NotNull Runtime entered(@NotNull String stepId) {
+			Set<String> steps = new HashSet<>(enteredSteps);
+			steps.add(stepId);
+
+			return new Runtime(storeId, groupDecisions, steps);
+		}
+
+		private @NotNull Runtime decided(@NotNull String groupId, @NotNull JourneyPolicyDecisionType decision) {
+			Map<String, JourneyPolicyDecisionType> decisions = new HashMap<>(groupDecisions);
+			decisions.put(groupId, decision);
+
+			return new Runtime(storeId, decisions, enteredSteps);
 		}
 	}
 }

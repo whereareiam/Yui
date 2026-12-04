@@ -1,5 +1,9 @@
 package me.whereareiam.yui.api;
 
+/**
+ * The fixed names Yui and its plugins share: Yui's version, the folders below Yui's working directory and the names
+ * of Yui's own audit entries, which {@code audit.yml} refers to.
+ */
 public final class Constants {
 	public static final String PREFIX = "system";
 	public static final String VERSION = BuildConfig.VERSION;

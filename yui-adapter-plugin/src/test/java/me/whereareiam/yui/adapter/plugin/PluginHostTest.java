@@ -27,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 /**
  * Yui's plugin runtime on a real Chassis host: a plugin jar with {@code @Plugin} starts in a Spring context of its own,
@@ -55,7 +54,7 @@ class PluginHostTest {
 		registrations = new Recording();
 		yui = new GenericApplicationContext();
 		yui.registerBean(PluginRegistrations.class, () -> registrations);
-		yui.registerBean(InteractionService.class, () -> mock(InteractionService.class));
+		yui.registerBean(InteractionService.class, IdleInteractionService::new);
 		yui.refresh();
 
 		host = new PluginHost(yui, folder.resolve("plugins"), folder);

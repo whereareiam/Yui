@@ -1,5 +1,6 @@
 package me.whereareiam.yui.api.model;
 
+import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -7,13 +8,13 @@ import org.jetbrains.annotations.NotNull;
  *
  * @param <T> key value type
  */
+@Getter
 public final class Key<T> {
 	private final @NotNull String name;
 	private final @NotNull Class<T> type;
 
 	private Key(@NotNull String name, @NotNull Class<T> type) {
-		if (name.isBlank())
-			throw new IllegalArgumentException("Key name cannot be blank");
+		if (name.isBlank()) throw new IllegalArgumentException("Key name cannot be blank");
 
 		this.name = name;
 		this.type = type;
@@ -23,20 +24,10 @@ public final class Key<T> {
 		return new Key<>(name, type);
 	}
 
-	public @NotNull String getName() {
-		return name;
-	}
-
-	public @NotNull Class<T> getType() {
-		return type;
-	}
-
 	@Override
 	public boolean equals(Object obj) {
-		if (this == obj)
-			return true;
-		if (!(obj instanceof Key<?> other))
-			return false;
+		if (this == obj) return true;
+		if (!(obj instanceof Key<?> other)) return false;
 
 		return name.equals(other.name) && type.equals(other.type);
 	}

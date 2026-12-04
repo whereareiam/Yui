@@ -1,7 +1,7 @@
 package me.whereareiam.yui.api.event.journey.step;
 
 import lombok.Getter;
-import me.whereareiam.yui.api.event.journey.base.JourneyEvent;
+import me.whereareiam.yui.api.event.journey.JourneyEvent;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
 import org.jetbrains.annotations.NotNull;
 

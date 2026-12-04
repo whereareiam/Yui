@@ -3,10 +3,10 @@ package me.whereareiam.yui.onboarding.journey.step;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.journey.JourneyStep;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.journey.JourneyInstruction;
 import me.whereareiam.yui.api.model.journey.JourneyStepContext;
-import me.whereareiam.yui.api.util.style.StyleKit;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
 import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
@@ -28,6 +28,7 @@ public class EndStep implements JourneyStepDefinition<OnboardingState> {
 
 	private final VerifiedMembers verified;
 	private final TextService texts;
+	private final Embeds embeds;
 
 	@Override
 	public @NotNull JourneyInstruction onEnter(@NotNull JourneyStepContext<OnboardingState> context) {
@@ -43,7 +44,7 @@ public class EndStep implements JourneyStepDefinition<OnboardingState> {
 	}
 
 	private MessageEmbed embed(long member) {
-		return StyleKit.embeds().success()
+		return embeds.success()
 				.setTitle(texts.resolve(MESSAGES.end().title(), member))
 				.setDescription(texts.resolve(MESSAGES.end().description("<@" + member + ">"), member))
 				.build();

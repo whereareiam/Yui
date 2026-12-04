@@ -2,15 +2,16 @@ package me.whereareiam.yui.common.conversation;
 
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.conversation.Conversation;
-import me.whereareiam.yui.api.conversation.ConversationOptions;
 import me.whereareiam.yui.api.conversation.ConversationService;
+import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.event.conversation.ConversationOpenedEvent;
-import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
 import me.whereareiam.yui.api.exception.ConversationRefusedException;
-import me.whereareiam.yui.api.model.config.conversation.Conversations;
+import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
+import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.open.ConversationOpener;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -31,18 +32,18 @@ import java.util.concurrent.CompletableFuture;
 @Slf4j
 @Service
 public class DefaultConversationService implements ConversationService {
-	private final ObjectProvider<Conversations> config;
-	private final ConversationLedger ledger;
-	private final ConversationClosing closing;
-	private final ApplicationEventPublisher events;
+	private final @NotNull ObjectProvider<Conversations> config;
+	private final @NotNull ConversationLedger ledger;
+	private final @NotNull ConversationClosing closing;
+	private final @NotNull ApplicationEventPublisher events;
 	private final Map<ConversationType, ConversationOpener> openers = new EnumMap<>(ConversationType.class);
 
 	public DefaultConversationService(
-			ObjectProvider<Conversations> config,
-			ConversationLedger ledger,
-			ConversationClosing closing,
-			ApplicationEventPublisher events,
-			List<ConversationOpener> openers
+			@NotNull ObjectProvider<Conversations> config,
+			@NotNull ConversationLedger ledger,
+			@NotNull ConversationClosing closing,
+			@NotNull ApplicationEventPublisher events,
+			@NotNull List<ConversationOpener> openers
 	) {
 		this.config = config;
 		this.ledger = ledger;
@@ -64,9 +65,11 @@ public class DefaultConversationService implements ConversationService {
 
 		Set<Long> people = new LinkedHashSet<>(members);
 		ConversationSetup setup = ConversationSetup.of(config.getObject(), options, people.size());
-		Optional<Reason> refusal = ledger.refusal(people, purpose, setup.limit());
-		if (refusal.isPresent())
-			return CompletableFuture.failedFuture(new ConversationRefusedException(refusal.get(), "No " + purpose + " conversation now: " + refusal.get()));
+		Optional<Reason> refusal = ledger.refusal(people, purpose, setup.getLimit());
+		if (refusal.isPresent()) {
+			String message = "No " + purpose + " conversation now: " + refusal.get();
+			return CompletableFuture.failedFuture(new ConversationRefusedException(refusal.get(), message));
+		}
 
 		return attempt(purpose, people, setup, 0, null).thenApply(conversation -> {
 			ledger.add(conversation);
@@ -77,12 +80,19 @@ public class DefaultConversationService implements ConversationService {
 		});
 	}
 
-	private CompletableFuture<OpenConversation> attempt(String purpose, Set<Long> members, ConversationSetup setup, int index, Throwable last) {
-		if (index >= setup.via().size())
+	private CompletableFuture<OpenConversation> attempt(
+			String purpose,
+			Set<Long> members,
+			ConversationSetup setup,
+			int index,
+			@Nullable Throwable last
+	) {
+		if (index >= setup.getVia().size())
 			return CompletableFuture.failedFuture(new ConversationRefusedException(Reason.NO_TYPE,
-					"No type of " + setup.via() + " could open a " + purpose + " conversation", last));
+					"No type of " + setup.getVia() + " could open a " + purpose + " conversation", last));
 
-		ConversationType type = setup.via().get(index);
+		ConversationType type = setup.getVia().get(index);
+
 		return openers.get(type).open(purpose, members, setup)
 				.handle((conversation, error) -> {
 					if (error == null) return CompletableFuture.completedFuture(conversation);

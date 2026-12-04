@@ -4,12 +4,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.event.Cancellable;
 import me.whereareiam.yui.api.event.fluctlight.FluctlightCreatedEvent;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
-import me.whereareiam.yui.api.persistence.FluctlightPersistence.Facts;
 import me.whereareiam.yui.api.persistence.FluctlightPersistence;
+import me.whereareiam.yui.api.persistence.FluctlightPersistence.Facts;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -27,16 +28,16 @@ import java.util.function.UnaryOperator;
 @Component
 @RequiredArgsConstructor
 class FluctlightChanges {
-	private final FluctlightPersistence persistence;
-	private final FluctlightCache cache;
-	private final ApplicationEventPublisher events;
-	private final ObjectProvider<Settings> settings;
+	private final @NotNull FluctlightPersistence persistence;
+	private final @NotNull FluctlightCache cache;
+	private final @NotNull ApplicationEventPublisher events;
+	private final @NotNull ObjectProvider<Settings> settings;
 
 	/**
 	 * Loads a user, storing them with the defaults when Yui has never seen them.
 	 */
 	@Transactional
-	public Fluctlight load(User user) {
+	public @NotNull Fluctlight load(@NotNull User user) {
 		Optional<Facts> stored = persistence.load(user.getIdLong());
 		if (stored.isPresent()) return snapshot(user, stored.get());
 
@@ -59,11 +60,11 @@ class FluctlightChanges {
 	 * @return the user after the change, or the current one when vetoed or unchanged
 	 */
 	@Transactional
-	public <B extends Cancellable, A> Fluctlight change(
-			Fluctlight given,
-			UnaryOperator<Fluctlight> change,
-			Function<Fluctlight, B> before,
-			BiFunction<Fluctlight, Fluctlight, A> after
+	public <B extends Cancellable, A> @NotNull Fluctlight change(
+			@NotNull Fluctlight given,
+			@NotNull UnaryOperator<Fluctlight> change,
+			@NotNull Function<Fluctlight, B> before,
+			@NotNull BiFunction<Fluctlight, Fluctlight, A> after
 	) {
 		Fluctlight current = current(given.getUser());
 		Fluctlight changed = change.apply(current);
@@ -101,12 +102,12 @@ class FluctlightChanges {
 
 	// A primary language stays unset only when its language was removed from the database; the default takes its place.
 	private Fluctlight snapshot(User user, Facts facts) {
-		DiscordLocale primary = facts.primaryLanguage() != null ? facts.primaryLanguage() : settings.getObject().getLocale();
+		DiscordLocale primary = facts.getPrimaryLanguage() != null ? facts.getPrimaryLanguage() : settings.getObject().getLocale();
 
 		return Fluctlight.builder()
 				.user(user)
 				.primaryLanguage(primary)
-				.additionalLanguages(facts.additionalLanguages())
+				.additionalLanguages(facts.getAdditionalLanguages())
 				.build();
 	}
 

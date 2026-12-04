@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Primary session surface for journey operations.
@@ -95,9 +96,9 @@ public interface JourneySessionService {
 	 * @param sessionId session id
 	 * @param supplier supplier to execute
 	 * @param <T> return type
-	 * @return supplier result
+	 * @return supplier result, null when the supplier gives null
 	 */
-	<T> T withLock(@NotNull String sessionId, @NotNull SessionSupplier<T> supplier);
+	<T> @Nullable T withLock(@NotNull String sessionId, @NotNull Supplier<T> supplier);
 
 	/**
 	 * Executes a runnable under a session lock.
@@ -105,23 +106,5 @@ public interface JourneySessionService {
 	 * @param sessionId session id
 	 * @param runnable runnable to execute
 	 */
-	void withLock(@NotNull String sessionId, @NotNull SessionRunnable runnable);
-
-	/**
-	 * Supplier for locked execution.
-	 *
-	 * @param <T> return type
-	 */
-	@FunctionalInterface
-	interface SessionSupplier<T> {
-		T get() throws Exception;
-	}
-
-	/**
-	 * Runnable for locked execution.
-	 */
-	@FunctionalInterface
-	interface SessionRunnable {
-		void run() throws Exception;
-	}
+	void withLock(@NotNull String sessionId, @NotNull Runnable runnable);
 }

@@ -3,7 +3,7 @@ package me.whereareiam.yui.api.model.config.audit;
 import lombok.Getter;
 import lombok.Setter;
 import me.whereareiam.yui.api.model.type.Duration;
-import me.whereareiam.yui.api.type.audit.AuditCategory;
+import me.whereareiam.yui.api.type.AuditCategory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,9 +33,9 @@ import java.util.Optional;
 @Getter
 @Setter
 public class AuditTrail {
-	private Store store = new Store();
-	private Map<AuditCategory, Category> categories = new EnumMap<>(AuditCategory.class);
-	private Map<String, AuditRoute> entries = new LinkedHashMap<>();
+	private @NotNull Store store = new Store();
+	private @NotNull Map<AuditCategory, Category> categories = new EnumMap<>(AuditCategory.class);
+	private @NotNull Map<String, AuditRoute> entries = new LinkedHashMap<>();
 
 	/**
 	 * Where an entry is posted: its own category's channel, unless {@code entries} sends it to another category or

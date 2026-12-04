@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
 import me.whereareiam.yui.api.persistence.AuditPersistence;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -17,9 +18,9 @@ import java.time.Clock;
 @Component
 @RequiredArgsConstructor
 public class AuditRetention {
-	private final ObjectProvider<AuditTrail> trail;
-	private final ObjectProvider<AuditPersistence> persistence;
-	private final Clock clock;
+	private final @NotNull ObjectProvider<AuditTrail> trail;
+	private final @NotNull ObjectProvider<AuditPersistence> persistence;
+	private final @NotNull Clock clock;
 
 	@Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT1M")
 	void removeOld() {

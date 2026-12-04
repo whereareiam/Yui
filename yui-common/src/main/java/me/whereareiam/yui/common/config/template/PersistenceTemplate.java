@@ -6,6 +6,7 @@ import me.whereareiam.yui.api.model.config.persistence.Pool;
 import me.whereareiam.yui.api.model.config.persistence.ServerPersistence;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.DatabaseType;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class PersistenceTemplate {
-	public Persistence supply(DatabaseType type) {
+	public @NotNull Persistence supply(@NotNull DatabaseType type) {
 		Persistence persistence = switch (type) {
 			case H2 -> embedded();
 			case POSTGRESQL, MARIADB -> server();

@@ -2,14 +2,14 @@ package me.whereareiam.yui.onboarding.journey.step;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.journey.JourneyStep;
-import me.whereareiam.yui.api.fluctlight.FluctlightService;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.journey.JourneyInstruction;
 import me.whereareiam.yui.api.model.journey.JourneySignal;
 import me.whereareiam.yui.api.model.journey.JourneyStepContext;
-import me.whereareiam.yui.api.util.style.StyleKit;
+import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.onboarding.journey.Choice;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
@@ -32,6 +32,7 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 	private final FluctlightService fluctlights;
 	private final LanguageButtons buttons;
 	private final TextService texts;
+	private final Embeds embeds;
 
 	@Override
 	public @NotNull JourneyInstruction onEnter(@NotNull JourneyStepContext<OnboardingState> context) {
@@ -69,7 +70,7 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 	}
 
 	private MessageEmbed embed(Fluctlight member) {
-		return StyleKit.embeds().primary()
+		return embeds.primary()
 				.setTitle(texts.resolve(MESSAGES.welcome().title(), member))
 				.setDescription(texts.resolve(MESSAGES.welcome().description(member.getAsMention()), member))
 				.build();

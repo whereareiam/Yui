@@ -1,5 +1,7 @@
 package me.whereareiam.yui.api;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.Collection;
 
 /**
@@ -18,19 +20,19 @@ public interface Registry<T> {
 	 *
 	 * @param object the element to register
 	 */
-	void register(T object);
+	void register(@NotNull T object);
 
 	/**
 	 * Removes an element, such as one a stopping plugin registered. An element that is not registered changes nothing.
 	 *
 	 * @param object the element to remove
 	 */
-	void unregister(T object);
+	void unregister(@NotNull T object);
 
 	/**
 	 * Gets all registered elements from this registry.
 	 *
 	 * @return a collection of all registered elements
 	 */
-	Collection<T> getAll();
+	@NotNull Collection<T> getAll();
 }

@@ -6,52 +6,64 @@ import me.whereareiam.attache.platform.standalone.StandaloneLibraryManager;
 import me.whereareiam.attache.type.VerbosityMode;
 import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.launcher.YuiLauncher;
+import org.jetbrains.annotations.NotNull;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+/**
+ * Yui's Spring application: the context every module of Yui joins, and the beans of the application itself, its data
+ * folder and the Attache library manager that loads its libraries. {@link YuiLauncher} starts it from
+ * {@code Yui.jar} with the manager that loaded Yui's libraries; started on its own, as from an IDE, it makes one.
+ */
 @EnableAsync
 @EnableScheduling
 @SpringBootApplication
 public class YuiApplication {
+	// The name under which the library manager YuiLauncher made is handed to the context.
+	private static final String LAUNCHER_LIBRARIES = "launcherLibraryManager";
+
 	public static void main(String[] args) {
 		SpringApplication.run(YuiApplication.class, args);
 	}
 
+	/**
+	 * Starts Yui with the library manager that already loaded its libraries; {@link #attacheLibraryManager} takes it on
+	 * instead of making one.
+	 *
+	 * @param args      the program's arguments
+	 * @param libraries the manager that loaded Yui's libraries
+	 */
+	public static void run(@NotNull String[] args, @NotNull StandaloneLibraryManager libraries) {
+		SpringApplication application = new SpringApplication(YuiApplication.class);
+		application.addInitializers(context -> context.getBeanFactory().registerSingleton(LAUNCHER_LIBRARIES, libraries));
+
+		application.run(args);
+	}
+
 	@Bean("attacheLibraryManager")
-	public StandaloneLibraryManager attacheLibraryManager(Environment environment) {
+	@Primary
+	public StandaloneLibraryManager attacheLibraryManager(
+			Environment environment,
+			@Qualifier(LAUNCHER_LIBRARIES) ObjectProvider<StandaloneLibraryManager> launched
+	) {
 		AttacheProperties properties = Binder.get(environment)
 				.bind("attache", AttacheProperties.class)
 				.orElseGet(AttacheProperties::new);
 
-		StandaloneLibraryManager manager = YuiLauncher.getLibraryManager();
-		if (manager == null) {
-			manager = new StandaloneLibraryManager(
-					new SpringLoggingHelper(),
-					Paths.get(properties.getLibraryPath()),
-					".",
-					YuiApplication.class.getClassLoader(),
-					resolveVerbosityMode(environment, properties)
-			);
-
-			if (properties.isAddMavenCentral())
-				manager.addMavenCentral();
-
-			properties.getRepositories().forEach(manager::addRepository);
-
-			if (properties.isEnabled())
-				manager.loadDescriptors();
-		}
-
+		StandaloneLibraryManager manager = launched.getIfAvailable(() -> load(environment, properties));
 		if (properties.isAddMavenCentral())
 			manager.addMavenCentral();
 
@@ -60,7 +72,27 @@ public class YuiApplication {
 		manager.setVerbosityMode(resolveVerbosityMode(environment, properties));
 		properties.getRepositories().forEach(manager::addRepository);
 
-		YuiLauncher.setLibraryManager(manager);
+		return manager;
+	}
+
+	// Started without YuiLauncher: Yui's libraries are loaded here, before the context needs them.
+	private StandaloneLibraryManager load(Environment environment, AttacheProperties properties) {
+		StandaloneLibraryManager manager = new StandaloneLibraryManager(
+				new SpringLoggingHelper(),
+				Paths.get(properties.getLibraryPath()),
+				".",
+				YuiApplication.class.getClassLoader(),
+				resolveVerbosityMode(environment, properties)
+		);
+
+		if (properties.isAddMavenCentral())
+			manager.addMavenCentral();
+
+		properties.getRepositories().forEach(manager::addRepository);
+
+		if (properties.isEnabled())
+			manager.loadDescriptors();
+
 		return manager;
 	}
 
@@ -89,7 +121,7 @@ public class YuiApplication {
 		if (!Files.exists(dataPath)) {
 			try {
 				Files.createDirectories(dataPath);
-			} catch (Exception e) {
+			} catch (IOException e) {
 				throw new IllegalStateException("Failed to create data directory: " + dataPath, e);
 			}
 		}

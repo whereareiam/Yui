@@ -5,15 +5,20 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.LifecycleTask;
 import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.common.conversation.open.ChannelOpener;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.CompletableFuture;
 
+/**
+ * The startup task that removes the temporary channels a previous run of Yui left behind, through the
+ * {@link ChannelOpener} that opens them.
+ */
 @Component
 @RequiredArgsConstructor
 public class PurgeTempChannelsTask implements LifecycleTask {
-	private final ChannelOpener channels;
-	private final Registry<LifecycleTask> lifecycleRegistry;
+	private final @NotNull ChannelOpener channels;
+	private final @NotNull Registry<LifecycleTask> lifecycleRegistry;
 
 	@PostConstruct
 	public void registerSelf() {
@@ -30,4 +35,3 @@ public class PurgeTempChannelsTask implements LifecycleTask {
 		return channels.purge();
 	}
 }
-

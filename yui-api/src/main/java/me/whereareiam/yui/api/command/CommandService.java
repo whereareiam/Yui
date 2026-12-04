@@ -1,7 +1,9 @@
 package me.whereareiam.yui.api.command;
 
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
-import me.whereareiam.yui.api.exception.command.base.CommandException;
+import me.whereareiam.yui.api.exception.command.CommandException;
+import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
@@ -9,6 +11,12 @@ import org.springframework.context.ApplicationContext;
 import java.util.Map;
 import java.util.function.Function;
 
+/**
+ * Registers Yui's and its plugins' commands with Discord and removes them again: the command containers of a Spring
+ * context (beans whose methods carry {@code @Command}), the definitions of {@code commands.yml} that name and guard
+ * them, supplied by {@link DefinitionProvider}s, and the handlers that answer a {@link CommandException}. Yui
+ * registers a plugin's context when the plugin starts and unregisters it when the plugin stops.
+ */
 @SuppressWarnings("unused")
 public interface CommandService {
 	/**
@@ -21,15 +29,8 @@ public interface CommandService {
 	void register(@NotNull ApplicationContext context);
 
 	/**
-	 * Register all command containers in the given context, first adding a single
-	 * {@link CommandDefinition} under the provided {@code definitionId}.
-	 * <p>
-	 * If a definition with the same id already exists, it will be replaced.
-	 */
-	void register(@NotNull Object commandContainer);
-
-	/**
-	 * Register a command container by its class, resolved from the Spring context.
+	 * Register a command container by its class, resolved from Yui's Spring context. A class no bean of the context
+	 * has registers nothing.
 	 */
 	void register(@NotNull Class<?> commandClass);
 
@@ -44,7 +45,7 @@ public interface CommandService {
 	 * The handler function receives the exception and should return an {@link ExceptionResponse}
 	 * that defines what message or embed to send to the fluctlight.
 	 * <p>
-	 * If no handler is registered, the exception's {@link CommandException#createResponse(Interaction, me.whereareiam.yui.api.message.TextService)}
+	 * If no handler is registered, the exception's {@link CommandException#createResponse(Interaction, TextService, Embeds)}
 	 * method will be used instead.
 	 * <p>
 	 * Example:

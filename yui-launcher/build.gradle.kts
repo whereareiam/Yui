@@ -1,9 +1,9 @@
 import org.springframework.boot.gradle.tasks.bundling.BootJar
 
 plugins {
-    id("module-assembly")
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.spring.dependency.management)
+    id("module-assembly")
 }
 
 // Yui.jar holds Yui's modules and Attache; Attache loads every other library at startup.
@@ -14,8 +14,8 @@ dependencies {
     implementation(projects.yuiAdapterDatabase)
     implementation(projects.yuiAdapterPlugin)
 
-    implementation(libs.attache.spring)
     implementation(libs.attache.common)
+    implementation(libs.attache.spring)
 }
 
 tasks.named<BootJar>("bootJar") {

@@ -1,7 +1,7 @@
 package me.whereareiam.yui.interests.service;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.role.FactRoles;
+import me.whereareiam.yui.api.service.FactRoles;
 import me.whereareiam.yui.interests.entity.TopicPickEntity;
 import me.whereareiam.yui.interests.model.Topic;
 import me.whereareiam.yui.interests.model.Topics;
@@ -69,8 +69,8 @@ public class TopicPicks {
 
 	private void hold(long member, String topic, boolean holds) {
 		Topic offered = topics.getObject().all().get(topic);
-		if (offered == null || offered.getRole() == null || offered.getRole().isBlank()) return;
+		if (offered == null || offered.getRoleId() == null || offered.getRoleId().isBlank()) return;
 
-		roles.hold(member, offered.getRole(), holds, "topic " + topic);
+		roles.hold(member, offered.getRoleId(), holds, "topic " + topic);
 	}
 }

@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
  * ({@code #E03131}). {@link Palette#resolve(StyleColor)} turns either into the colour Discord gets.
  *
  * <pre>{@code
- * StyleKit.embeds().info().setColor(StyleKit.palette().resolve(StyleColor.named("violet")));
- * StyleKit.embeds().info().setColor(StyleKit.palette().resolve(StyleColor.hex("#8A5CF6")));
+ * embeds.info().setColor(palette.resolve(StyleColor.named("violet")));
+ * embeds.info().setColor(palette.resolve(StyleColor.hex("#8A5CF6")));
  * }</pre>
  */
 public sealed interface StyleColor {

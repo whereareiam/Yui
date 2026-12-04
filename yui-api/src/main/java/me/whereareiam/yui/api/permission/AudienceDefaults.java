@@ -1,6 +1,6 @@
 package me.whereareiam.yui.api.permission;
 
-import me.whereareiam.yui.api.model.config.audience.Audiences;
+import me.whereareiam.yui.api.model.config.Audiences;
 import org.jetbrains.annotations.NotNull;
 
 /**

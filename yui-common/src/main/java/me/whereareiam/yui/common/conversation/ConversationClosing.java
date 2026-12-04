@@ -4,12 +4,13 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.model.config.conversation.Conversations;
+import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
-import me.whereareiam.yui.api.util.style.StyleKit;
 import me.whereareiam.yui.common.message.ConversationMessages;
 import me.whereareiam.yui.common.message.GeneratedConversationMessages;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -32,10 +33,11 @@ import java.util.concurrent.TimeUnit;
 public class ConversationClosing {
 	private static final ConversationMessages.Close MESSAGES = new GeneratedConversationMessages().close();
 
-	private final ConversationLedger ledger;
-	private final ConversationTranscript transcript;
-	private final ApplicationEventPublisher events;
-	private final TextService texts;
+	private final @NotNull ConversationLedger ledger;
+	private final @NotNull ConversationTranscript transcript;
+	private final @NotNull ApplicationEventPublisher events;
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
 	private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "conversation-closing");
 		thread.setDaemon(true);
@@ -48,7 +50,7 @@ public class ConversationClosing {
 	 * Starts counting down a conversation's idle time and lifetime.
 	 */
 	void watch(OpenConversation conversation) {
-		Duration after = conversation.getSetup().close().getAfter();
+		Duration after = conversation.getSetup().getClose().getAfter();
 		if (after != null) lifetime.put(conversation, schedule(conversation, after));
 
 		touched(conversation);
@@ -58,7 +60,7 @@ public class ConversationClosing {
 	 * A message arrived: the idle time starts again.
 	 */
 	void touched(OpenConversation conversation) {
-		Duration wait = conversation.getSetup().close().getIdle();
+		Duration wait = conversation.getSetup().getClose().getIdle();
 		if (wait == null) return;
 
 		ScheduledFuture<?> previous = idle.put(conversation, schedule(conversation, wait));
@@ -89,7 +91,7 @@ public class ConversationClosing {
 
 	private void closeWarned(OpenConversation conversation) {
 		forget(conversation);
-		Conversations.Close close = conversation.getSetup().close();
+		Conversations.Close close = conversation.getSetup().getClose();
 		if (close.getWarn() == null || close.getWarn().getSeconds() <= 0) {
 			close(conversation);
 			return;
@@ -102,7 +104,7 @@ public class ConversationClosing {
 	private CompletableFuture<?> warn(OpenConversation conversation, Duration warn) {
 		long member = conversation.getMembers().iterator().next();
 
-		return conversation.getChannel().sendMessageEmbeds(StyleKit.embeds().warning()
+		return conversation.getChannel().sendMessageEmbeds(embeds.warning()
 						.setTitle(texts.resolve(MESSAGES.title(), member))
 						.setDescription(texts.resolve(MESSAGES.description(warn.getSeconds()), member))
 						.build())

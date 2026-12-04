@@ -4,16 +4,16 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.model.Node;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
-import me.whereareiam.yui.api.model.config.audience.Audiences;
+import me.whereareiam.yui.api.model.config.Audiences;
 import net.dv8tion.jda.api.Permission;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -26,7 +26,7 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 public class CommandDefaultPermissions {
-	private final ObjectProvider<Audiences> audiences;
+	private final @NotNull ObjectProvider<Audiences> audiences;
 
 	/**
 	 * @param definition a command's definition
@@ -44,13 +44,13 @@ public class CommandDefaultPermissions {
 	private Optional<Set<Permission>> permissions(Node line, Set<String> seen) {
 		if (!(line instanceof Node.Mapping mapping) || mapping.entries().size() != 1) return Optional.empty();
 
-		String type = mapping.entries().firstEntry().getKey();
+		Optional<ReducibleCondition> condition = ReducibleCondition.of(mapping.entries().firstEntry().getKey());
 		Node value = mapping.entries().firstEntry().getValue();
-		return switch (type) {
-			case "permission" -> names(value);
-			case "audience" -> audience(value, seen);
-			default -> Optional.empty();
-		};
+
+		return condition.flatMap(reducible -> switch (reducible) {
+			case PERMISSION -> names(value);
+			case AUDIENCE -> audience(value, seen);
+		});
 	}
 
 	private Optional<Set<Permission>> audience(Node value, Set<String> seen) {
@@ -76,13 +76,17 @@ public class CommandDefaultPermissions {
 		for (Node item : items) {
 			if (!(item instanceof Node.Scalar(String text))) return Optional.empty();
 
-			try {
-				permissions.add(Permission.valueOf(text.toUpperCase(Locale.ROOT)));
-			} catch (IllegalArgumentException unknown) {
-				return Optional.empty();
-			}
+			Optional<Permission> permission = permission(text);
+			if (permission.isEmpty()) return Optional.empty();
+
+			permissions.add(permission.get());
 		}
 
 		return Optional.of(permissions);
+	}
+
+	// The Discord permission a line names, its constant's name in any case.
+	private static Optional<Permission> permission(String text) {
+		return Arrays.stream(Permission.values()).filter(permission -> permission.name().equalsIgnoreCase(text)).findFirst();
 	}
 }

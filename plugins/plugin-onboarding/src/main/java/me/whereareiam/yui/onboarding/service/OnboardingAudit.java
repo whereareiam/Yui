@@ -2,17 +2,17 @@ package me.whereareiam.yui.onboarding.service;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.type.audit.AuditCategory;
-import me.whereareiam.yui.api.util.Audit;
-import me.whereareiam.yui.api.util.style.StyleKit;
+import me.whereareiam.yui.api.service.AuditService;
+import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.onboarding.message.AuditMessages;
 import me.whereareiam.yui.onboarding.message.GeneratedAuditMessages;
 import net.dv8tion.jda.api.EmbedBuilder;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 /**
  * Posts onboarding's audit entries ({@code onboarding.started} and the others) in the members category, with
@@ -24,6 +24,8 @@ public class OnboardingAudit {
 	private static final AuditMessages MESSAGES = new GeneratedAuditMessages();
 
 	private final TextService texts;
+	private final Embeds embeds;
+	private final AuditService audit;
 
 	/**
 	 * Onboarding's audit entries, each with the embed kind it is posted in.
@@ -31,14 +33,14 @@ public class OnboardingAudit {
 	@Getter
 	@RequiredArgsConstructor
 	public enum Entry {
-		STARTED("started", () -> StyleKit.embeds().info()),
-		COMPLETED("completed", () -> StyleKit.embeds().success()),
-		FAILED("failed", () -> StyleKit.embeds().error()),
-		ABANDONED("abandoned", () -> StyleKit.embeds().warning()),
-		TIMEOUT("timeout", () -> StyleKit.embeds().warning());
+		STARTED("started", Embeds::info),
+		COMPLETED("completed", Embeds::success),
+		FAILED("failed", Embeds::error),
+		ABANDONED("abandoned", Embeds::warning),
+		TIMEOUT("timeout", Embeds::warning);
 
 		private final String name;
-		private final Supplier<EmbedBuilder> kind;
+		private final Function<Embeds, EmbedBuilder> kind;
 
 		/**
 		 * @return the entry's name in {@code audit.yml}, such as {@code onboarding.started}
@@ -69,11 +71,9 @@ public class OnboardingAudit {
 		AuditMessages.Entry messages = entry.texts(MESSAGES);
 		String mention = "<@" + member + ">";
 		String initiated = initiator == null ? "none" : "<@" + initiator + ">";
-		Audit.log(AuditCategory.MEMBERS, entry.entry())
-				.withLocalizedEmbed(locale -> entry.getKind().get()
-						.setTitle(texts.resolve(messages.title(), locale))
-						.setDescription(texts.resolve(messages.description(mention, initiated), locale))
-						.build())
-				.send();
+		audit.embed(AuditCategory.MEMBERS, entry.entry(), locale -> entry.getKind().apply(embeds)
+				.setTitle(texts.resolve(messages.title(), locale))
+				.setDescription(texts.resolve(messages.description(mention, initiated), locale))
+				.build());
 	}
 }

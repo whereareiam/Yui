@@ -8,6 +8,7 @@ import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.incendo.cloud.internal.CommandRegistrationHandler;
+import org.incendo.cloud.parser.ParserRegistry;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
@@ -22,7 +23,7 @@ import java.util.Collection;
  */
 @RequiredArgsConstructor
 public class YuiAnnotationParser<C> {
-	private final AnnotationParser<C> cloudParser;
+	private final @NotNull AnnotationParser<C> cloudParser;
 
 	/**
 	 * Creates a new Yui annotation parser wrapping Cloud's parser.
@@ -32,7 +33,7 @@ public class YuiAnnotationParser<C> {
 	 * @param <C>            sender type
 	 * @return new Yui annotation parser
 	 */
-	public static <C> YuiAnnotationParser<C> create(
+	public static <C> @NotNull YuiAnnotationParser<C> create(
 			@NotNull CommandManager<C> commandManager,
 			@NotNull Class<C> senderType
 	) {
@@ -94,7 +95,7 @@ public class YuiAnnotationParser<C> {
 		 * suggestions registered in the real manager are available during parsing.
 		 */
 		@Override
-		public @NotNull org.incendo.cloud.parser.ParserRegistry<C> parserRegistry() {
+		public @NotNull ParserRegistry<C> parserRegistry() {
 			return realManager.parserRegistry();
 		}
 	}

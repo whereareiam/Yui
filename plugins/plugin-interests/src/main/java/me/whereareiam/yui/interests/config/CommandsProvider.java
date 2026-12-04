@@ -24,15 +24,14 @@ public class CommandsProvider extends PluginConfigProvider<Commands> implements 
 	@Override
 	protected Commands load() {
 		Commands defaults = new Commands();
-		defaults.getCommands().put("topics", new CommandDefinition(
-				true,
-				List.of("topics"),
-				"{alias}",
-				CommandCategory.UTILITY,
-				new CommandCooldown(false, Duration.ofSeconds(5), null),
-				reader().parse("- audience: onboarding:verified", Requirements.class),
-				false
-		));
+		defaults.getCommands().put("topics", CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("topics"))
+				.usage("{alias}")
+				.category(CommandCategory.UTILITY)
+				.cooldown(new CommandCooldown(false, Duration.ofSeconds(5), null))
+				.requires(getReader().parse("- audience: onboarding:verified", Requirements.class))
+				.build());
 
 		return read("commands", defaults);
 	}

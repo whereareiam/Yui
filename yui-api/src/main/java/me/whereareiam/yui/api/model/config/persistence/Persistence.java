@@ -3,6 +3,7 @@ package me.whereareiam.yui.api.model.config.persistence;
 import lombok.Getter;
 import lombok.Setter;
 import me.whereareiam.yui.api.type.DatabaseType;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code persistence.yml}: the database Yui stores its data in. Its {@code type} picks the shape, so a file holds
@@ -12,6 +13,6 @@ import me.whereareiam.yui.api.type.DatabaseType;
 @Getter
 @Setter
 public abstract sealed class Persistence permits EmbeddedPersistence, ServerPersistence {
-	private DatabaseType type;
-	private Pool pool;
+	private @NotNull DatabaseType type;
+	private @NotNull Pool pool;
 }

@@ -1,7 +1,7 @@
 package me.whereareiam.yui.api.message;
 
 import me.whereareiam.semantica.Message;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.model.Fluctlight;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 

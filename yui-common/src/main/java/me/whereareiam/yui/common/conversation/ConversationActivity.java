@@ -15,8 +15,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ConversationActivity extends ListenerAdapter {
-	private final ConversationLedger ledger;
-	private final ConversationClosing closing;
+	private final @NotNull ConversationLedger ledger;
+	private final @NotNull ConversationClosing closing;
 
 	@Override
 	public void onMessageReceived(@NotNull MessageReceivedEvent event) {

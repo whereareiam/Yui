@@ -3,6 +3,7 @@ package me.whereareiam.yui.api.model.config.persistence;
 import lombok.Getter;
 import lombok.Setter;
 import me.whereareiam.yui.api.model.type.Duration;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The connections Yui keeps to its database: how many, and how long they wait and live.
@@ -10,8 +11,8 @@ import me.whereareiam.yui.api.model.type.Duration;
 @Getter
 @Setter
 public class Pool {
-	private Size size;
-	private Timeouts timeouts;
+	private @NotNull Size size;
+	private @NotNull Timeouts timeouts;
 
 	/**
 	 * The fewest connections kept open, and the most opened at once.
@@ -30,8 +31,8 @@ public class Pool {
 	@Getter
 	@Setter
 	public static class Timeouts {
-		private Duration connect;
-		private Duration idle;
-		private Duration lifetime;
+		private @NotNull Duration connect;
+		private @NotNull Duration idle;
+		private @NotNull Duration lifetime;
 	}
 }

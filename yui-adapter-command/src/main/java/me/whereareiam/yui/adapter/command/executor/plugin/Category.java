@@ -1,10 +1,13 @@
 package me.whereareiam.yui.adapter.command.executor.plugin;
 
+import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.model.ExtensionDescriptor;
 import me.whereareiam.chassis.model.InstalledExtension;
 import me.whereareiam.chassis.type.ExtensionState;
 import me.whereareiam.yui.adapter.command.message.PluginMessages;
 import me.whereareiam.yui.api.plugin.PluginManager;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Comparator;
@@ -16,6 +19,7 @@ import java.util.function.Predicate;
  * A view of {@code /plugin}: the plugins one action applies to, by their state. Enable lists those that do not run,
  * disable and reload those that do, rescan those still waiting or failed after it.
  */
+@RequiredArgsConstructor
 public enum Category {
 	ENABLE(plugin -> plugin.getState() != ExtensionState.ENABLED, true),
 	DISABLE(plugin -> plugin.getState() == ExtensionState.ENABLED, true),
@@ -25,24 +29,18 @@ public enum Category {
 	private final Predicate<InstalledExtension> applies;
 	private final boolean selectable;
 
-	Category(Predicate<InstalledExtension> applies, boolean selectable) {
-		this.applies = applies;
-		this.selectable = selectable;
-	}
-
-	public static boolean isSupported(String action) {
-		return of(action) != null;
-	}
-
 	/**
-	 * @param action the action as {@code /plugin} and its buttons name it, such as {@code enable}
+	 * @param action the action as {@code /plugin}'s buttons name it, such as {@code enable}
 	 * @return its view, or {@code null} for no action of {@code /plugin}
 	 */
-	public static Category of(String action) {
+	public static @Nullable Category of(@NotNull String action) {
 		return Arrays.stream(values()).filter(category -> category.getAction().equals(action)).findFirst().orElse(null);
 	}
 
-	public String getAction() {
+	/**
+	 * @return the action as {@code /plugin} and its buttons name it, such as {@code enable}
+	 */
+	public @NotNull String getAction() {
 		return name().toLowerCase(Locale.ROOT);
 	}
 
@@ -50,7 +48,7 @@ public enum Category {
 	 * @param plugin the texts of {@code /plugin}
 	 * @return the texts of this view
 	 */
-	public PluginMessages.View texts(PluginMessages plugin) {
+	public @NotNull PluginMessages.View texts(@NotNull PluginMessages plugin) {
 		return switch (this) {
 			case ENABLE -> plugin.enable();
 			case DISABLE -> plugin.disable();
@@ -66,7 +64,11 @@ public enum Category {
 		return selectable;
 	}
 
-	public List<InstalledExtension> candidates(PluginManager plugins) {
+	/**
+	 * @param plugins Yui's plugins
+	 * @return the plugins this view lists, by name
+	 */
+	public @NotNull List<InstalledExtension> candidates(@NotNull PluginManager plugins) {
 		return plugins.plugins().stream()
 				.filter(applies)
 				.sorted(Comparator.comparing(plugin -> name(plugin).toLowerCase(Locale.ROOT)))

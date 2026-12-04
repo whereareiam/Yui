@@ -30,8 +30,7 @@ public final class JourneyAttributes {
 
 	public <T> @NotNull Optional<T> get(@NotNull Key<T> key) {
 		Object value = values.get(key);
-		if (value == null)
-			return Optional.empty();
+		if (value == null) return Optional.empty();
 
 		return Optional.of(key.getType().cast(value));
 	}
@@ -49,13 +48,12 @@ public final class JourneyAttributes {
 			copy.put(key, value);
 		}
 
-		if (copy.isEmpty())
-			return empty();
+		if (copy.isEmpty()) return empty();
 
 		return new JourneyAttributes(copy);
 	}
 
-	private static <T> void validateType(@NotNull Key<T> key, @NotNull Object value) {
+	private static <T> void validateType(@NotNull Key<T> key, @NotNull T value) {
 		if (!key.getType().isInstance(value))
 			throw new IllegalArgumentException("Journey attribute value type mismatch for key '" + key.getName() + "'");
 	}
@@ -71,12 +69,12 @@ public final class JourneyAttributes {
 
 			validateType(key, value);
 			values.put(key, value);
+
 			return this;
 		}
 
 		public @NotNull JourneyAttributes build() {
-			if (values.isEmpty())
-				return empty();
+			if (values.isEmpty()) return empty();
 
 			return new JourneyAttributes(values);
 		}

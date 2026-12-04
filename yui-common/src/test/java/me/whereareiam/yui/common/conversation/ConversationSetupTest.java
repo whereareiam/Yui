@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.conversation;
 
-import me.whereareiam.yui.api.conversation.ConversationOptions;
-import me.whereareiam.yui.api.model.config.conversation.Conversations;
+import me.whereareiam.yui.api.conversation.config.ConversationOptions;
+import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.config.template.ConversationsTemplate;
@@ -26,14 +26,16 @@ class ConversationSetupTest {
 	void of_WithoutOptions_TakesTheDefaults() {
 		ConversationSetup setup = ConversationSetup.of(config, ConversationOptions.none(), 1);
 
-		assertEquals(List.of(ConversationType.DIRECT, ConversationType.THREAD, ConversationType.CHANNEL), setup.via());
-		assertEquals("789", setup.parent());
-		assertSame(config.getDefaults().getClose(), setup.close());
+		assertEquals(List.of(ConversationType.DIRECT, ConversationType.THREAD, ConversationType.CHANNEL), setup.getVia());
+		assertEquals("789", setup.getParent());
+		assertSame(config.getDefaults().getClose(), setup.getClose());
 	}
 
 	@Test
 	void of_SeveralMembers_NeverTriesADirectMessage() {
-		assertEquals(List.of(ConversationType.THREAD, ConversationType.CHANNEL), ConversationSetup.of(config, ConversationOptions.none(), 2).via());
+		ConversationSetup setup = ConversationSetup.of(config, ConversationOptions.none(), 2);
+
+		assertEquals(List.of(ConversationType.THREAD, ConversationType.CHANNEL), setup.getVia());
 	}
 
 	@Test
@@ -42,7 +44,7 @@ class ConversationSetupTest {
 
 		ConversationOptions options = ConversationOptions.builder().via(List.of(ConversationType.CHANNEL, ConversationType.THREAD)).build();
 
-		assertEquals(List.of(ConversationType.THREAD), ConversationSetup.of(config, options, 1).via());
+		assertEquals(List.of(ConversationType.THREAD), ConversationSetup.of(config, options, 1).getVia());
 	}
 
 	@Test
@@ -50,11 +52,12 @@ class ConversationSetupTest {
 		Conversations.Close close = new Conversations.Close();
 		close.setIdle(Duration.parse("5m"));
 
-		ConversationSetup setup = ConversationSetup.of(config, ConversationOptions.builder().parent("456").close(close).mention(false).build(), 1);
+		ConversationOptions options = ConversationOptions.builder().parent("456").close(close).mention(false).build();
+		ConversationSetup setup = ConversationSetup.of(config, options, 1);
 
-		assertEquals("456", setup.parent());
-		assertSame(close, setup.close());
-		assertEquals(false, setup.mention());
-		assertSame(config.getDefaults().getLimit(), setup.limit());
+		assertEquals("456", setup.getParent());
+		assertSame(close, setup.getClose());
+		assertEquals(false, setup.isMention());
+		assertSame(config.getDefaults().getLimit(), setup.getLimit());
 	}
 }

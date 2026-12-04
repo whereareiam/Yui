@@ -1,6 +1,6 @@
 plugins {
-    id("module-plugin")
     id("me.whereareiam.yui.plugin")
+    id("module-plugin")
 }
 
 description = "Interests for Yui: members pick the topics they are here for, in onboarding and with /topics, and get their roles."
@@ -10,6 +10,7 @@ dependencies {
 
     testImplementation(projects.yuiCommon)
     testImplementation(projects.plugins.pluginOnboarding.onboardingApi)
+    testImplementation(testFixtures(projects.yuiApi))
     testImplementation(libs.spring.boot.data.jpa)
 }
 

@@ -52,7 +52,8 @@ class PluginDatabaseAdapterTest {
 			words.save(new WordEntity(1L, "Hello"));
 
 			assertEquals("Hello", words.findById(1L).orElseThrow().getWord());
-			assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM \"greeting_schema_history\" WHERE \"version\" = '1' AND \"success\"", Integer.class));
+			String applied = "SELECT COUNT(*) FROM \"greeting_schema_history\" WHERE \"version\" = '1' AND \"success\"";
+			assertEquals(1, jdbc.queryForObject(applied, Integer.class));
 		}
 	}
 

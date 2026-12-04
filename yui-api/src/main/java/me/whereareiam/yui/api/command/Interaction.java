@@ -2,13 +2,15 @@ package me.whereareiam.yui.api.command;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.model.Fluctlight;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.interaction.command.GenericCommandInteractionEvent;
 import net.dv8tion.jda.api.interactions.InteractionHook;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 import net.dv8tion.jda.api.requests.restaction.interactions.ReplyCallbackAction;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
@@ -24,56 +26,30 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @SuppressWarnings("unused")
 public class Interaction {
-	private final Fluctlight fluctlight;
-	private final Guild guild;
-	private final GenericCommandInteractionEvent interactionEvent;
-	private final IReplyCallback replyCallback;
-	private final List<OptionMapping> optionMappings;
+	/**
+	 * The member who ran the command.
+	 */
+	private final @NotNull Fluctlight fluctlight;
 
 	/**
-	 * Returns the Fluctlight that triggered the interaction.
-	 *
-	 * @return the Fluctlight
+	 * The guild the command was run in, or {@code null} outside a guild.
 	 */
-	public Fluctlight fluctlight() {
-		return fluctlight;
-	}
+	private final @Nullable Guild guild;
 
 	/**
-	 * Returns the guild that triggered the interaction, if the interaction took place in a guild.
-	 *
-	 * @return the guild, or {@code null}
+	 * The interaction event that ran the command, or {@code null} where none applies.
 	 */
-	public Guild guild() {
-		return guild;
-	}
+	private final @Nullable GenericCommandInteractionEvent interactionEvent;
 
 	/**
-	 * Returns the interaction event that triggered the command, if relevant.
-	 *
-	 * @return the interaction event, or {@code null}
+	 * The callback to reply with, or {@code null} where none applies.
 	 */
-	public GenericCommandInteractionEvent interactionEvent() {
-		return interactionEvent;
-	}
+	private final @Nullable IReplyCallback replyCallback;
 
 	/**
-	 * Returns the reply callback, if relevant.
-	 *
-	 * @return the reply callback, or {@code null}
+	 * The raw JDA option mappings.
 	 */
-	public IReplyCallback replyCallback() {
-		return replyCallback;
-	}
-
-	/**
-	 * Returns the raw JDA option mappings.
-	 *
-	 * @return option mappings
-	 */
-	public List<OptionMapping> optionMappings() {
-		return optionMappings;
-	}
+	private final @NotNull List<OptionMapping> optionMappings;
 
 	/**
 	 * Returns the option mapping with the given {@code key}, if it exists.
@@ -81,9 +57,9 @@ public class Interaction {
 	 * @param key mapping key
 	 * @return the mapping
 	 */
-	public Optional<OptionMapping> getOptionMapping(final String key) {
+	public @NotNull Optional<OptionMapping> getOptionMapping(final @NotNull String key) {
 		Objects.requireNonNull(key, "key");
-		return this.optionMappings().stream()
+		return optionMappings.stream()
 				.filter(mapping -> mapping.getName().equalsIgnoreCase(key))
 				.findFirst();
 	}
@@ -94,7 +70,7 @@ public class Interaction {
 	 * @param ephemeral whether the deferred response should be ephemeral
 	 * @return the reply callback action for further customization
 	 */
-	public ReplyCallbackAction deferReply(final boolean ephemeral) {
+	public @NotNull ReplyCallbackAction deferReply(final boolean ephemeral) {
 		Objects.requireNonNull(replyCallback, "replyCallback");
 		return replyCallback.deferReply(ephemeral);
 	}
@@ -104,7 +80,7 @@ public class Interaction {
 	 *
 	 * @return the interaction hook
 	 */
-	public InteractionHook getHook() {
+	public @NotNull InteractionHook getHook() {
 		Objects.requireNonNull(replyCallback, "replyCallback");
 		return replyCallback.getHook();
 	}

@@ -3,13 +3,11 @@ package me.whereareiam.yui.adapter.command.exception;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
-import me.whereareiam.yui.api.exception.command.base.CommandException;
+import me.whereareiam.yui.api.exception.command.CommandException;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
-import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import org.incendo.cloud.context.CommandContext;
-import org.incendo.cloud.discord.jda6.JDA6CommandManager;
-import org.incendo.cloud.discord.jda6.ReplySetting;
-import org.incendo.cloud.discord.slash.DiscordSetting;
 import org.incendo.cloud.exception.handling.ExceptionHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -28,8 +26,9 @@ import java.util.function.Function;
 @Component
 @RequiredArgsConstructor
 public final class DefaultExceptionHandlerRegistry {
-	private final JDA6CommandManager<Interaction> commandManager;
-	private final TextService texts;
+	private final @NotNull ExceptionReplies replies;
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
 
 	private final Map<Class<? extends CommandException>, Function<CommandException, ExceptionResponse>> handlers = new HashMap<>();
 
@@ -49,7 +48,7 @@ public final class DefaultExceptionHandlerRegistry {
 	) {
 		handlers.put(exceptionType, (Function<CommandException, ExceptionResponse>) handler);
 	}
-	
+
 	/**
 	 * Creates a cloud exception handler that uses this registry.
 	 * <p>
@@ -60,259 +59,52 @@ public final class DefaultExceptionHandlerRegistry {
 	@NotNull
 	public ExceptionHandler<Interaction, CommandException> createCloudHandler() {
 		return context -> {
-			CommandException exception = context.exception();
 			CommandContext<Interaction> commandContext = context.context();
-			Interaction interaction = commandContext.sender();
-			
-			// Defer immediately to avoid timeout, then do the work in the callback
-			boolean ephemeralErrors = commandManager.discordSettings().get(DiscordSetting.EPHEMERAL_ERROR_MESSAGES);
-			var replyCallback = interaction.replyCallback();
-			var interactionEvent = interaction.interactionEvent();
-			if (replyCallback != null && interactionEvent != null) {
-				replyCallback.deferReply(ephemeralErrors).queue(_ -> {
-					// Try to find a handler for this exact exception type
-					Class<? extends CommandException> exceptionClass = exception.getClass();
-					Function<CommandException, ExceptionResponse> handler = getHandler(exceptionClass);
-					
-					// If not found, try to find a handler for a superclass
-					if (handler == null) {
-						Class<?> currentClass = exceptionClass.getSuperclass();
-						while (currentClass != null && CommandException.class.isAssignableFrom(currentClass)) {
-							@SuppressWarnings("unchecked")
-							Class<? extends CommandException> superClass = (Class<? extends CommandException>) currentClass;
-							handler = getHandler(superClass);
-							if (handler != null) {
-								break;
-							}
-							currentClass = currentClass.getSuperclass();
-						}
-					}
-					
-					// If we found a handler, use it; otherwise, use the exception's createResponse method
-					ExceptionResponse response;
-					if (handler != null) {
-						response = handler.apply(exception);
-					} else {
-						response = exception.createResponse(interaction, texts);
-					}
-					
-					// Send the response via hook
-					sendResponseDeferred(commandContext, response, ephemeralErrors);
-				});
-				return;
-			}
-			
-			// Fallback if defer failed - do work synchronously
-			// Try to find a handler for this exact exception type
-			Class<? extends CommandException> exceptionClass = exception.getClass();
-			Function<CommandException, ExceptionResponse> handler = getHandler(exceptionClass);
-			
-			// If not found, try to find a handler for a superclass
-			if (handler == null) {
-				Class<?> currentClass = exceptionClass.getSuperclass();
-				while (currentClass != null && CommandException.class.isAssignableFrom(currentClass)) {
-					@SuppressWarnings("unchecked")
-					Class<? extends CommandException> superClass = (Class<? extends CommandException>) currentClass;
-					handler = getHandler(superClass);
-					if (handler != null) {
-						break;
-					}
-					currentClass = currentClass.getSuperclass();
-				}
-			}
-			
-			// If we found a handler, use it; otherwise, use the exception's createResponse method
-			ExceptionResponse response;
-			if (handler != null) {
-				response = handler.apply(exception);
-			} else {
-				response = exception.createResponse(interaction, texts);
-			}
-			
-			// Send the response
-			sendResponse(commandContext, response);
+			reply(commandContext, context.exception(), exception -> response(exception, commandContext.sender()));
 		};
 	}
-	
+
 	/**
-	 * Gets the handler for the given exception type, or null if not found.
-	 * <p>
-	 * This is package-private so DefaultExceptionFormatter can use it for PipelineException unwrapping.
-	 *
-	 * @param exceptionType The exception type
-	 * @return The handler function, or null
+	 * Answers a {@link CommandException} that Cloud handed over wrapped in another exception. Where the reply cannot
+	 * be deferred, the answer is the exception's own response.
 	 */
-	@Nullable
-	Function<CommandException, ExceptionResponse> getHandler(@NotNull Class<? extends CommandException> exceptionType) {
-		return handlers.get(exceptionType);
+	void replyUnwrapped(@NotNull CommandContext<Interaction> commandContext, @NotNull CommandException exception) {
+		reply(commandContext, exception, unwrapped -> unwrapped.createResponse(commandContext.sender(), texts, embeds));
 	}
-	
-	/**
-	 * Sends the response to the fluctlight when already deferred.
-	 * <p>
-	 * This is package-private so DefaultExceptionFormatter can use it for PipelineException unwrapping.
-	 */
-	void sendResponseDeferred(
-			@NotNull CommandContext<Interaction> context,
-			@NotNull ExceptionResponse response,
-			boolean ephemeralErrors
+
+	// Defers immediately to avoid Discord's timeout, then answers with the response of a registered handler.
+	private void reply(
+			CommandContext<Interaction> commandContext,
+			CommandException exception,
+			Function<CommandException, ExceptionResponse> undeferred
 	) {
-		Interaction interaction = context.sender();
-		var interactionEvent = interaction.interactionEvent();
-		
-		if (interactionEvent == null) {
-			// Fallback if no event - use the regular sendResponse
-			sendResponseInternal(context, response);
-			return;
-		}
-		
-		var hook = interactionEvent.getHook();
-		if (response instanceof ExceptionResponse.MessageResponse(String message)) {
-			hook.sendMessage(message)
-					.setEphemeral(ephemeralErrors)
-					.queue();
+		Interaction interaction = commandContext.sender();
+		boolean ephemeralErrors = replies.ephemeralErrors();
+		IReplyCallback replyCallback = interaction.getReplyCallback();
+
+		if (replyCallback != null && interaction.getInteractionEvent() != null) {
+			replyCallback.deferReply(ephemeralErrors).queue(_ ->
+					replies.sendDeferred(commandContext, response(exception, interaction), ephemeralErrors)
+			);
 			return;
 		}
 
-		if (response instanceof ExceptionResponse.EmbedResponse(EmbedBuilder embedBuilder)) {
-			hook.sendMessageEmbeds(embedBuilder.build())
-					.setEphemeral(ephemeralErrors)
-					.queue();
-		}
+		replies.send(commandContext, undeferred.apply(exception));
 	}
 
-	/**
-	 * Sends the response to the fluctlight.
-	 * <p>
-	 * This is package-private so DefaultExceptionFormatter can use it for PipelineException unwrapping.
-	 */
-	void sendResponse(@NotNull CommandContext<Interaction> context, @NotNull ExceptionResponse response) {
-		sendResponseInternal(context, response);
+	// The response of the handler of the exception's type or its nearest supertype, else the exception's own.
+	private ExceptionResponse response(CommandException exception, Interaction interaction) {
+		Function<CommandException, ExceptionResponse> handler = handlerFor(exception.getClass());
+
+		return handler != null ? handler.apply(exception) : exception.createResponse(interaction, texts, embeds);
 	}
 
-	/**
-	 * Internal method to send the response to the fluctlight.
-	 */
-	private void sendResponseInternal(@NotNull CommandContext<Interaction> context, @NotNull ExceptionResponse response) {
-		Interaction interaction = context.sender();
-		
-		// Check if we need to defer first (similar to cloud-jda6's default handlers)
-		ReplySetting<?> replySetting =
-				context.getOrDefault(JDA6CommandManager.META_REPLY_SETTING, null);
-		
-		// Check if ephemeral errors are enabled
-		boolean ephemeralErrors = commandManager.discordSettings().get(DiscordSetting.EPHEMERAL_ERROR_MESSAGES);
-		
-		if (response instanceof ExceptionResponse.MessageResponse(String message)) {
-			sendMessage(interaction, message, replySetting, ephemeralErrors);
-			return;
+	private @Nullable Function<CommandException, ExceptionResponse> handlerFor(Class<? extends CommandException> exceptionType) {
+		for (Class<?> type = exceptionType; type != null && CommandException.class.isAssignableFrom(type); type = type.getSuperclass()) {
+			Function<CommandException, ExceptionResponse> handler = handlers.get(type);
+			if (handler != null) return handler;
 		}
 
-		if (response instanceof ExceptionResponse.EmbedResponse(EmbedBuilder embedBuilder))
-			sendEmbed(interaction, embedBuilder, replySetting, ephemeralErrors);
-	}
-	
-	/**
-	 * Sends a message response.
-	 * <p>
-	 * For exceptions, we always defer immediately to avoid Discord's "application did not respond" error,
-	 * then send via the hook.
-	 */
-	private void sendMessage(
-			@NotNull Interaction interaction, 
-			@NotNull String message,
-			@Nullable ReplySetting<?> replySetting,
-			boolean ephemeralErrors
-	) {
-		// Already deferred, use hook
-		if (replySetting != null && replySetting.defer()) {
-			var interactionEvent = interaction.interactionEvent();
-			if (interactionEvent != null) {
-				var hook = interactionEvent.getHook();
-				hook.sendMessage(message)
-						.setEphemeral(ephemeralErrors)
-						.queue();
-			}
-			return;
-		}
-
-		// For exceptions, always defer immediately to avoid timeout, then send via hook
-		var replyCallback = interaction.replyCallback();
-		var interactionEvent = interaction.interactionEvent();
-		if (replyCallback != null && interactionEvent != null) {
-			replyCallback.deferReply(ephemeralErrors).queue(_ -> {
-				var hook = interactionEvent.getHook();
-				hook.sendMessage(message).queue();
-			});
-			return;
-		}
-
-		// Direct reply via callback (fallback)
-		if (replyCallback != null) {
-			replyCallback.reply(message)
-					.setEphemeral(ephemeralErrors)
-					.queue();
-			return;
-		}
-
-		// Direct reply via event (fallback)
-		if (interactionEvent != null) {
-			interactionEvent.reply(message)
-					.setEphemeral(ephemeralErrors)
-					.queue();
-		}
-	}
-	
-	/**
-	 * Sends an embed response.
-	 * <p>
-	 * For exceptions, we always defer immediately to avoid Discord's "application did not respond" error,
-	 * then send it via the hook.
-	 */
-	private void sendEmbed(
-			@NotNull Interaction interaction, 
-			@NotNull EmbedBuilder embedBuilder,
-			@Nullable ReplySetting<?> replySetting,
-			boolean ephemeralErrors
-	) {
-		// Already deferred, use hook
-		if (replySetting != null && replySetting.defer()) {
-			var interactionEvent = interaction.interactionEvent();
-			if (interactionEvent != null) {
-				var hook = interactionEvent.getHook();
-				hook.sendMessageEmbeds(embedBuilder.build())
-						.setEphemeral(ephemeralErrors)
-						.queue();
-			}
-			return;
-		}
-
-		// For exceptions, always defer immediately to avoid timeout, then send via hook
-		var replyCallback = interaction.replyCallback();
-		var interactionEvent = interaction.interactionEvent();
-		if (replyCallback != null && interactionEvent != null) {
-			replyCallback.deferReply(ephemeralErrors).queue(_ -> {
-				var hook = interactionEvent.getHook();
-				hook.sendMessageEmbeds(embedBuilder.build()).queue();
-			});
-			return;
-		}
-
-		// Direct reply via callback (fallback)
-		if (replyCallback != null) {
-			replyCallback.replyEmbeds(embedBuilder.build())
-					.setEphemeral(ephemeralErrors)
-					.queue();
-			return;
-		}
-
-		// Direct reply via event (fallback)
-		if (interactionEvent != null) {
-			interactionEvent.replyEmbeds(embedBuilder.build())
-					.setEphemeral(ephemeralErrors)
-					.queue();
-		}
+		return null;
 	}
 }
-
-

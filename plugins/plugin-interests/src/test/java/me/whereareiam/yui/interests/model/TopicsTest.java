@@ -35,7 +35,7 @@ class TopicsTest {
 		Topics topics = new Topics(reader.readMap(folder.resolve("topics"), Topic.class));
 
 		assertEquals(List.of("minecraft", "development"), List.copyOf(topics.all().keySet()));
-		assertEquals("1", topics.all().get("development").getRole());
+		assertEquals("1", topics.all().get("development").getRoleId());
 	}
 
 	@Test

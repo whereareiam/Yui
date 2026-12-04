@@ -19,7 +19,7 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class ConfiguraReader implements ConfigReader {
-	private final Configura configura;
+	private final @NotNull Configura configura;
 
 	@Override
 	public <T> @NotNull T read(@NotNull Path file, @NotNull T defaults) {
@@ -32,7 +32,9 @@ public class ConfiguraReader implements ConfigReader {
 		if (!Files.exists(written)) return Map.of();
 
 		Map<String, V> entries = new LinkedHashMap<>();
-		configura.readNode(written).properties().forEach(entry -> entries.put(entry.getKey(), convert(entry.getKey(), entry.getValue(), value)));
+		configura.readNode(written)
+				.properties()
+				.forEach(entry -> entries.put(entry.getKey(), convert(entry.getKey(), entry.getValue(), value)));
 
 		return entries;
 	}
@@ -41,7 +43,8 @@ public class ConfiguraReader implements ConfigReader {
 		try {
 			return configura.mapper().treeToValue(node, value);
 		} catch (JsonProcessingException exception) {
-			throw new IllegalArgumentException("The entry " + key + " does not fit " + value.getSimpleName() + ": " + exception.getOriginalMessage(), exception);
+			String problem = "The entry " + key + " does not fit " + value.getSimpleName() + ": " + exception.getOriginalMessage();
+			throw new IllegalArgumentException(problem, exception);
 		}
 	}
 
@@ -50,7 +53,8 @@ public class ConfiguraReader implements ConfigReader {
 		try {
 			return configura.mapper().readValue(yaml, type);
 		} catch (JsonProcessingException exception) {
-			throw new IllegalArgumentException("The value does not fit " + type.getSimpleName() + ": " + exception.getOriginalMessage(), exception);
+			String problem = "The value does not fit " + type.getSimpleName() + ": " + exception.getOriginalMessage();
+			throw new IllegalArgumentException(problem, exception);
 		}
 	}
 }

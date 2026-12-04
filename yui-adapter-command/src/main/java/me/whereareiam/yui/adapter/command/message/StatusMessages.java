@@ -2,6 +2,7 @@ package me.whereareiam.yui.adapter.command.message;
 
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code commands.status}: Yui's runtime and its plugins. {@code <plugins>} in the description is where the plugins'
@@ -10,16 +11,16 @@ import me.whereareiam.semantica.declaration.Default;
  */
 public interface StatusMessages {
 	@Default("Show Yui runtime environment and debug information")
-	Message description();
+	@NotNull Message description();
 
 	@Default("/yui status")
-	Message example();
+	@NotNull Message example();
 
-	Overview overview();
+	@NotNull Overview overview();
 
 	interface Overview {
 		@Default("Yui Status")
-		Message title();
+		@NotNull Message title();
 
 		@Default({
 				"Runtime status and diagnostics for Yui.",
@@ -27,89 +28,89 @@ public interface StatusMessages {
 				"",
 				"<plugins>"
 		})
-		Message description();
+		@NotNull Message description();
 
-		Plugins plugins();
+		@NotNull Plugins plugins();
 
-		Fields fields();
+		@NotNull Fields fields();
 	}
 
 	interface Plugins {
 		@Default("**Plugins**")
-		Message title();
+		@NotNull Message title();
 
 		@Default("No plugins loaded")
-		Message empty();
+		@NotNull Message empty();
 
 		@Default("<name> v<version> - <authors> (id: <id>) (jar: <jar>) [<status>]")
-		Message format();
+		@NotNull Message format();
 
-		States status();
+		@NotNull States status();
 	}
 
 	interface States {
 		@Default("ENABLED")
-		Message enabled();
+		@NotNull Message enabled();
 
 		@Default("DISABLED")
-		Message disabled();
+		@NotNull Message disabled();
 
 		@Default("WAITING")
-		Message waiting();
+		@NotNull Message waiting();
 
 		@Default("FAILED")
-		Message failed();
+		@NotNull Message failed();
 	}
 
 	interface Fields {
-		Memory memory();
+		@NotNull Memory memory();
 
-		Cpu cpu();
+		@NotNull Cpu cpu();
 
-		Java java();
+		@NotNull Java java();
 
-		Os os();
+		@NotNull Os os();
 
-		Locale locale();
+		@NotNull Locale locale();
 	}
 
 	interface Memory {
 		@Default("Memory")
-		Message title();
+		@NotNull Message title();
 
 		@Default({"Used: {used} / {allocated} ({percent}%)", "Max: {max}"})
-		Message value(String used, String allocated, int percent, String max);
+		@NotNull Message value(@NotNull String used, @NotNull String allocated, int percent, @NotNull String max);
 	}
 
 	interface Cpu {
 		@Default("CPU")
-		Message title();
+		@NotNull Message title();
 
 		@Default({"Process: {process}", "Cores: {cores}"})
-		Message value(String process, int cores);
+		@NotNull Message value(@NotNull String process, int cores);
 	}
 
 	interface Java {
 		@Default("Java")
-		Message title();
+		@NotNull Message title();
 
 		@Default({"Runtime: {runtime}", "Vendor: {vendor}", "VM: {vm}"})
-		Message value(String runtime, String vendor, String vm);
+		@NotNull Message value(@NotNull String runtime, @NotNull String vendor, @NotNull String vm);
 	}
 
 	interface Os {
 		@Default("OS")
-		Message title();
+		@NotNull Message title();
 
 		@Default("System: {system}")
-		Message value(String system);
+		@NotNull Message value(@NotNull String system);
 	}
 
 	interface Locale {
 		@Default("Locale")
-		Message title();
+		@NotNull Message title();
 
 		@Default({"Default: {defaultLocale}", "Available: {available}"})
-		Message value(String defaultLocale, String available);
+		@NotNull Message value(@NotNull String defaultLocale, @NotNull String available);
 	}
 }

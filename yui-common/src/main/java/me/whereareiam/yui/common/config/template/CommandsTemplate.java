@@ -1,6 +1,7 @@
 package me.whereareiam.yui.common.config.template;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
@@ -10,6 +11,7 @@ import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.model.config.Commands;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.CommandCategory;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -24,13 +26,13 @@ import java.util.List;
 public class CommandsTemplate implements DefaultsProvider<Commands> {
 	private static final String OPERATOR = "- audience: operator";
 
-	private final Configura configura;
+	private final @NotNull Configura configura;
 
 	@Override
 	public Commands supply(Commands commands) {
 		command("main", List.of("yui"), "{alias}", CommandCategory.NONE, 5).into(commands);
-		command("help", List.of("help"), "{alias} [category]", CommandCategory.UTILITY, 5)
-				.into(commands);
+		command("help", List.of("help"), "{alias} [category]", CommandCategory.UTILITY, 5).into(commands);
+
 		command("clear", List.of("clear"), "{command} {alias} <user>", CommandCategory.ADMINISTRATION, 10)
 				.requires("""
 						- audience: moderator
@@ -38,13 +40,16 @@ public class CommandsTemplate implements DefaultsProvider<Commands> {
 						- channel-type: [text, thread]
 						""")
 				.into(commands);
+
 		command("reload", List.of("reload"), "{command} {alias}", CommandCategory.ADMINISTRATION, 30).requires(OPERATOR).into(commands);
 		command("plugin", List.of("plugin", "plugins"), "{command} {alias} [action] [plugin]", CommandCategory.ADMINISTRATION, 5)
 				.requires(OPERATOR)
 				.into(commands);
 		command("status", List.of("status"), "{command} {alias}", CommandCategory.ADMINISTRATION, 5).requires(OPERATOR).into(commands);
 		command("language", List.of("language", "lang"), "{alias}", CommandCategory.UTILITY, 5).into(commands);
-		command("audit", List.of("audit"), "{command} {alias} [entry]", CommandCategory.ADMINISTRATION, 5).requires(OPERATOR).into(commands);
+		command("audit", List.of("audit"), "{command} {alias} [entry]", CommandCategory.ADMINISTRATION, 5)
+				.requires(OPERATOR)
+				.into(commands);
 		command("update-check", List.of("update", "check-update"), "{command} {alias} <target>", CommandCategory.ADMINISTRATION, 10)
 				.requires(OPERATOR)
 				.into(commands);
@@ -57,6 +62,7 @@ public class CommandsTemplate implements DefaultsProvider<Commands> {
 	}
 
 	// One default command, written step by step.
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	private final class Draft {
 		private final String id;
 		private final List<String> aliases;
@@ -64,14 +70,6 @@ public class CommandsTemplate implements DefaultsProvider<Commands> {
 		private final CommandCategory category;
 		private final int cooldown;
 		private Requirements requires = Requirements.none();
-
-		private Draft(String id, List<String> aliases, String usage, CommandCategory category, int cooldown) {
-			this.id = id;
-			this.aliases = aliases;
-			this.usage = usage;
-			this.category = category;
-			this.cooldown = cooldown;
-		}
 
 		Draft requires(String yaml) {
 			try {
@@ -84,15 +82,14 @@ public class CommandsTemplate implements DefaultsProvider<Commands> {
 		}
 
 		void into(Commands commands) {
-			commands.getCommands().put(id, new CommandDefinition(
-					true,
-					aliases,
-					usage,
-					category,
-					new CommandCooldown(false, Duration.ofSeconds(cooldown), null),
-					requires,
-					false
-			));
+			commands.getCommands().put(id, CommandDefinition.builder()
+					.enabled(true)
+					.aliases(aliases)
+					.usage(usage)
+					.category(category)
+					.cooldown(new CommandCooldown(false, Duration.ofSeconds(cooldown), null))
+					.requires(requires)
+					.build());
 		}
 	}
 }

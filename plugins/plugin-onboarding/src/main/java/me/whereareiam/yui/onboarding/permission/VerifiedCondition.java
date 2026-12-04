@@ -1,5 +1,8 @@
 package me.whereareiam.yui.onboarding.permission;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.ConditionType;
 import me.whereareiam.conditia.result.Outcome;
@@ -16,7 +19,18 @@ import org.springframework.stereotype.Component;
 public final class VerifiedCondition implements ConditionType.Single<Actor, VerifiedCondition.Settings> {
 	private final OnboardingService onboarding;
 
-	public record Settings(boolean verified) {
+	/**
+	 * How the condition is written: {@code verified: true} asks for a verified actor, {@code verified: false} for one
+	 * who is not.
+	 */
+	@Getter
+	public static final class Settings {
+		private final boolean verified;
+
+		@JsonCreator
+		public Settings(@JsonProperty("verified") boolean verified) {
+			this.verified = verified;
+		}
 	}
 
 	@Override
@@ -36,6 +50,6 @@ public final class VerifiedCondition implements ConditionType.Single<Actor, Veri
 
 	@Override
 	public @NotNull Outcome holds(@NotNull Actor subject, @NotNull Settings settings) {
-		return Outcome.when(onboarding.isVerified(subject.getUser().getIdLong()) == settings.verified());
+		return Outcome.when(onboarding.isVerified(subject.getUser().getIdLong()) == settings.isVerified());
 	}
 }

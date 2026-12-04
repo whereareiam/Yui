@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.plugin.part;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationListener;
@@ -23,7 +24,7 @@ import org.springframework.stereotype.Component;
 @Order(6)
 @RequiredArgsConstructor
 class EventsPart implements PluginPart {
-	private final ConfigurableApplicationContext yui;
+	private final @NotNull ConfigurableApplicationContext yui;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {
@@ -33,13 +34,12 @@ class EventsPart implements PluginPart {
 		);
 
 		// What the plugin publishes passes its own listeners first, on the publishing thread, then goes up to Yui.
-		ThreadLocal<Object> published = new ThreadLocal<>();
-		ApplicationListener<ApplicationEvent> mark = event -> published.set(payload(event));
+		ThreadLocal<ApplicationEvent> published = new ThreadLocal<>();
+		ApplicationListener<ApplicationEvent> mark = published::set;
 		ApplicationListener<ApplicationEvent> forward = event -> {
 			if (event instanceof ApplicationContextEvent) return;
 
-			Object payload = payload(event);
-			boolean own = payload == published.get();
+			boolean own = published.get() != null && samePublication(published.get(), event);
 			published.remove();
 			if (!own) listeners.multicastEvent(event);
 			published.remove();
@@ -47,13 +47,18 @@ class EventsPart implements PluginPart {
 
 		listeners.addApplicationListener(mark);
 		yui.addApplicationListener(forward);
+
 		return () -> {
 			yui.removeApplicationListener(forward);
 			listeners.removeApplicationListener(mark);
 		};
 	}
 
-	private static Object payload(ApplicationEvent event) {
-		return event instanceof PayloadApplicationEvent<?> wrapped ? wrapped.getPayload() : event;
+	// A plain event goes up as it is; a payload is wrapped anew, so two of them are one publication by their payload.
+	private static boolean samePublication(ApplicationEvent marked, ApplicationEvent seen) {
+		if (marked instanceof PayloadApplicationEvent<?> first && seen instanceof PayloadApplicationEvent<?> second)
+			return first.getPayload() == second.getPayload();
+
+		return marked == seen;
 	}
 }

@@ -1,5 +1,6 @@
 package me.whereareiam.yui.adapter.command.parsing.annotation;
 
+import me.whereareiam.yui.adapter.command.TestCommandManager;
 import me.whereareiam.yui.adapter.command.manager.YuiCommandMetaKeys;
 import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
@@ -7,28 +8,16 @@ import me.whereareiam.yui.api.annotation.command.Definition;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.component.CommandComponent;
 import org.incendo.cloud.context.CommandContext;
-import org.incendo.cloud.execution.ExecutionCoordinator;
-import org.incendo.cloud.internal.CommandRegistrationHandler;
 import org.incendo.cloud.key.CloudKey;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collection;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class YuiAnnotationParserTest {
-	private static final class TestCommandManager extends CommandManager<Object> {
-		TestCommandManager() {
-			super(ExecutionCoordinator.simpleCoordinator(), CommandRegistrationHandler.nullCommandRegistrationHandler());
-		}
-
-		@Override
-		public boolean hasPermission(@NotNull Object sender, @NotNull String permission) {
-			return true;
-		}
-	}
-
 	private static final class TestCommands {
 
 		@Definition("test-main")

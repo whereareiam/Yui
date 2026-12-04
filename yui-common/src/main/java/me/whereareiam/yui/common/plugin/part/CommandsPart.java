@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.command.CommandService;
 import me.whereareiam.yui.api.command.DefinitionProvider;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -17,7 +18,7 @@ import java.util.List;
 @Order(4)
 @RequiredArgsConstructor
 class CommandsPart implements PluginPart {
-	private final CommandService commands;
+	private final @NotNull CommandService commands;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {

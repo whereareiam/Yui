@@ -1,6 +1,9 @@
 package me.whereareiam.yui.api.model.journey.session;
 
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.model.Key;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -55,6 +58,7 @@ public final class JourneySessionRequest<S> {
 	 *
 	 * @param <S> journey state type
 	 */
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class Builder<S> {
 		private final @NotNull String journeyId;
 		private final long participantId;
@@ -62,13 +66,6 @@ public final class JourneySessionRequest<S> {
 		private final @NotNull S state;
 		private @Nullable JourneyAttributes attributes;
 		private @Nullable String sessionStore;
-
-		private Builder(@NotNull String journeyId, long participantId, @NotNull Class<S> stateType, @NotNull S state) {
-			this.journeyId = journeyId;
-			this.participantId = participantId;
-			this.stateType = stateType;
-			this.state = state;
-		}
 
 		/**
 		 * Sets request attributes.
@@ -174,12 +171,9 @@ public final class JourneySessionRequest<S> {
 	 * Request startup settings.
 	 */
 	@Getter
+	@lombok.Builder
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class Settings {
 		private final @Nullable String sessionStore;
-
-		@lombok.Builder
-		private Settings(@Nullable String sessionStore) {
-			this.sessionStore = sessionStore;
-		}
 	}
 }

@@ -2,6 +2,7 @@ package me.whereareiam.yui.api.exception;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A conversation could not be opened: every allowed type failed, or a limit of its purpose keeps it closed.
@@ -15,7 +16,7 @@ public class ConversationRefusedException extends RuntimeException {
 		this.reason = reason;
 	}
 
-	public ConversationRefusedException(@NotNull Reason reason, @NotNull String message, Throwable cause) {
+	public ConversationRefusedException(@NotNull Reason reason, @NotNull String message, @Nullable Throwable cause) {
 		super(message, cause);
 		this.reason = reason;
 	}

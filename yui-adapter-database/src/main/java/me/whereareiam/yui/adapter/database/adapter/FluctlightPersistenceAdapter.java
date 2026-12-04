@@ -24,8 +24,8 @@ import java.util.stream.Collectors;
 @Transactional
 @RequiredArgsConstructor
 public class FluctlightPersistenceAdapter implements FluctlightPersistence {
-	private final FluctlightRepository fluctlightRepository;
-	private final LanguageRepository languageRepository;
+	private final @NotNull FluctlightRepository fluctlightRepository;
+	private final @NotNull LanguageRepository languageRepository;
 
 	@Override
 	public @NotNull Optional<Facts> load(long userId) {
@@ -35,10 +35,10 @@ public class FluctlightPersistenceAdapter implements FluctlightPersistence {
 	@Override
 	public void save(long userId, @NotNull Facts facts) {
 		FluctlightEntity entity = fluctlightRepository.findById(userId)
-				.orElseGet(() -> FluctlightEntity.builder().id(userId).build());
+				.orElseGet(() -> new FluctlightEntity(userId));
 
-		entity.setPrimaryLanguage(facts.primaryLanguage() == null ? null : language(facts.primaryLanguage()));
-		entity.setAdditionalLanguages(facts.additionalLanguages().stream()
+		entity.setPrimaryLanguage(facts.getPrimaryLanguage() == null ? null : language(facts.getPrimaryLanguage()));
+		entity.setAdditionalLanguages(facts.getAdditionalLanguages().stream()
 				.map(this::language)
 				.collect(Collectors.toCollection(HashSet::new)));
 

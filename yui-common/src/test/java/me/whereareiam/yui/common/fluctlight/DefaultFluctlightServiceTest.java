@@ -5,10 +5,10 @@ import me.whereareiam.yui.api.event.fluctlight.FluctlightCreatedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageAddedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangeEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangedEvent;
-import me.whereareiam.yui.api.fluctlight.FluctlightService;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.persistence.FluctlightPersistence;
+import me.whereareiam.yui.api.service.FluctlightService;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
@@ -83,7 +83,7 @@ class DefaultFluctlightServiceTest {
 		Fluctlight fluctlight = service.get(USER).orElseThrow();
 
 		assertEquals(DiscordLocale.ENGLISH_US, fluctlight.getPrimaryLanguage());
-		assertEquals(DiscordLocale.ENGLISH_US, persistence.facts.get(USER).primaryLanguage());
+		assertEquals(DiscordLocale.ENGLISH_US, persistence.facts.get(USER).getPrimaryLanguage());
 		assertInstanceOf(FluctlightCreatedEvent.class, listeners.committed.getFirst());
 	}
 
@@ -125,7 +125,7 @@ class DefaultFluctlightServiceTest {
 
 		assertEquals(DiscordLocale.GERMAN, changed.getPrimaryLanguage());
 		assertEquals(DiscordLocale.ENGLISH_US, fluctlight.getPrimaryLanguage());
-		assertEquals(DiscordLocale.GERMAN, persistence.facts.get(USER).primaryLanguage());
+		assertEquals(DiscordLocale.GERMAN, persistence.facts.get(USER).getPrimaryLanguage());
 		FluctlightLanguageChangedEvent event = assertInstanceOf(FluctlightLanguageChangedEvent.class, listeners.committed.getFirst());
 		assertEquals(DiscordLocale.ENGLISH_US, event.getPreviousLanguage());
 	}
@@ -155,7 +155,7 @@ class DefaultFluctlightServiceTest {
 		Fluctlight result = service.changePrimaryLanguage(fluctlight, DiscordLocale.GERMAN);
 
 		assertEquals(DiscordLocale.ENGLISH_US, result.getPrimaryLanguage());
-		assertEquals(DiscordLocale.ENGLISH_US, persistence.facts.get(USER).primaryLanguage());
+		assertEquals(DiscordLocale.ENGLISH_US, persistence.facts.get(USER).getPrimaryLanguage());
 		assertTrue(listeners.committed.isEmpty());
 	}
 
@@ -177,7 +177,7 @@ class DefaultFluctlightServiceTest {
 		Fluctlight changed = service.addAdditionalLanguage(fluctlight, DiscordLocale.GERMAN);
 
 		assertEquals(Set.of(DiscordLocale.GERMAN), changed.getAdditionalLanguages());
-		assertEquals(Set.of(DiscordLocale.GERMAN), persistence.facts.get(USER).additionalLanguages());
+		assertEquals(Set.of(DiscordLocale.GERMAN), persistence.facts.get(USER).getAdditionalLanguages());
 	}
 
 	@Test

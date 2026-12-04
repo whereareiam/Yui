@@ -2,6 +2,7 @@ package me.whereareiam.yui.api.event.update;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Event published when an update provider is registered.
@@ -9,5 +10,5 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public class UpdateProviderRegisteredEvent {
-    private final String providerId;
+	private final @NotNull String providerId;
 }

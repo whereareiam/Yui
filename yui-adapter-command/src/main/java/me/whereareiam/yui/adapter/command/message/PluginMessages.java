@@ -2,6 +2,7 @@ package me.whereareiam.yui.adapter.command.message;
 
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code commands.plugin}: managing plugins. In a view's description {@code <list>} is where its plugins go; a
@@ -10,55 +11,55 @@ import me.whereareiam.semantica.declaration.Default;
  */
 public interface PluginMessages {
 	@Default("Manage bot plugins")
-	Message description();
+	@NotNull Message description();
 
 	@Default("/yui plugin enable Cardinal")
-	Message example();
+	@NotNull Message example();
 
-	Variables variables();
+	@NotNull Variables variables();
 
-	Controls controls();
+	@NotNull Controls controls();
 
-	Main main();
+	@NotNull Main main();
 
-	Enable enable();
+	@NotNull Enable enable();
 
-	Disable disable();
+	@NotNull Disable disable();
 
-	Reload reload();
+	@NotNull Reload reload();
 
-	Rescan rescan();
+	@NotNull Rescan rescan();
 
-	Action action();
+	@NotNull Action action();
 
 	interface Variables {
 		@Default("The action to perform on a specific plugin")
-		Message action();
+		@NotNull Message action();
 
 		@Default("The plugin's id")
-		Message plugin();
+		@NotNull Message plugin();
 	}
 
 	interface Controls {
 		@Default("Enable")
-		Message enable();
+		@NotNull Message enable();
 
 		@Default("Disable")
-		Message disable();
+		@NotNull Message disable();
 
 		@Default("Reload")
-		Message reload();
+		@NotNull Message reload();
 
 		@Default("Rescan")
-		Message rescan();
+		@NotNull Message rescan();
 
 		@Default("Reload all")
-		Message reloadAll();
+		@NotNull Message reloadAll();
 	}
 
 	interface Main {
 		@Default("Plugin Information")
-		Message title();
+		@NotNull Message title();
 
 		@Default({
 				"Here you can manage the plugins of the bot.",
@@ -67,22 +68,22 @@ public interface PluginMessages {
 				"Rescan the plugins folder to install jars added since.",
 				""
 		})
-		Message description();
+		@NotNull Message description();
 
 		@Default({"<index>. <name> [v<version>]", " <authors>"})
-		Message format();
+		@NotNull Message format();
 
-		Fields fields();
+		@NotNull Fields fields();
 
 		interface Fields {
 			@Default("Active [{count}]")
-			Message enabled(int count);
+			@NotNull Message enabled(int count);
 
 			@Default("Disabled [{count}]")
-			Message disabled(int count);
+			@NotNull Message disabled(int count);
 
 			@Default("Waiting or failed [{count}]")
-			Message waiting(int count);
+			@NotNull Message waiting(int count);
 		}
 	}
 
@@ -90,13 +91,13 @@ public interface PluginMessages {
 	 * A view of the plugins one action applies to.
 	 */
 	interface View {
-		Message title();
+		@NotNull Message title();
 
-		Message empty();
+		@NotNull Message empty();
 
-		Message description();
+		@NotNull Message description();
 
-		Message format();
+		@NotNull Message format();
 	}
 
 	interface Enable extends View {
@@ -173,21 +174,21 @@ public interface PluginMessages {
 
 	interface Action {
 		@Default("Action failed for {actionName}")
-		Message errorTitle(String actionName);
+		@NotNull Message errorTitle(@NotNull String actionName);
 
-		ReloadAll reload();
+		@NotNull ReloadAll reload();
 	}
 
 	interface ReloadAll {
-		Confirmation confirmation();
+		@NotNull Confirmation confirmation();
 
-		Cancelled cancelled();
+		@NotNull Cancelled cancelled();
 
-		Error error();
+		@NotNull Error error();
 
 		interface Confirmation {
 			@Default("Confirm Plugins Reload")
-			Message title();
+			@NotNull Message title();
 
 			@Default({
 					"You are about to reload all plugins.",
@@ -198,23 +199,23 @@ public interface PluginMessages {
 					"",
 					"This may briefly interrupt plugin features."
 			})
-			Message description();
+			@NotNull Message description();
 		}
 
 		interface Cancelled {
 			@Default("Plugins Reload Cancelled")
-			Message title();
+			@NotNull Message title();
 
 			@Default("No changes were made.")
-			Message description();
+			@NotNull Message description();
 		}
 
 		interface Error {
 			@Default("Plugins Reload Failed")
-			Message title();
+			@NotNull Message title();
 
 			@Default("An error occurred while reloading plugins.")
-			Message description();
+			@NotNull Message description();
 		}
 	}
 }

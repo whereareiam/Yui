@@ -6,6 +6,7 @@ import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.OpenConversation;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.channel.concrete.PrivateChannel;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
@@ -18,7 +19,7 @@ import java.util.concurrent.CompletableFuture;
 @Component
 @RequiredArgsConstructor
 public class DirectOpener implements ConversationOpener {
-	private final JDA jda;
+	private final @NotNull JDA jda;
 
 	@Override
 	public ConversationType type() {
@@ -31,17 +32,20 @@ public class DirectOpener implements ConversationOpener {
 
 		return jda.retrieveUserById(member).submit()
 				.thenCompose(user -> user.openPrivateChannel().submit())
-				.thenCompose(channel -> greet(channel, setup).thenApply(ignored -> conversation(purpose, members, setup, channel)));
+				.thenCompose(channel -> greet(channel, setup)
+						.thenApply(ignored -> conversation(purpose, members, setup, channel)));
 	}
 
 	private static CompletableFuture<?> greet(PrivateChannel channel, ConversationSetup setup) {
-		String greeting = setup.message() == null ? "" : setup.message();
+		String greeting = setup.getTexts().getMessage() == null ? "" : setup.getTexts().getMessage();
 		if (greeting.isBlank()) return channel.sendTyping().submit();
 
 		return channel.sendMessage(greeting).submit();
 	}
 
 	private static OpenConversation conversation(String purpose, Set<Long> members, ConversationSetup setup, PrivateChannel channel) {
-		return new OpenConversation(purpose, members, ConversationType.DIRECT, channel, setup, () -> CompletableFuture.completedFuture(null));
+		OpenConversation.Kind kind = new OpenConversation.Kind(ConversationType.DIRECT, () -> CompletableFuture.completedFuture(null));
+
+		return new OpenConversation(purpose, members, channel, setup, kind);
 	}
 }

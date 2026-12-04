@@ -44,7 +44,11 @@ public class PluginHost implements PluginManager {
 
 	private final ChassisHost<ExtensionContext, Fields> host;
 
-	public PluginHost(ApplicationContext yui, @Qualifier("pluginsPath") Path plugins, @Qualifier("dataPath") Path data) {
+	public PluginHost(
+			@NotNull ApplicationContext yui,
+			@NotNull @Qualifier("pluginsPath") Path plugins,
+			@NotNull @Qualifier("dataPath") Path data
+	) {
 		HostOptions options = HostOptions.builder()
 				.kind("plugin")
 				.folder(plugins)
@@ -127,6 +131,6 @@ public class PluginHost implements PluginManager {
 	 *
 	 * @param updater where the plugin's updates come from
 	 */
-	public record Fields(@Nullable UpdateConfiguration updater) {
+	private record Fields(@Nullable UpdateConfiguration updater) {
 	}
 }

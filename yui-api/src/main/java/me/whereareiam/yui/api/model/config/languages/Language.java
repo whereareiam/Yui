@@ -1,5 +1,6 @@
 package me.whereareiam.yui.api.model.config.languages;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
@@ -12,5 +13,7 @@ import org.jetbrains.annotations.Nullable;
 @Setter
 public class Language {
 	private @Nullable String emoji;
-	private @Nullable String role;
+	/** The id of the role members who speak it hold, written {@code role:}; without one, speaking it gives no role. */
+	@JsonProperty("role")
+	private @Nullable String roleId;
 }

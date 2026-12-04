@@ -1,5 +1,6 @@
 package me.whereareiam.yui.api.conversation;
 
+import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
@@ -25,8 +26,8 @@ public interface ConversationService {
 	 *
 	 * @param purpose what it is for, such as {@code onboarding}
 	 * @param members the members in it, by user id
-	 * @return the conversation, or failed with {@link me.whereareiam.yui.api.exception.ConversationRefusedException} when no type works or a limit
-	 * keeps it closed
+	 * @return the conversation, or failed with {@link me.whereareiam.yui.api.exception.ConversationRefusedException} when
+	 * no type works or a limit keeps it closed
 	 */
 	default @NotNull CompletableFuture<Conversation> open(@NotNull String purpose, @NotNull Collection<Long> members) {
 		return open(purpose, members, ConversationOptions.none());

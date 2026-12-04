@@ -19,7 +19,7 @@ import java.nio.file.Path;
 @Service
 @RequiredArgsConstructor
 public class PluginTextLayers {
-	private final Semantica semantica;
+	private final @NotNull Semantica semantica;
 
 	/**
 	 * @param owner  the plugin's id

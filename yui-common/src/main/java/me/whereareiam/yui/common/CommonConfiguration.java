@@ -8,6 +8,7 @@ import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.utils.ChunkingFilter;
 import net.dv8tion.jda.api.utils.MemberCachePolicy;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,11 +19,15 @@ import java.time.Clock;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 
+/**
+ * The beans every part of Yui shares: the JDA connection to Discord, logged in with the token of
+ * {@code settings.yml} and shut down with Yui, the clock, and the schedulers for timed work and journeys' timeouts.
+ */
 @Slf4j
 @Configuration
 @RequiredArgsConstructor
 public class CommonConfiguration {
-	private final ObjectProvider<Settings> settingsProvider;
+	private final @NotNull ObjectProvider<Settings> settingsProvider;
 	private JDA jda;
 
 	@Bean
@@ -31,11 +36,8 @@ public class CommonConfiguration {
 		Settings settings = settingsProvider.getObject();
 
 		try {
-			if (settings.getGuild().equals("SET_YOUR_GUILD_ID"))
-				throw new IllegalStateException("Discord guild id is not set");
-
-			if (settings.getToken().equals("SET_YOUR_TOKEN"))
-				throw new IllegalStateException("Discord token is not set");
+			if (settings.getGuild() == null) throw new IllegalStateException("Discord guild id is not set");
+			if (settings.getToken() == null) throw new IllegalStateException("Discord token is not set");
 
 			JDABuilder builder = JDABuilder
 					.createDefault(settings.getToken())

@@ -8,9 +8,14 @@ import me.whereareiam.yui.api.event.journey.step.JourneyStepEnteredEvent;
 import me.whereareiam.yui.api.journey.definition.group.JourneyGroupDefinition;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
 import me.whereareiam.yui.api.journey.session.store.JourneySessionStore;
-import me.whereareiam.yui.api.model.journey.*;
+import me.whereareiam.yui.api.model.journey.JourneyInstruction;
+import me.whereareiam.yui.api.model.journey.JourneyPolicyDecision;
+import me.whereareiam.yui.api.model.journey.JourneySignal;
+import me.whereareiam.yui.api.model.journey.JourneyStepContext;
+import me.whereareiam.yui.api.model.journey.definition.descriptor.JourneyStepDescriptor;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
 import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
+import me.whereareiam.yui.api.type.journey.JourneySignalType;
 import me.whereareiam.yui.common.journey.engine.JourneyEngine;
 import me.whereareiam.yui.common.journey.session.DefaultJourneySessionService;
 import me.whereareiam.yui.common.journey.session.JourneyStoreRouting;
@@ -30,12 +35,20 @@ import org.springframework.core.env.Environment;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DefaultJourneyServiceTest {
@@ -80,8 +93,12 @@ class DefaultJourneyServiceTest {
 				return JourneyPolicyDecision.skip();
 			}
 		});
-		definitions.registerStep(context, "onboarding", "welcome", 10, "", _ -> JourneyInstruction.next());
-		definitions.registerStep(context, "onboarding", "optional-step", 20, "optional", _ -> JourneyInstruction.fail());
+		definitions.registerStep(context, "onboarding", new JourneyStepDescriptor<Object>(
+				"welcome", _ -> JourneyInstruction.next(), "", 10
+		));
+		definitions.registerStep(context, "onboarding", new JourneyStepDescriptor<Object>(
+				"optional-step", _ -> JourneyInstruction.fail(), "optional", 20
+		));
 
 		JourneySession<Object> session = service.start(JourneySessionRequest.builder("onboarding", 1L, Object.class, new Object()).build());
 
@@ -93,7 +110,7 @@ class DefaultJourneyServiceTest {
 	@Test
 	void stepGuardFailPublishesFailedAndCleansSession() {
 		ApplicationContext context = mock(ApplicationContext.class);
-		definitions.registerStep(context, "onboarding", "welcome", 10, "", new JourneyStepDefinition<>() {
+		definitions.registerStep(context, "onboarding", new JourneyStepDescriptor<Object>("welcome", new JourneyStepDefinition<>() {
 			@Override
 			public @NonNull JourneyPolicyDecision evaluatePolicy(@NonNull JourneyStepContext<Object> context) {
 				return JourneyPolicyDecision.reject();
@@ -103,7 +120,7 @@ class DefaultJourneyServiceTest {
 			public @NonNull JourneyInstruction onEnter(@NonNull JourneyStepContext<Object> context) {
 				return JourneyInstruction.waitForSignal();
 			}
-		});
+		}, "", 10));
 
 		JourneySession<Object> session = service.start(JourneySessionRequest.builder("onboarding", 2L, Object.class, new Object()).build());
 
@@ -114,7 +131,9 @@ class DefaultJourneyServiceTest {
 	@Test
 	void publishesStepCompletedBeforeJourneyCompleted() {
 		ApplicationContext context = mock(ApplicationContext.class);
-		definitions.registerStep(context, "onboarding", "welcome", 10, "", _ -> JourneyInstruction.complete());
+		definitions.registerStep(context, "onboarding", new JourneyStepDescriptor<Object>(
+				"welcome", _ -> JourneyInstruction.complete(), "", 10
+		));
 
 		service.start(JourneySessionRequest.builder("onboarding", 3L, Object.class, new Object()).build());
 
@@ -129,8 +148,15 @@ class DefaultJourneyServiceTest {
 	void concurrentSignalsAreSerializedPerSession() throws Exception {
 		AtomicInteger inFlight = new AtomicInteger();
 		AtomicInteger maxInFlight = new AtomicInteger();
+		CountDownLatch firstEntered = new CountDownLatch(1);
+		AtomicBoolean secondSignalling = new AtomicBoolean();
+		Queue<Throwable> failures = new ConcurrentLinkedQueue<>();
+		Thread[] second = new Thread[1];
+		BooleanSupplier secondQueued = () -> inFlight.get() > 1
+				|| (secondSignalling.get() && second[0].getState() == Thread.State.WAITING);
+
 		ApplicationContext context = mock(ApplicationContext.class);
-		definitions.registerStep(context, "onboarding", "welcome", 10, "", new JourneyStepDefinition<>() {
+		definitions.registerStep(context, "onboarding", new JourneyStepDescriptor<Object>("welcome", new JourneyStepDefinition<>() {
 			@Override
 			public @NonNull JourneyInstruction onEnter(@NonNull JourneyStepContext<Object> context) {
 				return JourneyInstruction.waitForSignal();
@@ -140,46 +166,57 @@ class DefaultJourneyServiceTest {
 			public @NonNull JourneyInstruction onSignal(@NonNull JourneyStepContext<Object> context, @NonNull JourneySignal signal) {
 				int now = inFlight.incrementAndGet();
 				maxInFlight.accumulateAndGet(now, Math::max);
-				try {
-					Thread.sleep(75);
-				} catch (InterruptedException ignored) {
-					Thread.currentThread().interrupt();
+				if (firstEntered.getCount() > 0) {
+					firstEntered.countDown();
+					awaitUpToDeadline(secondQueued);
 				}
+
 				inFlight.decrementAndGet();
 				return JourneyInstruction.waitForSignal();
 			}
-		});
+		}, "", 10));
 
 		JourneySession<Object> session = service.start(JourneySessionRequest.builder("onboarding", 4L, Object.class, new Object()).build());
-		JourneySignal signal = JourneySignal.of("go");
-		CountDownLatch start = new CountDownLatch(1);
-		Queue<Throwable> failures = new ConcurrentLinkedQueue<>();
+		JourneySignal signal = JourneySignal.of(TestSignal.GO);
 
-		Thread t1 = new Thread(() -> {
+		Thread first = new Thread(() -> signal(session, signal, failures));
+		second[0] = new Thread(() -> {
 			try {
-				start.await();
-				service.signal(session.getId(), Object.class, signal);
-			} catch (Throwable throwable) {
-				failures.add(throwable);
+				firstEntered.await();
+			} catch (InterruptedException interrupted) {
+				failures.add(interrupted);
+				return;
 			}
-		});
-		Thread t2 = new Thread(() -> {
-			try {
-				start.await();
-				service.signal(session.getId(), Object.class, signal);
-			} catch (Throwable throwable) {
-				failures.add(throwable);
-			}
+
+			secondSignalling.set(true);
+			signal(session, signal, failures);
 		});
 
-		t1.start();
-		t2.start();
-		start.countDown();
-		t1.join();
-		t2.join();
+		first.start();
+		second[0].start();
+		first.join();
+		second[0].join();
 
 		assertTrue(failures.isEmpty(), "signal threads failed: " + failures);
 		assertEquals(1, maxInFlight.get(), "signals should run one-at-a-time for same session");
 	}
 
+	private void signal(JourneySession<Object> session, JourneySignal signal, Queue<Throwable> failures) {
+		try {
+			service.signal(session.getId(), Object.class, signal);
+		} catch (Throwable throwable) {
+			failures.add(throwable);
+		}
+	}
+
+	// The first signal holds the session until the second one queues for it, or would run beside it.
+	private static void awaitUpToDeadline(BooleanSupplier condition) {
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+		while (!condition.getAsBoolean() && System.nanoTime() < deadline)
+			Thread.onSpinWait();
+	}
+
+	private enum TestSignal implements JourneySignalType {
+		GO
+	}
 }

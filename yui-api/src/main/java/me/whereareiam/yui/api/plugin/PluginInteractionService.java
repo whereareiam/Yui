@@ -1,8 +1,9 @@
 package me.whereareiam.yui.api.plugin;
 
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.model.PayloadButton;
-import me.whereareiam.yui.api.model.component.ComponentAttributes;
 import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
@@ -19,14 +20,10 @@ import java.util.function.Consumer;
  * A plugin's {@link InteractionService}: every listener path it names is qualified with the plugin's id
  * ({@code onboarding:start}), so plugins cannot take each other's paths.
  */
+@RequiredArgsConstructor
 public class PluginInteractionService implements InteractionService {
 	private final @NotNull String pluginId;
 	private final @NotNull InteractionService delegate;
-
-	public PluginInteractionService(@NotNull String pluginId, @NotNull InteractionService delegate) {
-		this.pluginId = pluginId;
-		this.delegate = delegate;
-	}
 
 	private @NotNull String qualify(@Nullable String path) {
 		if (path == null) return pluginId + ":";

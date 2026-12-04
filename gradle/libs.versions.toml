@@ -35,6 +35,7 @@ cloud-cooldown = "1.0.0-rc.1"
 # testing
 junit = "6.1.3"
 testcontainers = "2.0.5"
+threeten-extra = "1.8.0"
 
 [libraries]
 
@@ -87,14 +88,18 @@ chassis-attache = { group = "me.whereareiam.chassis", name = "chassis-adapter-at
 chassis-testing = { group = "me.whereareiam.chassis", name = "chassis-testing", version.ref = "chassis" }
 
 # testing
+junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
 junit-platform = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junit" }
 testcontainers-junit = { group = "org.testcontainers", name = "testcontainers-junit-jupiter", version.ref = "testcontainers" }
 testcontainers-postgres = { group = "org.testcontainers", name = "testcontainers-postgresql", version.ref = "testcontainers" }
 testcontainers-mariadb = { group = "org.testcontainers", name = "testcontainers-mariadb", version.ref = "testcontainers" }
+# The clock a test moves.
+threeten-extra = { group = "org.threeten", name = "threeten-extra", version.ref = "threeten-extra" }
 
 [plugins]
 toolkit-architecture = { id = "me.whereareiam.toolkit.architecture", version.ref = "toolkit" }
 toolkit-versioning = { id = "me.whereareiam.toolkit.versioning", version.ref = "toolkit" }
+toolkit-shipshape = { id = "me.whereareiam.toolkit.shipshape", version.ref = "toolkit" }
 buildconfig = { id = "com.github.gmazzo.buildconfig", version.ref = "buildconfig" }
 attache = { id = "me.whereareiam.attache", version.ref = "attache" }
 spring-boot = { id = "org.springframework.boot", version.ref = "spring" }

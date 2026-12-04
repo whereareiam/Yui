@@ -7,8 +7,9 @@ import me.whereareiam.conditia.ConditionType;
 import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
-import me.whereareiam.yui.api.model.config.audience.Audiences;
+import me.whereareiam.yui.api.model.config.Audiences;
 import me.whereareiam.yui.api.permission.AudienceDefaults;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -19,15 +20,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * A plugin's condition types and its audiences (its {@link AudienceDefaults} under {@code plugins/<id>/audiences.yml}), in a Conditia scope of its
- * id, so they are named {@code <id>:<name>} ({@code audience: onboarding:verified}) and go with it.
+ * A plugin's condition types and its audiences (its {@link AudienceDefaults} under
+ * {@code plugins/<id>/audiences.yml}), in a Conditia scope of its id, so they are named {@code <id>:<name>}
+ * ({@code audience: onboarding:verified}) and go with it.
  */
 @Component
 @Order(2)
 @RequiredArgsConstructor
 class ConditionsPart implements PluginPart {
-	private final Conditions conditions;
-	private final Configura configura;
+	private final @NotNull Conditions conditions;
+	private final @NotNull Configura configura;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {
@@ -35,6 +37,7 @@ class ConditionsPart implements PluginPart {
 		for (ConditionType<?> type : plugin.getBeansOfType(ConditionType.class).values()) scope.register(type);
 
 		audiences(plugin, extension).all().forEach(scope::name);
+
 		return scope;
 	}
 

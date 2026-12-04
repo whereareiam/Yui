@@ -5,7 +5,8 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.configura.merge.defaults.DefaultsProvider;
-import me.whereareiam.yui.api.model.config.audience.Audiences;
+import me.whereareiam.yui.api.model.config.Audiences;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -17,7 +18,7 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class AudiencesTemplate implements DefaultsProvider<Audiences> {
-	private final Configura configura;
+	private final @NotNull Configura configura;
 
 	@Override
 	public Audiences supply(Audiences audiences) {

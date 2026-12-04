@@ -1,10 +1,17 @@
 package me.whereareiam.yui.adapter.database.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.Setter;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 
@@ -18,20 +25,28 @@ import java.util.Set;
 @Setter
 @Entity
 @Table(name = "yui_fluctlights")
-@SuperBuilder
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class FluctlightEntity {
 	@Id
 	private long id;
 
 	@ManyToOne
 	@JoinColumn(name = "language_id")
-	private LanguageEntity primaryLanguage;
+	private @Nullable LanguageEntity primaryLanguage;
 
 	@ManyToMany
 	@JoinTable(
 			name = "yui_fluctlights_languages",
 			joinColumns = @JoinColumn(name = "fluctlight_id"),
 			inverseJoinColumns = @JoinColumn(name = "language_id"))
-	private Set<LanguageEntity> additionalLanguages;
+	private @Nullable Set<LanguageEntity> additionalLanguages;
+
+	/**
+	 * Makes the facts of a user that has none stored yet.
+	 *
+	 * @param id the user's Discord id
+	 */
+	public FluctlightEntity(long id) {
+		this.id = id;
+	}
 }

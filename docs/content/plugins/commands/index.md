@@ -14,7 +14,7 @@ public void onCommand(Interaction interaction, @Argument("user") Fluctlight targ
 }
 ```
 
-The definition's `requires` is the default the server owner may change in the plugin's `commands.yml`, read with `reader().parse(...)`. Yui checks it before the method runs and answers with the command's `denied` text when it fails; a command whose requirements come down to Discord permissions is also hidden from members without them.
+The definition's `requires` is the default the server owner may change in the plugin's `commands.yml`, read with `getReader().parse(...)`. Yui checks it before the method runs and answers with the command's `denied` text when it fails; a command whose requirements come down to Discord permissions is also hidden from members without them.
 
 ## Buttons and menus
 
@@ -33,4 +33,6 @@ public void onDone(ButtonInteractionEvent event) {
 }
 ```
 
-`ComponentAttributes` carry values with a button or menu to its handler; a payload carries one string. Use the injected service rather than the static `Components`, which answers for Yui's own paths.
+A listener method is public and takes the event, or the member's `Fluctlight` and then the event; Yui refuses to start a plugin with a listener that is not public. A listener that throws is logged.
+
+`ComponentAttributes` carry values with a button or menu to its handler; a payload carries one string.

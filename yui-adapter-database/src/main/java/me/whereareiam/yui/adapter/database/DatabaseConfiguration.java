@@ -29,6 +29,7 @@ public class DatabaseConfiguration {
 		Pool pool = persistence.getPool();
 		HikariDataSource dataSource = new HikariDataSource();
 		dataSource.setJdbcUrl(jdbcUrl(persistence, dataPath));
+
 		dataSource.setMinimumIdle(pool.getSize().getMin());
 		dataSource.setMaximumPoolSize(pool.getSize().getMax());
 		dataSource.setConnectionTimeout(pool.getTimeouts().getConnect().getSeconds() * 1000);
@@ -53,13 +54,9 @@ public class DatabaseConfiguration {
 	static @NotNull String jdbcUrl(@NotNull Persistence persistence, @NotNull Path dataPath) {
 		return switch (persistence) {
 			case EmbeddedPersistence embedded -> "jdbc:h2:file:" + dataPath.resolve(embedded.getFile()).toAbsolutePath();
-			case ServerPersistence server -> "jdbc:" + scheme(server.getType()) + "://" + server.getHost() + ":"
+			case ServerPersistence server -> "jdbc:" + server.getType().getScheme() + "://" + server.getHost() + ":"
 					+ port(server) + "/" + server.getDatabase();
 		};
-	}
-
-	private static String scheme(DatabaseType type) {
-		return type == DatabaseType.MARIADB ? "mariadb" : "postgresql";
 	}
 
 	private static int port(ServerPersistence server) {

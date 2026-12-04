@@ -20,6 +20,9 @@ Breaking changes are allowed wherever they remove a workaround or give a clearer
 | Libraries | Attache 1.3 loads them at runtime; a plugin's libraries go into its own classloader. |
 | Commands | Incendo cloud with `cloud-jda6`. Commandant is Minecraft-only. |
 | Dependencies | Latest majors: JDA 6, Spring Boot 4.1, Gradle 9.9 and the rest of the catalog. |
+| Texts | Semantica `@Messages` interfaces, declared in each module beside its code; an open set (topics, products, languages) is an `@Segment` group (owner, 4 December 2026). |
+| Versions | A local build is a development build of the next release, from git (`0.0.1-dev.<n>+<commit>`), as devops' `resolve@v3` names one in CI (owner, 4 December 2026). |
+| Standard | Toolkit's Shipshape checks every category and fails the build. Embeds, audit entries and buttons come from injected services (`Embeds`, `AuditService`, `InteractionService`), not static helpers; `api/util` is gone. Role folders (`command`, `entity`, `repository`, and the built-in `config`, `exception`, `model`, `type`) may hold one file; any other one-file package folds into its subject (owner, 4 December 2026). |
 
 ## Layout
 
@@ -450,7 +453,7 @@ defaults:
     member: false
 ```
 
-`style/`, approved: `palette.yml` names the colours, `embeds.yml` gives each kind (`StyleKit.embeds().error()`) a
+`style/`, approved: `palette.yml` names the colours, `embeds.yml` gives each kind (`embeds.error()` of the injected `Embeds`) a
 colour, plus icons, links and a timestamp. A colour is a palette name (`blue`) or a hex (`"#E03131"`): the `#`
 decides, and palette names (`[a-z][a-z0-9-]*`) never start with one. In code it is the sealed `StyleColor`
 (`Named(name)` or `Hex(rgb)`), which the palette resolves; `StyleColor.named("violet")` and

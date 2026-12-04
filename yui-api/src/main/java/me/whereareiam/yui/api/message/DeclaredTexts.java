@@ -1,5 +1,9 @@
 package me.whereareiam.yui.api.message;
 
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.ToString;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -13,8 +17,14 @@ import org.jetbrains.annotations.NotNull;
  *     return new DeclaredTexts(CommandMessages.class);
  * }
  * }</pre>
- *
- * @param anchor a class of the module's jar
  */
-public record DeclaredTexts(@NotNull Class<?> anchor) {
+@Getter
+@ToString
+@EqualsAndHashCode
+@RequiredArgsConstructor
+public final class DeclaredTexts {
+	/**
+	 * A class of the module's jar.
+	 */
+	private final @NotNull Class<?> anchor;
 }

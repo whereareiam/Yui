@@ -11,15 +11,15 @@ import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.databind.ser.std.StdKeySerializers;
 import com.fasterxml.jackson.databind.ser.std.StdScalarSerializer;
 import me.whereareiam.conditia.model.Requirements;
-import me.whereareiam.yui.api.model.config.audience.Audiences;
+import me.whereareiam.yui.api.model.config.Audiences;
 import me.whereareiam.yui.api.model.config.audit.AuditRoute;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.StyleColor;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.api.type.ConversationType;
-import me.whereareiam.yui.api.type.audit.AuditCategory;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.api.type.update.UpdateWarning;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
@@ -41,18 +41,39 @@ public final class ConfigModule extends SimpleModule {
 	public ConfigModule() {
 		super("yui-config");
 
+		registerScalars();
+		registerEnums();
+		registerDocuments();
+	}
+
+	@Override
+	public void setupModule(SetupContext context) {
+		super.setupModule(context);
+		context.addBeanDeserializerModifier(new CamelCaseEnums());
+
+		JsonFormat.Value singleValue = JsonFormat.Value.empty().withFeature(JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY);
+		for (Class<?> type : List.of(Collection.class, List.class, ArrayList.class))
+			context.configOverride(type).setFormat(singleValue);
+	}
+
+	private void registerScalars() {
 		scalar(Duration.class, Duration::parse, Duration::toString);
 		scalar(Color.class, Color::decode, ConfigModule::hex);
 		scalar(DiscordLocale.class, DiscordLocale::from, DiscordLocale::getLocale);
 		scalar(String.class, EnvironmentText::resolve, Function.identity());
+		scalar(StyleColor.class, StyleColor::parse, StyleColor::toString);
+		scalar(AuditRoute.class, AuditRouteMapper::read, AuditRouteMapper::write);
+	}
+
+	private void registerEnums() {
 		camelCase(UpdateCheck.class);
 		camelCase(UpdateWarning.class);
-		scalar(StyleColor.class, StyleColor::parse, StyleColor::toString);
 		camelCase(AuditCategory.class);
 		camelCase(ConversationType.class);
 		camelCaseKeys(AuditCategory.class);
-		scalar(AuditRoute.class, ConfigModule::route, ConfigModule::route);
+	}
 
+	private void registerDocuments() {
 		MapDocumentBinding.<Languages, DiscordLocale, Language>builder()
 				.document(Languages.class)
 				.value(Language.class)
@@ -80,16 +101,6 @@ public final class ConfigModule extends SimpleModule {
 				.entries(Palette::all)
 				.build()
 				.register(this);
-	}
-
-	@Override
-	public void setupModule(SetupContext context) {
-		super.setupModule(context);
-		context.addBeanDeserializerModifier(new CamelCaseEnums());
-
-		JsonFormat.Value singleValue = JsonFormat.Value.empty().withFeature(JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY);
-		for (Class<?> type : List.of(Collection.class, List.class, ArrayList.class))
-			context.configOverride(type).setFormat(singleValue);
 	}
 
 	private <T> void scalar(Class<T> type, Function<String, T> read, Function<T, String> write) {
@@ -129,24 +140,9 @@ public final class ConfigModule extends SimpleModule {
 		});
 	}
 
-	// An entry of audit.yml goes off (YAML may read "off" as false) or to another category.
-	private static AuditRoute route(String text) {
-		if (text.equals("off") || text.equals("false")) return new AuditRoute.Off();
-
-		return new AuditRoute.To(AuditCategory.valueOf(CamelCase.toConstant(text)));
-	}
-
-	private static String route(AuditRoute route) {
-		return switch (route) {
-			case AuditRoute.Off ignored -> "off";
-			case AuditRoute.To to -> CamelCase.fromConstant(to.category().name());
-		};
-	}
-
 	private static DiscordLocale locale(String tag) {
 		DiscordLocale locale = DiscordLocale.from(tag);
-		if (locale == DiscordLocale.UNKNOWN)
-			throw new IllegalArgumentException("'" + tag + "' is no Discord locale, such as en-US or de");
+		if (locale == DiscordLocale.UNKNOWN) throw new IllegalArgumentException("'" + tag + "' is no Discord locale, such as en-US or de");
 
 		return locale;
 	}

@@ -17,19 +17,26 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
+/**
+ * Keeps journey sessions in the stores they belong to: creates them in the store their journey or request names,
+ * finds them in whichever store holds them, remembering where, and serializes the work on one session under its lock.
+ */
 @Service
 @RequiredArgsConstructor
 public class DefaultJourneySessionService implements JourneySessionService {
 	private final @NotNull JourneySessionStoreRegistry storeRegistry;
 	private final @NotNull JourneyStoreRouting storeRouting;
 	private final @NotNull ApplicationEventPublisher eventPublisher;
-	private final @NotNull Map<String, Object> sessionLocks = new ConcurrentHashMap<>();
+	private final @NotNull Map<String, ReentrantLock> sessionLocks = new ConcurrentHashMap<>();
 
 	@Override
 	public <S> @NotNull Optional<JourneySession<S>> findSession(
@@ -42,8 +49,7 @@ public class DefaultJourneySessionService implements JourneySessionService {
 
 	@Override
 	public @NotNull Optional<JourneySession<?>> findAny(@Nullable String sessionId) {
-		if (sessionId == null || sessionId.isBlank())
-			return Optional.empty();
+		if (sessionId == null || sessionId.isBlank()) return Optional.empty();
 
 		String storeId = storeRouting.getStoreId(sessionId);
 		if (storeId != null) {
@@ -90,7 +96,7 @@ public class DefaultJourneySessionService implements JourneySessionService {
 			@NotNull String journeyId,
 			@NotNull Set<JourneyStatus> statuses
 	) {
-		if (statuses.isEmpty()) return java.util.List.of();
+		if (statuses.isEmpty()) return List.of();
 
 		Collection<JourneySession<?>> sessions = new ArrayList<>();
 		for (JourneySessionStore store : storeRegistry.all()) {
@@ -115,15 +121,7 @@ public class DefaultJourneySessionService implements JourneySessionService {
 				definition.getConfiguration()
 		);
 
-		JourneySession<S> session = new JourneySession<>(
-				UUID.randomUUID().toString(),
-				request.getJourneyId(),
-				request.getParticipantId(),
-				request.getStateType(),
-				request.getState(),
-				request.getAttributes(),
-				storeId
-		);
+		JourneySession<S> session = JourneySession.start(UUID.randomUUID().toString(), request, storeId);
 
 		save(session);
 		eventPublisher.publishEvent(new JourneySessionStartedEvent(session));
@@ -148,21 +146,18 @@ public class DefaultJourneySessionService implements JourneySessionService {
 	}
 
 	@Override
-	public <T> T withLock(@NotNull String sessionId, @NotNull JourneySessionService.SessionSupplier<T> supplier) {
-		Object lock = sessionLocks.computeIfAbsent(sessionId, ignored -> new Object());
-		synchronized (lock) {
-			try {
-				return supplier.get();
-			} catch (RuntimeException runtime) {
-				throw runtime;
-			} catch (Exception ex) {
-				throw new IllegalStateException(ex);
-			}
+	public <T> T withLock(@NotNull String sessionId, @NotNull Supplier<T> supplier) {
+		ReentrantLock lock = sessionLocks.computeIfAbsent(sessionId, ignored -> new ReentrantLock());
+		lock.lock();
+		try {
+			return supplier.get();
+		} finally {
+			lock.unlock();
 		}
 	}
 
 	@Override
-	public void withLock(@NotNull String sessionId, @NotNull JourneySessionService.SessionRunnable runnable) {
+	public void withLock(@NotNull String sessionId, @NotNull Runnable runnable) {
 		withLock(sessionId, () -> {
 			runnable.run();
 			return null;

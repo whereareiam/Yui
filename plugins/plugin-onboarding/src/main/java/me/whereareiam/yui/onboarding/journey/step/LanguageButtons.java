@@ -8,10 +8,10 @@ import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.LanguageMessages;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.Words;
-import me.whereareiam.yui.api.model.component.ComponentAttributes;
+import me.whereareiam.yui.api.model.ComponentAttributes;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.persistence.LanguagePersistence;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.onboarding.journey.Choice;
@@ -70,10 +70,11 @@ class LanguageButtons {
 	private Button button(DiscordLocale language, Fluctlight reader, ComponentAttributes attributes) {
 		String path = Choice.LANGUAGE.getPath();
 		String emoji = languages.getObject().get(language).map(Language::getEmoji).orElse(null);
+		String locale = language.getLocale();
 		if (emoji != null && !emoji.isBlank())
-			return interactions.createButton(ButtonStyle.SECONDARY, path, Emoji.fromFormatted(emoji), language.getLocale(), attributes).getButton();
+			return interactions.createButton(ButtonStyle.SECONDARY, path, Emoji.fromFormatted(emoji), locale, attributes).getButton();
 
-		return interactions.createButton(ButtonStyle.SECONDARY, path, name(language, reader), language.getLocale(), attributes).getButton();
+		return interactions.createButton(ButtonStyle.SECONDARY, path, name(language, reader), locale, attributes).getButton();
 	}
 
 	// A language's name is a text of messages/<locale>/languages.yml; without one, Discord's own.

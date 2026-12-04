@@ -2,70 +2,71 @@ package me.whereareiam.yui.adapter.command.message;
 
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code commands.help}: the categories and the commands in each.
  */
 public interface HelpMessages {
 	@Default("Shows all commands organized by categories with their descriptions and usage examples.")
-	Message description();
+	@NotNull Message description();
 
 	@Default("/yui help UTILITY")
-	Message example();
+	@NotNull Message example();
 
-	Variables variables();
+	@NotNull Variables variables();
 
-	Information information();
+	@NotNull Information information();
 
 	/**
 	 * What each category is for, beside its name in {@code words.category}.
 	 */
-	Categories category();
+	@NotNull Categories category();
 
 	interface Variables {
 		@Default("Displays the list of commands in the specified category.")
-		Message category();
+		@NotNull Message category();
 	}
 
 	interface Information {
-		Global global();
+		@NotNull Global global();
 
-		Specific specific();
+		@NotNull Specific specific();
 	}
 
 	interface Global {
 		@Default("Help Information")
-		Message title();
+		@NotNull Message title();
 
 		@Default("Select a category to see the commands in it.")
-		Message description();
+		@NotNull Message description();
 	}
 
 	interface Specific {
 		@Default("Help Information")
-		Message title(String categoryName);
+		@NotNull Message title(@NotNull String categoryName);
 
 		@Default("List of commands in the \"{categoryName}\" category.")
-		Message description(String categoryName);
+		@NotNull Message description(@NotNull String categoryName);
 
 		@Default("Command: {commandName}")
-		Message headFormat(String commandName);
+		@NotNull Message headFormat(@NotNull String commandName);
 
 		@Default({"Example: `{example}`", "*Description: {description}*"})
-		Message footFormat(Message example, Message description);
+		@NotNull Message footFormat(@NotNull Message example, @NotNull Message description);
 	}
 
 	interface Categories {
 		@Default("Tools and commands for general use and information")
-		Message utility();
+		@NotNull Message utility();
 
 		@Default("Entertainment commands to have a good time")
-		Message fun();
+		@NotNull Message fun();
 
 		@Default("Commands to maintain order and manage users")
-		Message moderation();
+		@NotNull Message moderation();
 
 		@Default("Advanced settings and server management commands")
-		Message administration();
+		@NotNull Message administration();
 	}
 }

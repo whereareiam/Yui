@@ -1,6 +1,6 @@
 plugins {
-    `java-gradle-plugin`
     `maven-publish`
+    `java-gradle-plugin`
     alias(libs.plugins.toolkit.versioning)
 }
 
@@ -25,8 +25,9 @@ gradlePlugin {
 
 dependencies {
     testImplementation(gradleTestKit())
-    testImplementation(platform("org.junit:junit-bom:6.0.1"))
+    testImplementation(platform(libs.junit.bom))
     testImplementation("org.junit.jupiter:junit-jupiter")
+
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

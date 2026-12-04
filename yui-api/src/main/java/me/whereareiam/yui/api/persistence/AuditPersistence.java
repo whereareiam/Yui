@@ -1,6 +1,10 @@
 package me.whereareiam.yui.api.persistence;
 
-import me.whereareiam.yui.api.type.audit.AuditCategory;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.ToString;
+import me.whereareiam.yui.api.type.AuditCategory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,6 +15,9 @@ import java.util.List;
  * Keeps the audit trail in the database, when {@code audit.yml}'s {@code store} says so, for {@code /audit} to search.
  */
 public interface AuditPersistence {
+	/**
+	 * @param record the entry to keep
+	 */
 	void save(@NotNull Record record);
 
 	/**
@@ -28,12 +35,30 @@ public interface AuditPersistence {
 
 	/**
 	 * One kept entry of the audit trail.
-	 *
-	 * @param category its category
-	 * @param entry    its name, such as {@code member.join}
-	 * @param postedAt when it was posted
-	 * @param content  what it said, as plain text
 	 */
-	record Record(@NotNull AuditCategory category, @NotNull String entry, @NotNull Instant postedAt, @NotNull String content) {
+	@Getter
+	@ToString
+	@EqualsAndHashCode
+	@RequiredArgsConstructor
+	final class Record {
+		/**
+		 * Its category.
+		 */
+		private final @NotNull AuditCategory category;
+
+		/**
+		 * Its name, such as {@code member.join}.
+		 */
+		private final @NotNull String entry;
+
+		/**
+		 * When it was posted.
+		 */
+		private final @NotNull Instant postedAt;
+
+		/**
+		 * What it said, as plain text.
+		 */
+		private final @NotNull String content;
 	}
 }

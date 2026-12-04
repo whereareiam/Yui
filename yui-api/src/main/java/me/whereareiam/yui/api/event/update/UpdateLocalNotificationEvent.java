@@ -2,6 +2,7 @@ package me.whereareiam.yui.api.event.update;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Event published when a component is running a local dev build.
@@ -9,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public class UpdateLocalNotificationEvent {
-    private final String componentId;
-    private final String componentName;
-    private final String currentVersion;
+	private final @NotNull String componentId;
+	private final @NotNull String componentName;
+	private final @NotNull String currentVersion;
 }

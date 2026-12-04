@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.conversation.open;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.model.config.conversation.Conversations;
+import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.OpenConversation;
@@ -10,6 +10,7 @@ import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
@@ -26,8 +27,8 @@ import java.util.concurrent.CompletableFuture;
 @Component
 @RequiredArgsConstructor
 public class ThreadOpener implements ConversationOpener {
-	private final JDA jda;
-	private final ObjectProvider<Conversations> config;
+	private final @NotNull JDA jda;
+	private final @NotNull ObjectProvider<Conversations> config;
 
 	@Override
 	public ConversationType type() {
@@ -36,23 +37,25 @@ public class ThreadOpener implements ConversationOpener {
 
 	@Override
 	public CompletableFuture<OpenConversation> open(String purpose, Set<Long> members, ConversationSetup setup) {
-		TextChannel parent = setup.parent() == null ? null : jda.getTextChannelById(setup.parent());
+		String parentId = setup.getParent();
+		TextChannel parent = parentId == null ? null : jda.getTextChannelById(parentId);
 		if (parent == null)
-			return CompletableFuture.failedFuture(new IllegalStateException("No text channel " + setup.parent() + " to make threads under"));
+			return CompletableFuture.failedFuture(new IllegalStateException("No text channel " + parentId + " to make threads under"));
 
 		Conversations.Thread thread = config.getObject().getTypes().getThread();
-		String name = Objects.requireNonNullElse(setup.name(), purpose);
+		String name = Objects.requireNonNullElse(setup.getTexts().getName(), purpose);
 
 		return parent.createThreadChannel(name, true)
 				.setInvitable(thread.isInvitable())
 				.setAutoArchiveDuration(archive(thread))
 				.submit()
-				.thenCompose(channel -> join(channel, members, setup).thenApply(ignored -> conversation(purpose, members, setup, channel)));
+				.thenCompose(channel -> join(channel, members, setup)
+						.thenApply(ignored -> conversation(purpose, members, setup, channel)));
 	}
 
 	private CompletableFuture<?> join(ThreadChannel channel, Set<Long> members, ConversationSetup setup) {
 		Set<Long> people = new LinkedHashSet<>(members);
-		for (String staff : setup.staff()) {
+		for (String staff : setup.getStaff()) {
 			Role role = channel.getGuild().getRoleById(staff);
 			if (role != null) channel.getGuild().getMembersWithRoles(role).stream().map(Member::getIdLong).forEach(people::add);
 		}
@@ -72,7 +75,11 @@ public class ThreadOpener implements ConversationOpener {
 	}
 
 	private static OpenConversation conversation(String purpose, Set<Long> members, ConversationSetup setup, ThreadChannel channel) {
-		return new OpenConversation(purpose, members, ConversationType.THREAD, channel, setup,
-				() -> channel.getManager().setArchived(true).setLocked(true).submit());
+		OpenConversation.Kind kind = new OpenConversation.Kind(
+				ConversationType.THREAD,
+				() -> channel.getManager().setArchived(true).setLocked(true).submit()
+		);
+
+		return new OpenConversation(purpose, members, channel, setup, kind);
 	}
 }

@@ -3,6 +3,7 @@ package me.whereareiam.yui.api.message;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Messages;
 import me.whereareiam.semantica.declaration.Segment;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code messages/<locale>/languages.yml}: the name of each language {@code languages.yml} offers, by its locale.
@@ -15,9 +16,9 @@ import me.whereareiam.semantica.declaration.Segment;
  */
 @Messages("languages")
 public interface LanguageMessages {
-	Language language(@Segment String locale);
+	@NotNull Language language(@Segment @NotNull String locale);
 
 	interface Language {
-		Message name();
+		@NotNull Message name();
 	}
 }

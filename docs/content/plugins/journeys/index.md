@@ -33,7 +33,7 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 
 	@Override
 	public @NotNull JourneyInstruction onSignal(@NotNull JourneyStepContext<Object> context, @NotNull JourneySignal signal) {
-		return "topics-done".equals(signal.getType()) ? JourneyInstruction.next() : JourneyInstruction.waitForSignal();
+		return signal.getType() == Signal.DONE ? JourneyInstruction.next() : JourneyInstruction.waitForSignal();
 	}
 
 	@ComponentListener("topics-done")
@@ -42,7 +42,11 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 		String session = interactions.getAttributes(event).get(JourneyKeys.SESSION_ID).orElse(null);
 		journeys.findSession(session, Object.class)
 				.filter(found -> found.getParticipantId() == event.getUser().getIdLong())
-				.ifPresent(found -> journeys.signal(found.getId(), Object.class, JourneySignal.of("topics-done")));
+				.ifPresent(found -> journeys.signal(found.getId(), Object.class, JourneySignal.of(Signal.DONE)));
+	}
+
+	private enum Signal implements JourneySignalType {
+		DONE
 	}
 }
 ```
@@ -50,6 +54,7 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 - `order` places the step: Onboarding's welcome is 10, languages 20, end 999; Interests uses 30, Arcadeya's products 40.
 - `evaluatePolicy` skips the step when it has nothing to ask.
 - `onEnter` shows the step and returns `waitForSignal()`; a click sends a signal, and `onSignal` answers `next()` to go on.
+- A signal's type is a constant of the plugin's own enum implementing `JourneySignalType`; a step tells the signals it hears apart by comparing with those constants.
 - `OnboardingService.show` puts the step on the onboarding message, the one message every step edits, so the member reads one message that changes rather than a pile of them.
 - Check that the click comes from the member the journey is for: staff see the conversation too.
 

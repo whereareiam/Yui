@@ -3,6 +3,7 @@ package me.whereareiam.yui.api.plugin;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 
 /**
@@ -11,9 +12,9 @@ import org.springframework.context.ApplicationContext;
  */
 @RequiredArgsConstructor
 public class PluginAttachment {
-	private final ApplicationContext plugin;
-	private final ExtensionContext extension;
-	private final PluginRegistrations registrations;
+	private final @NotNull ApplicationContext plugin;
+	private final @NotNull ExtensionContext extension;
+	private final @NotNull PluginRegistrations registrations;
 
 	@PostConstruct
 	void attach() {

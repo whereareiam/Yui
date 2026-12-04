@@ -1,4 +1,4 @@
-package me.whereareiam.yui.api.type.audit;
+package me.whereareiam.yui.api.type;
 
 /**
  * What an audit entry is about. Whoever writes an entry files it under a category in code; {@code audit.yml} says

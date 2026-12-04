@@ -1,6 +1,7 @@
 package me.whereareiam.yui.common.plugin.part;
 
 import me.whereareiam.chassis.ExtensionContext;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 
 /**
@@ -10,5 +11,5 @@ public interface PluginPart {
 	/**
 	 * @return undoes what was registered
 	 */
-	AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension);
+	@NotNull AutoCloseable attach(@NotNull ApplicationContext plugin, @NotNull ExtensionContext extension);
 }

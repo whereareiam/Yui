@@ -1,6 +1,7 @@
 package me.whereareiam.yui.api.config;
 
 import me.whereareiam.yui.api.Reloadable;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.FactoryBean;
 
 /**
@@ -13,11 +14,12 @@ public abstract class ConfigProvider<T> implements Reloadable, FactoryBean<T> {
 	private T value;
 	private boolean templatesRegistered;
 
-	public T get() {
+	public @NotNull T get() {
 		if (value != null) return value;
 
 		ensureTemplatesRegistered();
 		value = load();
+
 		return value;
 	}
 
@@ -36,7 +38,7 @@ public abstract class ConfigProvider<T> implements Reloadable, FactoryBean<T> {
 	/**
 	 * Implementations must load the configuration object (e.g., from disk).
 	 */
-	protected abstract T load();
+	protected abstract @NotNull T load();
 
 	/**
 	 * Override to register templates before the first load. Default is no-op.

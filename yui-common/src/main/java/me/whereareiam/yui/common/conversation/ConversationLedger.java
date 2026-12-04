@@ -1,7 +1,9 @@
 package me.whereareiam.yui.common.conversation;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
-import me.whereareiam.yui.api.model.config.conversation.Conversations;
+import me.whereareiam.yui.api.model.config.Conversations;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -18,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * are checked against.
  */
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class ConversationLedger {
 	private final Set<OpenConversation> open = ConcurrentHashMap.newKeySet();
 	private final Map<Key, Instant> closed = new ConcurrentHashMap<>();
@@ -25,10 +28,6 @@ public class ConversationLedger {
 
 	public ConversationLedger() {
 		this(Clock.systemUTC());
-	}
-
-	ConversationLedger(Clock clock) {
-		this.clock = clock;
 	}
 
 	Optional<OpenConversation> find(long member, String purpose) {

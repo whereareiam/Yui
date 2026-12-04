@@ -1,8 +1,15 @@
 package me.whereareiam.yui.onboarding.service;
 
+import me.whereareiam.yui.api.message.KeyTextService;
+import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.service.HeldFactRoles;
+import me.whereareiam.yui.api.service.HeldFactRoles.Hold;
+import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
-import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
+import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
+import me.whereareiam.yui.onboarding.model.OnboardingSettings;
+import me.whereareiam.yui.onboarding.repository.InMemoryVerifiedMemberRepository;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -12,74 +19,71 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class DefaultOnboardingServiceTest {
 	private static final long MEMBER = 42L;
 	private static final long MODERATOR = 7L;
+	private static final String VERIFIED_ROLE = "9";
 
-	private VerifiedMembers verified;
-	private OnboardingJourneys journeys;
-	private OnboardingAudit audit;
+	private InMemoryVerifiedMemberRepository members;
+	private HeldFactRoles roles;
+	private ScriptedOnboardingJourneys journeys;
+	private RecordingAuditService audit;
 	private User user;
 	private DefaultOnboardingService service;
 
 	@BeforeEach
-	@SuppressWarnings("unchecked")
 	void setUp() {
-		verified = mock(VerifiedMembers.class);
-		journeys = mock(OnboardingJourneys.class);
-		audit = mock(OnboardingAudit.class);
+		members = new InMemoryVerifiedMemberRepository();
+		roles = new HeldFactRoles();
+		journeys = new ScriptedOnboardingJourneys();
+		audit = new RecordingAuditService();
+		OnboardingSettings onboarding = new OnboardingSettings(
+				new OnboardingSettings.Triggers(),
+				new OnboardingSettings.Deadline(),
+				VERIFIED_ROLE
+		);
+		VerifiedMembers verified = new VerifiedMembers(members, roles, provider(onboarding), event -> {});
 
 		Settings settings = new Settings();
 		settings.setGuild("1");
-		ObjectProvider<Settings> provider = mock(ObjectProvider.class);
-		when(provider.getObject()).thenReturn(settings);
 
-		user = mock(User.class);
-		Member member = mock(Member.class);
-		when(member.getIdLong()).thenReturn(MEMBER);
-		when(member.getUser()).thenReturn(user);
-		CacheRestAction<Member> retrieval = mock(CacheRestAction.class);
-		when(retrieval.submit()).thenReturn(CompletableFuture.completedFuture(member));
-		Guild guild = mock(Guild.class);
-		when(guild.retrieveMemberById(MEMBER)).thenReturn(retrieval);
-		JDA jda = mock(JDA.class);
-		when(jda.getGuildById("1")).thenReturn(guild);
+		OnboardingAudit onboardingAudit = new OnboardingAudit(new KeyTextService(), new PlainEmbeds(), audit);
 
-		service = new DefaultOnboardingService(verified, journeys, audit, provider, jda);
+		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, provider(settings), jda());
 	}
 
 	@Test
 	void aMemberNotVerified_GetsAConversationAndTheStartIsPosted() {
-		when(journeys.start(MEMBER, MODERATOR)).thenReturn(CompletableFuture.completedFuture(true));
-
 		assertEquals(Start.STARTED, service.start(MEMBER, MODERATOR).join());
-		verify(audit).post(OnboardingAudit.Entry.STARTED, MEMBER, MODERATOR);
+		assertTrue(journeys.isRunning(MEMBER));
+		assertEquals(List.of("onboarding.started onboarding.audit.started.description <@42> <@7>"), audit.recorded());
 	}
 
 	@Test
 	void aVerifiedMember_HoldsTheRoleAgainInstead() {
-		when(verified.isVerified(MEMBER)).thenReturn(true);
+		members.save(new VerifiedMemberEntity(MEMBER, Instant.EPOCH));
 
 		assertEquals(Start.VERIFIED, service.start(MEMBER, null).join());
-		verify(verified).restore(MEMBER);
-		verify(journeys, never()).start(anyLong(), any());
+		assertEquals(List.of(new Hold(MEMBER, "9", true, "verified")), roles.holds());
+		assertFalse(journeys.isRunning(MEMBER));
 	}
 
 	@Test
 	void aMemberInOnboarding_IsLeftAlone() {
-		when(journeys.isRunning(MEMBER)).thenReturn(true);
+		journeys.run(MEMBER);
 
 		assertEquals(Start.RUNNING, service.start(MEMBER, null).join());
+		assertEquals(List.of(), audit.recorded());
 	}
 
 	@Test
@@ -87,22 +91,49 @@ class DefaultOnboardingServiceTest {
 		when(user.isBot()).thenReturn(true);
 
 		assertEquals(Start.REFUSED, service.start(MEMBER, null).join());
+		assertFalse(journeys.isRunning(MEMBER));
 	}
 
 	@Test
 	void noConversation_RefusesWithoutAnAuditEntry() {
-		when(journeys.start(MEMBER, null)).thenReturn(CompletableFuture.completedFuture(false));
+		journeys.openNoConversation();
 
 		assertEquals(Start.REFUSED, service.start(MEMBER, null).join());
-		verify(audit, never()).post(any(), anyLong(), any());
+		assertEquals(List.of(), audit.recorded());
 	}
 
 	@Test
 	void aMemberWhoLeftDuringOnboarding_IsPostedAsAbandoned() {
-		when(journeys.cancel(MEMBER)).thenReturn(true);
+		journeys.run(MEMBER);
 
 		service.left(MEMBER);
 
-		verify(audit).post(OnboardingAudit.Entry.ABANDONED, MEMBER);
+		assertFalse(journeys.isRunning(MEMBER));
+		assertEquals(List.of("onboarding.abandoned onboarding.audit.abandoned.description <@42> none"), audit.recorded());
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> ObjectProvider<T> provider(T value) {
+		ObjectProvider<T> provider = mock(ObjectProvider.class);
+		when(provider.getObject()).thenReturn(value);
+
+		return provider;
+	}
+
+	@SuppressWarnings("unchecked")
+	private JDA jda() {
+		user = mock(User.class);
+		Member member = mock(Member.class);
+		when(member.getIdLong()).thenReturn(MEMBER);
+		when(member.getUser()).thenReturn(user);
+
+		CacheRestAction<Member> retrieval = mock(CacheRestAction.class);
+		when(retrieval.submit()).thenReturn(CompletableFuture.completedFuture(member));
+		Guild guild = mock(Guild.class);
+		when(guild.retrieveMemberById(MEMBER)).thenReturn(retrieval);
+		JDA jda = mock(JDA.class);
+		when(jda.getGuildById("1")).thenReturn(guild);
+
+		return jda;
 	}
 }

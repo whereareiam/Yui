@@ -4,7 +4,8 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import me.whereareiam.yui.api.event.Cancellable;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.model.Fluctlight;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Published before everything Yui knows about a user is reset.
@@ -18,7 +19,7 @@ public class FluctlightClearEvent implements Cancellable {
 	/**
 	 * The user before the change.
 	 */
-	private final Fluctlight fluctlight;
+	private final @NotNull Fluctlight fluctlight;
 
 	@Setter
 	private boolean cancelled;

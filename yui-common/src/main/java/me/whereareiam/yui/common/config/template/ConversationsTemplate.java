@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.config.template;
 
 import me.whereareiam.configura.merge.defaults.DefaultsProvider;
-import me.whereareiam.yui.api.model.config.conversation.Conversations;
+import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.ConversationType;
 import org.springframework.stereotype.Component;
@@ -57,6 +57,7 @@ public class ConversationsTemplate implements DefaultsProvider<Conversations> {
 		transcript.setAudit(true);
 
 		Conversations.Defaults defaults = new Conversations.Defaults();
+
 		defaults.setVia(List.of(ConversationType.DIRECT, ConversationType.THREAD, ConversationType.CHANNEL));
 		defaults.setMention(true);
 		defaults.setStaff(List.of());

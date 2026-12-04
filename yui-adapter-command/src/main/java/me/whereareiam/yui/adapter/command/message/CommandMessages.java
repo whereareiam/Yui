@@ -3,6 +3,8 @@ package me.whereareiam.yui.adapter.command.message;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
 import me.whereareiam.semantica.declaration.Messages;
+import me.whereareiam.yui.api.type.AuditCategory;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code messages/<locale>/commands.yml}: Yui's own commands, a group per command under its id in
@@ -11,55 +13,55 @@ import me.whereareiam.semantica.declaration.Messages;
  */
 @Messages("commands")
 public interface CommandMessages {
-	Main main();
+	@NotNull Main main();
 
-	HelpMessages help();
+	@NotNull HelpMessages help();
 
-	Clear clear();
+	@NotNull Clear clear();
 
-	Reload reload();
+	@NotNull Reload reload();
 
-	PluginMessages plugin();
+	@NotNull PluginMessages plugin();
 
-	StatusMessages status();
+	@NotNull StatusMessages status();
 
-	Language language();
+	@NotNull Language language();
 
-	UpdateCheckMessages updateCheck();
+	@NotNull UpdateCheckMessages updateCheck();
 
-	Audit audit();
+	@NotNull Audit audit();
 
 	interface Main {
 		@Default("The main command for the bot. In most cases, it is used as a prefix for other commands.")
-		Message description();
+		@NotNull Message description();
 
 		@Default("/yui")
-		Message example();
+		@NotNull Message example();
 	}
 
 	interface Clear {
 		@Default("Clears a user's profile data and reinitializes it. This action cannot be undone.")
-		Message description();
+		@NotNull Message description();
 
 		@Default("/yui clear @Asuna")
-		Message example();
+		@NotNull Message example();
 
-		Variables variables();
+		@NotNull Variables variables();
 
-		Confirmation confirmation();
+		@NotNull Confirmation confirmation();
 
-		Success success();
+		@NotNull Success success();
 
-		Cancelled cancelled();
+		@NotNull Cancelled cancelled();
 
 		interface Variables {
 			@Default("The member whose profile is cleared")
-			Message user();
+			@NotNull Message user();
 		}
 
 		interface Confirmation {
 			@Default("Confirm User Profile Clear")
-			Message title();
+			@NotNull Message title();
 
 			@Default({
 					"You are about to clear the profile data for the following user. This action will:",
@@ -69,50 +71,50 @@ public interface CommandMessages {
 					"",
 					"**This action cannot be undone!**"
 			})
-			Message description();
+			@NotNull Message description();
 
 			@Default("**Target User:**")
-			Message userInfo();
+			@NotNull Message userInfo();
 		}
 
 		interface Success {
 			@Default("User Profile Cleared")
-			Message title();
+			@NotNull Message title();
 
 			@Default("The user's profile has been successfully cleared and reinitialized.")
-			Message description();
+			@NotNull Message description();
 
 			@Default("**Cleared User:**")
-			Message userInfo();
+			@NotNull Message userInfo();
 		}
 
 		interface Cancelled {
 			@Default("Operation Cancelled")
-			Message title();
+			@NotNull Message title();
 
 			@Default("The profile clear operation has been cancelled.")
-			Message description();
+			@NotNull Message description();
 		}
 	}
 
 	interface Reload {
 		@Default("Reloads all bot components.")
-		Message description();
+		@NotNull Message description();
 
 		@Default("/yui reload")
-		Message example();
+		@NotNull Message example();
 
-		Confirmation confirmation();
+		@NotNull Confirmation confirmation();
 
-		Success success();
+		@NotNull Success success();
 
-		Cancelled cancelled();
+		@NotNull Cancelled cancelled();
 
-		Error error();
+		@NotNull Error error();
 
 		interface Confirmation {
 			@Default("Confirm System Reload")
-			Message title();
+			@NotNull Message title();
 
 			@Default({
 					"You are about to reload the entire system. This action will:",
@@ -125,108 +127,112 @@ public interface CommandMessages {
 					"",
 					"**This action will temporarily interrupt some bot functionality!**"
 			})
-			Message description();
+			@NotNull Message description();
 		}
 
 		interface Success {
 			@Default("System Reloaded Successfully")
-			Message title();
+			@NotNull Message title();
 
 			@Default("All system components have been successfully reloaded with fresh configurations.")
-			Message description();
+			@NotNull Message description();
 		}
 
 		interface Cancelled {
 			@Default("Reload Cancelled")
-			Message title();
+			@NotNull Message title();
 
 			@Default("The system reload operation has been cancelled.")
-			Message description();
+			@NotNull Message description();
 		}
 
 		interface Error {
 			@Default("Reload Failed")
-			Message title();
+			@NotNull Message title();
 
 			@Default("An error occurred during the system reload. Some components may not have been reloaded properly.")
-			Message description();
+			@NotNull Message description();
 		}
 	}
 
 	interface Language {
 		@Default("Change your language preferences")
-		Message description();
+		@NotNull Message description();
 
 		@Default("/language")
-		Message example();
+		@NotNull Message example();
 
-		Primary primary();
+		@NotNull Primary primary();
 
-		Additional additional();
+		@NotNull Additional additional();
 
-		Success success();
+		@NotNull Success success();
 
-		Cancelled cancelled();
+		@NotNull Cancelled cancelled();
 
 		interface Primary {
 			@Default("Select Primary Language")
-			Message title();
+			@NotNull Message title();
 
 			@Default("Please select your primary language by clicking one of the buttons below.")
-			Message description();
+			@NotNull Message description();
 		}
 
 		interface Additional {
 			@Default("Select Additional Languages & Channels")
-			Message title();
+			@NotNull Message title();
 
 			@Default({
-					"Choose any additional languages you understand. These will be used for translations if your primary language is not available.",
+					"Choose any additional languages you understand. These will be used for translations if your primary language "
+							+ "is not available.",
 					"",
-					"For each selected language, a dedicated chat channel will be added, allowing you to connect with others in that language.",
+					"For each selected language, a dedicated chat channel will be added, allowing you to connect with others in "
+							+ "that language.",
 					"Your primary language will also have its own channel automatically."
 			})
-			Message description();
+			@NotNull Message description();
 		}
 
 		interface Success {
 			@Default("Language Settings Updated")
-			Message title();
+			@NotNull Message title();
 		}
 
 		interface Cancelled {
 			@Default("Language Selection Cancelled")
-			Message title();
+			@NotNull Message title();
 		}
 	}
 
 	interface Audit {
 		@Default("Search the kept audit trail")
-		Message description();
+		@NotNull Message description();
 
 		@Default("/yui audit member.leave")
-		Message example();
+		@NotNull Message example();
 
-		Variables variables();
+		@NotNull Variables variables();
 
 		@Default("Audit trail")
-		Message title();
+		@NotNull Message title();
 
 		@Default("No kept entry matches.")
-		Message empty();
+		@NotNull Message empty();
 
 		@Default("The audit trail is not kept; turn on store in audit.yml.")
-		Message disabled();
+		@NotNull Message disabled();
 
 		/**
-		 * The head of an entry's line; the entry's content, as it was posted, follows on the next line.
+		 * The head of an entry's line, its category named as {@code audit.yml} names it; the entry's content, as it was
+		 * posted, follows on the next line.
 		 */
-		@Default("**{posted}** · {category} · `{entry}`")
-		Message line(String posted, String category, String entry);
+		@Default("**{posted}** · {category, select, MEMBERS {members} MODERATION {moderation} SYSTEM {system} "
+				+ "other {{category}}} · `{entry}`")
+		@NotNull Message line(@NotNull String posted, @NotNull AuditCategory category, @NotNull String entry);
 
 		interface Variables {
 			@Default("Only entries whose name contains this, such as member.leave")
-			Message entry();
+			@NotNull Message entry();
 		}
 	}
 }

@@ -8,27 +8,34 @@ import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.fluctlight.FluctlightService;
 import me.whereareiam.yui.api.message.CommandErrorMessages;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.GeneratedCommandErrorMessages;
 import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.Words;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
-import me.whereareiam.yui.api.util.Components;
-import me.whereareiam.yui.api.util.style.StyleKit;
+import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.service.FluctlightService;
+import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+/**
+ * {@code /clear <user>}: wipes a member's profile and starts it afresh, after the one who asked confirms. A member
+ * cannot clear their own profile; the confirmation's buttons carry the target's id.
+ */
 @Component
 @RequiredArgsConstructor
 public class ClearCommand {
-	private final FluctlightService fluctlightService;
-	private final TextService texts;
+	private final @NotNull FluctlightService fluctlightService;
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
+	private final @NotNull InteractionService interactions;
 
 	private static final String CONFIRM_LISTENER = "command_clear_confirm";
 	private static final String CANCEL_LISTENER = "command_clear_cancel";
@@ -38,13 +45,13 @@ public class ClearCommand {
 
 	@Definition("clear")
 	@Command("clear <user>")
-	public void onCommand(Interaction interaction, @Argument("user") Fluctlight target) {
-		Fluctlight executor = interaction.fluctlight();
+	public void onCommand(@NotNull Interaction interaction, @Argument("user") @NotNull Fluctlight target) {
+		Fluctlight executor = interaction.getFluctlight();
 
 		// Check if user is trying to clear their own profile
 		if (target.getId() == executor.getId()) {
-			interaction.replyCallback()
-					.replyEmbeds(StyleKit.embeds().error()
+			interaction.getReplyCallback()
+					.replyEmbeds(embeds.error()
 							.setTitle(texts.resolve(ERRORS.validation().sameUser(), executor))
 							.build())
 					.setEphemeral(true)
@@ -53,7 +60,7 @@ public class ClearCommand {
 		}
 
 		// Create confirmation embed
-		EmbedBuilder embed = StyleKit.embeds().warning();
+		EmbedBuilder embed = embeds.warning();
 		embed.setTitle(texts.resolve(MESSAGES.confirmation().title(), executor));
 		embed.setDescription(texts.resolve(MESSAGES.confirmation().description(), executor));
 		embed.addField(
@@ -62,12 +69,14 @@ public class ClearCommand {
 				false
 		);
 
-		// Create buttons using the proper Components utility with embedded payload
-		var confirmButton = Components.button(ButtonStyle.DANGER, CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), executor), String.valueOf(target.getId()));
-		var cancelButton = Components.button(ButtonStyle.SECONDARY, CANCEL_LISTENER, texts.resolve(WORDS.cancel(), executor), String.valueOf(target.getId()));
+		String targetId = String.valueOf(target.getId());
+		String confirm = texts.resolve(WORDS.confirm(), executor);
+		String cancel = texts.resolve(WORDS.cancel(), executor);
+		var confirmButton = interactions.createButton(ButtonStyle.DANGER, CONFIRM_LISTENER, confirm, targetId);
+		var cancelButton = interactions.createButton(ButtonStyle.SECONDARY, CANCEL_LISTENER, cancel, targetId);
 
 		// Send the confirmation message with buttons
-		interaction.replyCallback()
+		interaction.getReplyCallback()
 				.replyEmbeds(embed.build())
 				.setEphemeral(true)
 				.addComponents(ActionRow.of(confirmButton.getButton(), cancelButton.getButton()))
@@ -75,14 +84,14 @@ public class ClearCommand {
 	}
 
 	@ComponentListener(CONFIRM_LISTENER)
-	public void onConfirmButton(Fluctlight fluctlight, ButtonInteractionEvent event) {
+	public void onConfirmButton(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
 		// Defer the edit to avoid timeout
 		event.deferEdit().queue();
 
 		// Get the target user ID from the button payload
-		String payload = Components.payload(event);
+		String payload = interactions.getPayload(event);
 		if (payload == null) {
-			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
+			event.getHook().editOriginalEmbeds(embeds.error()
 							.setTitle(texts.resolve(ERRORS.validation().invalidButton(), fluctlight))
 							.build())
 					.setComponents()
@@ -97,7 +106,7 @@ public class ClearCommand {
 		if (result.isPresent()) {
 			Fluctlight target = result.get();
 			// Success embed
-			EmbedBuilder successEmbed = StyleKit.embeds().success();
+			EmbedBuilder successEmbed = embeds.success();
 			successEmbed.setTitle(texts.resolve(MESSAGES.success().title(), fluctlight));
 			successEmbed.setDescription(texts.resolve(MESSAGES.success().description(), fluctlight));
 			successEmbed.addField(
@@ -111,19 +120,19 @@ public class ClearCommand {
 					.queue();
 		} else {
 			// Use predefined error embed with exception message
-			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
+			event.getHook().editOriginalEmbeds(embeds.error()
 					.setTitle(texts.resolve(ERRORS.exception(), fluctlight))
 					.build()).queue();
 		}
 	}
 
 	@ComponentListener(CANCEL_LISTENER)
-	public void onCancelButton(Fluctlight fluctlight, ButtonInteractionEvent event) {
+	public void onCancelButton(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
 		// Defer the edit to avoid timeout
 		event.deferEdit().queue();
 
 		// Show cancellation message
-		event.getHook().editOriginalEmbeds(StyleKit.embeds().info()
+		event.getHook().editOriginalEmbeds(embeds.info()
 						.setTitle(texts.resolve(MESSAGES.cancelled().title(), fluctlight))
 						.setDescription(texts.resolve(MESSAGES.cancelled().description(), fluctlight))
 						.build())

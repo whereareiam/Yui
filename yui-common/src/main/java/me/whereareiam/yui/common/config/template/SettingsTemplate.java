@@ -14,14 +14,13 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * The values a {@code settings.yml} setting takes when the file does not name it.
+ * The values a {@code settings.yml} setting takes when the file does not name it. The token and the guild have none:
+ * Yui does not start until the file names them.
  */
 @Component
 public class SettingsTemplate implements DefaultsProvider<Settings> {
 	@Override
 	public Settings supply(Settings settings) {
-		settings.setToken("SET_YOUR_TOKEN");
-		settings.setGuild("SET_YOUR_GUILD_ID");
 		settings.setIntents(List.of(
 				GatewayIntent.GUILD_MESSAGES,
 				GatewayIntent.MESSAGE_CONTENT,

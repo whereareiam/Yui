@@ -10,8 +10,8 @@ import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLang
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageRemovedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangeEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangedEvent;
-import me.whereareiam.yui.api.fluctlight.FluctlightService;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
+import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.service.FluctlightService;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
@@ -31,9 +31,9 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class DefaultFluctlightService implements FluctlightService {
-	private final JDA jda;
-	private final FluctlightCache cache;
-	private final FluctlightChanges changes;
+	private final @NotNull JDA jda;
+	private final @NotNull FluctlightCache cache;
+	private final @NotNull FluctlightChanges changes;
 
 	@Override
 	public @NotNull Optional<Fluctlight> get(long userId) {

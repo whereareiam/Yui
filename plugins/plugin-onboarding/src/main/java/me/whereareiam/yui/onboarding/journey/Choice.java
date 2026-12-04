@@ -4,8 +4,8 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.model.journey.JourneySignal;
+import me.whereareiam.yui.api.type.journey.JourneySignalType;
 
-import java.util.Arrays;
 import java.util.Optional;
 
 /**
@@ -14,7 +14,7 @@ import java.util.Optional;
  */
 @Getter
 @RequiredArgsConstructor
-public enum Choice {
+public enum Choice implements JourneySignalType {
 	LANGUAGE("language"),
 	CONTINUE("continue");
 
@@ -26,13 +26,13 @@ public enum Choice {
 	private final String path;
 
 	public JourneySignal.Builder signal() {
-		return JourneySignal.builder(path);
+		return JourneySignal.builder(this);
 	}
 
 	/**
 	 * @return the choice a signal stands for, empty for one of another kind
 	 */
 	public static Optional<Choice> of(JourneySignal signal) {
-		return Arrays.stream(values()).filter(choice -> choice.path.equals(signal.getType())).findFirst();
+		return signal.getType() instanceof Choice choice ? Optional.of(choice) : Optional.empty();
 	}
 }

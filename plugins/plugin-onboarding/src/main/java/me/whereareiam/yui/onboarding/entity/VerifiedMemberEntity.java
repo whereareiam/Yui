@@ -5,7 +5,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -17,7 +16,6 @@ import java.time.Instant;
 @Getter
 @Entity
 @Table(name = "onboarding_members")
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class VerifiedMemberEntity {

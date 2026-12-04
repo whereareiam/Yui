@@ -8,13 +8,15 @@ import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.annotation.command.Optional;
 import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
-import me.whereareiam.yui.api.model.fluctlight.Fluctlight;
 import me.whereareiam.yui.api.persistence.AuditPersistence;
-import me.whereareiam.yui.api.util.style.StyleKit;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.utils.TimeFormat;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
@@ -32,15 +34,16 @@ public class AuditCommand {
 	private static final int DESCRIPTION = 4000;
 	private static final CommandMessages.Audit MESSAGES = new GeneratedCommandMessages().audit();
 
-	private final ObjectProvider<AuditTrail> trail;
-	private final ObjectProvider<AuditPersistence> persistence;
-	private final TextService texts;
+	private final @NotNull ObjectProvider<AuditTrail> trail;
+	private final @NotNull ObjectProvider<AuditPersistence> persistence;
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
 
 	@Definition("audit")
 	@Command("audit [entry]")
-	public void onCommand(Interaction interaction, @Optional @Argument("entry") String entry) {
-		Fluctlight fluctlight = interaction.fluctlight();
-		EmbedBuilder embed = StyleKit.embeds().info().setTitle(texts.resolve(MESSAGES.title(), fluctlight));
+	public void onCommand(@NotNull Interaction interaction, @Optional @Argument("entry") @Nullable String entry) {
+		Fluctlight fluctlight = interaction.getFluctlight();
+		EmbedBuilder embed = embeds.info().setTitle(texts.resolve(MESSAGES.title(), fluctlight));
 
 		AuditPersistence kept = persistence.getIfAvailable();
 		if (!trail.getObject().getStore().isEnabled() || kept == null) {
@@ -59,11 +62,11 @@ public class AuditCommand {
 		StringBuilder text = new StringBuilder();
 		for (AuditPersistence.Record record : records) {
 			String head = texts.resolve(MESSAGES.line(
-					TimeFormat.RELATIVE.format(record.postedAt()),
-					record.category().name().toLowerCase(Locale.ROOT),
-					record.entry()
+					TimeFormat.RELATIVE.format(record.getPostedAt()),
+					record.getCategory(),
+					record.getEntry()
 			), fluctlight);
-			String line = head + "\n" + record.content();
+			String line = head + "\n" + record.getContent();
 			if (text.length() + line.length() + 2 > DESCRIPTION) break;
 
 			text.append(line).append("\n\n");
@@ -73,6 +76,6 @@ public class AuditCommand {
 	}
 
 	private static void reply(Interaction interaction, EmbedBuilder embed) {
-		interaction.replyCallback().replyEmbeds(embed.build()).setEphemeral(true).queue();
+		interaction.getReplyCallback().replyEmbeds(embed.build()).setEphemeral(true).queue();
 	}
 }

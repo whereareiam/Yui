@@ -5,6 +5,7 @@ import lombok.Setter;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.api.type.update.UpdateWarning;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Set;
 
@@ -14,7 +15,7 @@ import java.util.Set;
 @Getter
 @Setter
 public class UpdaterSettings {
-	private Duration interval;
-	private Set<UpdateCheck> check;
-	private Set<UpdateWarning> warn;
+	private @NotNull Duration interval;
+	private @NotNull Set<UpdateCheck> check;
+	private @NotNull Set<UpdateWarning> warn;
 }

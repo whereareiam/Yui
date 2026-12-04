@@ -1,7 +1,6 @@
 package me.whereareiam.yui.api.model.journey.definition;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.journey.definition.JourneyConfigurationDefinition;
 import me.whereareiam.yui.api.model.journey.definition.descriptor.JourneyGroupDescriptor;
 import me.whereareiam.yui.api.model.journey.definition.descriptor.JourneyStepDescriptor;
@@ -20,12 +19,31 @@ import java.util.Optional;
  * @param <S> journey state type
  */
 @Getter
-@RequiredArgsConstructor
 public final class JourneyDefinition<S> {
 	private final @NotNull String journeyId;
 	private final @NotNull List<JourneyStepDescriptor<S>> steps;
 	private final @NotNull List<JourneyGroupDescriptor<S>> groups;
 	private final @NotNull JourneyConfigurationDefinition configuration;
+
+	/**
+	 * Assembles a definition; the step and group lists are copied.
+	 *
+	 * @param journeyId     journey identifier
+	 * @param steps         the journey's steps
+	 * @param groups        the journey's groups of steps
+	 * @param configuration the journey's configuration
+	 */
+	public JourneyDefinition(
+			@NotNull String journeyId,
+			@NotNull List<JourneyStepDescriptor<S>> steps,
+			@NotNull List<JourneyGroupDescriptor<S>> groups,
+			@NotNull JourneyConfigurationDefinition configuration
+	) {
+		this.journeyId = journeyId;
+		this.steps = List.copyOf(steps);
+		this.groups = List.copyOf(groups);
+		this.configuration = configuration;
+	}
 
 	/**
 	 * Finds a step descriptor by id.
@@ -106,35 +124,32 @@ public final class JourneyDefinition<S> {
 				segments.add(Segment.rootStep(step));
 
 		segments.sort(Comparator
-				.comparingInt((Segment<S> segment) -> segment.order)
-				.thenComparing(segment -> segment.id));
+				.comparingInt((Segment<S> segment) -> segment.order())
+				.thenComparing(Segment::id));
 
 		return segments;
 	}
 
 	private Segment<S> segmentFor(List<Segment<S>> segments, JourneyStepDescriptor<S> step) {
 		if (step.getGroupId() == null || step.getGroupId().isBlank()) {
-			for (Segment<S> segment : segments) {
-				if (segment.groupId == null && Objects.equals(segment.stepId, step.getStepId()))
-					return segment;
-			}
+			for (Segment<S> segment : segments)
+				if (segment.groupId() == null && Objects.equals(segment.stepId(), step.getStepId())) return segment;
+
 			return null;
 		}
 
-		for (Segment<S> segment : segments) {
-			if (segment.groupId != null && segment.groupId.equals(step.getGroupId()))
-				return segment;
-		}
+		for (Segment<S> segment : segments)
+			if (segment.groupId() != null && segment.groupId().equals(step.getGroupId())) return segment;
 
 		return null;
 	}
 
 	private String firstStepIdIn(Segment<S> segment) {
 		if (segment == null) return null;
-		if (segment.groupId == null) return segment.stepId;
+		if (segment.groupId() == null) return segment.stepId();
 
 		return steps.stream()
-				.filter(step -> Objects.equals(segment.groupId, step.getGroupId()))
+				.filter(step -> Objects.equals(segment.groupId(), step.getGroupId()))
 				.sorted(Comparator.comparingInt((JourneyStepDescriptor<S> step) -> step.getOrder())
 						.thenComparing(JourneyStepDescriptor::getStepId))
 				.map(JourneyStepDescriptor::getStepId)
@@ -143,10 +158,10 @@ public final class JourneyDefinition<S> {
 	}
 
 	private String nextInSegment(Segment<S> segment, String currentStepId) {
-		if (segment.groupId == null) return null;
+		if (segment.groupId() == null) return null;
 
 		List<JourneyStepDescriptor<S>> ordered = steps.stream()
-				.filter(step -> Objects.equals(segment.groupId, step.getGroupId()))
+				.filter(step -> Objects.equals(segment.groupId(), step.getGroupId()))
 				.sorted(Comparator.comparingInt((JourneyStepDescriptor<S> step) -> step.getOrder())
 						.thenComparing(JourneyStepDescriptor::getStepId))
 				.toList();
@@ -159,25 +174,12 @@ public final class JourneyDefinition<S> {
 			}
 		}
 
-		if (index < 0 || index + 1 >= ordered.size())
-			return null;
+		if (index < 0 || index + 1 >= ordered.size()) return null;
 
 		return ordered.get(index + 1).getStepId();
 	}
 
-	private static final class Segment<S> {
-		private final String id;
-		private final int order;
-		private final String groupId;
-		private final String stepId;
-
-		private Segment(String id, int order, String groupId, String stepId) {
-			this.id = id;
-			this.order = order;
-			this.groupId = groupId;
-			this.stepId = stepId;
-		}
-
+	private record Segment<S>(@NotNull String id, int order, @Nullable String groupId, @Nullable String stepId) {
 		private static <S> Segment<S> group(JourneyGroupDescriptor<S> group) {
 			return new Segment<>("group:" + group.getGroupId(), group.getOrder(), group.getGroupId(), null);
 		}

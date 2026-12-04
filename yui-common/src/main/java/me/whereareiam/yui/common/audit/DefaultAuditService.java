@@ -3,36 +3,48 @@ package me.whereareiam.yui.common.audit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
+import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.persistence.AuditPersistence;
 import me.whereareiam.yui.api.service.AuditService;
-import me.whereareiam.yui.api.type.audit.AuditCategory;
+import me.whereareiam.yui.api.type.AuditCategory;
 import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionException;
 
 import java.time.Clock;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 /**
  * Posts audit entries to the channel {@code audit.yml} gives their category, or the category the file sends the
  * entry to, and keeps them in the database when {@code store} is on. A channel that cannot be found or written to is
- * logged; the entry is then not posted.
+ * logged; the entry is then not posted. An entry the database fails to keep is logged and still posted. An entry
+ * built for its locale is built in Yui's default one.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DefaultAuditService implements AuditService {
-	private final ObjectProvider<AuditTrail> trail;
-	private final ObjectProvider<AuditPersistence> persistence;
-	private final JDA jda;
-	private final Clock clock;
+	private final @NotNull ObjectProvider<AuditTrail> trail;
+	private final @NotNull ObjectProvider<AuditPersistence> persistence;
+	private final @NotNull ObjectProvider<Settings> settings;
+	private final @NotNull JDA jda;
+	private final @NotNull Clock clock;
 
 	@Override
-	public @NotNull CompletableFuture<Void> audit(@NotNull AuditCategory category, @NotNull String entry, @NotNull MessageCreateData message) {
+	public @NotNull CompletableFuture<Void> audit(
+			@NotNull AuditCategory category,
+			@NotNull String entry,
+			@NotNull MessageCreateData message
+	) {
 		if (trail.getObject().stores(entry)) keep(category, entry, message);
 
 		Optional<String> channelId = channel(category, entry);
@@ -54,6 +66,28 @@ public class DefaultAuditService implements AuditService {
 	}
 
 	@Override
+	public @NotNull CompletableFuture<Void> embed(
+			@NotNull AuditCategory category,
+			@NotNull String entry,
+			@NotNull Function<DiscordLocale, MessageEmbed> embed
+	) {
+		if (!isRecorded(category, entry)) return CompletableFuture.completedFuture(null);
+
+		return audit(category, entry, MessageCreateData.fromEmbeds(embed.apply(settings.getObject().getLocale())));
+	}
+
+	@Override
+	public @NotNull CompletableFuture<Void> text(
+			@NotNull AuditCategory category,
+			@NotNull String entry,
+			@NotNull Function<DiscordLocale, String> text
+	) {
+		if (!isRecorded(category, entry)) return CompletableFuture.completedFuture(null);
+
+		return audit(category, entry, MessageCreateData.fromContent(text.apply(settings.getObject().getLocale())));
+	}
+
+	@Override
 	public boolean isRecorded(@NotNull AuditCategory category, @NotNull String entry) {
 		return isPosted(category, entry) || trail.getObject().stores(entry);
 	}
@@ -64,7 +98,7 @@ public class DefaultAuditService implements AuditService {
 
 		try {
 			store.save(new AuditPersistence.Record(category, entry, clock.instant(), AuditText.of(message)));
-		} catch (RuntimeException exception) {
+		} catch (DataAccessException | TransactionException exception) {
 			log.error("[Audit] Could not keep {}", entry, exception);
 		}
 	}

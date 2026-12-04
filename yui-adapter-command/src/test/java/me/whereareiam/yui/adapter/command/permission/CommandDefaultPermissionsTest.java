@@ -6,7 +6,7 @@ import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.model.command.CommandCooldown;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
-import me.whereareiam.yui.api.model.config.audience.Audiences;
+import me.whereareiam.yui.api.model.config.Audiences;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.CommandCategory;
 import net.dv8tion.jda.api.Permission;
@@ -70,7 +70,13 @@ class CommandDefaultPermissionsTest {
 	}
 
 	private static CommandDefinition definition(Requirements requires) {
-		return new CommandDefinition(true, List.of("test"), "{alias}", CommandCategory.NONE,
-				new CommandCooldown(false, Duration.ofSeconds(0), null), requires, false);
+		return CommandDefinition.builder()
+				.enabled(true)
+				.aliases(List.of("test"))
+				.usage("{alias}")
+				.category(CommandCategory.NONE)
+				.cooldown(new CommandCooldown(false, Duration.ofSeconds(0), null))
+				.requires(requires)
+				.build();
 	}
 }

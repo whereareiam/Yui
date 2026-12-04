@@ -7,11 +7,21 @@ A plugin's files are in `plugins/<id>/`. Extend `PluginConfigProvider` for each:
 
 ```java
 @Getter
-@Setter
 public class GreetingSettings {
-	private String emoji = "👋";
+	private final String emoji;
+
+	public GreetingSettings() {
+		this("👋");
+	}
+
+	@JsonCreator
+	public GreetingSettings(@JsonProperty("emoji") String emoji) {
+		this.emoji = emoji;
+	}
 }
 ```
+
+A model's fields are final: the file is read through the constructor marked `@JsonCreator`, each parameter named by `@JsonProperty` as the key it takes, and the constructor without parameters holds the defaults.
 
 ```java
 @Component
@@ -30,7 +40,7 @@ public class SettingsProvider extends PluginConfigProvider<GreetingSettings> {
 
 The provider is a Spring factory: inject `ObjectProvider<GreetingSettings>` and call `getObject()` where the value is used, so a reload takes effect.
 
-A key of two words is written in kebab case in the file and named with Jackson's `@JsonProperty("verified-role")` on the field.
+A key of two words is written in kebab case in the file and named with Jackson's `@JsonProperty("verified-role")` on the field and on its parameter.
 
 ## A file of named entries
 
@@ -43,4 +53,4 @@ protected Topics load() {
 }
 ```
 
-The entries keep the file's order. A value written in code, such as a default list of requirements, is read with `reader().parse("- audience: moderator", Requirements.class)`.
+The entries keep the file's order. A value written in code, such as a default list of requirements, is read with `getReader().parse("- audience: moderator", Requirements.class)`.
