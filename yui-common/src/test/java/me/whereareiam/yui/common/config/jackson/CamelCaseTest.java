@@ -7,13 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CamelCaseTest {
 	@Test
 	void fromConstant_WritesCamelCase() {
-		assertEquals("localBuilds", CamelCase.fromConstant("LOCAL_BUILDS"));
+		assertEquals("devBuilds", CamelCase.fromConstant("DEV_BUILDS"));
 		assertEquals("yui", CamelCase.fromConstant("YUI"));
 	}
 
 	@Test
 	void toConstant_ReadsCamelCase() {
-		assertEquals("LOCAL_BUILDS", CamelCase.toConstant("localBuilds"));
+		assertEquals("DEV_BUILDS", CamelCase.toConstant("devBuilds"));
 		assertEquals("PLUGINS", CamelCase.toConstant("plugins"));
 	}
 }

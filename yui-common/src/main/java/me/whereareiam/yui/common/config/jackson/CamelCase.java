@@ -6,8 +6,8 @@ import lombok.NoArgsConstructor;
 import java.util.Locale;
 
 /**
- * Turns an enum constant's name into the camel case configuration files write ({@code LOCAL_BUILDS} and
- * {@code localBuilds}) and back.
+ * Turns an enum constant's name into the camel case configuration files write ({@code DEV_BUILDS} and
+ * {@code devBuilds}) and back.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class CamelCase {

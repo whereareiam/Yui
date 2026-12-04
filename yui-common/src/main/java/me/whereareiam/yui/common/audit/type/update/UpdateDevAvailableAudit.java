@@ -1,7 +1,6 @@
 package me.whereareiam.yui.common.audit.type.update;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.api.event.update.UpdateAvailableEvent;
 import me.whereareiam.yui.api.message.Embeds;
@@ -15,9 +14,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Audit handler for dev builds that are behind the latest commits.
+ * Posts update.available when a newer development build is published than the one Yui or a plugin runs.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class UpdateDevAvailableAudit {
@@ -31,16 +29,10 @@ public class UpdateDevAvailableAudit {
 	public void onUpdateAvailableEvent(@NotNull UpdateAvailableEvent event) {
 		if (!event.isDevBuild()) return;
 
-		Integer commitsBehind = event.getCommitsBehind();
-		if (commitsBehind == null) {
-			log.debug("Skipping dev build audit for {} - missing commitsBehind", event.getComponentId());
-			return;
-		}
-
 		String name = event.getComponentName();
 		audit.embed(AuditCategory.SYSTEM, Constants.AuditEntries.UPDATE_AVAILABLE, locale -> embeds.warning()
 				.setTitle(texts.resolve(MESSAGES.title(name), locale))
-				.setDescription(texts.resolve(MESSAGES.description(name, event.getLatestVersion(), commitsBehind), locale))
+				.setDescription(texts.resolve(MESSAGES.description(name, event.getLatestVersion()), locale))
 				.addField(texts.resolve(MESSAGES.fields().latest(), locale), event.getLatestVersion(), true)
 				.addField(texts.resolve(MESSAGES.fields().current(), locale), event.getCurrentVersion(), true)
 				.build());

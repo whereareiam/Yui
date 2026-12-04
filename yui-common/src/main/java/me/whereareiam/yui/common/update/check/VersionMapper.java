@@ -2,22 +2,17 @@ package me.whereareiam.yui.common.update.check;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import me.whereareiam.chassis.model.Version;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.regex.Pattern;
+import java.util.Optional;
 
 /**
- * Reads the version text a build wrote, Yui's or a plugin's, into the {@link VersionKind} the updater chooses by: the
- * one place that looks at the words of a version.
+ * Reads the version text a build wrote, Yui's or a plugin's, as a semantic version: the one place that reads the
+ * words of a version.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class VersionMapper {
-	/** The version of a build made on a developer's machine. */
-	private static final String LOCAL_VERSION = "dev";
-
-	/** {@code 1.2.3} or {@code 1.2.3-RC1}. */
-	private static final Pattern RELEASE = Pattern.compile("\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?");
-
 	/**
 	 * Tells what kind of build a version names.
 	 *
@@ -25,12 +20,20 @@ public final class VersionMapper {
 	 * @return the kind of build
 	 */
 	public static @NotNull VersionKind kindOf(@NotNull String version) {
-		if (LOCAL_VERSION.equalsIgnoreCase(version)) return VersionKind.LOCAL;
-
-		return isReleaseVersion(version) ? VersionKind.RELEASE : VersionKind.BRANCH;
+		return parse(version)
+				.map(parsed -> parsed.isPreRelease() ? VersionKind.PRE_RELEASE : VersionKind.RELEASE)
+				.orElse(VersionKind.UNVERSIONED);
 	}
 
-	static boolean isReleaseVersion(@NotNull String version) {
-		return RELEASE.matcher(version).matches();
+	/**
+	 * @param version a version as a build or a source wrote it, {@code 1.2.3} or {@code v1.2.3}
+	 * @return the version, or empty when it is not semantic
+	 */
+	static @NotNull Optional<Version> parse(@NotNull String version) {
+		try {
+			return Optional.of(Version.parse(version));
+		} catch (IllegalArgumentException notSemantic) {
+			return Optional.empty();
+		}
 	}
 }

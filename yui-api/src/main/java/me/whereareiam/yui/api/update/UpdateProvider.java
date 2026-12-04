@@ -4,7 +4,6 @@ import me.whereareiam.yui.api.model.update.UpdateSource;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -29,13 +28,12 @@ public interface UpdateProvider {
 	@NotNull Optional<String> fetchLatest(@NotNull UpdateSource source) throws IOException;
 
 	/**
-	 * Fetches recent updates or commits from the update source.
-	 * Primarily used for development builds to check commit count.
+	 * Fetches the version of the newest pre-release, such as a development build {@code 1.2.1-dev.3+a92e014}, which a
+	 * development build is compared with.
 	 *
 	 * @param source the update source configuration
-	 * @param limit  the maximum number of recent updates to fetch
-	 * @return list of recent version identifiers (tags, commit hashes, etc.)
-	 * @throws IOException if an error occurs while fetching updates
+	 * @return the newest pre-release's version, or empty if there is none
+	 * @throws IOException if an error occurs while fetching it
 	 */
-	@NotNull List<String> fetchRecentUpdates(@NotNull UpdateSource source, int limit) throws IOException;
+	@NotNull Optional<String> fetchLatestPreRelease(@NotNull UpdateSource source) throws IOException;
 }

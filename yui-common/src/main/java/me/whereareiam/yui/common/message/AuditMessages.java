@@ -113,8 +113,6 @@ public interface AuditMessages {
 
 	interface Update {
 		@NotNull Available available();
-
-		@NotNull LocalBuild localBuild();
 	}
 
 	interface Available {
@@ -146,7 +144,7 @@ public interface AuditMessages {
 		@NotNull Message title(@NotNull String name);
 
 		@Default("A newer dev build of {name} is available: {latest}")
-		@NotNull Message description(@NotNull String name, @NotNull String latest, int commits);
+		@NotNull Message description(@NotNull String name, @NotNull String latest);
 
 		@NotNull Fields fields();
 
@@ -159,11 +157,4 @@ public interface AuditMessages {
 		}
 	}
 
-	interface LocalBuild {
-		@Default("🛠️ Local development build")
-		@NotNull Message title(@NotNull String name);
-
-		@Default("You are running a local dev build of {name}")
-		@NotNull Message description(@NotNull String name);
-	}
 }

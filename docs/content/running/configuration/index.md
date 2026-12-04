@@ -32,7 +32,7 @@ intents: [GUILD_MESSAGES, MESSAGE_CONTENT, GUILD_MEMBERS, GUILD_PRESENCES, GUILD
 updater:
   interval: 1d
   check: [yui, plugins]
-  warn: [updates, localBuilds]
+  warn: [updates, devBuilds]
 ```
 
 | Setting | Default | Meaning |
@@ -43,7 +43,7 @@ updater:
 | `intents` | as above | The gateway intents Yui asks Discord for. |
 | `updater.interval` | `1d` | How often Yui looks for new versions. |
 | `updater.check` | `yui`, `plugins` | What it looks for. |
-| `updater.warn` | `updates`, `localBuilds` | What it posts to the audit trail's system category. |
+| `updater.warn` | `updates`, `devBuilds` | What it warns about in the log: a newer release, and for a development build a newer published development build. The audit trail's system category gets both either way. |
 
 ## persistence.yml
 

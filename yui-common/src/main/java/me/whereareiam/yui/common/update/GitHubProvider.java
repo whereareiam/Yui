@@ -18,13 +18,12 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.util.Arrays;
-import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
- * Update provider for GitHub repositories.
- * Fetches releases and commits from the GitHub API.
+ * Update provider for GitHub repositories: the latest release and the newest pre-release of a repository, from
+ * GitHub's API.
  */
 @Component
 public class GitHubProvider implements UpdateProvider {
@@ -32,6 +31,9 @@ public class GitHubProvider implements UpdateProvider {
 	private static final String PROVIDER_ID = "github";
 	private static final String DEFAULT_API_BASE = "https://api.github.com";
 	private static final String API_BASE_PROPERTY = "yui.update.github.base-url";
+
+	/** How many of the newest releases are read to find the newest pre-release. */
+	private static final int RELEASES_READ = 30;
 
 	@Override
 	public String getId() {
@@ -54,14 +56,17 @@ public class GitHubProvider implements UpdateProvider {
 	}
 
 	@Override
-	public List<String> fetchRecentUpdates(UpdateSource source, int limit) throws IOException {
-		String api = apiBase() + "/repos/" + source.getId() + "/commits?per_page=" + limit;
+	public @NotNull Optional<String> fetchLatestPreRelease(@NotNull UpdateSource source) throws IOException {
+		String api = apiBase() + "/repos/" + source.getId() + "/releases?per_page=" + RELEASES_READ;
 
 		try (InputStream in = request(api)) {
-			GitHubCommit[] commits = JSON.read(in, GitHubCommit[].class);
-			return Arrays.stream(commits)
-					.map(GitHubCommit::getSha)
-					.collect(Collectors.toList());
+			GitHubRelease[] releases = JSON.read(in, GitHubRelease[].class);
+
+			return Arrays.stream(releases)
+					.filter(GitHubRelease::isPrerelease)
+					.map(GitHubRelease::getTagName)
+					.filter(Objects::nonNull)
+					.findFirst();
 		}
 	}
 
@@ -86,27 +91,18 @@ public class GitHubProvider implements UpdateProvider {
 		return value;
 	}
 
-	/** A release as GitHub's API answers it; only its tag is read. */
+	/** A release as GitHub's API answers it, newest first in a list; its tag and whether it is a pre-release are read. */
 	@Getter
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	private static final class GitHubRelease {
 		private final @Nullable String tagName;
+		private final boolean prerelease;
 
 		@JsonCreator
-		private GitHubRelease(@JsonProperty("tag_name") @Nullable String tagName) {
+		private GitHubRelease(@JsonProperty("tag_name") @Nullable String tagName, @JsonProperty("prerelease") boolean prerelease) {
 			this.tagName = tagName;
+			this.prerelease = prerelease;
 		}
 	}
 
-	/** A commit as GitHub's API answers it; only its hash is read. */
-	@Getter
-	@JsonIgnoreProperties(ignoreUnknown = true)
-	private static final class GitHubCommit {
-		private final @NotNull String sha;
-
-		@JsonCreator
-		private GitHubCommit(@JsonProperty("sha") @NotNull String sha) {
-			this.sha = sha;
-		}
-	}
 }

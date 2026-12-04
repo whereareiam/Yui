@@ -57,7 +57,7 @@ class ConfiguraConfigurationTest {
 				locale: de
 				updater:
 				  interval: 1h30m
-				  warn: [updates, localBuilds]
+				  warn: [updates, devBuilds]
 				""");
 
 		Settings settings = configura.merge(file("settings"), new SettingsTemplate().supply(new Settings()));
@@ -65,7 +65,7 @@ class ConfiguraConfigurationTest {
 		assertEquals("856839365938118698", settings.getGuild());
 		assertEquals(DiscordLocale.GERMAN, settings.getLocale());
 		assertEquals(5400, settings.getUpdater().getInterval().getSeconds());
-		assertEquals(Set.of(UpdateWarning.UPDATES, UpdateWarning.LOCAL_BUILDS), settings.getUpdater().getWarn());
+		assertEquals(Set.of(UpdateWarning.UPDATES, UpdateWarning.DEV_BUILDS), settings.getUpdater().getWarn());
 		assertEquals(Set.of(UpdateCheck.YUI, UpdateCheck.PLUGINS), settings.getUpdater().getCheck());
 		assertNull(settings.getToken());
 	}

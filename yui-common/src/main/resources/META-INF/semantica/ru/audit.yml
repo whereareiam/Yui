@@ -41,6 +41,3 @@ update:
       fields:
         latest: "Последняя версия"
         current: "Текущая версия"
-  local-build:
-    title: "🛠️ Локальная dev-сборка"
-    description: "Запущена локальная dev-сборка {name}"

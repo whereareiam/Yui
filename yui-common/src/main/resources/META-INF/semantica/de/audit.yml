@@ -41,6 +41,3 @@ update:
       fields:
         latest: "Neueste Version"
         current: "Aktuelle Version"
-  local-build:
-    title: "🛠️ Lokaler Entwicklungs-Build"
-    description: "Du verwendest einen lokalen Dev-Build von {name}"

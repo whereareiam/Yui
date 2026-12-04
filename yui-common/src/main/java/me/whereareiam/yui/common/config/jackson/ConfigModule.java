@@ -34,7 +34,7 @@ import java.util.function.Function;
 /**
  * Yui's value types as configuration files write them: a {@link Duration} as {@code 1h30m}, a {@link Color} as
  * {@code #B57E3F}, a {@link DiscordLocale} as its tag ({@code en-US}), the updater's choices in camel case
- * ({@code localBuilds}). A list may also be written as its one value, and text may name environment variables
+ * ({@code devBuilds}). A list may also be written as its one value, and text may name environment variables
  * ({@code "${DISCORD_TOKEN}"}), which are read when the file is.
  */
 public final class ConfigModule extends SimpleModule {

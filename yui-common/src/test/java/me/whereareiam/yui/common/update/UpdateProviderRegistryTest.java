@@ -171,8 +171,8 @@ class UpdateProviderRegistryTest {
 			}
 
 			@Override
-			public List<String> fetchRecentUpdates(UpdateSource source, int limit) {
-				return List.of("abc123", "def456");
+			public Optional<String> fetchLatestPreRelease(UpdateSource source) {
+				return Optional.of("1.0.1-dev.2+abc1234");
 			}
 		};
 	}

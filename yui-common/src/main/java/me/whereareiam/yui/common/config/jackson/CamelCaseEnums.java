@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import java.io.IOException;
 
 /**
- * Lets every enum of a configuration file be written in camel case ({@code nothing}, {@code localBuilds}), a
+ * Lets every enum of a configuration file be written in camel case ({@code nothing}, {@code devBuilds}), a
  * plugin's too, beside its constant's own name. Text that is neither goes to the enum's usual reading, so an enum
  * with names of its own keeps them.
  */
