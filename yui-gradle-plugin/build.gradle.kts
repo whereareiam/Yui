@@ -21,10 +21,18 @@ gradlePlugin {
             displayName = "Yui plugin"
             description = project.description
         }
+        create("yuiTexts") {
+            id = "me.whereareiam.yui.texts"
+            implementationClass = "me.whereareiam.yui.gradle.texts.YuiTexts"
+            displayName = "Yui texts"
+            description = "Declares texts with Semantica's processor and checks the texts shipped for other locales against them."
+        }
     }
 }
 
 dependencies {
+    implementation(libs.snakeyaml)
+
     testImplementation(gradleTestKit())
     testImplementation(platform(libs.junit.bom))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -34,7 +42,7 @@ dependencies {
 
 // The Semantica processor Yui is built with, read by YuiPluginBuild so every plugin declares its texts with it.
 val writeYuiLibraries = tasks.register<WriteProperties>("writeYuiLibraries") {
-    destinationFile.set(layout.buildDirectory.file("generated/yui-libraries/me/whereareiam/yui/gradle/yui-libraries.properties"))
+    destinationFile.set(layout.buildDirectory.file("generated/yui-libraries/me/whereareiam/yui/gradle/texts/yui-libraries.properties"))
     property("semantica-processor", libs.semantica.processor.map { "${it.module}:${it.version}" })
 }
 

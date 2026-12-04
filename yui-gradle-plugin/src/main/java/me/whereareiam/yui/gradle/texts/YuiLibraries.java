@@ -1,4 +1,4 @@
-package me.whereareiam.yui.gradle;
+package me.whereareiam.yui.gradle.texts;
 
 import org.gradle.api.GradleException;
 

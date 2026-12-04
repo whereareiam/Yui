@@ -118,6 +118,17 @@ Message name = TOPICS.topic(id).name();
 String shown = texts.has(name) ? texts.resolve(name, member) : id;
 ```
 
+## Other languages
+
+The processor writes the defaults of `@Default` in English. A plugin ships its texts in other languages in its jar, as files beside them: `src/main/resources/META-INF/semantica/<locale>/` with the path of the interface's prefix, `ru/greeting/commands.yml` for `@Messages("greeting.commands")`, holding the same keys:
+
+```yaml
+hello:
+  reply: "Привет, {mention}"
+```
+
+A server's `plugins/<id>/messages/<locale>/` replaces any of them, text by text. `me.whereareiam.yui.plugin` checks them on `check` with `verifyTexts`: every language holds every declared text and no other, and inserts no value its default does not have. `build/verify-texts/report.txt` names each mismatch.
+
 ## Yui's own texts
 
 Yui's API declares texts plugins share: `Words` (`Cancel`, `Continue`, `Back`, ... and the command categories), `LanguageMessages` (the names of the languages `languages.yml` offers) and `CommandErrorMessages` (what a member reads when a command cannot run). Use them through `new GeneratedWords()` and the others, like a plugin's own.

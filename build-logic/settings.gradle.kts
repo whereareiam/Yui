@@ -1,5 +1,8 @@
 rootProject.name = "build-logic"
 
+// The plugin that builds and checks texts, for the conventions to apply.
+includeBuild("../yui-gradle-plugin")
+
 pluginManagement {
     repositories {
         gradlePluginPortal()
