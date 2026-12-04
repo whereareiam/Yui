@@ -1,10 +1,11 @@
 plugins {
     `java-gradle-plugin`
     `maven-publish`
+    alias(libs.plugins.toolkit.versioning)
 }
 
+// Versioned as Yui is: VERSION in CI, else a development build of the next release, from git.
 group = "me.whereareiam.yui"
-version = providers.gradleProperty("yuiVersion").orElse("dev").get()
 description = "Builds a plugin of Yui: writes yui-plugin.yml from the build and bundles the plugin's own modules into its jar."
 
 java {

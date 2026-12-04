@@ -104,7 +104,7 @@ class YuiPluginBuildTest {
 	}
 
 	@Test
-	void aVersionThatIsNoSemanticOne_IsWrittenAsAPreRelease() throws IOException {
+	void aVersionThatIsNoSemanticOne_StopsTheBuild() throws IOException {
 		write("settings.gradle.kts", "rootProject.name = \"greeting\"");
 		write("build.gradle.kts", """
 				plugins { id("me.whereareiam.yui.plugin") }
@@ -115,10 +115,9 @@ class YuiPluginBuildTest {
 				}
 				""");
 
-		GradleRunner.create().withProjectDir(project.toFile()).withPluginClasspath().withArguments("yuiPluginDescriptor").build();
+		String output = GradleRunner.create().withProjectDir(project.toFile()).withPluginClasspath().withArguments("yuiPluginDescriptor").buildAndFail().getOutput();
 
-		String descriptor = Files.readString(project.resolve("build/generated/yui-plugin/yui-plugin.yml"));
-		assertEquals("version: \"0.0.0-dev\"", descriptor.lines().skip(1).findFirst().orElseThrow());
+		assertTrue(output.contains("A plugin's version is a semantic version"), output);
 	}
 
 	private void write(String path, String content) throws IOException {

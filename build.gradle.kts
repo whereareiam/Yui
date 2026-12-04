@@ -8,10 +8,8 @@ plugins {
     alias(libs.plugins.attache) apply false
 }
 
-// The version comes from the VERSION variable in CI and falls back to yuiVersion locally.
-val projectVersion = extensions.getByType<ToolkitVersioningExtension>().apply {
-    defaultVersion.set(providers.gradleProperty("yuiVersion"))
-}.resolvedVersion().get()
+// VERSION in CI; without it a development build of the next release, worked out from git.
+val projectVersion = extensions.getByType<ToolkitVersioningExtension>().resolvedVersion().get()
 
 allprojects {
     group = "me.whereareiam.yui"

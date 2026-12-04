@@ -1,5 +1,12 @@
 rootProject.name = "yui-gradle-plugin"
 
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven("https://registry.whereareiam.me/maven/packages")
+    }
+}
+
 dependencyResolutionManagement {
     repositories {
         gradlePluginPortal()

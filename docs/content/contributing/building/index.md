@@ -9,7 +9,7 @@ Yui builds with Gradle and a Java 25 toolchain, which Gradle downloads when the 
 ./gradlew build
 ```
 
-`build/libs/Yui.jar` is Yui; each plugin's jar is in its `build/libs/`. A build made in CI is versioned as the next release with the commits since the last one and the commit, such as `1.1.0-dev.17+a92e014` (devops' `release/version/resolve`); a release is its own version. The build checks the module layout (`verifyArchitecture`) and runs every test.
+`build/libs/Yui.jar` is Yui; each plugin's jar is in its `build/libs/`. A build made in CI is versioned as the next release with the commits since the last one and the commit, such as `1.1.0-dev.17+a92e014` (devops' `release/version/resolve`); a release is its own version. A build on your machine takes the same form from git, through toolkit's versioning plugin: the next patch of the last release tag, the commits since and the commit. A plugin's version must be semantic, since Chassis reads no other, so Yui's Gradle plugin stops a build whose version is not. The build checks the module layout (`verifyArchitecture`) and runs every test.
 
 Database tests run on H2, and on PostgreSQL and MariaDB through Testcontainers when Docker is available; without Docker those are skipped, not failed. The Gradle plugin that builds plugins is its own build, `yui-gradle-plugin/`:
 

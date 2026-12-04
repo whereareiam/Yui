@@ -75,10 +75,12 @@ public abstract class WriteDescriptor extends DefaultTask {
 		entries.forEach(entry -> yaml.append("  - ").append(entry).append('\n'));
 	}
 
-	// Chassis reads semantic versions only: a build's version that is none, such as dev or dev-1a2b3c4, becomes a
-	// pre-release below every release (0.0.0-dev).
+	// Chassis reads semantic versions only, so a version that is none stops the build here, not Yui at startup.
 	private static String semantic(String version) {
-		return version.matches("\\d+(\\.\\d+){0,2}([-+].*)?") ? version : "0.0.0-" + version;
+		if (!version.matches("\\d+\\.\\d+\\.\\d+([-+].*)?"))
+			throw new GradleException("A plugin's version is a semantic version, such as 1.2.0 or 1.2.1-dev.3+a92e014; " + version + " is none");
+
+		return version;
 	}
 
 	private static String quoted(String text) {
