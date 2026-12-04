@@ -1,0 +1,36 @@
+exception: "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es später erneut."
+command:
+  title: "Befehl nicht gefunden"
+  description: "Diesen Befehl gibt es nicht. Prüfe den Namen und versuche es erneut."
+syntax:
+  title: "Ungültige Syntax"
+  description: "Die Befehlssyntax ist falsch."
+  correct-usage: "Korrekte Nutzung"
+argument:
+  title: "Ungültiges Argument"
+  description: "Eines deiner Argumente konnte nicht verarbeitet werden."
+  error-details: "Fehlerdetails"
+permission:
+  title: "Keine Berechtigung"
+  description: "Du hast keine Berechtigung, diesen Befehl zu nutzen."
+  required-permission: "Benötigte Berechtigung"
+sender:
+  title: "Ungültiger Ausführer"
+  description: "Dieser Befehl kann hier nicht verwendet werden."
+unexpected:
+  title: "Unerwarteter Fehler"
+  description:
+    - "Beim Verarbeiten deines Befehls ist ein unerwarteter Fehler aufgetreten:"
+    - "```"
+    - "{value}"
+    - "```"
+requirement:
+  title: "Du hast anscheinend keine Rechte"
+  description: "Du erfüllst leider nicht die Voraussetzungen für diesen Befehl."
+cooldown:
+  title: "Nicht so schnell"
+  description: "Du kannst diesen Befehl in {seconds, plural, one {# Sekunde} other {# Sekunden}} wieder nutzen."
+validation:
+  same-user: "Du kannst diesen Befehl nicht auf dich selbst anwenden!"
+  user-required: "Der Nutzer-Parameter ist erforderlich!"
+  invalid-button: "Ungültige Button-Konfiguration!"

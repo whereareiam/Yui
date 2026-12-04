@@ -1,0 +1,50 @@
+member:
+  join:
+    title: "👋 Nutzer beigetreten"
+    description: "{mention} ist dem Server beigetreten"
+    fields:
+      target: "Ziel"
+      account-created: "Account erstellt"
+  leave:
+    title: "👋 Nutzer gegangen"
+    description: "{mention} hat den Server verlassen"
+    fields:
+      target: "Ziel"
+      user: "Nutzer"
+      roles: "Rollen"
+      none: "Keine"
+  kick:
+    title: "🔨 Nutzer gekickt"
+    description: "{mention} wurde vom Server gekickt"
+    fields:
+      target: "Ziel"
+      reason: "Grund"
+      moderator: "Moderator"
+  role:
+    given:
+      title: "🎭 Rolle vergeben"
+      description: "{mention} hat {roleMention} erhalten"
+    taken:
+      title: "🎭 Rolle entzogen"
+      description: "{mention} hat {roleMention} verloren"
+    fields:
+      target: "Ziel"
+      role: "Rolle"
+      reason: "Grund"
+update:
+  available:
+    release:
+      title: "⬆️ Update verfügbar"
+      description: "Eine neue Version von {name} ist verfügbar!"
+      fields:
+        current: "Aktuelle Version"
+        latest: "Neueste Version"
+    dev:
+      title: "⬆️ Updates verfügbar"
+      description: "Ein neuerer Dev-Build von {name} ist verfügbar: {latest}"
+      fields:
+        latest: "Neueste Version"
+        current: "Aktuelle Version"
+  local-build:
+    title: "🛠️ Lokaler Entwicklungs-Build"
+    description: "Du verwendest einen lokalen Dev-Build von {name}"

@@ -3,7 +3,7 @@ title: Texts
 description: Translate Yui and change what it says, file by file, in messages/<locale>/.
 ---
 
-Everything Yui says is a text with a key. Yui brings English texts; you change or translate them in `messages/<locale>/`, a folder per Discord locale, with one file per subject:
+Everything Yui says is a text with a key. Yui brings its texts in English, Russian and German; you change them, or add another language, in `messages/<locale>/`, a folder per Discord locale, with one file per subject. A text you write there replaces the one Yui brings, and only that text:
 
 ```text
 messages/
