@@ -34,7 +34,26 @@ tasks.named<BootJar>("bootJar") {
     destinationDirectory.set(rootProject.layout.buildDirectory.dir("libs"))
 }
 
+// The plugins of this repository, as their jars, for YuiApplicationTest to start in Yui's context.
+val testPluginJars = configurations.dependencyScope("testPluginJars")
+val testPlugins = configurations.resolvable("testPlugins") {
+    extendsFrom(testPluginJars.get())
+    isTransitive = false
+    attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+}
+
+dependencies {
+    "testPluginJars"(project(":plugins:plugin-onboarding"))
+    "testPluginJars"(project(":plugins:plugin-interests"))
+}
+
 // Started without YuiLauncher, Yui makes its own library manager, which reaches into the JDK's class loader.
 tasks.test {
     jvmArgs("--add-opens=java.base/jdk.internal.loader=ALL-UNNAMED")
+
+    val plugins = testPlugins.map { it.incoming.files }
+    inputs.files(plugins)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dyui.test.plugins=" + plugins.get().files.joinToString(File.pathSeparator))
+    })
 }
