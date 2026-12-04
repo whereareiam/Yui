@@ -11,6 +11,7 @@ concurrency:
 permissions:
   contents: read
   checks: write
+  pull-requests: read
 
 jobs:
   checks:
@@ -19,4 +20,4 @@ jobs:
     uses: ./.github/workflows/reusable-verify.yml
     with:
       ref: ${{ github.sha }}
-      version: pr-${{ github.event.pull_request.number }}
+      # No version of its own: Chassis loads the plugins' jars, whose version must be semantic.
