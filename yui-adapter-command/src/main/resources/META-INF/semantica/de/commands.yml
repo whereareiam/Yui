@@ -23,7 +23,7 @@ help:
     moderation: "Befehle, um Ordnung zu halten und Nutzer zu verwalten"
     administration: "Erweiterte Einstellungen und Serververwaltung"
 clear:
-  description: "Löscht die Profildaten eines Nutzers und legt das Profil neu an. Das kann nicht rückgängig gemacht werden."
+  description: "Löscht die Profildaten eines Nutzers und legt sie neu an. Lässt sich nicht rückgängig machen."
   example: "/yui clear @Asuna"
   variables:
     user: "Das Mitglied, dessen Profil gelöscht wird"
