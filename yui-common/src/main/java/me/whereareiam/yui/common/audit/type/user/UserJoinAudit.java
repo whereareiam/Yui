@@ -2,12 +2,12 @@ package me.whereareiam.yui.common.audit.type.user;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.Constants;
+import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.service.AuditService;
 import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.common.message.AuditMessages;
 import me.whereareiam.yui.common.message.GeneratedAuditMessages;
-import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.jetbrains.annotations.NotNull;
@@ -27,6 +27,7 @@ public class UserJoinAudit extends ListenerAdapter {
 
 	private final @NotNull TextService texts;
 	private final @NotNull AuditService audit;
+	private final @NotNull Embeds embeds;
 
 	@Override
 	public void onGuildMemberJoin(@NonNull GuildMemberJoinEvent event) {
@@ -35,7 +36,7 @@ public class UserJoinAudit extends ListenerAdapter {
 			String description = texts.resolve(MESSAGES.description(event.getUser().getAsMention()), locale);
 			String targetField = texts.resolve(MESSAGES.fields().target(), locale);
 			String accountCreatedField = texts.resolve(MESSAGES.fields().accountCreated(), locale);
-			return new EmbedBuilder()
+			return embeds.info()
 					.setTitle(title)
 					.setDescription(description)
 					.addField(targetField, event.getUser().getAsMention(), true)

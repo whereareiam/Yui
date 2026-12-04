@@ -54,6 +54,15 @@ public interface AuditMessages {
 		interface Fields {
 			@Default("Target")
 			@NotNull Message target();
+
+			@Default("User")
+			@NotNull Message user();
+
+			@Default("Roles")
+			@NotNull Message roles();
+
+			@Default("None")
+			@NotNull Message none();
 		}
 	}
 
