@@ -19,7 +19,8 @@ import java.util.stream.Stream;
 
 /**
  * Compares the locales shipped beside the defaults with the defaults, key by key: every locale holds every key and no
- * other, and inserts no value its default does not have. A locale folder is read as Semantica reads one: the path of
+ * other, and inserts no value its default does not have. A text whose key a limit names, the defaults' too, is at most
+ * that long. A locale folder is read as Semantica reads one: the path of
  * a file is the prefix of its keys; JSON and YAML alike, a list of strings being one text of several lines.
  */
 final class ShippedTexts {
@@ -29,11 +30,13 @@ final class ShippedTexts {
 	/**
 	 * @param defaults the folder of the defaults' locale
 	 * @param shipped  the folder that holds a folder per shipped locale
+	 * @param limits   the most characters of a text, by a pattern its whole key matches
 	 * @return each mismatch, as {@code <locale> <key>: <what>}
 	 */
-	static List<String> mismatches(Path defaults, Path shipped) {
+	static List<String> mismatches(Path defaults, Path shipped, Map<String, Integer> limits) {
 		Map<String, String> declared = texts(defaults);
 		List<String> mismatches = new ArrayList<>();
+		lengths(YuiTexts.DEFAULT_LOCALE, declared, limits, mismatches);
 
 		for (Path locale : locales(shipped)) {
 			String name = locale.getFileName().toString();
@@ -42,6 +45,7 @@ final class ShippedTexts {
 			keys.addAll(texts.keySet());
 
 			keys.forEach(key -> compare(name, key, declared.get(key), texts.get(key), mismatches));
+			lengths(name, texts, limits, mismatches);
 		}
 
 		return mismatches;
@@ -61,6 +65,13 @@ final class ShippedTexts {
 		MessageArguments.of(text).stream()
 				.filter(argument -> !allowed.contains(argument))
 				.forEach(argument -> mismatches.add(locale + " " + key + ": inserts {" + argument + "}, which its default does not"));
+	}
+
+	private static void lengths(String locale, Map<String, String> texts, Map<String, Integer> limits, List<String> mismatches) {
+		texts.forEach((key, text) -> limits.forEach((pattern, most) -> {
+			if (key.matches(pattern) && text.length() > most)
+				mismatches.add(locale + " " + key + ": is " + text.length() + " characters long, at most " + most + " fit");
+		}));
 	}
 
 	private static List<Path> locales(Path shipped) {

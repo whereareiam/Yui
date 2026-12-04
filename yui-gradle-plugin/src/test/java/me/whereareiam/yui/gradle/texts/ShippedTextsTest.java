@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -34,8 +35,18 @@ class ShippedTextsTest {
 		), mismatches());
 	}
 
+	@Test
+	void aCommandsDescription_LongerThanItsLimit_IsNamedInEveryLocale() throws IOException {
+		write("en-US/greeting/commands.json", "{\"hello\": {\"description\": \"Says hello to a member\"}}");
+		write("de/greeting/commands.yml", "hello:\n  description: \"Begrüßt ein Mitglied\"\n");
+
+		assertEquals(List.of(
+				"en-US greeting.commands.hello.description: is 22 characters long, at most 20 fit"
+		), mismatches());
+	}
+
 	private List<String> mismatches() {
-		return ShippedTexts.mismatches(folder.resolve("defaults/en-US"), folder.resolve("shipped"));
+		return ShippedTexts.mismatches(folder.resolve("defaults/en-US"), folder.resolve("shipped"), Map.of("(.+\\.)?commands\\.[^.]+\\.description", 20));
 	}
 
 	private void write(String path, String content) throws IOException {

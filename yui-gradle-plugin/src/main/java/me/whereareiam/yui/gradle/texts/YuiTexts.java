@@ -8,6 +8,7 @@ import org.gradle.api.tasks.compile.JavaCompile;
 import org.gradle.language.base.plugins.LifecycleBasePlugin;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * {@code me.whereareiam.yui.texts}: how a module of Yui or a plugin declares its texts and ships them. It compiles with
@@ -20,6 +21,12 @@ public class YuiTexts implements Plugin<Project> {
 	static final String DEFAULT_LOCALE = "en-US";
 
 	private static final List<String> ARGUMENTS = List.of("-parameters", "-Asemantica.locale=" + DEFAULT_LOCALE);
+
+	/** What Discord shows of a command, Yui's or a plugin's: its description and each argument's, at most 100 characters. */
+	private static final Map<String, Integer> DISCORD = Map.of(
+			"(.+\\.)?commands\\.[^.]+\\.description", 100,
+			"(.+\\.)?commands\\.[^.]+\\.variables\\.[^.]+", 100
+	);
 
 	@Override
 	public void apply(Project project) {
@@ -37,6 +44,7 @@ public class YuiTexts implements Plugin<Project> {
 			task.setDescription("Checks that the texts shipped for other locales match the declared defaults.");
 			task.getDefaults().set(compile.flatMap(it -> it.getDestinationDirectory().dir("META-INF/semantica/" + DEFAULT_LOCALE)));
 			task.getShipped().set(project.getLayout().getProjectDirectory().dir("src/main/resources/META-INF/semantica"));
+			task.getLimits().set(DISCORD);
 			task.getReport().set(project.getLayout().getBuildDirectory().file("verify-texts/report.txt"));
 		});
 		project.getTasks().named(LifecycleBasePlugin.CHECK_TASK_NAME, check -> check.dependsOn(verify));
