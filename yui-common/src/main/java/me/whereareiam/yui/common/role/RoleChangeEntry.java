@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * The audit entry {@code member.role} of one change: the roles a member got and the roles they lost, each with the
- * fact it follows; in the success colour when they only got roles, the warning one when they only lost them.
+ * The audit entry {@code member.role} of one change: the roles a member got and the roles they lost; in the success
+ * colour when they only got roles, the warning one when they only lost them.
  */
 @Component
 @RequiredArgsConstructor
@@ -53,11 +53,11 @@ class RoleChangeEntry {
 		return embed.setTimestamp(Instant.now()).build();
 	}
 
-	// One line a role: its mention and the fact it follows.
+	// One line a role, its mention: the role says what it stands for, and the fact stays in the log and Discord's.
 	private static String lines(List<RoleChange> changes, boolean given) {
 		return changes.stream()
 				.filter(change -> change.isGiven() == given)
-				.map(change -> change.getRole().getAsMention() + " · " + change.getFact())
+				.map(change -> change.getRole().getAsMention())
 				.collect(Collectors.joining("\n"));
 	}
 }
