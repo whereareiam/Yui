@@ -3,19 +3,17 @@ package me.whereareiam.yui.adapter.command;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.chassis.ExtensionContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.context.ApplicationContext;
 
 /**
- * The namespace the definition ids of one context are tracked under: a plugin's context names its plugin with a
- * {@code pluginId} bean, and its ids are tracked as {@code <pluginId>:<id>}; Yui's own context has none.
+ * The namespace the definition ids of one context are tracked under: a plugin's context holds the plugin's
+ * {@link ExtensionContext}, and its ids are tracked as {@code <pluginId>:<id>}; Yui's own context holds none.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class DefinitionNamespace {
-	private static final String PLUGIN_ID_BEAN = "pluginId";
-
 	/**
 	 * The plugin the context belongs to, or {@code null} for Yui's own.
 	 */
@@ -27,11 +25,12 @@ final class DefinitionNamespace {
 	 * @return its namespace
 	 */
 	static @NotNull DefinitionNamespace of(@NotNull ApplicationContext context) {
-		try {
-			return new DefinitionNamespace(context.getBean(PLUGIN_ID_BEAN, String.class));
-		} catch (NoSuchBeanDefinitionException notAPlugin) {
-			return new DefinitionNamespace(null);
-		}
+		String[] extensions = context.getBeanNamesForType(ExtensionContext.class);
+		if (extensions.length == 0) return new DefinitionNamespace(null);
+
+		ExtensionContext extension = context.getBean(extensions[0], ExtensionContext.class);
+
+		return new DefinitionNamespace(extension.descriptor().getId());
 	}
 
 	/**

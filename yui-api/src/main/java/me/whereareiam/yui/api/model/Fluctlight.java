@@ -12,7 +12,7 @@ import java.util.Set;
  * A snapshot of what Yui knows about a Discord user: the user and the facts kept about them, such as the languages
  * they speak.
  * <p>
- * A snapshot never changes. A change goes through {@link me.whereareiam.yui.api.fluctlight.FluctlightService}, which saves
+ * A snapshot never changes. A change goes through {@link me.whereareiam.yui.api.service.FluctlightService}, which saves
  * it and returns a new snapshot; one taken earlier keeps the values it was taken with. Plugins keep their own facts
  * about a user in their own tables.
  * <pre>{@code
