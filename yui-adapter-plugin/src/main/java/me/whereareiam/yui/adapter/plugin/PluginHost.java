@@ -39,7 +39,10 @@ public class PluginHost implements PluginManager {
 	private static final List<String> EXPORTS = List.of(
 			"me.whereareiam.yui.api", "me.whereareiam.chassis", "me.whereareiam.conditia", "me.whereareiam.semantica",
 			"org.springframework", "net.dv8tion.jda", "org.jetbrains.annotations", "jakarta.persistence",
-			"jakarta.annotation", "com.fasterxml.jackson.annotation"
+			"jakarta.annotation", "com.fasterxml.jackson.annotation", "org.slf4j",
+			// Proxies made in a plugin's own loader: Hibernate's of its entities, Spring's (AOP Alliance's interfaces) of
+			// its repositories.
+			"org.hibernate", "org.aopalliance"
 	);
 
 	private final ChassisHost<ExtensionContext, Fields> host;
