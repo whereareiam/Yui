@@ -16,8 +16,8 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 /**
- * {@code /status}: what Yui runs with, for whoever looks after it. The description lists the installed plugins and
- * their states ({@link PluginListing}); the fields show the runtime ({@link RuntimeFields}).
+ * {@code /status}: what Yui runs with, for whoever looks after it. Its fields list the installed plugins and their
+ * states ({@link PluginListing}) and show the runtime ({@link RuntimeFields}).
  */
 @Component
 @RequiredArgsConstructor
@@ -36,7 +36,8 @@ public class StatusCommand {
 
 		EmbedBuilder embed = embeds.info();
 		embed.setTitle(texts.resolve(MESSAGES.overview().title(), fluctlight));
-		embed.setDescription(plugins.description(fluctlight));
+		embed.setDescription(texts.resolve(MESSAGES.overview().description(), fluctlight));
+		plugins.addTo(embed, fluctlight);
 		runtime.addTo(embed, fluctlight);
 
 		interaction.getReplyCallback()

@@ -5,9 +5,7 @@ import me.whereareiam.semantica.declaration.Default;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code commands.status}: Yui's runtime and its plugins. {@code <plugins>} in the description is where the plugins'
- * list goes; a plugin's line names its {@code <name>}, {@code <version>}, {@code <authors>}, {@code <id>},
- * {@code <jar>} and {@code <status>}.
+ * {@code commands.status}: Yui's runtime and its plugins, a line each, with a mark of its state before its id.
  */
 public interface StatusMessages {
 	@Default("Show Yui runtime environment and debug information")
@@ -24,9 +22,7 @@ public interface StatusMessages {
 
 		@Default({
 				"Runtime status and diagnostics for Yui.",
-				"Use this to verify environment, plugins, and localization.",
-				"",
-				"<plugins>"
+				"Use this to verify environment, plugins, and localization."
 		})
 		@NotNull Message description();
 
@@ -36,31 +32,16 @@ public interface StatusMessages {
 	}
 
 	interface Plugins {
-		@Default("**Plugins**")
+		@Default("Plugins")
 		@NotNull Message title();
 
 		@Default("No plugins loaded")
 		@NotNull Message empty();
 
-		@Default("<name> v<version> - <authors> (id: <id>) (jar: <jar>) [<status>]")
-		@NotNull Message format();
-
-		@NotNull States status();
+		@Default("{mark} {id} · {version}")
+		@NotNull Message line(@NotNull String mark, @NotNull String id, @NotNull String version);
 	}
 
-	interface States {
-		@Default("ENABLED")
-		@NotNull Message enabled();
-
-		@Default("DISABLED")
-		@NotNull Message disabled();
-
-		@Default("WAITING")
-		@NotNull Message waiting();
-
-		@Default("FAILED")
-		@NotNull Message failed();
-	}
 
 	interface Fields {
 		@NotNull Memory memory();

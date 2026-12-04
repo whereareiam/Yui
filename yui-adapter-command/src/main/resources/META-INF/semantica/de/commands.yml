@@ -160,17 +160,10 @@ status:
     description:
       - "Laufzeitstatus und Diagnose für Yui."
       - "Damit prüfst du Umgebung, Plugins und Lokalisierung."
-      - ""
-      - "<plugins>"
     plugins:
-      title: "**Plugins**"
+      title: "Plugins"
       empty: "Keine Plugins geladen"
-      format: "<name> v<version> - <authors> (id: <id>) (jar: <jar>) [<status>]"
-      status:
-        enabled: "AKTIV"
-        disabled: "DEAKTIVIERT"
-        waiting: "WARTEND"
-        failed: "FEHLGESCHLAGEN"
+      line: "{mark} {id} · {version}"
     fields:
       memory:
         title: "Speicher"

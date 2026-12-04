@@ -160,17 +160,10 @@ status:
     description:
       - "Состояние и диагностика Yui."
       - "Здесь можно проверить окружение, плагины и локализацию."
-      - ""
-      - "<plugins>"
     plugins:
-      title: "**Плагины**"
+      title: "Плагины"
       empty: "Плагины не загружены"
-      format: "<name> v<version> - <authors> (id: <id>) (jar: <jar>) [<status>]"
-      status:
-        enabled: "ВКЛЮЧЁН"
-        disabled: "ОТКЛЮЧЁН"
-        waiting: "ОЖИДАЕТ"
-        failed: "ОШИБКА"
+      line: "{mark} {id} · {version}"
     fields:
       memory:
         title: "Память"
