@@ -28,7 +28,7 @@ import java.util.function.Supplier;
  */
 @Component
 @RequiredArgsConstructor
-final class ExceptionReplies {
+public final class ExceptionReplies {
 	private final @NotNull JDA6CommandManager<Interaction> commandManager;
 
 	/**
