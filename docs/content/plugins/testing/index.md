@@ -16,6 +16,8 @@ A plugin's tests take Yui's fakes with `testImplementation(testFixtures(projects
 | `ManualScheduler` | `Scheduler`: runs timed jobs when the test calls `runDue()`, once its clock reached their time |
 | `InMemoryDeadlines`, `InMemoryPrompts` | `Deadlines` and `Prompts`: keep what is set or asked, by key, and run nothing |
 | `FixedHomeGuild` | `HomeGuild`: the guild the test gives, a mock, or none |
+| `InMemoryPanelService` | `PanelService`: keeps panels by id and records redraws and replies, posting nothing |
+| `RecordingActionService` | `ActionService`: binds every control at once and records its uses |
 | `InMemoryRepository` | a plugin's Spring Data repository, its table in memory |
 
 ## Repositories

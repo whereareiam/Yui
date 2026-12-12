@@ -11,6 +11,8 @@ import me.whereareiam.yui.api.deadline.Deadlines;
 import me.whereareiam.yui.api.deadline.InMemoryDeadlines;
 import me.whereareiam.yui.api.deadline.InMemoryPrompts;
 import me.whereareiam.yui.api.deadline.Prompts;
+import me.whereareiam.yui.api.panel.InMemoryPanelService;
+import me.whereareiam.yui.api.panel.PanelService;
 import me.whereareiam.yui.api.plugin.PluginRegistrations;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
 import me.whereareiam.yui.api.scheduler.ManualScheduler;
@@ -71,6 +73,7 @@ class PluginHostTest {
 		yui.registerBean(Scheduler.class, () -> new ManualScheduler(Clock.systemUTC()));
 		yui.registerBean(Deadlines.class, InMemoryDeadlines::new);
 		yui.registerBean(Prompts.class, InMemoryPrompts::new);
+		yui.registerBean(PanelService.class, InMemoryPanelService::new);
 		yui.refresh();
 
 		host = new PluginHost(yui, folder.resolve("plugins"), folder);

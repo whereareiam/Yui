@@ -39,7 +39,5 @@ include(":yui-launcher")
 include(":plugins:plugin-onboarding")
 include(":plugins:plugin-onboarding:onboarding-api")
 include(":plugins:plugin-interests")
-include(":plugins:plugin-posts")
-include(":plugins:plugin-posts:posts-api")
 
 include(":examples:plugin")

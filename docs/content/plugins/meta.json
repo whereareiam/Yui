@@ -13,6 +13,7 @@
     "commands",
     "components",
     "actions",
+    "panels",
     "conditions",
     "journeys",
     "conversations",

@@ -17,7 +17,7 @@ public final class InteractionPaths {
 	/** What stands between a component's path and what makes its id unique. */
 	static final char UNIQUE_SEPARATOR = '|';
 
-	/** What stands between a keyed button's path and its key. */
+	/** What stands between a keyed component's path and its key. */
 	static final char KEY_SEPARATOR = '#';
 
 	static @NotNull String qualify(@Nullable String path) {
@@ -31,7 +31,7 @@ public final class InteractionPaths {
 		return qualify(path) + UNIQUE_SEPARATOR + UUID.randomUUID();
 	}
 
-	/** The id of a button of the path that carries the key. */
+	/** The id of a component of the path that carries the key. */
 	static @NotNull String keyed(@NotNull String path, @NotNull String key) {
 		if (key.indexOf(UNIQUE_SEPARATOR) >= 0 || key.indexOf(KEY_SEPARATOR) >= 0)
 			throw new IllegalArgumentException("A component's key holds neither | nor #: " + key);

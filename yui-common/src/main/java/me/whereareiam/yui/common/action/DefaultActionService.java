@@ -7,6 +7,9 @@ import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.conditia.exception.ConditionException;
 import me.whereareiam.yui.api.action.ActionBinding;
 import me.whereareiam.yui.api.action.ActionButton;
+import me.whereareiam.yui.api.action.ActionControl;
+import me.whereareiam.yui.api.action.ActionMenu;
+import me.whereareiam.yui.api.action.ActionPicker;
 import me.whereareiam.yui.api.action.ActionService;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.common.service.lifecycle.StartupFinishedEvent;
@@ -18,9 +21,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Yui's {@link ActionService}. A button bound while Yui starts waits until every plugin started, since the action it
- * names may be a plugin's that starts after the one showing the button; then every waiting button is checked, and
- * those that do not hold stop Yui's start, each named by its place. A button bound afterwards is checked at once.
+ * Yui's {@link ActionService}. A control bound while Yui starts waits until every plugin started, since the action it
+ * names may be a plugin's that starts after the one showing the control; then every waiting control is checked, and
+ * those that do not hold stop Yui's start, each named by its place. A control bound afterwards is checked at once.
  */
 @Slf4j
 @Service
@@ -35,8 +38,8 @@ public class DefaultActionService implements ActionService {
 	private boolean started;
 
 	@Override
-	public @NotNull ActionBinding bind(@NotNull String place, @NotNull ActionButton button) {
-		CheckedBinding binding = new CheckedBinding(place, button, runner);
+	public @NotNull ActionBinding bind(@NotNull String place, @NotNull ActionControl control) {
+		CheckedBinding binding = new CheckedBinding(place, control, runner);
 		synchronized (waiting) {
 			if (!started) {
 				waiting.add(binding);
@@ -50,9 +53,9 @@ public class DefaultActionService implements ActionService {
 	}
 
 	/**
-	 * Checks the buttons bound while Yui started, once every plugin has.
+	 * Checks the controls bound while Yui started, once every plugin has.
 	 *
-	 * @throws IllegalStateException naming every button that does not hold
+	 * @throws IllegalStateException naming every control that does not hold
 	 */
 	@EventListener(StartupFinishedEvent.class)
 	public void startupFinished() {
@@ -75,19 +78,23 @@ public class DefaultActionService implements ActionService {
 		if (problems.isEmpty()) return;
 
 		problems.forEach(problem -> log.error("[Actions] {}", problem));
-		throw new IllegalStateException("Buttons that do not hold stop Yui: " + String.join("; ", problems));
+		throw new IllegalStateException("Buttons and menus that do not hold stop Yui: " + String.join("; ", problems));
 	}
 
-	// The action is offered, the input fits its type and the requirements bind.
+	// The action is offered, the input fits its type, with every option of a menu, and the requirements bind.
 	private void check(CheckedBinding binding) {
-		ActionButton button = binding.getButton();
+		ActionControl control = binding.getControl();
 		try {
 			String place = binding.getPlace();
-			ActionRegistry.Offered<?> action = registry.find(button.getAction())
-					.orElseThrow(() -> new IllegalArgumentException(place + ".action: there is no action " + button.getAction()));
-			inputs.read(place, action, button.getWith());
+			ActionRegistry.Offered<?> action = registry.find(control.getAction())
+					.orElseThrow(() -> new IllegalArgumentException(place + ".action: there is no action " + control.getAction()));
+			switch (control) {
+				case ActionButton button -> inputs.read(place, action, button.getWith());
+				case ActionMenu menu -> inputs.read(place, action, menu);
+				case ActionPicker picker -> inputs.read(place, action, picker);
+			}
 
-			DeferredPlace requires = conditions.deferredPlace(binding.getPlace() + ".requires", button.getRequires(),
+			DeferredPlace requires = conditions.deferredPlace(binding.getPlace() + ".requires", control.getRequires(),
 					PermissionParts.ACTOR, PermissionParts.INTERACTION);
 			binding.checked(requires);
 		} catch (ConditionException problem) {

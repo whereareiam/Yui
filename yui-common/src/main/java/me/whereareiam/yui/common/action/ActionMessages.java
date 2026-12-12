@@ -13,6 +13,8 @@ import org.jetbrains.annotations.NotNull;
 public interface ActionMessages {
 	@NotNull Problem problem();
 
+	@NotNull Translate translate();
+
 	interface Problem {
 		@Default("You do not meet what this button asks.")
 		@NotNull Message denied();
@@ -22,5 +24,13 @@ public interface ActionMessages {
 
 		@Default("Something went wrong. Please try again later.")
 		@NotNull Message failed();
+	}
+
+	/**
+	 * Yui's own action {@code translate}, which shows a panel's texts to a member in their language.
+	 */
+	interface Translate {
+		@Default("Read in my language")
+		@NotNull Message label();
 	}
 }

@@ -10,40 +10,40 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
 /**
- * Binds every button at once, as after Yui started, and remembers its bindings: where each was bound, whether it was
- * closed and the presses it ran, for tests of whoever shows buttons and reads no action. A label is the button's own
- * when it has one, else its action's.
+ * Binds every button and menu at once, as after Yui started, and remembers its bindings: where each was bound, whether
+ * it was closed and the uses it ran, for tests of whoever shows controls and reads no action. A label is the control's
+ * own when it has one, else its action's.
  */
 @Getter
 public final class RecordingActionService implements ActionService {
 	private final List<Recorded> bindings = new ArrayList<>();
 
 	@Override
-	public @NotNull ActionBinding bind(@NotNull String place, @NotNull ActionButton button) {
-		Recorded binding = new Recorded(place, button);
+	public @NotNull ActionBinding bind(@NotNull String place, @NotNull ActionControl control) {
+		Recorded binding = new Recorded(place, control);
 		bindings.add(binding);
 
 		return binding;
 	}
 
 	/**
-	 * A button bound by {@link RecordingActionService}.
+	 * A control bound by {@link RecordingActionService}.
 	 */
 	@Getter
 	public static final class Recorded implements ActionBinding {
 		private final @NotNull String place;
-		private final @NotNull ActionButton button;
+		private final @NotNull ActionControl control;
 		private final List<ActionContext> presses = new ArrayList<>();
 		private boolean closed;
 
-		private Recorded(@NotNull String place, @NotNull ActionButton button) {
+		private Recorded(@NotNull String place, @NotNull ActionControl control) {
 			this.place = place;
-			this.button = button;
+			this.control = control;
 		}
 
 		@Override
 		public @NotNull Message label() {
-			return button.getLabel() != null ? button.getLabel() : Message.of(button.getAction() + ".label");
+			return control.getLabel() != null ? control.getLabel() : Message.of(control.getAction() + ".label");
 		}
 
 		@Override

@@ -1,0 +1,86 @@
+package me.whereareiam.yui.common.panel.config;
+
+import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.type.ConfigurationType;
+import me.whereareiam.yui.api.type.panel.PanelKind;
+import me.whereareiam.yui.api.type.panel.PanelStyle;
+import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.config.ConfiguraReader;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Reads the panels of a file in {@code panels/} the way Yui reads them, with their defaults and their buttons.
+ */
+class PanelSettingsTest {
+	@TempDir
+	Path folder;
+
+	private final ConfiguraReader reader = new ConfiguraReader(ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty));
+
+	@Test
+	void panel_TakesItsSettingsAndTheDefaults() throws IOException {
+		Files.writeString(folder.resolve("server.yml"), """
+				rules:
+				  channel: "1"
+				  kind: pinned
+				  translate: true
+				chat-guide:
+				  channel: "2"
+				  kind: newest
+				  style: info
+				  newest:
+				    after: 30
+				    quiet: 5m
+				""");
+
+		Map<String, PanelSettings> panels = reader.readMap(folder.resolve("server"), PanelSettings.class);
+		PanelSettings rules = panels.get("rules");
+		PanelSettings guide = panels.get("chat-guide");
+
+		assertEquals(PanelKind.PINNED, rules.getKind());
+		assertEquals(PanelStyle.PRIMARY, rules.getStyle());
+		assertTrue(rules.isTranslate());
+		assertEquals(15, rules.getNewest().getAfter());
+
+		assertEquals(PanelKind.NEWEST, guide.getKind());
+		assertEquals(PanelStyle.INFO, guide.getStyle());
+		assertFalse(guide.isTranslate());
+		assertEquals(30, guide.getNewest().getAfter());
+		assertEquals(5, guide.getNewest().getQuiet().toMinutes());
+	}
+
+	@Test
+	void panel_TakesItsButtons() throws IOException {
+		Files.writeString(folder.resolve("help.yml"), """
+				help-guide:
+				  channel: "3"
+				  buttons:
+				    - action: tickets:open
+				      with:
+				        topic: socialismus
+				      requires:
+				        - audience: customer
+				    - action: tickets:list
+				""");
+
+		PanelSettings guide = reader.readMap(folder.resolve("help"), PanelSettings.class).get("help-guide");
+		List<PanelSettings.ButtonSettings> buttons = guide.getButtons();
+
+		assertEquals("tickets:open", buttons.get(0).getAction());
+		assertEquals(Map.of("topic", "socialismus"), buttons.get(0).getWith());
+		assertEquals(1, buttons.get(0).getRequires().getConditions().items().size());
+		assertEquals(Map.of(), buttons.get(1).getWith());
+		assertTrue(buttons.get(1).getRequires().getConditions().items().isEmpty());
+	}
+}

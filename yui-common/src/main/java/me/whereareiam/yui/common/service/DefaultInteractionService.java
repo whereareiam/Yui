@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.function.Consumer;
 
 /**
@@ -137,6 +138,20 @@ public class DefaultInteractionService implements InteractionService, Initializi
 	@Override
 	public @NotNull StringSelectMenu.Builder createStringSelectMenu(@NotNull String path) {
 		return creation.plain(path, StringSelectMenu::create);
+	}
+
+	@Override
+	public @NotNull StringSelectMenu.Builder createKeyedStringSelectMenu(@NotNull String path, @NotNull String key) {
+		return creation.keyed(path, key, StringSelectMenu::create);
+	}
+
+	@Override
+	public @NotNull EntitySelectMenu.Builder createKeyedEntitySelectMenu(
+			@NotNull String path,
+			@NotNull String key,
+			@NotNull Collection<EntitySelectMenu.SelectTarget> targets
+	) {
+		return creation.keyed(path, key, id -> EntitySelectMenu.create(id, targets));
 	}
 
 	@Override

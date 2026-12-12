@@ -11,13 +11,13 @@
     "---Members---",
     "permissions",
     "channels",
+    "panels",
     "texts",
     "conversations",
     "audit",
     "---Plugins---",
     "plugins",
     "onboarding",
-    "interests",
-    "posts"
+    "interests"
   ]
 }

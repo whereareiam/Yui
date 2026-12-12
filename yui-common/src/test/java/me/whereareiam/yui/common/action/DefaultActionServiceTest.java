@@ -10,6 +10,9 @@ import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.action.ActionBinding;
 import me.whereareiam.yui.api.action.ActionButton;
 import me.whereareiam.yui.api.action.ActionContext;
+import me.whereareiam.yui.api.action.ActionControl;
+import me.whereareiam.yui.api.action.ActionMenu;
+import me.whereareiam.yui.api.action.ActionPicker;
 import me.whereareiam.yui.api.annotation.Action;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.exception.ActionRefusedException;
@@ -29,12 +32,18 @@ import me.whereareiam.yui.common.permission.type.member.PermissionCondition;
 import me.whereareiam.yui.common.permission.type.member.RoleCondition;
 import me.whereareiam.yui.common.service.interaction.DefaultReplies;
 import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
+import net.dv8tion.jda.api.entities.IMentionable;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
+import net.dv8tion.jda.api.interactions.components.selections.EntitySelectInteraction;
+import net.dv8tion.jda.api.interactions.components.selections.StringSelectInteraction;
+import net.dv8tion.jda.api.interactions.modals.ModalInteraction;
+import net.dv8tion.jda.api.interactions.modals.ModalMapping;
 import net.dv8tion.jda.api.requests.restaction.interactions.ReplyCallbackAction;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,16 +66,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Binds buttons to the actions of a plugin, {@code tickets}, and runs them: the startup check that names a wrong
- * button by its place, and a press with the button's requirements and the action's own refusal.
+ * Binds buttons and menus to the actions of a plugin, {@code tickets}, and runs them: the startup check that names a
+ * wrong control by its place, a press with the control's requirements and the action's own refusal, a menu's chosen
+ * values and a form's values in the action's input.
  */
 class DefaultActionServiceTest {
-	private static final String PLACE = "plugins/posts/posts/server: guide.buttons[0]";
+	private static final String PLACE = "panels/server: guide.buttons[0]";
 
 	private final Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
 	private final ActionRegistry registry = new ActionRegistry();
 	private final Tickets tickets = new Tickets();
-	private final Set<String> written = Set.of("posts.posts.server.guide.buttons.0");
+	private final Set<String> written = Set.of("panels.server.guide.buttons.0");
 	private DefaultActionService actions;
 
 	@BeforeEach
@@ -107,11 +117,11 @@ class DefaultActionServiceTest {
 
 	@Test
 	void startup_StopsAtAnUnknownAction_NamingItsPlace() {
-		actions.bind(PLACE, ActionButton.builder().action("tickets:close").build());
+		actions.bind(PLACE, ActionButton.builder().action("tickets:reopen").build());
 
 		IllegalStateException stopped = assertThrows(IllegalStateException.class, actions::startupFinished);
 
-		assertTrue(stopped.getMessage().contains(PLACE + ".action: there is no action tickets:close"), stopped.getMessage());
+		assertTrue(stopped.getMessage().contains(PLACE + ".action: there is no action tickets:reopen"), stopped.getMessage());
 	}
 
 	@Test
@@ -195,18 +205,118 @@ class DefaultActionServiceTest {
 	}
 
 	@Test
-	void label_IsTheButtonsOwnWhenWritten_ElseTheActions() {
-		ActionBinding own = started(open("a").toBuilder().label(Message.of("posts.posts.server.guide.buttons.0")).build());
-		ActionBinding unwritten = started(open("b").toBuilder().label(Message.of("posts.posts.server.guide.buttons.1")).build());
+	void bind_RefusesAMenuOptionTheActionDoesNotTake_NamingTheOption() {
+		actions.startupFinished();
+		ActionMenu menu = ActionMenu.builder().action("tickets:limit").input("limit").option(option("two")).build();
 
-		assertEquals("posts.posts.server.guide.buttons.0", own.label().getKey());
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> actions.bind(PLACE, menu));
+
+		assertTrue(refused.getMessage().startsWith(PLACE + ".options[0].with.limit"), refused.getMessage());
+	}
+
+	@Test
+	void bind_RefusesAMenuThatTakesMoreThanItHas() {
+		actions.startupFinished();
+		ActionMenu menu = ActionMenu.builder().action("tickets:topics").input("topics").option(option("a")).max(2).build();
+
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> actions.bind(PLACE, menu));
+
+		assertTrue(refused.getMessage().startsWith(PLACE + ".max"), refused.getMessage());
+	}
+
+	@Test
+	void run_GivesTheMenusChosenValueToTheAction() {
+		ActionMenu menu = ActionMenu.builder().action("tickets:limit").input("limit").option(option("2")).option(option("5")).build();
+		ActionBinding binding = started(menu);
+		StringSelectInteraction select = interaction(StringSelectInteraction.class);
+		when(select.getValues()).thenReturn(List.of("5"));
+
+		binding.run(context(select));
+
+		assertEquals(List.of("limit 5"), tickets.calls);
+	}
+
+	@Test
+	void run_RefusesAnOptionTheMenuNoLongerHas() {
+		ActionBinding binding = started(ActionMenu.builder().action("tickets:limit").input("limit").option(option("2")).build());
+		StringSelectInteraction select = interaction(StringSelectInteraction.class);
+		when(select.getValues()).thenReturn(List.of("9"));
+		Reply reply = new Reply();
+		when(select.replyEmbeds(any(MessageEmbed.class))).thenAnswer(call -> {
+			reply.embeds.add(call.getArgument(0));
+			return reply.action;
+		});
+
+		binding.run(context(select));
+
+		assertTrue(tickets.calls.isEmpty());
+		assertEquals("actions.problem.unavailable", reply.text());
+	}
+
+	@Test
+	void run_GivesThePickedIdsToTheAction_AsAListWhenItTakesMore() {
+		ActionBinding binding = started(ActionPicker.builder().action("tickets:invite").input("members")
+				.target(EntitySelectMenu.SelectTarget.USER).max(5).build());
+		EntitySelectInteraction select = interaction(EntitySelectInteraction.class);
+		IMentionable first = mock(IMentionable.class);
+		IMentionable second = mock(IMentionable.class);
+		when(first.getId()).thenReturn("7");
+		when(second.getId()).thenReturn("8");
+		when(select.getValues()).thenReturn(List.of(first, second));
+
+		binding.run(context(select));
+
+		assertEquals(List.of("invite [7, 8]"), tickets.calls);
+	}
+
+	@Test
+	void run_GivesAFormsValuesToTheActionBesideItsInput() {
+		ActionBinding binding = started(ActionButton.builder().action("tickets:close").with("ticket", "7").build());
+		ModalInteraction form = interaction(ModalInteraction.class);
+		ModalMapping reason = mock(ModalMapping.class);
+		when(reason.getCustomId()).thenReturn("reason");
+		when(reason.getAsString()).thenReturn("solved");
+		when(form.getValues()).thenReturn(List.of(reason));
+
+		binding.run(context(form));
+
+		assertEquals(List.of("close 7 solved"), tickets.calls);
+	}
+
+	@Test
+	void label_IsTheButtonsOwnWhenWritten_ElseTheActions() {
+		ActionBinding own = started(open("a").toBuilder().label(Message.of("panels.server.guide.buttons.0")).build());
+		ActionBinding unwritten = started(open("b").toBuilder().label(Message.of("panels.server.guide.buttons.1")).build());
+
+		assertEquals("panels.server.guide.buttons.0", own.label().getKey());
 		assertEquals("tickets.actions.open.label", unwritten.label().getKey());
 	}
 
-	private ActionBinding started(ActionButton button) {
+	private ActionBinding started(ActionControl control) {
 		actions.startupFinished();
 
-		return actions.bind(PLACE, button);
+		return actions.bind(PLACE, control);
+	}
+
+	private static ActionMenu.Option option(String value) {
+		return new ActionMenu.Option(value, Message.of("tickets.options." + value));
+	}
+
+	// An interaction of a member who meets nothing in particular, for runs without requirements.
+	private static <I extends IReplyCallback> I interaction(Class<I> type) {
+		I interaction = mock(type);
+		User user = mock(User.class);
+		Member member = member();
+		when(interaction.getUser()).thenReturn(user);
+		when(interaction.getMember()).thenReturn(member);
+
+		return interaction;
+	}
+
+	private static ActionContext context(IReplyCallback interaction) {
+		Fluctlight fluctlight = Fluctlight.builder().user(interaction.getUser()).primaryLanguage(DiscordLocale.ENGLISH_US).build();
+
+		return new ActionContext(fluctlight, interaction, mock(MessageChannel.class), null, null);
 	}
 
 	private static ActionButton open(String topic) {
@@ -236,7 +346,7 @@ class DefaultActionServiceTest {
 		});
 		Fluctlight fluctlight = Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build();
 
-		return new ActionContext(fluctlight, interaction, mock(MessageChannel.class), null);
+		return new ActionContext(fluctlight, interaction, mock(MessageChannel.class), null, null);
 	}
 
 	private static Member member(Permission... permissions) {
@@ -264,6 +374,18 @@ class DefaultActionServiceTest {
 	public record Topic(String topic) {
 	}
 
+	public record Limit(int limit) {
+	}
+
+	public record Topics(List<String> topics) {
+	}
+
+	public record Invite(List<Long> members) {
+	}
+
+	public record Close(long ticket, String reason) {
+	}
+
 	public static class Tickets {
 		private final List<String> calls = new ArrayList<>();
 
@@ -276,6 +398,26 @@ class DefaultActionServiceTest {
 		@Action("ping")
 		public void ping(ActionContext context) {
 			calls.add("ping");
+		}
+
+		@Action("limit")
+		public void limit(ActionContext context, Limit input) {
+			calls.add("limit " + input.limit());
+		}
+
+		@Action("topics")
+		public void topics(ActionContext context, Topics input) {
+			calls.add("topics " + input.topics());
+		}
+
+		@Action("invite")
+		public void invite(ActionContext context, Invite input) {
+			calls.add("invite " + input.members());
+		}
+
+		@Action("close")
+		public void close(ActionContext context, Close input) {
+			calls.add("close " + input.ticket() + " " + input.reason());
 		}
 	}
 

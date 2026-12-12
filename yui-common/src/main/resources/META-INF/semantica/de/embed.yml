@@ -1,0 +1,25 @@
+text:
+  title: "Text"
+  description: "Schreib Titel und Text der Nachricht mit **Ausfüllen**. Der Text ist nötig, der Titel nicht."
+  title-field: "Titel"
+  text-field: "Text"
+look:
+  title: "Aussehen"
+  description: "Wähl einen Stil im Menü und füg, wenn du magst, mit **Ausfüllen** einen Bildlink hinzu."
+  image-field: "Bildlink"
+  styles:
+    primary: "Primär"
+    secondary: "Sekundär"
+    success: "Erfolg"
+    warning: "Warnung"
+    error: "Fehler"
+    info: "Info"
+confirm:
+  post: "In #{channel} posten"
+  save: "Änderungen speichern"
+  posted: "In {channel} gepostet."
+  saved: "Gespeichert: {link}"
+problem:
+  link: "Das ist kein Link zu einer Nachricht dieses Servers."
+  foreign: "Yui kann nur ihre eigenen Nachrichten bearbeiten."
+  gone: "Yui sieht diesen Kanal oder diese Nachricht nicht mehr."

@@ -6,12 +6,14 @@ import me.whereareiam.yui.api.model.PayloadButton;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
+import net.dv8tion.jda.api.components.selections.EntitySelectMenu.SelectTarget;
 import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.events.interaction.component.GenericComponentInteractionCreateEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.function.Consumer;
 
 /**
@@ -39,7 +41,7 @@ public interface InteractionService {
 	@NotNull Button createButton(@NotNull ButtonStyle style, @NotNull String path, @NotNull Emoji emoji);
 
 	/**
-	 * Creates a button whose id carries a key, such as its place among a post's buttons. Unlike a payload, kept in
+	 * Creates a button whose id carries a key, such as its place among a panel's controls. Unlike a payload, kept in
 	 * memory, the key is part of the button and comes back with {@link #getKey} after a restart too.
 	 *
 	 * @param style button style, never a link
@@ -59,12 +61,7 @@ public interface InteractionService {
 	 * @param payload stored payload
 	 * @return payload button wrapper
 	 */
-	@NotNull PayloadButton createButton(
-			@NotNull ButtonStyle style,
-			@NotNull String path,
-			@NotNull String label,
-			@NotNull String payload
-	);
+	@NotNull PayloadButton createButton(@NotNull ButtonStyle style, @NotNull String path, @NotNull String label, @NotNull String payload);
 
 	/**
 	 * Creates a button with the given style, emoji and payload.
@@ -75,12 +72,7 @@ public interface InteractionService {
 	 * @param payload stored payload
 	 * @return payload button wrapper
 	 */
-	@NotNull PayloadButton createButton(
-			@NotNull ButtonStyle style,
-			@NotNull String path,
-			@NotNull Emoji emoji,
-			@NotNull String payload
-	);
+	@NotNull PayloadButton createButton(@NotNull ButtonStyle style, @NotNull String path, @NotNull Emoji emoji, @NotNull String payload);
 
 	/**
 	 * Creates a button with the given style, label and attributes.
@@ -159,16 +151,33 @@ public interface InteractionService {
 	@NotNull StringSelectMenu.Builder createStringSelectMenu(@NotNull String path);
 
 	/**
+	 * Creates a string select menu builder whose id carries a key, which comes back with {@link #getKey} after a restart.
+	 *
+	 * @param path interaction path
+	 * @param key the key, without {@code |} or {@code #}
+	 * @return menu builder
+	 */
+	@NotNull StringSelectMenu.Builder createKeyedStringSelectMenu(@NotNull String path, @NotNull String key);
+
+	/**
+	 * Creates an entity select menu builder whose id carries a key, like {@link #createKeyedStringSelectMenu}.
+	 *
+	 * @param path interaction path
+	 * @param key the key, without {@code |} or {@code #}
+	 * @param targets what it offers: members, roles, channels
+	 * @return menu builder
+	 */
+	@NotNull EntitySelectMenu.Builder createKeyedEntitySelectMenu(
+			@NotNull String path, @NotNull String key, @NotNull Collection<SelectTarget> targets);
+
+	/**
 	 * Creates a string select menu builder with attributes.
 	 *
 	 * @param path interaction path
 	 * @param attributes component attributes
 	 * @return menu builder
 	 */
-	@NotNull StringSelectMenu.Builder createStringSelectMenu(
-			@NotNull String path,
-			@NotNull ComponentAttributes attributes
-	);
+	@NotNull StringSelectMenu.Builder createStringSelectMenu(@NotNull String path, @NotNull ComponentAttributes attributes);
 
 	/**
 	 * Creates an entity select menu builder.
@@ -177,10 +186,7 @@ public interface InteractionService {
 	 * @param t select target
 	 * @return menu builder
 	 */
-	@NotNull EntitySelectMenu.Builder createEntitySelectMenu(
-			@NotNull String path,
-			@NotNull EntitySelectMenu.SelectTarget t
-	);
+	@NotNull EntitySelectMenu.Builder createEntitySelectMenu(@NotNull String path, @NotNull SelectTarget t);
 
 	/**
 	 * Creates an entity select menu builder with attributes.
@@ -191,10 +197,7 @@ public interface InteractionService {
 	 * @return menu builder
 	 */
 	@NotNull EntitySelectMenu.Builder createEntitySelectMenu(
-			@NotNull String path,
-			@NotNull EntitySelectMenu.SelectTarget t,
-			@NotNull ComponentAttributes attributes
-	);
+			@NotNull String path, @NotNull SelectTarget t, @NotNull ComponentAttributes attributes);
 
 	/**
 	 * Returns the payload stored for this interaction.
@@ -205,7 +208,7 @@ public interface InteractionService {
 	@Nullable String getPayload(@NotNull GenericComponentInteractionCreateEvent event);
 
 	/**
-	 * Returns the key a button made by {@link #createKeyedButton} carries.
+	 * Returns the key a keyed component carries, such as one made by {@link #createKeyedButton}.
 	 *
 	 * @param event interaction event
 	 * @return the key, or null when the component carries none

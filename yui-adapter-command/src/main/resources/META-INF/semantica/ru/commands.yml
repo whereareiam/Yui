@@ -225,3 +225,8 @@ atlas:
 authority:
   description: "Просмотреть изменения каналов, ожидающие подтверждения"
   example: "/yui authority pending"
+embed:
+  description: "Опубликовать сообщение от имени Yui в этом канале или изменить её сообщение"
+  example: "/embed или /embed https://discord.com/channels/…"
+  variables:
+    message: "Ссылка на сообщение Yui, чтобы изменить его"
