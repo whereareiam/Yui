@@ -59,7 +59,7 @@ public class ConfiguraReader implements ConfigReader {
 			String where = folder.getFileName() + "/" + path;
 			for (String segment : path.split("/")) id(segment, "The path " + where);
 
-			Map<String, V> entries = readMap(folder.resolve(path), value);
+			Map<String, V> entries = readFile(folder.resolve(path), value, where);
 			for (String name : entries.keySet()) {
 				id(name, "The entry " + name + " of " + where);
 				String other = uniqueness == Uniqueness.ACROSS_FILES ? taken.putIfAbsent(name, where) : null;
@@ -70,6 +70,15 @@ public class ConfiguraReader implements ConfigReader {
 		}
 
 		return files;
+	}
+
+	// A file of the folder, an entry that does not fit named by the file it is in.
+	private <V> Map<String, V> readFile(Path file, Class<V> value, String where) {
+		try {
+			return readMap(file, value);
+		} catch (IllegalArgumentException problem) {
+			throw new IllegalArgumentException(where + ": " + problem.getMessage(), problem);
+		}
 	}
 
 	// Each file's path inside the folder, without extension and with /, sorted.

@@ -71,6 +71,16 @@ class ConfiguraReaderTest {
 	}
 
 	@Test
+	void anEntryThatDoesNotFit_IsNamedByItsFile() throws IOException {
+		write("groups/events/winter.yml", "games:\n  parent: Hobbies\n");
+
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+				() -> reader.readFolder(folder.resolve("groups"), Group.class, Uniqueness.PER_FILE));
+
+		assertTrue(refused.getMessage().startsWith("groups/events/winter: The entry games"), refused.getMessage());
+	}
+
+	@Test
 	void configIds_AreCheckedAsTheFileIsRead() throws IOException {
 		write("groups.yml", "games:\n  parent: hobbies\n");
 		write("wrong.yml", "games:\n  parent: Hobbies\n");
