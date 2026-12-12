@@ -1,6 +1,6 @@
-package me.whereareiam.yui.adapter.database.repository;
+package me.whereareiam.yui.adapter.database.repository.fluctlight;
 
-import me.whereareiam.yui.adapter.database.entity.FluctlightEntity;
+import me.whereareiam.yui.adapter.database.entity.fluctlight.FluctlightEntity;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

@@ -1,10 +1,10 @@
-package me.whereareiam.yui.adapter.database.adapter;
+package me.whereareiam.yui.adapter.database.adapter.fluctlight;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.adapter.database.entity.FluctlightEntity;
-import me.whereareiam.yui.adapter.database.entity.LanguageEntity;
-import me.whereareiam.yui.adapter.database.repository.FluctlightRepository;
-import me.whereareiam.yui.adapter.database.repository.LanguageRepository;
+import me.whereareiam.yui.adapter.database.entity.fluctlight.FluctlightEntity;
+import me.whereareiam.yui.adapter.database.entity.fluctlight.LanguageEntity;
+import me.whereareiam.yui.adapter.database.repository.fluctlight.FluctlightRepository;
+import me.whereareiam.yui.adapter.database.repository.fluctlight.LanguageRepository;
 import me.whereareiam.yui.api.persistence.core.FluctlightPersistence;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;

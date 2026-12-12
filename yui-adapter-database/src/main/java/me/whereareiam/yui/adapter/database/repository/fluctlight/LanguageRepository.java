@@ -1,6 +1,6 @@
-package me.whereareiam.yui.adapter.database.repository;
+package me.whereareiam.yui.adapter.database.repository.fluctlight;
 
-import me.whereareiam.yui.adapter.database.entity.LanguageEntity;
+import me.whereareiam.yui.adapter.database.entity.fluctlight.LanguageEntity;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;

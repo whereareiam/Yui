@@ -1,4 +1,4 @@
-package me.whereareiam.yui.adapter.database.entity;
+package me.whereareiam.yui.adapter.database.entity.fluctlight;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
