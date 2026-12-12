@@ -7,6 +7,7 @@ import me.whereareiam.yui.adapter.command.executor.plugin.view.PluginCategoryVie
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.adapter.command.message.PluginMessages;
 import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.Replies;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.plugin.PluginManager;
@@ -31,6 +32,7 @@ class PluginActions {
 	private final @NotNull PluginCategoryView view;
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
+	private final @NotNull Replies replies;
 
 	/**
 	 * Applies the action and answers the command with the view, or with what failed.
@@ -47,7 +49,7 @@ class PluginActions {
 			@NotNull String pluginId
 	) {
 		if (apply(category, pluginId).isPresent()) {
-			reply.replyEmbeds(error(fluctlight, pluginId).build()).setEphemeral(true).queue();
+			replies.error(reply, MESSAGES.action().errorTitle(pluginId));
 			return;
 		}
 

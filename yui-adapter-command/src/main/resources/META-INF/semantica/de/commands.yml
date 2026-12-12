@@ -35,15 +35,10 @@ clear:
       - "• Löscht das Profil des Nutzers aus der Datenbank"
       - "• Erstellt ein frisches, leeres Profil"
       - ""
+      - "**Zielnutzer:** {user} (`{id}`)"
+      - ""
       - "**Diese Aktion kann nicht rückgängig gemacht werden!**"
-    user-info: "**Zielnutzer:**"
-  success:
-    title: "Profil zurückgesetzt"
-    description: "Das Profil des Nutzers wurde erfolgreich gelöscht und neu angelegt."
-    user-info: "**Zurückgesetzter Nutzer:**"
-  cancelled:
-    title: "Vorgang abgebrochen"
-    description: "Die Profil-Löschung wurde abgebrochen."
+  success: "Das Profil von {user} (`{id}`) wurde gelöscht und neu angelegt."
 reload:
   description: "Lädt alle Bot-Komponenten neu."
   example: "/yui reload"
@@ -59,15 +54,7 @@ reload:
       - "• Startet alle Dienste neu"
       - ""
       - "**Einige Bot-Funktionen sind dabei kurz unterbrochen!**"
-  success:
-    title: "System erfolgreich neu geladen"
-    description: "Alle Systemkomponenten wurden mit frischer Konfiguration neu geladen."
-  cancelled:
-    title: "Neuladen abgebrochen"
-    description: "Das Neuladen des Systems wurde abgebrochen."
-  error:
-    title: "Neuladen fehlgeschlagen"
-    description: "Beim Neuladen des Systems ist ein Fehler aufgetreten. Einige Komponenten wurden evtl. nicht richtig neu geladen."
+  success: "Alle Systemkomponenten wurden mit frischer Konfiguration neu geladen."
 plugin:
   description: "Bot-Plugins verwalten"
   example: "/yui plugin enable Cardinal"
@@ -128,12 +115,7 @@ plugin:
           - "• Aktiviert Plugins gemäß Konfiguration"
           - ""
           - "Plugin-Funktionen können kurz unterbrochen sein."
-      cancelled:
-        title: "Plugin-Neuladen abgebrochen"
-        description: "Es wurden keine Änderungen vorgenommen."
-      error:
-        title: "Plugin-Neuladen fehlgeschlagen"
-        description: "Beim Neuladen der Plugins ist ein Fehler aufgetreten."
+      success: "Alle laufenden Plugins wurden neu geladen."
 status:
   description: "Zeigt Laufzeitumgebung und Debug-Infos von Yui"
   example: "/yui status"

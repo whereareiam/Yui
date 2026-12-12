@@ -6,145 +6,58 @@ import me.whereareiam.yui.adapter.command.message.CommandMessages;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.Reloadable;
-import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.message.Embeds;
-import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.dialog.Confirmation;
+import me.whereareiam.yui.api.dialog.DialogService;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.service.InteractionService;
-import net.dv8tion.jda.api.EmbedBuilder;
-import net.dv8tion.jda.api.components.actionrow.ActionRow;
-import net.dv8tion.jda.api.components.buttons.ButtonStyle;
-import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Reloads the component's configuration and state.
- * This method is called when the component's configuration
- * need to be reinitialized during runtime.
- * <p>
- * The reload command performs a comprehensive system reload by iterating
- * through all services registered with the ReloadableProvider. This ensures:
- * - Services are reloaded in the same order they were registered
- * - All services implement the Reloadable interface with proper
- * shutdown/cleanup before reinitialization
- * - Clean state management without resource leaks
+ * {@code /reload}: once the one who asked confirms, reloads every {@link Reloadable} in the order it registered,
+ * away from Discord's thread: the configuration files, the texts, the commands and the plugins' own. One that fails
+ * is logged, and the others still reload.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ReloadCommand {
-	private final @NotNull Registry<Reloadable> reloadableRegistry;
-	private final @NotNull TextService texts;
-	private final @NotNull Embeds embeds;
-	private final @NotNull InteractionService interactions;
-
-	private static final String CONFIRM_LISTENER = "command_reload_confirm";
-	private static final String CANCEL_LISTENER = "command_reload_cancel";
 	private static final CommandMessages.Reload MESSAGES = new GeneratedCommandMessages().reload();
-	private static final Words WORDS = new GeneratedWords();
+
+	private final @NotNull Registry<Reloadable> reloadableRegistry;
+	private final @NotNull DialogService dialogs;
+	private final @NotNull TextService texts;
 
 	@Definition("reload")
 	@Command("reload")
 	public void onCommand(@NotNull Interaction interaction) {
-		Fluctlight fluctlight = interaction.getFluctlight();
+		Fluctlight member = interaction.getFluctlight();
 
-		// Create confirmation embed
-		EmbedBuilder embed = embeds.warning();
-		embed.setTitle(texts.resolve(MESSAGES.confirmation().title(), fluctlight));
-		embed.setDescription(texts.resolve(MESSAGES.confirmation().description(), fluctlight));
-
-		// Create buttons
-		var confirmButton = interactions.createButton(ButtonStyle.DANGER, CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), fluctlight));
-		var cancelButton = interactions.createButton(ButtonStyle.SECONDARY, CANCEL_LISTENER, texts.resolve(WORDS.cancel(), fluctlight));
-
-		// Send the confirmation message with buttons
-		interaction.getReplyCallback()
-				.replyEmbeds(embed.build())
-				.setEphemeral(true)
-				.addComponents(ActionRow.of(confirmButton, cancelButton))
-				.queue();
+		dialogs.confirm(interaction.getReplyCallback(), member, Confirmation.builder()
+				.title(texts.resolve(MESSAGES.confirmation().title(), member))
+				.text(texts.resolve(MESSAGES.confirmation().description(), member))
+				.onConfirm(() -> CompletableFuture.runAsync(this::reloadAll).thenApply(done -> texts.resolve(MESSAGES.success(), member)))
+				.build());
 	}
 
-	@ComponentListener(CONFIRM_LISTENER)
-	public void onConfirmButton(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
-		// Defer the edit to avoid timeout
-		event.deferEdit().queue();
-
-		// Start reload process
-		CompletableFuture.runAsync(() -> performReload(event, fluctlight))
-				.exceptionally(throwable -> {
-					log.error("Error during reload process", throwable);
-
-					event.getHook().editOriginalEmbeds(embeds.error()
-									.setTitle(texts.resolve(MESSAGES.error().title(), fluctlight))
-									.setDescription(texts.resolve(MESSAGES.error().description(), fluctlight))
-									.build())
-							.setComponents()
-							.queue();
-					return null;
-				});
+	private void reloadAll() {
+		log.info("Reloading components...");
+		reloadableRegistry.getAll().forEach(this::reload);
+		log.info("Reload completed.");
 	}
 
-	private void performReload(ButtonInteractionEvent event, Fluctlight fluctlight) {
+	private void reload(Reloadable reloadable) {
+		String name = reloadable.getClass().getSimpleName();
 		try {
-			log.info("");
-			log.info("Reloading components...");
-
-			// Reload all reloadable services in registration order
-			log.debug("Reloading all reloadable services...");
-			reloadableRegistry.getAll().forEach(reloadable -> {
-				try {
-					log.debug("Reloading service: {}", reloadable.getClass().getSimpleName());
-					reloadable.reload();
-					log.debug("Successfully reloaded service: {}", reloadable.getClass().getSimpleName());
-				} catch (Exception e) {
-					log.error("Failed to reload service: {}", reloadable.getClass().getSimpleName(), e);
-				}
-			});
-
-			log.info("Reload completed successfully.");
-			log.info("");
-
-			// Success embed
-			EmbedBuilder successEmbed = embeds.success();
-			successEmbed.setTitle(texts.resolve(MESSAGES.success().title(), fluctlight));
-			successEmbed.setDescription(texts.resolve(MESSAGES.success().description(), fluctlight));
-
-			// Remove buttons and show success message
-			event.getHook()
-					.editOriginalEmbeds(successEmbed.build())
-					.setComponents()
-					.queue();
-
-		} catch (Exception e) {
-			log.error("Error during reload process", e);
-			event.getHook().editOriginalEmbeds(embeds.error()
-							.setTitle(texts.resolve(MESSAGES.error().title(), fluctlight))
-							.build())
-					.setComponents()
-					.queue();
+			reloadable.reload();
+			log.debug("Reloaded {}", name);
+		} catch (Exception failure) {
+			log.error("Failed to reload {}", name, failure);
 		}
-	}
-
-	@ComponentListener(CANCEL_LISTENER)
-	public void onCancelButton(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
-		// Defer the edit to avoid timeout
-		event.deferEdit().queue();
-
-		// Show cancellation message and remove buttons
-		event.getHook().editOriginalEmbeds(embeds.info()
-						.setTitle(texts.resolve(MESSAGES.cancelled().title(), fluctlight))
-						.setDescription(texts.resolve(MESSAGES.cancelled().description(), fluctlight))
-						.build())
-				.setComponents()
-				.queue();
 	}
 }

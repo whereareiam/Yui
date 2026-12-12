@@ -10,11 +10,10 @@ import me.whereareiam.yui.api.action.ActionButton;
 import me.whereareiam.yui.api.action.ActionContext;
 import me.whereareiam.yui.api.exception.ActionRefusedException;
 import me.whereareiam.yui.api.exception.command.RequirementFailedException;
-import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.Replies;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.permission.Actor;
 import me.whereareiam.yui.api.permission.PermissionParts;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -36,7 +35,7 @@ public class ActionRunner {
 	private final @NotNull ActionRegistry registry;
 	private final @NotNull ActionInputs inputs;
 	private final @NotNull TextService texts;
-	private final @NotNull Embeds embeds;
+	private final @NotNull Replies replies;
 
 	/**
 	 * @param button a button
@@ -100,11 +99,7 @@ public class ActionRunner {
 		return Situation.of(PermissionParts.ACTOR, actor).and(PermissionParts.INTERACTION, interaction);
 	}
 
-	// A reply only the member sees; after the action answered already, a follow-up.
 	private void refuse(ActionContext context, Message reason) {
-		MessageEmbed embed = embeds.warning().setDescription(texts.resolve(reason, context.getMember())).build();
-		IReplyCallback interaction = context.getInteraction();
-		if (interaction.isAcknowledged()) interaction.getHook().sendMessageEmbeds(embed).setEphemeral(true).queue();
-		else interaction.replyEmbeds(embed).setEphemeral(true).queue();
+		replies.warning(context.getInteraction(), reason);
 	}
 }

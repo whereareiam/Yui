@@ -1,4 +1,4 @@
-package me.whereareiam.yui.api.message;
+package me.whereareiam.yui.api.language;
 
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Messages;

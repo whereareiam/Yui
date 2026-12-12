@@ -1,9 +1,11 @@
 package me.whereareiam.yui.common.scanner;
 
 import me.whereareiam.yui.api.annotation.ComponentListener;
+import me.whereareiam.yui.api.message.RecordingReplies;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.common.service.DefaultInteractionService;
+import me.whereareiam.yui.common.service.interaction.ComponentAccess;
 import me.whereareiam.yui.common.service.interaction.ComponentBindings;
 import me.whereareiam.yui.common.service.interaction.ComponentCreation;
 import me.whereareiam.yui.common.service.interaction.InteractionHandlers;
@@ -40,9 +42,8 @@ class ComponentListenerScannerTest {
 	@BeforeEach
 	void setUp() {
 		ComponentBindings bindings = new ComponentBindings();
-		DefaultInteractionService interactions = new DefaultInteractionService(
-				jda, new InteractionHandlers(), bindings, new ComponentCreation(bindings)
-		);
+		InteractionHandlers handlers = new InteractionHandlers(new ComponentAccess(bindings, new RecordingReplies()));
+		DefaultInteractionService interactions = new DefaultInteractionService(jda, handlers, bindings, new ComponentCreation(bindings));
 		interactions.afterPropertiesSet();
 
 		ArgumentCaptor<ListenerAdapter> listener = ArgumentCaptor.forClass(ListenerAdapter.class);

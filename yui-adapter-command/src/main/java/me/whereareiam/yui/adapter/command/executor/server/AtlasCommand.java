@@ -11,9 +11,9 @@ import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.atlas.AtlasKind;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.Replies;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
-import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.Guild;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,26 +36,33 @@ public class AtlasCommand {
 	private final @NotNull Atlas atlas;
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
+	private final @NotNull Replies replies;
 
 	@Definition("atlas")
 	@Command("atlas [kind]")
 	public void onCommand(@NotNull Interaction interaction, @Optional @Argument("kind") @Nullable String asked) {
 		Fluctlight user = interaction.getFluctlight();
 		if (asked == null || asked.isBlank()) {
-			reply(interaction, embeds.info().setTitle(texts.resolve(MESSAGES.title("*"), user)).setDescription(overview()));
+			replies.show(interaction.getReplyCallback(), embeds.info()
+					.setTitle(texts.resolve(MESSAGES.title("*"), user))
+					.setDescription(overview())
+					.build());
 			return;
 		}
 
 		java.util.Optional<AtlasKind> found = atlas.kind(asked.trim());
 		if (found.isEmpty()) {
 			String known = atlas.kinds().stream().map(AtlasKind::plural).collect(Collectors.joining(", "));
-			reply(interaction, embeds.warning().setDescription(texts.resolve(MESSAGES.unknown(asked.trim(), known), user)));
+			replies.warning(interaction.getReplyCallback(), MESSAGES.unknown(asked.trim(), known));
 			return;
 		}
 
 		Map<String, Set<Long>> names = atlas.names(found.get());
 		String lines = names.isEmpty() ? texts.resolve(MESSAGES.empty(), user) : lines(found.get(), names, interaction.getGuild(), user);
-		reply(interaction, embeds.info().setTitle(texts.resolve(MESSAGES.title(found.get().plural()), user)).setDescription(lines));
+		replies.show(interaction.getReplyCallback(), embeds.info()
+				.setTitle(texts.resolve(MESSAGES.title(found.get().plural()), user))
+				.setDescription(lines)
+				.build());
 	}
 
 	private String overview() {
@@ -83,9 +90,5 @@ public class AtlasCommand {
 		if (guild == null) return String.valueOf(id);
 
 		return kind.describe(guild, id).orElseGet(() -> texts.resolve(MESSAGES.missing(String.valueOf(id)), user));
-	}
-
-	private static void reply(Interaction interaction, EmbedBuilder embed) {
-		interaction.getReplyCallback().replyEmbeds(embed.build()).setEphemeral(true).queue();
 	}
 }

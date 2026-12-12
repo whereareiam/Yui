@@ -5,10 +5,12 @@ import me.whereareiam.yui.api.action.ActionButton;
 import me.whereareiam.yui.api.action.RecordingActionService;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
+import me.whereareiam.yui.api.message.RecordingReplies;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.plugin.PluginInteractionService;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.common.service.DefaultInteractionService;
+import me.whereareiam.yui.common.service.interaction.ComponentAccess;
 import me.whereareiam.yui.common.service.interaction.ComponentBindings;
 import me.whereareiam.yui.common.service.interaction.ComponentCreation;
 import me.whereareiam.yui.common.service.interaction.InteractionHandlers;
@@ -196,8 +198,12 @@ class PostButtonsTest {
 	private static InteractionService interactions() {
 		ComponentBindings bindings = new ComponentBindings();
 		ComponentCreation creation = new ComponentCreation(bindings);
-		InteractionService yui = new DefaultInteractionService(mock(JDA.class), new InteractionHandlers(), bindings, creation);
+		InteractionService yui = new DefaultInteractionService(mock(JDA.class), handlers(bindings), bindings, creation);
 
 		return new PluginInteractionService("posts", yui);
+	}
+
+	private static InteractionHandlers handlers(ComponentBindings bindings) {
+		return new InteractionHandlers(new ComponentAccess(bindings, new RecordingReplies()));
 	}
 }

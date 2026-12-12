@@ -54,9 +54,11 @@ public interface CommandMessages {
 
 		@NotNull Confirmation confirmation();
 
-		@NotNull Success success();
-
-		@NotNull Cancelled cancelled();
+		/**
+		 * What the one who cleared the profile reads afterwards.
+		 */
+		@Default("The profile of {user} (`{id}`) was cleared and created afresh.")
+		@NotNull Message success(@NotNull String user, @NotNull String id);
 
 		interface Variables {
 			@Default("The member whose profile is cleared")
@@ -73,31 +75,11 @@ public interface CommandMessages {
 					"• Delete the user's profile from the database",
 					"• Create a fresh, empty profile",
 					"",
+					"**Target user:** {user} (`{id}`)",
+					"",
 					"**This action cannot be undone!**"
 			})
-			@NotNull Message description();
-
-			@Default("**Target User:**")
-			@NotNull Message userInfo();
-		}
-
-		interface Success {
-			@Default("User Profile Cleared")
-			@NotNull Message title();
-
-			@Default("The user's profile has been successfully cleared and reinitialized.")
-			@NotNull Message description();
-
-			@Default("**Cleared User:**")
-			@NotNull Message userInfo();
-		}
-
-		interface Cancelled {
-			@Default("Operation Cancelled")
-			@NotNull Message title();
-
-			@Default("The profile clear operation has been cancelled.")
-			@NotNull Message description();
+			@NotNull Message description(@NotNull String user, @NotNull String id);
 		}
 	}
 
@@ -110,11 +92,11 @@ public interface CommandMessages {
 
 		@NotNull Confirmation confirmation();
 
-		@NotNull Success success();
-
-		@NotNull Cancelled cancelled();
-
-		@NotNull Error error();
+		/**
+		 * What the one who reloaded reads afterwards.
+		 */
+		@Default("All system components have been reloaded with fresh configurations.")
+		@NotNull Message success();
 
 		interface Confirmation {
 			@Default("Confirm System Reload")
@@ -131,30 +113,6 @@ public interface CommandMessages {
 					"",
 					"**This action will temporarily interrupt some bot functionality!**"
 			})
-			@NotNull Message description();
-		}
-
-		interface Success {
-			@Default("System Reloaded Successfully")
-			@NotNull Message title();
-
-			@Default("All system components have been successfully reloaded with fresh configurations.")
-			@NotNull Message description();
-		}
-
-		interface Cancelled {
-			@Default("Reload Cancelled")
-			@NotNull Message title();
-
-			@Default("The system reload operation has been cancelled.")
-			@NotNull Message description();
-		}
-
-		interface Error {
-			@Default("Reload Failed")
-			@NotNull Message title();
-
-			@Default("An error occurred during the system reload. Some components may not have been reloaded properly.")
 			@NotNull Message description();
 		}
 	}

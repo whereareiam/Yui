@@ -12,6 +12,7 @@ messages/
     conversations.yml the close warning and the transcript
     audit.yml         the audit trail's entries
     embeds.yml        the author and footer of embeds
+    interactions.yml  what a member reads on a button meant for someone else
     languages.yml     the names of languages
     words.yml         buttons and small words: Cancel, Confirm, Back
 plugins/onboarding/messages/de/
@@ -24,8 +25,7 @@ A file needs only the texts you change; everything else keeps its default. Yui s
 # messages/de/commands.yml
 clear:
   description: "Löscht das Profil eines Mitglieds"
-  confirmation:
-    user-info: "**Mitglied:**"
+  success: "Das Profil von {user} wurde gelöscht."
 update-check:
   description: "Sucht nach Updates von Yui und seinen Plugins"
 ```

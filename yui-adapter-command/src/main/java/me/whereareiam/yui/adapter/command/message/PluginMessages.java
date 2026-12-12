@@ -176,9 +176,11 @@ public interface PluginMessages {
 	interface ReloadAll {
 		@NotNull Confirmation confirmation();
 
-		@NotNull Cancelled cancelled();
-
-		@NotNull Error error();
+		/**
+		 * What the one who reloaded the plugins reads afterwards.
+		 */
+		@Default("Every running plugin was reloaded.")
+		@NotNull Message success();
 
 		interface Confirmation {
 			@Default("Confirm Plugins Reload")
@@ -193,22 +195,6 @@ public interface PluginMessages {
 					"",
 					"This may briefly interrupt plugin features."
 			})
-			@NotNull Message description();
-		}
-
-		interface Cancelled {
-			@Default("Plugins Reload Cancelled")
-			@NotNull Message title();
-
-			@Default("No changes were made.")
-			@NotNull Message description();
-		}
-
-		interface Error {
-			@Default("Plugins Reload Failed")
-			@NotNull Message title();
-
-			@Default("An error occurred while reloading plugins.")
 			@NotNull Message description();
 		}
 	}

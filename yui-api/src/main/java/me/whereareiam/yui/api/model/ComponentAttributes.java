@@ -1,6 +1,6 @@
 package me.whereareiam.yui.api.model;
 
-import me.whereareiam.yui.api.model.Key;
+import me.whereareiam.yui.api.component.ComponentCheck;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -9,10 +9,12 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Immutable typed attribute bag for component metadata.
+ * Immutable typed attribute bag for component metadata. Besides the values a component carries to its listener, it
+ * may say who alone may use the component ({@link Builder#onlyFor(long)}), which Yui checks before the listener runs.
  */
 public final class ComponentAttributes {
 	private static final @NotNull ComponentAttributes EMPTY = new ComponentAttributes(Map.of());
+	private static final @NotNull Key<ComponentCheck> CHECK = Key.of("yui.check", ComponentCheck.class);
 
 	private final @NotNull Map<Key<?>, Object> values;
 
@@ -50,6 +52,13 @@ public final class ComponentAttributes {
 		if (value == null) return Optional.empty();
 
 		return Optional.of(key.getType().cast(value));
+	}
+
+	/**
+	 * @return who alone may use the component, or empty when anyone may
+	 */
+	public @NotNull Optional<ComponentCheck> check() {
+		return get(CHECK);
 	}
 
 	/**
@@ -122,6 +131,26 @@ public final class ComponentAttributes {
 			values.put(key, value);
 
 			return this;
+		}
+
+		/**
+		 * Lets only one user use the component; anyone else reads Yui's refusal.
+		 *
+		 * @param user the user's id
+		 * @return this builder
+		 */
+		public @NotNull Builder onlyFor(long user) {
+			return onlyFor(ComponentCheck.user(user));
+		}
+
+		/**
+		 * Lets only those the check allows use the component; anyone else reads Yui's refusal.
+		 *
+		 * @param check who may use it
+		 * @return this builder
+		 */
+		public @NotNull Builder onlyFor(@NotNull ComponentCheck check) {
+			return put(CHECK, check);
 		}
 
 		/**

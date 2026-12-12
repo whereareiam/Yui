@@ -3,12 +3,14 @@ package me.whereareiam.yui.adapter.command.executor.language;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.adapter.command.message.CommandMessages;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.api.component.ButtonGrid;
+import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.Words;
+import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.persistence.core.LanguagePersistence;
 import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
@@ -60,10 +62,8 @@ public class LanguageChoice {
 
 	private static final CommandMessages.Language MESSAGES = new GeneratedCommandMessages().language();
 	private static final Words WORDS = new GeneratedWords();
-	private static final int PER_ROW = 5;
 
-	private final @NotNull LanguagePersistence languagePersistence;
-	private final @NotNull LanguageButtons buttons;
+	private final @NotNull LanguagePicker picker;
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
 	private final @NotNull InteractionService interactions;
@@ -80,21 +80,16 @@ public class LanguageChoice {
 				.setTitle(texts.resolve(MESSAGES.primary().title(), fluctlight))
 				.setDescription(texts.resolve(MESSAGES.primary().description(), fluctlight));
 
-		// Exclude ONLY the current primary (ignore additional languages here)
-		Set<DiscordLocale> excluded = new HashSet<>();
-		excluded.add(fluctlight.getPrimaryLanguage());
-
-		List<Button> languageButtons = buttons.of(languagePersistence.getAvailableLanguages(), excluded, SELECT_PRIMARY_LISTENER);
-
-		List<Button> footer = new ArrayList<>();
+		DiscordLocale primary = fluctlight.getPrimaryLanguage();
+		List<Button> buttons = new ArrayList<>(languages(SELECT_PRIMARY_LISTENER, fluctlight, Set.of(primary)));
 		if (postSelection) {
-			footer.add(interactions.createButton(ButtonStyle.SUCCESS, CONTINUE_LISTENER, texts.resolve(WORDS.proceed(), fluctlight)));
-			footer.add(interactions.createButton(ButtonStyle.SECONDARY, CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), fluctlight)));
+			buttons.add(interactions.createButton(ButtonStyle.SUCCESS, CONTINUE_LISTENER, texts.resolve(WORDS.proceed(), fluctlight)));
+			buttons.add(interactions.createButton(ButtonStyle.SECONDARY, CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), fluctlight)));
 		} else {
-			footer.add(interactions.createButton(ButtonStyle.SECONDARY, CANCEL_LISTENER, texts.resolve(WORDS.cancel(), fluctlight)));
+			buttons.add(interactions.createButton(ButtonStyle.SECONDARY, CANCEL_LISTENER, texts.resolve(WORDS.cancel(), fluctlight)));
 		}
 
-		replyOrEdit(event, embed, toActionRows(languageButtons, footer));
+		replyOrEdit(event, embed, ButtonGrid.rows(buttons));
 	}
 
 	/**
@@ -109,55 +104,24 @@ public class LanguageChoice {
 				.setTitle(texts.resolve(MESSAGES.additional().title(), fluctlight))
 				.setDescription(texts.resolve(MESSAGES.additional().description(), fluctlight));
 
-		Set<DiscordLocale> currentAdditionals = fluctlight.getAdditionalLanguages();
-
-		// Exclude primary + already-selected additionals
-		Set<DiscordLocale> excluded = new HashSet<>(currentAdditionals);
+		Set<DiscordLocale> added = fluctlight.getAdditionalLanguages();
+		Set<DiscordLocale> excluded = new HashSet<>(added);
 		excluded.add(fluctlight.getPrimaryLanguage());
 
-		List<Button> languageButtons = buttons.of(languagePersistence.getAvailableLanguages(), excluded, SELECT_ADDITIONAL_LISTENER);
+		List<Button> buttons = new ArrayList<>(languages(SELECT_ADDITIONAL_LISTENER, fluctlight, excluded));
+		if (added.isEmpty())
+			buttons.add(interactions.createButton(ButtonStyle.SECONDARY, CANCEL_LISTENER, texts.resolve(WORDS.cancel(), fluctlight)));
+		else
+			buttons.add(interactions.createButton(ButtonStyle.SECONDARY, CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), fluctlight)));
 
-		// Footer controls: show Confirm if we have any additionals, otherwise Cancel
-		List<Button> footer = new ArrayList<>();
-		if (!currentAdditionals.isEmpty()) {
-			footer.add(interactions.createButton(ButtonStyle.SECONDARY, CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), fluctlight)));
-		} else {
-			footer.add(interactions.createButton(ButtonStyle.SECONDARY, CANCEL_LISTENER, texts.resolve(WORDS.cancel(), fluctlight)));
-		}
-
-		replyOrEdit(event, embed, toActionRows(languageButtons, footer));
+		replyOrEdit(event, embed, ButtonGrid.rows(buttons));
 	}
 
-	private static List<ActionRow> toActionRows(List<Button> mainButtons, List<Button> footerButtons) {
-		List<ActionRow> rows = new ArrayList<>();
-		for (int i = 0; i < mainButtons.size(); i += PER_ROW) {
-			int end = Math.min(i + PER_ROW, mainButtons.size());
-			rows.add(ActionRow.of(mainButtons.subList(i, end)));
-		}
+	// The languages offered but the excluded ones, a button each.
+	private List<Button> languages(String listener, Fluctlight fluctlight, Set<DiscordLocale> excluded) {
+		List<DiscordLocale> offered = picker.offered(language -> !excluded.contains(language));
 
-		List<Button> rest = fillLastRow(rows, footerButtons);
-		for (int i = 0; i < rest.size(); i += PER_ROW) {
-			int end = Math.min(i + PER_ROW, rest.size());
-			rows.add(ActionRow.of(rest.subList(i, end)));
-		}
-
-		return rows;
-	}
-
-	// Places what fits of the footer into the last row of languages; returns what is left of it.
-	private static List<Button> fillLastRow(List<ActionRow> rows, List<Button> footerButtons) {
-		if (rows.isEmpty()) return footerButtons;
-
-		List<Button> lastRowButtons = rows.getLast().getButtons();
-		int remaining = PER_ROW - lastRowButtons.size();
-		if (remaining <= 0) return footerButtons;
-
-		List<Button> toPlace = footerButtons.subList(0, Math.min(remaining, footerButtons.size()));
-		List<Button> combined = new ArrayList<>(lastRowButtons);
-		combined.addAll(toPlace);
-		rows.set(rows.size() - 1, ActionRow.of(combined));
-
-		return footerButtons.subList(toPlace.size(), footerButtons.size());
+		return picker.buttons(listener, offered, fluctlight, ComponentAttributes.empty());
 	}
 
 	private static void replyOrEdit(IReplyCallback event, EmbedBuilder embed, List<ActionRow> rows) {

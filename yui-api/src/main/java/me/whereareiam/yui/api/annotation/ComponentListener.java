@@ -15,6 +15,10 @@ import java.lang.annotation.Target;
  * subtype, alone or after the {@link me.whereareiam.yui.api.model.Fluctlight} of the member who used the
  * component. A listener that is not public stops its context from starting; one that throws is logged.</p>
  *
+ * <p>A component made with attributes that say who alone may use it
+ * ({@link me.whereareiam.yui.api.model.ComponentAttributes.Builder#onlyFor(long)}) reaches its listener only when
+ * they use it; anyone else reads Yui's one refusal, in a reply only they see.</p>
+ *
  * <pre>{@code
  * @ComponentListener("language")
  * public void onLanguage(ButtonInteractionEvent event) { ... }

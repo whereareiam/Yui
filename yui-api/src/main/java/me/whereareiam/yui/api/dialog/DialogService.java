@@ -5,7 +5,7 @@ import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Opens {@link Dialog}s.
+ * Opens {@link Dialog}s and asks {@link Confirmation}s.
  */
 public interface DialogService {
 	/**
@@ -25,4 +25,21 @@ public interface DialogService {
 	 * @param <S>         its state
 	 */
 	<S> void open(@NotNull IReplyCallback interaction, @NotNull Fluctlight user, @NotNull Dialog<S> dialog);
+
+	/**
+	 * Asks a confirmation, in a reply to an interaction that only its user sees and only they may use. The
+	 * interaction is answered by it, so it must not be answered or deferred before.
+	 *
+	 * <pre>{@code
+	 * @Command("reload")
+	 * public void onReload(Interaction interaction) {
+	 *     dialogs.confirm(interaction.getReplyCallback(), interaction.getFluctlight(), confirmation(interaction.getFluctlight()));
+	 * }
+	 * }</pre>
+	 *
+	 * @param interaction  the command or click that asks it
+	 * @param user         the user it asks, who alone may answer
+	 * @param confirmation the confirmation
+	 */
+	void confirm(@NotNull IReplyCallback interaction, @NotNull Fluctlight user, @NotNull Confirmation confirmation);
 }

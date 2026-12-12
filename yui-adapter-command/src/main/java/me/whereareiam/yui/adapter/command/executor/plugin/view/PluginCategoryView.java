@@ -6,6 +6,7 @@ import me.whereareiam.yui.adapter.command.executor.plugin.Category;
 import me.whereareiam.yui.adapter.command.executor.plugin.PluginListeners;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.adapter.command.message.PluginMessages;
+import me.whereareiam.yui.api.component.ButtonGrid;
 import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
@@ -34,7 +35,6 @@ import java.util.List;
 public class PluginCategoryView {
 	private static final PluginMessages MESSAGES = new GeneratedCommandMessages().plugin();
 	private static final Words WORDS = new GeneratedWords();
-	private static final int BUTTONS_PER_ROW = 5;
 
 	private final @NotNull PluginManager pluginManager;
 	private final @NotNull TextService texts;
@@ -126,11 +126,7 @@ public class PluginCategoryView {
 	}
 
 	private List<ActionRow> toRows(List<Button> buttons, boolean showBack, Fluctlight fluctlight, Category category) {
-		List<ActionRow> rows = new ArrayList<>();
-		for (int i = 0; i < buttons.size(); i += BUTTONS_PER_ROW) {
-			int end = Math.min(i + BUTTONS_PER_ROW, buttons.size());
-			rows.add(ActionRow.of(buttons.subList(i, end)));
-		}
+		List<ActionRow> rows = new ArrayList<>(ButtonGrid.rows(buttons));
 
 		// The rescan view can rescan again
 		if (category == Category.RESCAN) {

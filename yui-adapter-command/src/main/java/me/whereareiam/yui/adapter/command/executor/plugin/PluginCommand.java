@@ -117,23 +117,8 @@ public class PluginCommand {
 	}
 
 	@ComponentListener(PluginListeners.RELOAD_ALL)
-	public void onReloadAll(@NotNull ButtonInteractionEvent event) {
-		event.deferEdit().queue();
-		fluctlightService.get(event.getUser().getIdLong()).ifPresent(fluctlight -> reloadAll.ask(event, fluctlight));
-	}
-
-	@ComponentListener(PluginListeners.RELOAD_ALL_CONFIRM)
-	public void onReloadAllConfirm(@NotNull ButtonInteractionEvent event) {
-		event.deferEdit().queue();
-		fluctlightService.get(event.getUser().getIdLong()).ifPresent(fluctlight -> reloadAll.reload(event, fluctlight));
-	}
-
-	@ComponentListener(PluginListeners.RELOAD_ALL_CANCEL)
-	public void onReloadAllCancel(@NotNull ButtonInteractionEvent event) {
-		event.deferEdit().queue();
-
-		long userId = event.getUser().getIdLong();
-		reloadAll.cancel(event, fluctlightService.get(userId).map(Fluctlight::getId).orElse(userId));
+	public void onReloadAll(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
+		reloadAll.ask(event, fluctlight);
 	}
 
 	private void invalidButton(ButtonInteractionEvent event, Fluctlight fluctlight) {

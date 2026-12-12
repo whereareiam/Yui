@@ -21,6 +21,4 @@ public final class PluginListeners {
 
 	public static final String BACK = "command_plugin_back";
 	public static final String RELOAD_ALL = "command_plugin_reload_all";
-	public static final String RELOAD_ALL_CONFIRM = "command_plugin_reload_all_confirm";
-	public static final String RELOAD_ALL_CANCEL = "command_plugin_reload_all_cancel";
 }

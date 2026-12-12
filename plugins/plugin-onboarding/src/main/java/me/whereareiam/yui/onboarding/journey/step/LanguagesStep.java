@@ -2,6 +2,7 @@ package me.whereareiam.yui.onboarding.journey.step;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.journey.JourneyStep;
+import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
 import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
@@ -35,6 +36,7 @@ public class LanguagesStep implements JourneyStepDefinition<OnboardingState> {
 	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
 
 	private final FluctlightService fluctlights;
+	private final LanguagePicker picker;
 	private final LanguageButtons buttons;
 	private final TextService texts;
 	private final Embeds embeds;
@@ -86,7 +88,7 @@ public class LanguagesStep implements JourneyStepDefinition<OnboardingState> {
 	}
 
 	private List<DiscordLocale> choices(Fluctlight member) {
-		return buttons.offered(language -> !member.speaks(language));
+		return picker.offered(language -> !member.speaks(language));
 	}
 
 	private MessageEmbed embed(Fluctlight member) {

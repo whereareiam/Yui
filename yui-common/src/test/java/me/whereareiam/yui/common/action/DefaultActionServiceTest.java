@@ -27,6 +27,7 @@ import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
 import me.whereareiam.yui.common.permission.type.member.PermissionCondition;
 import me.whereareiam.yui.common.permission.type.member.RoleCondition;
+import me.whereareiam.yui.common.service.interaction.DefaultReplies;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -78,7 +79,8 @@ class DefaultActionServiceTest {
 		audiences.all().forEach(conditions::name);
 
 		ActionInputs inputs = new ActionInputs(configura);
-		ActionRunner runner = new ActionRunner(registry, inputs, new WrittenTexts(written), new PlainEmbeds());
+		TextService texts = new WrittenTexts(written);
+		ActionRunner runner = new ActionRunner(registry, inputs, texts, new DefaultReplies(texts, new PlainEmbeds()));
 		actions = new DefaultActionService(registry, inputs, runner, conditions);
 
 		GenericApplicationContext plugin = new GenericApplicationContext();
