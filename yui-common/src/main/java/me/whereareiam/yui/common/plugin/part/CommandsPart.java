@@ -7,7 +7,7 @@ import me.whereareiam.yui.api.command.CommandService;
 import me.whereareiam.yui.api.config.ConfigReader;
 import me.whereareiam.yui.api.type.Source;
 import me.whereareiam.yui.common.config.provider.command.CommandFile;
-import me.whereareiam.yui.common.plugin.PluginContexts;
+import me.whereareiam.yui.common.plugin.OwnBeans;
 import me.whereareiam.yui.common.service.lifecycle.ReloadableRegistry;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
@@ -29,12 +29,11 @@ class CommandsPart implements PluginPart {
 	private final @NotNull CommandService commands;
 	private final @NotNull ConfigReader reader;
 	private final @NotNull ReloadableRegistry reloadables;
-	private final @NotNull PluginContexts contexts;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {
 		String id = extension.descriptor().getId();
-		Collection<CommandDefaults> defaults = contexts.ownBeans(plugin, extension, CommandDefaults.class);
+		Collection<CommandDefaults> defaults = OwnBeans.of(plugin, CommandDefaults.class);
 
 		List<CommandFile> files = defaults.isEmpty()
 				? List.of()
@@ -42,7 +41,7 @@ class CommandsPart implements PluginPart {
 
 		files.forEach(reloadables::register);
 		files.forEach(commands::registerProvider);
-		commands.register(plugin, contexts.ownBeans(plugin, extension, Object.class));
+		commands.register(plugin, OwnBeans.of(plugin, Object.class));
 
 		return () -> {
 			commands.unregisterByContext(plugin);

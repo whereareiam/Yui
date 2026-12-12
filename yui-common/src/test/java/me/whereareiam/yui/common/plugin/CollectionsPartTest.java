@@ -1,116 +1,110 @@
 package me.whereareiam.yui.common.plugin;
 
+import me.whereareiam.yui.api.plugin.PluginAttachment;
+import me.whereareiam.yui.api.plugin.collection.CollectedBean;
 import me.whereareiam.yui.api.plugin.collection.PluginCollection;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.support.GenericApplicationContext;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
 
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Runs {@link CollectionsPart} on plugin contexts as Chassis makes them: Assistant declares a collection of tools and
- * offers a tool of its own, which Chassis hands down, with the collection, into the context of each plugin depending
- * on it; Tickets and Faq depend on Assistant and bring tools of their own.
+ * Runs {@link CollectionsPart} on plugins made by Chassis: Assistant declares a collection of tools and exports a tool
+ * of its own, which Chassis hands down into the context of each plugin depending on it; Tickets and Faq depend on
+ * Assistant and bring tools of their own.
  */
 class CollectionsPartTest {
-	private final PluginStage stage = new PluginStage();
-	private final CollectionsPart part = new CollectionsPart(stage.contexts());
-	private PluginCollection<Tool> tools;
-	private GenericApplicationContext assistant;
+	private static final PluginStage.Plugin ASSISTANT =
+			new PluginStage.Plugin("assistant", Assistant.class, List.of("me.whereareiam.yui.common.plugin"), List.of());
+	private static final PluginStage.Plugin TICKETS = new PluginStage.Plugin("tickets", Tickets.class, List.of(), List.of("assistant"));
+	private static final PluginStage.Plugin FAQ = new PluginStage.Plugin("faq", Faq.class, List.of(), List.of("assistant"));
+
+	@TempDir
+	Path folder;
+
+	private PluginStage stage;
+	private PluginCollection<?> tools;
 
 	@BeforeEach
 	void setUp() {
-		tools = new PluginCollection<>(Tool.class);
-		assistant = stage.context();
-		assistant.registerBean("tools", PluginCollection.class, () -> tools);
-		assistant.registerBean("summary", Tool.class, () -> new Tool("summary", 0));
-		assistant.refresh();
-		part.attach(assistant, stage.start("assistant", assistant));
+		stage = new PluginStage(new CollectionsPart(), folder);
+		tools = stage.start(ASSISTANT).getBean(PluginCollection.class);
 	}
 
 	@AfterEach
-	void tearDown() {
+	void tearDown() throws Exception {
 		stage.close();
 	}
 
 	@Test
-	void aDependentsTools_AreCollectedInItsOrder() {
-		attach("tickets", new Tool("close", 2), new Tool("open", 1));
+	void aDependentsOwnTools_AreCollectedInItsOrder() {
+		stage.start(TICKETS);
 
-		assertEquals(List.of("tickets:open", "tickets:close"), collected());
+		assertEquals(List.of(collected("tickets", "open", 1), collected("tickets", "close", 2)), tools.all());
 	}
 
 	@Test
 	void dependents_AreCollectedInTheOrderTheyStarted() {
-		attach("tickets", new Tool("open", 0));
-		attach("faq", new Tool("answer", 0));
+		stage.start(TICKETS);
+		stage.start(FAQ);
 
-		assertEquals(List.of("tickets:open", "faq:answer"), collected());
+		assertEquals(
+				List.of(collected("tickets", "open", 1), collected("tickets", "close", 2), collected("faq", "answer", 0)),
+				tools.all()
+		);
 	}
 
 	@Test
 	void aStoppedDependent_LeavesTheCollection() throws Exception {
-		AutoCloseable tickets = attach("tickets", new Tool("open", 0));
-		attach("faq", new Tool("answer", 0));
+		stage.start(TICKETS);
+		stage.start(FAQ);
 
-		tickets.close();
+		stage.stop("tickets");
 
-		assertEquals(List.of("faq:answer"), collected());
+		assertEquals(List.of(collected("faq", "answer", 0)), tools.all());
 	}
 
 	@Test
 	void aRestartedDependent_ComesAfterThoseStillRunning() throws Exception {
-		AutoCloseable tickets = attach("tickets", new Tool("open", 0));
-		attach("faq", new Tool("answer", 0));
+		stage.start(TICKETS);
+		stage.start(FAQ);
 
-		tickets.close();
-		attach("tickets", new Tool("open", 0));
+		stage.stop("tickets");
+		stage.start(TICKETS);
 
-		assertEquals(List.of("faq:answer", "tickets:open"), collected());
+		assertEquals(
+				List.of(collected("faq", "answer", 0), collected("tickets", "open", 1), collected("tickets", "close", 2)),
+				tools.all()
+		);
 	}
 
 	@Test
 	void aPluginNotDependingOnTheDeclaringOne_IsNotCollected() {
-		GenericApplicationContext other = stage.context();
-		other.registerBean("open", Tool.class, () -> new Tool("open", 0));
-		other.refresh();
+		stage.start(new PluginStage.Plugin("reports", Reports.class, List.of(), List.of()));
 
-		part.attach(other, stage.start("tickets", other));
-
-		assertEquals(List.of(), collected());
+		assertEquals(List.of(), tools.all());
 	}
 
 	@Test
 	void aDependentOfADependent_FillsOnlyTheCollectionsOfItsOwnDependencies() {
-		attach("tickets", new Tool("open", 0));
-		GenericApplicationContext reports = stage.context();
-		reports.registerBean("report", Tool.class, () -> new Tool("report", 0));
-		reports.refresh();
+		stage.start(TICKETS);
+		stage.start(new PluginStage.Plugin("reports", Reports.class, List.of(), List.of("tickets")));
 
-		part.attach(reports, stage.start("reports", reports, "tickets"));
-
-		assertEquals(List.of("tickets:open"), collected());
+		assertEquals(List.of(collected("tickets", "open", 1), collected("tickets", "close", 2)), tools.all());
 	}
 
-	// Starts a plugin depending on Assistant: its own tools, and what Chassis hands it of Assistant's.
-	private AutoCloseable attach(String id, Tool... own) {
-		GenericApplicationContext plugin = stage.context();
-		stage.handDown(plugin, assistant, "tools");
-		stage.handDown(plugin, assistant, "summary");
-		for (Tool tool : own) plugin.registerBean(tool.name(), Tool.class, () -> tool);
-		plugin.refresh();
-
-		return part.attach(plugin, stage.start(id, plugin, "assistant"));
-	}
-
-	// What the collection holds, as <plugin>:<tool>.
-	private List<String> collected() {
-		return tools.all().stream().map(collected -> collected.getPlugin() + ":" + collected.getBean().name()).toList();
+	private static CollectedBean<Tool> collected(String plugin, String name, int order) {
+		return new CollectedBean<>(plugin, new Tool(name, order));
 	}
 
 	/**
@@ -119,10 +113,56 @@ class CollectionsPartTest {
 	 * @param name  its name
 	 * @param order its place among its plugin's tools
 	 */
-	private record Tool(@NotNull String name, int order) implements Ordered {
+	record Tool(@NotNull String name, int order) implements Ordered {
 		@Override
 		public int getOrder() {
 			return order;
+		}
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@Import(PluginAttachment.class)
+	static class Assistant {
+		@Bean
+		PluginCollection<Tool> tools() {
+			return new PluginCollection<>(Tool.class);
+		}
+
+		@Bean
+		Tool summary() {
+			return new Tool("summary", 0);
+		}
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@Import(PluginAttachment.class)
+	static class Tickets {
+		@Bean
+		Tool close() {
+			return new Tool("close", 2);
+		}
+
+		@Bean
+		Tool open() {
+			return new Tool("open", 1);
+		}
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@Import(PluginAttachment.class)
+	static class Faq {
+		@Bean
+		Tool answer() {
+			return new Tool("answer", 0);
+		}
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@Import(PluginAttachment.class)
+	static class Reports {
+		@Bean
+		Tool report() {
+			return new Tool("report", 0);
 		}
 	}
 }

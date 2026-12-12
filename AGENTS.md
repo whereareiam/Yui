@@ -35,7 +35,7 @@ assembles them; Yui's own plugins live in `plugins/plugin-<name>/`, each with it
   own context and, through a plugin part, in each plugin's. A plugin that offers an extension point to the plugins
   depending on it declares a `PluginCollection`, which a plugin part fills with their beans. `verifyRegistration` lets
   only a `PluginPart` call `register` or `unregister` on a registry or a `PluginCollection`, and a part takes a
-  plugin's beans only through `PluginContexts.ownBeans`, never those a dependency hands it.
+  plugin's beans only through `OwnBeans.of`, never those a dependency hands it.
 
 ### Documentation
 

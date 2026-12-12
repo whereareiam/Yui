@@ -5,7 +5,7 @@ import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
 import me.whereareiam.yui.common.message.PluginTextLayers;
-import me.whereareiam.yui.common.plugin.PluginContexts;
+import me.whereareiam.yui.common.plugin.OwnBeans;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.Order;
@@ -21,12 +21,11 @@ import org.springframework.util.ClassUtils;
 @RequiredArgsConstructor
 class TextsPart implements PluginPart {
 	private final @NotNull PluginTextLayers texts;
-	private final @NotNull PluginContexts contexts;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {
 		String id = extension.descriptor().getId();
-		Class<?> main = contexts.ownBeans(plugin, extension, YuiPlugin.class).stream()
+		Class<?> main = OwnBeans.of(plugin, YuiPlugin.class).stream()
 				.map(ClassUtils::getUserClass)
 				.findFirst()
 				.orElseThrow(() -> new IllegalStateException("'" + id + "' has no main class with @Plugin"));
