@@ -11,10 +11,12 @@ dependencies {
     bundled(projects.plugins.pluginAssistant.assistantApi)
 
     attache(libs.bundles.parley)
+    attache(platform(libs.parley.bom))
 
     testImplementation(projects.yuiCommon)
     testImplementation(testFixtures(projects.yuiApi))
     testImplementation(libs.bundles.parley)
+    testImplementation(platform(libs.parley.bom))
     testImplementation(libs.parley.testing)
     testImplementation(libs.spring.boot.data.jpa)
     testImplementation(libs.threeten.extra)
