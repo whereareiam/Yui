@@ -6,6 +6,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -32,6 +33,34 @@ public interface OnboardingService {
 	 * @return what happened
 	 */
 	@NotNull CompletableFuture<Start> start(long member, @Nullable Long initiator);
+
+	/**
+	 * Asks a verified member some steps of onboarding again, such as a plugin's step they never saw: a conversation opens
+	 * as for onboarding, only the named steps and the end are taken, and the member stays verified. A member who is not
+	 * verified onboards in full instead, the named steps among the others.
+	 *
+	 * <pre>{@code
+	 * onboarding.ask(member, Set.of("interests"));
+	 * }</pre>
+	 *
+	 * @param member the member's user id
+	 * @param steps  the ids of the steps to ask, at least one
+	 * @return what happened; {@link Start#STARTED} once the conversation opened
+	 */
+	@NotNull CompletableFuture<Start> ask(long member, @NotNull Set<String> steps);
+
+	/**
+	 * Asks a step once of every verified member of the guild who was never asked it, such as a plugin's step added after
+	 * they onboarded, through {@link #ask}. Every step a member enters counts as asked, in their onboarding or asked
+	 * again, so nobody is asked twice, whether they answered or not.
+	 *
+	 * <pre>{@code
+	 * if (settings.getEarlierMembers() == EarlierMembers.ASK_ONCE) onboarding.askOnce("interests");
+	 * }</pre>
+	 *
+	 * @param step the step's id
+	 */
+	void askOnce(@NotNull String step);
 
 	/**
 	 * Shows a step's content on the member's onboarding message, the one message every step of the journey edits,

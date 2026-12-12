@@ -12,12 +12,12 @@ import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.service.RecordingAuditService;
-import me.whereareiam.yui.onboarding.entity.AskedMemberEntity;
+import me.whereareiam.yui.onboarding.entity.AskedStepEntity;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
 import me.whereareiam.yui.onboarding.journey.JourneyClosingTexts;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
-import me.whereareiam.yui.onboarding.repository.AskedMemberRepository;
+import me.whereareiam.yui.onboarding.repository.AskedStepRepository;
 import me.whereareiam.yui.onboarding.repository.VerifiedMemberRepository;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -28,6 +28,7 @@ import net.dv8tion.jda.api.requests.restaction.CacheRestAction;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import static org.mockito.Mockito.mock;
@@ -50,7 +51,7 @@ public final class OnboardingTestbed {
 	private final InMemoryJourneyService journeyService = new InMemoryJourneyService();
 	private final InMemoryConversationService conversations;
 	private final OnboardingJourneys journeys;
-	private final AskedMembers asked = new AskedMembers(new Asked(), Clock.systemUTC());
+	private final AskedSteps askedSteps = new AskedSteps(new Asked(), Clock.systemUTC());
 	private final User user = mock(User.class);
 	private final DefaultOnboardingService service;
 
@@ -65,10 +66,10 @@ public final class OnboardingTestbed {
 		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());
 		conversations = new InMemoryConversationService(channel);
 		journeys = new OnboardingJourneys(journeyService, conversations, fluctlights, provider(onboarding), new KeyTextService(),
-				new JourneyClosingTexts(new KeyTextService()));
+				new JourneyClosingTexts(new KeyTextService()), askedSteps);
 
 		OnboardingAudit onboardingAudit = new OnboardingAudit(new KeyTextService(), new PlainEmbeds(), audit);
-		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, asked, provider(onboarding),
+		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, askedSteps, provider(onboarding),
 				new KeyTextService(), home);
 	}
 
@@ -109,9 +110,14 @@ public final class OnboardingTestbed {
 		}
 	}
 
-	private static final class Asked extends InMemoryRepository<AskedMemberEntity, Long> implements AskedMemberRepository {
+	private static final class Asked extends InMemoryRepository<AskedStepEntity, AskedStepEntity.Key> implements AskedStepRepository {
 		private Asked() {
-			super(AskedMemberEntity::getUserId);
+			super(step -> new AskedStepEntity.Key(step.getUserId(), step.getStep()));
+		}
+
+		@Override
+		public List<AskedStepEntity> findByUserId(Long userId) {
+			return findAll(step -> step.getUserId().equals(userId));
 		}
 	}
 }

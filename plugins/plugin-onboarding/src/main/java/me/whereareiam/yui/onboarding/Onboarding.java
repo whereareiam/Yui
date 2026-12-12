@@ -5,10 +5,10 @@ import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.persistence.Tables;
 import me.whereareiam.yui.api.plugin.Plugin;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
+import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.service.DefaultOnboardingService;
-import me.whereareiam.yui.onboarding.type.EarlierMembers;
 import org.springframework.beans.factory.ObjectProvider;
 
 /**

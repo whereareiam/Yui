@@ -7,6 +7,7 @@ import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.onboarding.api.OnboardingService;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
+import me.whereareiam.yui.onboarding.journey.step.WelcomeStep;
 import me.whereareiam.yui.onboarding.message.GeneratedSettingsMessages;
 import me.whereareiam.yui.onboarding.message.SettingsMessages;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
@@ -22,12 +23,13 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
  * Starts onboarding: a verified or onboarding member is left alone, anyone else gets a
  * conversation and the journey. Every member it starts for is recorded as asked, and one past the deadline meets its
- * action.
+ * action. A verified member can be asked some steps again, and a step once of every earlier member.
  */
 @Slf4j
 @Service
@@ -38,7 +40,7 @@ public class DefaultOnboardingService implements OnboardingService {
 	private final VerifiedMembers verified;
 	private final OnboardingJourneys journeys;
 	private final OnboardingAudit audit;
-	private final AskedMembers asked;
+	private final AskedSteps steps;
 	private final ObjectProvider<OnboardingSettings> onboarding;
 	private final TextService texts;
 	private final HomeGuild home;
@@ -53,6 +55,47 @@ public class DefaultOnboardingService implements OnboardingService {
 		return home.member(member)
 				.thenCompose(found -> start(found, initiator))
 				.exceptionally(error -> Start.REFUSED);
+	}
+
+	@Override
+	public @NotNull CompletableFuture<Start> ask(long member, @NotNull Set<String> asked) {
+		if (asked.isEmpty()) throw new IllegalArgumentException("No steps to ask " + member);
+		if (!verified.isVerified(member)) return start(member, null);
+
+		Guild guild = home.guild();
+		if (guild == null) return CompletableFuture.completedFuture(Start.REFUSED);
+
+		return guild.retrieveMemberById(member).submit()
+				.thenCompose(found -> {
+					if (found.getUser().isBot()) return CompletableFuture.completedFuture(Start.REFUSED);
+					if (journeys.isRunning(member)) return CompletableFuture.completedFuture(Start.RUNNING);
+
+					return journeys.start(member, null, Set.copyOf(asked)).thenApply(started -> {
+						if (!started) return Start.REFUSED;
+
+						log.info("[Onboarding] Asking {} ({}) the steps {} again", found.getUser().getName(), member, asked);
+						return Start.STARTED;
+					});
+				})
+				.exceptionally(error -> Start.REFUSED);
+	}
+
+	@Override
+	public void askOnce(@NotNull String step) {
+		Guild guild = home.guild();
+		if (guild == null) return;
+
+		guild.loadMembers()
+				.onSuccess(members -> {
+					List<Member> earlier = members.stream()
+							.filter(member -> !member.getUser().isBot() && verified.isVerified(member.getIdLong()))
+							.filter(member -> !steps.wasAsked(member.getIdLong(), step))
+							.filter(member -> journeys.position(member.getIdLong()).isEmpty())
+							.toList();
+					if (!earlier.isEmpty()) log.info("[Onboarding] Asking {} earlier members the step {} once", earlier.size(), step);
+					earlier.forEach(member -> ask(member.getIdLong(), Set.of(step)));
+				})
+				.onError(error -> log.warn("[Onboarding] Could not load the members: {}", error.getMessage()));
 	}
 
 	@Override
@@ -72,7 +115,7 @@ public class DefaultOnboardingService implements OnboardingService {
 				.onSuccess(members -> {
 					List<Member> earlier = members.stream()
 							.filter(member -> !member.getUser().isBot() && !verified.isVerified(member.getIdLong()))
-							.filter(member -> !asked.wasAsked(member.getIdLong()))
+							.filter(member -> !steps.wasAsked(member.getIdLong(), WelcomeStep.ID))
 							.filter(member -> journeys.position(member.getIdLong()).isEmpty())
 							.toList();
 					if (!earlier.isEmpty()) log.info("[Onboarding] Asking {} earlier members once, who never finished", earlier.size());
@@ -136,12 +179,11 @@ public class DefaultOnboardingService implements OnboardingService {
 			return CompletableFuture.completedFuture(Start.VERIFIED);
 		}
 
-		return journeys.start(id, initiator).thenApply(started -> {
+		return journeys.start(id, initiator, Set.of()).thenApply(started -> {
 			if (!started) return Start.REFUSED;
 
 			if (initiator == null) log.info("[Onboarding] Started for {} ({})", member.getUser().getName(), id);
 			else log.info("[Onboarding] Started for {} ({}) by {}", member.getUser().getName(), id, initiator);
-			asked.asked(id);
 			audit.post(OnboardingAudit.Entry.STARTED, id, initiator);
 			return Start.STARTED;
 		});

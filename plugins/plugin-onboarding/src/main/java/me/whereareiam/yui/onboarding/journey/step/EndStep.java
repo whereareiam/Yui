@@ -18,12 +18,18 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 /**
- * The last step: the member is verified and reads the end text, which may point to the rules.
+ * The last step: the member is verified and reads the end text, which may point to the rules. A verified member asked
+ * some steps again stays verified and reads the same text.
  */
 @Component
 @RequiredArgsConstructor
-@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = "end", order = 999)
+@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = EndStep.ID, order = 999)
 public class EndStep implements JourneyStepDefinition<OnboardingState> {
+	/**
+	 * The step's id.
+	 */
+	public static final String ID = "end";
+
 	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
 
 	private final VerifiedMembers verified;
@@ -33,7 +39,7 @@ public class EndStep implements JourneyStepDefinition<OnboardingState> {
 	@Override
 	public @NotNull JourneyInstruction onEnter(@NotNull JourneyStepContext<OnboardingState> context) {
 		OnboardingState state = context.state();
-		verified.verify(state.getMember());
+		if (!state.isAsking()) verified.verify(state.getMember());
 
 		Message message = state.getMessage();
 		if (message == null) state.getConversation().getChannel().sendMessageEmbeds(embed(state.getMember())).queue();
