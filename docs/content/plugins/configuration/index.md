@@ -84,6 +84,15 @@ protected Lobbies load() {
 
 Paths and entry names name texts, so each is an id (see below); one that is not, or an entry that does not fit, stops the read with the file. `Uniqueness.ACROSS_FILES` also refuses a name taken in two files, for entries known by their name alone; `Uniqueness.PER_FILE`, and `readFolder` without it, lets two files name the same entry.
 
+For a folder whose every file is one whole model, as Interests' `groups/`, `readFiles` reads each file like `read`, completed by the defaults it makes once for each file; its paths are ids too:
+
+```java
+@Override
+protected Groups load() {
+	return new Groups(readFiles("groups", Group::new));
+}
+```
+
 ## Ids
 
 An id the server owner writes, which names texts, buttons or other entries, is a `ConfigId`: lower-case letters, digits and `-`, starting with a letter or digit. A model that holds one, as a field or as a map's key, is checked as the file is read, and a wrong id stops the read with the id and its file:

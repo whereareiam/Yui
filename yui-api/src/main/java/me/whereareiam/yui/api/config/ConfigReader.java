@@ -4,6 +4,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Reads configuration the way Yui reads its own: YAML with Yui's value types (durations such as {@code 1d}, colours,
@@ -58,6 +59,25 @@ public interface ConfigReader {
 	 *                                  id, or a name is taken in two files that must not share one
 	 */
 	<V> @NotNull Map<String, Map<String, V>> readFolder(@NotNull Path folder, @NotNull Class<V> value, @NotNull Uniqueness uniqueness);
+
+	/**
+	 * Reads every file of a folder, its subfolders included, each one a whole model like {@link #read}'s, completed by
+	 * the defaults. Each path inside the folder is a {@link ConfigId}; a missing folder has no files.
+	 *
+	 * <pre>{@code
+	 * // groups/reasons.yml and groups/software.yml
+	 * Map<String, Group> groups = reader.readFiles(folder.resolve("groups"), Group::new);
+	 * groups.get("software").getItems();
+	 * }</pre>
+	 *
+	 * @param folder   the folder
+	 * @param defaults makes the values a missing setting of a file takes, once for each file
+	 * @param <T>      the model each file is written in
+	 * @return each file's model, by the file's path inside the folder without extension and with {@code /}, sorted by
+	 * that path
+	 * @throws IllegalArgumentException when a path is no id
+	 */
+	<T> @NotNull Map<String, T> readFiles(@NotNull Path folder, @NotNull Supplier<T> defaults);
 
 	/**
 	 * Reads a value written in code, such as a default list of requirements.

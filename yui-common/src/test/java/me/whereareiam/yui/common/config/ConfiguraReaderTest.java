@@ -81,6 +81,28 @@ class ConfiguraReaderTest {
 	}
 
 	@Test
+	void aFolderOfWholeFiles_GivesEachFileByItsPathCompletedByTheDefaults() throws IOException {
+		write("groups/reasons.yml", "title: Reasons\n");
+		write("groups/games/cards.yml", "{}\n");
+
+		Map<String, Entry> files = reader.readFiles(folder.resolve("groups"), () -> new Entry("none"));
+
+		assertEquals(List.of("games/cards", "reasons"), List.copyOf(files.keySet()));
+		assertEquals("Reasons", files.get("reasons").title);
+		assertEquals("none", files.get("games/cards").title);
+	}
+
+	@Test
+	void aWholeFileWhosePathIsNoId_IsRefused() throws IOException {
+		write("groups/Reasons.yml", "title: Reasons\n");
+
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+				() -> reader.readFiles(folder.resolve("groups"), () -> new Entry("none")));
+
+		assertEquals("The path groups/Reasons is no id: " + ConfigId.RULE, refused.getMessage());
+	}
+
+	@Test
 	void configIds_AreCheckedAsTheFileIsRead() throws IOException {
 		write("groups.yml", "games:\n  parent: hobbies\n");
 		write("wrong.yml", "games:\n  parent: Hobbies\n");

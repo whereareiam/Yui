@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -79,6 +80,20 @@ public class ConfiguraReader implements ConfigReader {
 		} catch (IllegalArgumentException problem) {
 			throw new IllegalArgumentException(where + ": " + problem.getMessage(), problem);
 		}
+	}
+
+	@Override
+	public <T> @NotNull Map<String, T> readFiles(@NotNull Path folder, @NotNull Supplier<T> defaults) {
+		if (!Files.isDirectory(folder)) return Map.of();
+
+		Map<String, T> files = new LinkedHashMap<>();
+		for (String path : paths(folder)) {
+			for (String segment : path.split("/")) id(segment, "The path " + folder.getFileName() + "/" + path);
+
+			files.put(path, read(folder.resolve(path), defaults.get()));
+		}
+
+		return files;
 	}
 
 	// Each file's path inside the folder, without extension and with /, sorted.

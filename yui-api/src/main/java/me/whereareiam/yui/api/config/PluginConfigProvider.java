@@ -7,6 +7,7 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Base of a plugin's configuration providers: reads a file of the plugin's folder ({@code plugins/<id>/}) and reads it
@@ -90,5 +91,22 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 			@NotNull ConfigReader.Uniqueness uniqueness
 	) {
 		return reader.readFolder(extension.dataFolder().resolve(name), value, uniqueness);
+	}
+
+	/**
+	 * Reads every file of a folder inside the plugin's folder, its subfolders included, each one a whole model like
+	 * {@link #read(String, Object)}'s; see {@link ConfigReader#readFiles}.
+	 *
+	 * <pre>{@code
+	 * // groups/reasons.yml and groups/software.yml
+	 * Map<String, Group> groups = readFiles("groups", Group::new);
+	 * }</pre>
+	 *
+	 * @param name     the folder's name inside the plugin's folder, such as {@code groups}
+	 * @param defaults makes the values a missing setting of a file takes, once for each file
+	 * @return each file's model, by the file's path inside the folder without extension and with {@code /}
+	 */
+	protected <V> @NotNull Map<String, V> readFiles(@NotNull String name, @NotNull Supplier<V> defaults) {
+		return reader.readFiles(extension.dataFolder().resolve(name), defaults);
 	}
 }
