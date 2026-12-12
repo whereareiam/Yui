@@ -6,9 +6,9 @@ import me.whereareiam.yui.api.fact.RecordingFacts;
 import me.whereareiam.yui.api.fact.RecordingFacts.Changed;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.onboarding.api.MemberVerifiedEvent;
+import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
-import me.whereareiam.yui.onboarding.type.EarlierMembers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

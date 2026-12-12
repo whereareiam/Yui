@@ -26,8 +26,13 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = "welcome", order = 10)
+@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = WelcomeStep.ID, order = 10)
 public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
+	/**
+	 * The step's id: a member who entered it was asked to onboard.
+	 */
+	public static final String ID = "welcome";
+
 	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
 
 	private final FluctlightService fluctlights;

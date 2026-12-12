@@ -3,22 +3,31 @@ package me.whereareiam.yui.onboarding.service;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
+import me.whereareiam.yui.api.event.journey.step.JourneyStepEnteredEvent;
+import me.whereareiam.yui.api.journey.InMemoryJourneyService;
+import me.whereareiam.yui.api.model.journey.session.JourneySession;
+import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.service.RecordingAuditService;
+import me.whereareiam.yui.api.type.journey.JourneyStatus;
 import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
+import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
+import me.whereareiam.yui.onboarding.journey.OnboardingState;
+import me.whereareiam.yui.onboarding.journey.step.WelcomeStep;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.repository.VerifiedMemberRepository;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
-import me.whereareiam.yui.onboarding.type.EarlierMembers;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -36,7 +45,8 @@ class DefaultOnboardingServiceTest {
 	private OnboardingJourneys journeys;
 	private RecordingAuditService audit;
 	private User user;
-	private AskedMembers asked;
+	private AskedSteps askedSteps;
+	private InMemoryJourneyService journeyService;
 	private DefaultOnboardingService service;
 
 	@BeforeEach
@@ -54,7 +64,8 @@ class DefaultOnboardingServiceTest {
 		journeys = testbed.getJourneys();
 		audit = testbed.getAudit();
 		user = testbed.getUser();
-		asked = testbed.getAsked();
+		askedSteps = testbed.getAskedSteps();
+		journeyService = testbed.getJourneyService();
 		service = testbed.getService();
 	}
 
@@ -66,15 +77,8 @@ class DefaultOnboardingServiceTest {
 	}
 
 	@Test
-	void aMemberOnboardingStartedFor_IsRecordedAsAsked() {
-		service.start(MEMBER, null).join();
-
-		assertTrue(asked.wasAsked(MEMBER));
-	}
-
-	@Test
 	void aMemberPastTheDeadline_EndsTheOnboardingAndIsPosted() {
-		journeys.start(MEMBER, null).join();
+		journeys.start(MEMBER, null, Set.of()).join();
 		audit.recorded().clear();
 
 		assertTrue(service.expire(MEMBER));
@@ -85,7 +89,7 @@ class DefaultOnboardingServiceTest {
 
 	@Test
 	void aConversationThatClosedWhenIdle_MeetsTheDeadline() {
-		journeys.start(MEMBER, null).join();
+		journeys.start(MEMBER, null, Set.of()).join();
 		audit.recorded().clear();
 
 		service.closed(MEMBER, ConversationClosedEvent.Reason.IDLE);
@@ -96,7 +100,7 @@ class DefaultOnboardingServiceTest {
 
 	@Test
 	void aConversationClosedAnyOtherWay_EndsTheOnboardingWithoutTheDeadline() {
-		journeys.start(MEMBER, null).join();
+		journeys.start(MEMBER, null, Set.of()).join();
 		audit.recorded().clear();
 
 		service.closed(MEMBER, ConversationClosedEvent.Reason.CHANNEL_GONE);
@@ -122,7 +126,7 @@ class DefaultOnboardingServiceTest {
 
 	@Test
 	void aMemberInOnboarding_IsLeftAlone() {
-		journeys.start(MEMBER, null).join();
+		journeys.start(MEMBER, null, Set.of()).join();
 
 		assertEquals(Start.RUNNING, service.start(MEMBER, null).join());
 		assertEquals(List.of(), audit.recorded());
@@ -146,11 +150,57 @@ class DefaultOnboardingServiceTest {
 
 	@Test
 	void aMemberWhoLeftDuringOnboarding_IsPostedAsAbandoned() {
-		journeys.start(MEMBER, null).join();
+		journeys.start(MEMBER, null, Set.of()).join();
 
 		service.left(MEMBER);
 
 		assertFalse(journeys.isRunning(MEMBER));
 		assertEquals(List.of("onboarding.abandoned onboarding.audit.abandoned.description <@42> none"), audit.recorded());
+	}
+
+	@Test
+	void aVerifiedMemberAsked_TakesOnlyTheAskedStepsAndStaysUnposted() {
+		members.save(new VerifiedMemberEntity(MEMBER, Instant.EPOCH));
+
+		assertEquals(Start.STARTED, service.ask(MEMBER, Set.of("interests")).join());
+
+		OnboardingState state = journeyService
+				.find(OnboardingJourneys.ID, MEMBER, EnumSet.allOf(JourneyStatus.class), OnboardingState.class)
+				.orElseThrow()
+				.getState();
+		assertEquals(Set.of("interests"), state.getAsked());
+		assertEquals(Set.of("interests"), askedSteps.running(MEMBER));
+		assertEquals(List.of(), audit.recorded());
+	}
+
+	@Test
+	void aMemberNotVerifiedAsked_OnboardsInFull() {
+		assertEquals(Start.STARTED, service.ask(MEMBER, Set.of("interests")).join());
+
+		assertEquals(Set.of(), askedSteps.running(MEMBER));
+		assertEquals(1, audit.recorded().size());
+	}
+
+	@Test
+	void aStepAskedAgain_StaysAskedOnceTheOnboardingEnds() {
+		askedSteps.ask(MEMBER, Set.of("interests"));
+
+		askedSteps.ended(MEMBER);
+
+		assertEquals(Set.of(), askedSteps.running(MEMBER));
+		assertTrue(askedSteps.wasAsked(MEMBER, "interests"));
+	}
+
+	@Test
+	void aMemberEnteringAStep_CountsAsAskedIt() {
+		JourneySessionRequest<Object> request = JourneySessionRequest
+				.builder(OnboardingJourneys.ID, MEMBER, Object.class, new Object())
+				.build();
+		JourneySession<Object> session = JourneySession.start("s1", request, "in-memory").entering(WelcomeStep.ID);
+
+		journeys.onEntered(new JourneyStepEnteredEvent(session, WelcomeStep.ID));
+
+		assertTrue(askedSteps.wasAsked(MEMBER, WelcomeStep.ID));
+		assertFalse(askedSteps.wasAsked(MEMBER, "languages"));
 	}
 }
