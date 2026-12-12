@@ -4,6 +4,7 @@ import me.whereareiam.yui.api.dialog.Confirmation;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.service.IdleInteractionService;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -45,7 +46,7 @@ class DefaultDialogServiceTest {
 	@BeforeEach
 	void setUp() {
 		user = Fluctlight.builder().user(user(USER)).primaryLanguage(DiscordLocale.ENGLISH_US).build();
-		DialogSessions sessions = new DialogSessions(interactions, Clock.systemUTC());
+		DialogSessions sessions = new DialogSessions(interactions, new ManualScheduler(Clock.systemUTC()), Clock.systemUTC());
 		dialogs = new DefaultDialogService(sessions, new DialogView(interactions, sessions, texts, embeds), texts, embeds);
 	}
 

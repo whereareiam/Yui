@@ -17,7 +17,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
 import org.springframework.scheduling.annotation.EnableAsync;
-import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -34,7 +33,6 @@ import java.nio.file.Paths;
  * {@code @Tables} import them into.</p>
  */
 @EnableAsync
-@EnableScheduling
 @SpringBootApplication(scanBasePackages = {"me.whereareiam.yui.common", "me.whereareiam.yui.adapter"})
 public class YuiApplication {
 	// The name under which the library manager YuiLauncher made is handed to the context.

@@ -4,10 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.annotation.journey.JourneyConfiguration;
 import me.whereareiam.yui.api.conversation.Conversation;
-import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.ConversationService;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
-import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.journey.JourneyKeys;
 import me.whereareiam.yui.api.journey.JourneyService;
 import me.whereareiam.yui.api.journey.definition.JourneyConfigurationDefinition;
@@ -27,7 +25,6 @@ import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumSet;
@@ -38,10 +35,11 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * The journey {@code onboarding}: welcome (the primary language), languages (the others) and end, in a conversation
- * of the purpose {@code onboarding}. The conversation stays open while the member verifies and closes when the
- * journey ends; when it closes before, deleted by hand, the journey ends with it. After a restart the plugin takes up
- * its conversations as it starts ({@link #takeUp()}), and each journey is rebuilt from the member's conversation and
- * the step's message already in it.
+ * of the purpose {@code onboarding}. The conversation closes when the journey ends, and closes on its own as
+ * {@code follow-up} says, with its reminders, once the member stops answering; when it closes before the journey
+ * ends, the journey ends with it ({@code ConversationListener}). After a restart the plugin takes up its
+ * conversations as it starts ({@link #takeUp()}), and each journey is rebuilt from the member's conversation and the
+ * step's message already in it.
  */
 @Slf4j
 @Component
@@ -153,14 +151,6 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 		return session(member).map(session -> journeys.cancel(session.getId())).orElse(false);
 	}
 
-	@EventListener
-	public void onConversationClosed(ConversationClosedEvent event) {
-		Conversation conversation = event.getConversation();
-		if (!ID.equals(conversation.getPurpose())) return;
-
-		conversation.people(ConversationPart.MEMBER).forEach(this::cancel);
-	}
-
 	// The member's open onboarding conversation, or a new one.
 	private CompletableFuture<Conversation> conversation(long member, Fluctlight fluctlight) {
 		return conversations.find(member, ID)
@@ -195,9 +185,14 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 				.build();
 	}
 
-	// Open while the member verifies, however long: the journey closes it when it ends, the deadline included.
-	private static Conversations.Close close() {
-		return new Conversations.Close();
+	// Closes once the member stopped answering for the deadline, with the reminders before; the journey closes it when it ends.
+	private Conversations.Close close() {
+		OnboardingSettings.FollowUp followUp = settings.getObject().getFollowUp();
+		Conversations.Close close = new Conversations.Close();
+		close.setRemind(followUp.getReminders());
+		if (followUp.getDeadline().isEnabled()) close.setIdle(followUp.getDeadline().getAfter());
+
+		return close;
 	}
 
 	private Optional<JourneySession<OnboardingState>> session(long member) {

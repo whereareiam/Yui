@@ -6,6 +6,7 @@ import me.whereareiam.yui.api.conversation.Conversation;
 import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.ConversationService;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
+import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.event.conversation.ConversationOpenedEvent;
 import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
@@ -58,7 +59,7 @@ public class DefaultConversationService implements ConversationService {
 				.map(stored -> adopt(stored, ConversationOptions.none())
 						.thenCompose(conversation -> {
 							ledger.add(conversation);
-							return closing.close(conversation);
+							return closing.close(conversation, ConversationClosedEvent.Reason.CLOSED);
 						})
 						.exceptionally(gone -> {
 							ledger.forget(stored);
@@ -156,7 +157,7 @@ public class DefaultConversationService implements ConversationService {
 	public @NotNull CompletableFuture<Void> close(@NotNull Conversation conversation) {
 		if (!(conversation instanceof OpenConversation open)) return CompletableFuture.completedFuture(null);
 
-		return closing.close(open);
+		return closing.close(open, ConversationClosedEvent.Reason.CLOSED);
 	}
 
 	private Conversation opened(OpenConversation conversation) {

@@ -3,6 +3,8 @@ package me.whereareiam.yui.common.conversation;
 import me.whereareiam.yui.api.conversation.Conversation;
 import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
+import me.whereareiam.yui.api.deadline.Deadline;
+import me.whereareiam.yui.api.deadline.Prompt;
 import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence.Stored;
 import me.whereareiam.yui.api.type.ConversationType;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -162,6 +165,48 @@ class DefaultConversationServiceTest {
 
 		assertTrue(opener.closed);
 		assertEquals(List.of(100L), kept.getRemoved());
+	}
+
+	@Test
+	void anOpenConversationWaitsOnItsIdleAndLifetimePromptsWithTheWarningBeforeEach() {
+		Conversation ticket = open(Map.of(MARA, OPENER));
+		long channel = ticket.getChannel().getIdLong();
+
+		Prompt idle = testbed.getPrompts().find("conversation.idle:" + channel).orElseThrow();
+		assertEquals(NOON.plus(Duration.ofMinutes(15)), idle.getDueAt());
+		assertEquals("conversation.idle", idle.getDefaultAction());
+		assertEquals(NOON.plus(Duration.ofMinutes(15)).minusSeconds(30), idle.getQuestion().getAsksAt());
+		assertEquals("conversation.keep-open", idle.getQuestion().getAnswers().getFirst().getAction());
+
+		Prompt lifetime = testbed.getPrompts().find("conversation.open-too-long:" + channel).orElseThrow();
+		assertEquals(NOON.plus(Duration.ofHours(2)), lifetime.getDueAt());
+		assertEquals("conversation.open-too-long", lifetime.getDefaultAction());
+	}
+
+	@Test
+	void remindersComeAtTheirTimesAndNameWhenItCloses() {
+		testbed.getSettings().getDefaults().getClose().setRemind(List.of(me.whereareiam.yui.api.model.type.Duration.parse("5m")));
+		Conversation ticket = open(Map.of(MARA, OPENER));
+
+		Prompt idle = testbed.getPrompts().find("conversation.idle:" + ticket.getChannel().getIdLong()).orElseThrow();
+		assertEquals(List.of(NOON.plus(Duration.ofMinutes(5))), idle.getReminders().stream().map(Prompt.Reminder::getAt).toList());
+	}
+
+	@Test
+	void aPausedConversationWaitsOnNothingAndACloseCallsEverythingOff() {
+		Conversation ticket = open(Map.of(MARA, OPENER));
+		long channel = ticket.getChannel().getIdLong();
+
+		ticket.closeIfQuiet(Duration.ofMinutes(1));
+		Deadline quiet = testbed.getDeadlines().find("conversation.quiet:" + channel).orElseThrow();
+		assertEquals(NOON.plus(Duration.ofMinutes(1)), quiet.getDueAt());
+
+		ticket.pauseClosing();
+		assertFalse(testbed.getPrompts().isAsked("conversation.idle:" + channel));
+		assertFalse(testbed.getPrompts().isAsked("conversation.open-too-long:" + channel));
+
+		conversations.close(ticket).join();
+		assertTrue(testbed.getDeadlines().all().isEmpty());
 	}
 
 	private Conversation open(Map<Long, ConversationPart> people) {

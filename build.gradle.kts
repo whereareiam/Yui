@@ -80,10 +80,10 @@ shipshape {
         "A lifecycle task, Yui's or a plugin's, that throws as it starts or stops is logged, and the other tasks still run")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.plugin.DefaultPluginRegistrations",
         "A stopping plugin's parts are each undone whatever another throws, so one failure leaves none registered")
-    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.onboarding.journey.JourneyFollowUp",
-        "The follow-up runs once a minute on its own thread; a failure is logged so the next minute checks again")
-    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.authority.access.AuthorityWorker",
-        "Authority changes Discord on its own thread; a failure is logged, or handed to whoever waits for it, so the next work runs")
+    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.scheduler.TimedJob",
+        "Every job and piece of work of the scheduler, Yui's or a plugin's, runs guarded; a failure is logged so the thread and the job's next run go on")
+    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.scheduler.DefaultScheduler",
+        "Submitted work hands its failure, whatever it is, to whoever waits for it before the scheduler logs it")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.plugin.PluginLibraries",
         "Chassis' preparation of a plugin's loader declares Exception; whatever it throws names the plugin whose libraries failed")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.command.executor.ReloadCommand",

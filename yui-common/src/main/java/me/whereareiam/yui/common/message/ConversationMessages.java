@@ -6,8 +6,8 @@ import me.whereareiam.semantica.declaration.Messages;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code messages/<locale>/conversations.yml}: the warning before a conversation closes, with its Keep open button, and
- * its transcript's caption.
+ * {@code messages/<locale>/conversations.yml}: the reminders and the warning before a conversation closes, with its
+ * Keep open button, and its transcript's caption.
  */
 @Messages("conversations")
 public interface ConversationMessages {
@@ -25,5 +25,21 @@ public interface ConversationMessages {
 
 		@Default("Keep open")
 		@NotNull Message keepOpen();
+
+		@NotNull Reminder reminder();
+	}
+
+	/**
+	 * Posted after each quiet time of {@code close.remind}.
+	 */
+	interface Reminder {
+		@Default("Still there?")
+		@NotNull Message title();
+
+		@Default("{mention}, this conversation is waiting for you.")
+		@NotNull Message description(@NotNull String mention);
+
+		@Default("{mention}, this conversation is waiting for you. It closes {deadline} unless someone answers.")
+		@NotNull Message closes(@NotNull String mention, @NotNull String deadline);
 	}
 }

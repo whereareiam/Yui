@@ -15,7 +15,7 @@ import java.time.Clock;
 @RequiredArgsConstructor
 public class AskedMembers {
 	private final AskedMemberRepository members;
-	private final Clock clock = Clock.systemUTC();
+	private final Clock clock;
 
 	public boolean wasAsked(long member) {
 		return members.existsById(member);

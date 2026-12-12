@@ -13,6 +13,8 @@ A plugin's tests take Yui's fakes with `testImplementation(testFixtures(projects
 | `PlainLanguagePicker` | `LanguagePicker`: offers the languages it is given, each button labelled with its locale |
 | `RecordingAuditService` | `AuditService`: records each entry as `<entry> <text>` |
 | `InMemoryJourneyService`, `InMemoryConversationService`, `InMemoryFluctlightService` | journeys, conversations and members, kept in memory |
+| `ManualScheduler` | `Scheduler`: runs timed jobs when the test calls `runDue()`, once its clock reached their time |
+| `InMemoryDeadlines`, `InMemoryPrompts` | `Deadlines` and `Prompts`: keep what is set or asked, by key, and run nothing |
 | `FixedHomeGuild` | `HomeGuild`: the guild the test gives, a mock, or none |
 | `InMemoryRepository` | a plugin's Spring Data repository, its table in memory |
 

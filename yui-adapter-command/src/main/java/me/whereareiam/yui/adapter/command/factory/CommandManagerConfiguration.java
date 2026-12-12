@@ -8,6 +8,7 @@ import me.whereareiam.yui.adapter.command.permission.CommandCooldownPostprocesso
 import me.whereareiam.yui.adapter.command.permission.CommandPermissionPostprocessor;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.scheduler.Scheduler;
 import net.dv8tion.jda.api.JDA;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.incendo.cloud.discord.slash.DiscordSetting;
@@ -17,7 +18,6 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.concurrent.ScheduledExecutorService;
 
 /**
  * Makes Yui's command manager once JDA is ready, and wires its listener into JDA.
@@ -33,7 +33,7 @@ public class CommandManagerConfiguration {
 			@NotNull CommandPermissionPostprocessor permissionPostprocessor,
 			@NotNull CommandCooldownPostprocessor cooldownPostprocessor,
 			@NotNull FluctlightInteractionMapper fluctlightInteractionMapper,
-			@NotNull ScheduledExecutorService scheduledExecutorService,
+			@NotNull Scheduler scheduler,
 			@NotNull YuiCommandFactories commandFactories,
 			@NotNull FluctlightParser fluctlightParser,
 			@NotNull JDA jda
@@ -42,7 +42,7 @@ public class CommandManagerConfiguration {
 		JDA6CommandManager<Interaction> commandManager = new YuiCommandManager(
 				ExecutionCoordinator.asyncCoordinator(),
 				fluctlightInteractionMapper,
-				scheduledExecutorService,
+				scheduler,
 				commandFactories,
 				jda
 		);

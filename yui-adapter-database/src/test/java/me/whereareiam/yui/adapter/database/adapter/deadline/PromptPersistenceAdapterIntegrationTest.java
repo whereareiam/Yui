@@ -1,0 +1,127 @@
+package me.whereareiam.yui.adapter.database.adapter.deadline;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import me.whereareiam.yui.adapter.database.TestDatabaseConfiguration;
+import me.whereareiam.yui.api.deadline.Prompt;
+import me.whereareiam.yui.api.persistence.core.deadline.PromptPersistence;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.annotation.Transactional;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mariadb.MariaDBContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import java.time.Instant;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * Tests {@link PromptPersistenceAdapter} on a real database, once on each database Yui supports: H2 in memory, and
+ * PostgreSQL and MariaDB in Docker, which are skipped without it.
+ */
+@Tag("integration")
+class PromptPersistenceAdapterIntegrationTest {
+	@Nested
+	@TestPropertySource(properties = {
+			"test.database.type=H2",
+			"test.database.url=jdbc:h2:mem:yui;DB_CLOSE_DELAY=-1",
+			"test.database.username=sa",
+			"test.database.password="
+	})
+	class OnH2 extends Checks {
+	}
+
+	@Nested
+	@Testcontainers(disabledWithoutDocker = true)
+	class OnPostgresql extends Checks {
+		@Container
+		static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.1");
+
+		@DynamicPropertySource
+		static void database(DynamicPropertyRegistry registry) {
+			registry.add("test.database.type", () -> "POSTGRESQL");
+			registry.add("test.database.url", postgres::getJdbcUrl);
+			registry.add("test.database.username", postgres::getUsername);
+			registry.add("test.database.password", postgres::getPassword);
+		}
+	}
+
+	@Nested
+	@Testcontainers(disabledWithoutDocker = true)
+	class OnMariadb extends Checks {
+		@Container
+		static MariaDBContainer mariadb = new MariaDBContainer("mariadb:11.8");
+
+		@DynamicPropertySource
+		static void database(DynamicPropertyRegistry registry) {
+			registry.add("test.database.type", () -> "MARIADB");
+			registry.add("test.database.url", mariadb::getJdbcUrl);
+			registry.add("test.database.username", mariadb::getUsername);
+			registry.add("test.database.password", mariadb::getPassword);
+		}
+	}
+
+	/**
+	 * The tests themselves, which each database above runs.
+	 */
+	@Transactional
+	@SpringBootTest(classes = TestDatabaseConfiguration.class)
+	abstract static class Checks {
+		private static final Instant NOON = Instant.parse("2026-12-12T12:00:00Z");
+
+		@PersistenceContext
+		private EntityManager entityManager;
+
+		@Autowired
+		private PromptPersistenceAdapter adapter;
+
+		@Test
+		void save_APromptWithItsQuestionAndReminders_ReadsBackAsItWas() {
+			Prompt prompt = Prompt.builder()
+					.key("conversation.idle:1")
+					.channel(1L)
+					.subject("1")
+					.dueAt(NOON.plusSeconds(900))
+					.defaultAction("conversation.idle")
+					.question(new Prompt.Question("Closing", "In 30 seconds",
+							List.of(new Prompt.Answer("Keep open", "conversation.keep-open")), NOON.plusSeconds(870)))
+					.reminder(new Prompt.Reminder(NOON.plusSeconds(300), "Still there?", "First"))
+					.reminder(new Prompt.Reminder(NOON.plusSeconds(600), "Still there?", "Second"))
+					.build();
+			adapter.save(new PromptPersistence.Stored(prompt, true, 7L, 1));
+			reread();
+
+			assertEquals(List.of(new PromptPersistence.Stored(prompt, true, 7L, 1)), adapter.all());
+		}
+
+		@Test
+		void save_APromptOfTheSameKey_ReplacesItAndRemoveTakesIt() {
+			Prompt first = Prompt.builder().key("onboarding:follow-up.2").channel(2L).subject("2").dueAt(NOON).build();
+			Prompt second = first.toBuilder().dueAt(NOON.plusSeconds(60)).defaultAction("onboarding:expire").build();
+			adapter.save(new PromptPersistence.Stored(first, true, null, 0));
+			adapter.save(new PromptPersistence.Stored(second, true, null, 0));
+			reread();
+
+			assertEquals(List.of(new PromptPersistence.Stored(second, true, null, 0)), adapter.all());
+
+			adapter.remove("onboarding:follow-up.2");
+			reread();
+			assertEquals(List.of(), adapter.all());
+		}
+
+		// Writes what is pending and forgets loaded entities, so the next search reads the table.
+		private void reread() {
+			entityManager.flush();
+			entityManager.clear();
+		}
+	}
+}

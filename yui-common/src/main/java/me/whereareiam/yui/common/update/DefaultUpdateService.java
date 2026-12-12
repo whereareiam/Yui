@@ -16,7 +16,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class DefaultUpdateService implements UpdateService {
 	private final @NotNull UpdateProviderRegistry registry;
-	private final @NotNull UpdateScheduler scheduler;
+	private final @NotNull UpdateChecks checks;
 
 	@Override
 	public void registerProvider(@NotNull UpdateProvider provider) {
@@ -40,16 +40,16 @@ public class DefaultUpdateService implements UpdateService {
 
 	@Override
 	public void checkUpdates() {
-		scheduler.checkCoreUpdates();
+		checks.checkCoreUpdates();
 	}
 
 	@Override
 	public void checkPluginUpdates(@NotNull String pluginId) {
-		scheduler.checkPluginUpdates(pluginId);
+		checks.checkPluginUpdates(pluginId);
 	}
 
 	@Override
 	public void checkAllPluginUpdates() {
-		scheduler.checkAllPluginUpdates();
+		checks.checkAllPluginUpdates();
 	}
 }

@@ -2,6 +2,7 @@ package me.whereareiam.yui.onboarding.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.onboarding.api.OnboardingService;
@@ -78,6 +79,15 @@ public class DefaultOnboardingService implements OnboardingService {
 					earlier.forEach(member -> start(member, null));
 				})
 				.onError(error -> log.warn("[Onboarding] Could not load the members: {}", error.getMessage()));
+	}
+
+	/**
+	 * The member's onboarding conversation closed: past the deadline, when it waited for the member for that long,
+	 * the onboarding {@link #expire}s; closed any other way, it ends.
+	 */
+	public void closed(long member, @NotNull ConversationClosedEvent.Reason reason) {
+		if (reason == ConversationClosedEvent.Reason.IDLE) expire(member);
+		else journeys.cancel(member);
 	}
 
 	/**

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.config.channels.AuthoritySettings;
 import me.whereareiam.yui.api.model.config.channels.Channels;
+import me.whereareiam.yui.api.scheduler.ScheduledJob;
 import me.whereareiam.yui.common.authority.access.AuthorityWorker;
 import me.whereareiam.yui.common.authority.access.DefaultChannelAccess;
 import me.whereareiam.yui.common.authority.file.ChannelsProvider;
@@ -21,7 +22,6 @@ import org.springframework.stereotype.Component;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
 
 /**
  * Brings Discord in line with {@code channels/}, at startup and again on {@code /reload}: the layout first, then every
@@ -39,7 +39,7 @@ class Authority implements Reloadable {
 	private final @NotNull PendingQueue pending;
 	private final @NotNull Confirmers confirmers;
 	private final @NotNull AuthorityWorker worker;
-	private volatile @Nullable ScheduledFuture<?> checks;
+	private volatile @Nullable ScheduledJob checks;
 
 	@Override
 	public void reload() {
@@ -57,8 +57,8 @@ class Authority implements Reloadable {
 	 * Stops checking every member.
 	 */
 	void stop() {
-		ScheduledFuture<?> scheduled = checks;
-		if (scheduled != null) scheduled.cancel(false);
+		ScheduledJob scheduled = checks;
+		if (scheduled != null) scheduled.cancel();
 	}
 
 	private void apply(Channels file, AuthoritySettings authority) {
@@ -83,8 +83,8 @@ class Authority implements Reloadable {
 		access.declared().stream().filter(channel -> !kept.contains(channel)).forEach(access::release);
 		if (!kept.isEmpty()) log.info("[Authority] Keeping the access of {} channel{}", kept.size(), kept.size() == 1 ? "" : "s");
 
-		ScheduledFuture<?> before = checks;
-		if (before != null) before.cancel(false);
+		ScheduledJob before = checks;
+		if (before != null) before.cancel();
 		checks = worker.every(authority.getCheckEvery(), "check every member", access::checkAll);
 	}
 }

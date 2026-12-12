@@ -1,5 +1,6 @@
 package me.whereareiam.yui.common.journey;
 
+import me.whereareiam.yui.api.deadline.InMemoryDeadlines;
 import me.whereareiam.yui.api.event.journey.JourneyCompletedEvent;
 import me.whereareiam.yui.api.event.journey.JourneyFailedEvent;
 import me.whereareiam.yui.api.event.journey.session.JourneySessionStartedEvent;
@@ -85,12 +86,16 @@ class DefaultJourneyServiceTest {
 				events
 		);
 
-		positions = new JourneyPositions(mock(), Clock.fixed(BEGAN, ZoneOffset.UTC));
+		Clock clock = Clock.fixed(BEGAN, ZoneOffset.UTC);
+		positions = new JourneyPositions(mock(), clock);
+		JourneyTimeouts timeouts = new JourneyTimeouts(sessionService, definitions, engine, positions, new InMemoryDeadlines(), events,
+				clock);
 		service = new DefaultJourneyService(
 				definitions,
 				sessionService,
 				engine,
-				positions
+				positions,
+				timeouts
 		);
 	}
 

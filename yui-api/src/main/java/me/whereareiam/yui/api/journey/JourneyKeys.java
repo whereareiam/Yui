@@ -9,7 +9,9 @@ import org.jetbrains.annotations.NotNull;
  */
 public final class JourneyKeys {
 	/**
-	 * Timeout seconds attribute key for journey session metadata.
+	 * How many seconds a member has to answer, counted from their last answer, before Yui cancels their journey and
+	 * publishes {@code JourneySessionTimeoutEvent}; an attribute of the session's request. The deadline is stored, so a
+	 * restart does not reset it.
 	 */
 	public static final @NotNull Key<Long> TIMEOUT_SECONDS = Key.of("journey.timeout.seconds", Long.class);
 
