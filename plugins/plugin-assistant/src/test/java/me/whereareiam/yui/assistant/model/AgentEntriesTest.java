@@ -27,5 +27,7 @@ class AgentEntriesTest {
 
 		assertEquals(ScopeKind.THREAD, help.getScope());
 		assertEquals(ScopeKind.CHANNEL, chat.getScope());
+		assertEquals(1500, help.getMaxReply());
+		assertEquals(400, chat.getMaxReply());
 	}
 }

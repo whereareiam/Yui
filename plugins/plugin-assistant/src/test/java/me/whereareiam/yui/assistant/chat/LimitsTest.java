@@ -39,7 +39,7 @@ class LimitsTest {
 
 	@Test
 	void aMember_WaitsOutTheCooldownBetweenAnswers() {
-		limits.spend(agent, "1");
+		limits.spend(agent, "1", 100, true);
 
 		assertEquals(Limits.Decision.WAIT, limits.check(agent, "1"));
 		assertEquals(Limits.Decision.ANSWER, limits.check(agent, "2"));
@@ -48,10 +48,22 @@ class LimitsTest {
 	}
 
 	@Test
+	void aMemberWhoseQuestionsTookTheDaysTokens_IsToldOnce() {
+		agent.getEntry().getLimits().setTokensPerMember(1000);
+
+		limits.spend(agent, "1", 600, false);
+		assertEquals(Limits.Decision.ANSWER, limits.check(agent, "1"));
+		limits.spend(agent, "1", 600, false);
+
+		assertEquals(Limits.Decision.TELL, limits.check(agent, "1"));
+		assertEquals(Limits.Decision.ANSWER, limits.check(agent, "2"));
+	}
+
+	@Test
 	void aMemberPastTheDaysAnswers_IsToldOnceAndAnsweredAgainTheNextDay() {
-		limits.spend(agent, "1");
+		limits.spend(agent, "1", 100, true);
 		clock.add(java.time.Duration.ofMinutes(1));
-		limits.spend(agent, "1");
+		limits.spend(agent, "1", 100, true);
 		clock.add(java.time.Duration.ofMinutes(1));
 
 		assertEquals(Limits.Decision.TELL, limits.check(agent, "1"));

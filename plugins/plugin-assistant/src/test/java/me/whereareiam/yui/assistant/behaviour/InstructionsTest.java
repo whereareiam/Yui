@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -24,10 +25,12 @@ class InstructionsTest {
 		AgentEntry entry = new AgentEntry();
 		entry.setPersona("yui");
 		entry.setInstructions("Keep it short.");
+		entry.setTopics(List.of("Yui", "Socialismus and its add-ons"));
 
 		String instructions = Instructions.compose(folder, "chatty", entry);
 
-		assertEquals("Be kind.\n\nYou are Yui, warm and curious.\n\nKeep it short.\n\n" + Instructions.LISTENING, instructions);
+		assertEquals("Be kind.\n\nYou are Yui, warm and curious.\n\nKeep it short.\n\nYour topics: Yui, Socialismus and its add-ons.\n\n"
+				+ Instructions.LISTENING, instructions);
 	}
 
 	@Test
@@ -39,6 +42,7 @@ class InstructionsTest {
 
 		assertEquals(Instructions.RULES, instructions);
 		assertTrue(instructions.contains("never name Claude, Anthropic, Haiku, GPT"));
+		assertTrue(instructions.contains("decline whole programs"));
 	}
 
 	@Test

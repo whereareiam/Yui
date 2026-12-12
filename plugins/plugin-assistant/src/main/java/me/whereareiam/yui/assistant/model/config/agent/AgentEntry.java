@@ -40,6 +40,17 @@ public class AgentEntry {
 	private @NotNull List<String> channels = new ArrayList<>();
 
 	private @NotNull String chain = "";
+
+	/**
+	 * What it helps with; it declines what lies outside them.
+	 */
+	private @NotNull List<String> topics = new ArrayList<>();
+
+	/**
+	 * The most tokens one of its answers may have.
+	 */
+	@JsonProperty("max-reply")
+	private @Nullable Integer maxReply;
 	private @Nullable ScopeKind scope;
 	private @NotNull String instructions = "";
 	private int history = 30;
@@ -85,6 +96,18 @@ public class AgentEntry {
 	private @Nullable StandingEntry standing;
 	private @Nullable MemoryEntry memory;
 	private @Nullable KnowledgeEntry knowledge;
+
+	/**
+	 * The most tokens one of its answers may have: the file's {@code max-reply}, or 400 for a chat agent and 1500 for a
+	 * help agent.
+	 *
+	 * @return the most tokens
+	 */
+	public int getMaxReply() {
+		if (maxReply != null) return maxReply;
+
+		return mode == AgentMode.HELP ? 1500 : 400;
+	}
 
 	/**
 	 * Whose history it sees: the file's {@code scope}, or by its mode when the file names none.
