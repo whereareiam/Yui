@@ -3,7 +3,7 @@ package me.whereareiam.yui.assistant.chat;
 import me.whereareiam.conditia.Place;
 import me.whereareiam.conditia.model.Situation;
 import me.whereareiam.conditia.result.Verdict;
-import me.whereareiam.parley.common.Parley;
+import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.feature.trigger.conditia.TriggerParts;
 import me.whereareiam.parley.feature.trigger.model.Heard;
 import me.whereareiam.parley.model.AgentSettings;

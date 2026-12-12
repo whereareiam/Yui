@@ -2,7 +2,7 @@ package me.whereareiam.yui.assistant.agent;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.parley.common.Parley;
+import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.provider.anthropic.AnthropicProtocol;
 import me.whereareiam.parley.provider.openai.OpenAiProtocol;
 import me.whereareiam.yui.api.Reloadable;

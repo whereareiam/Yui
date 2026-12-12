@@ -22,7 +22,7 @@ conditia = "dev-3090ccb"
 semantica = "0.0.1-dev.61+e30438f"
 attache = "2.0.0-dev.13+89523b1"
 chassis = "0.0.1-dev.32+eb686de"
-parley = "0.0.1-dev.11+e838181"
+parley = "0.0.1-dev.12+27423a0"
 
 # spring
 spring = "4.1.2"
@@ -90,7 +90,7 @@ chassis-attache = { group = "me.whereareiam.chassis", name = "chassis-adapter-at
 chassis-testing = { group = "me.whereareiam.chassis", name = "chassis-testing", version.ref = "chassis" }
 
 # parley
-parley-common = { group = "me.whereareiam.parley", name = "parley-common", version.ref = "parley" }
+parley-core = { group = "me.whereareiam.parley", name = "parley", version.ref = "parley" }
 parley-anthropic = { group = "me.whereareiam.parley", name = "provider-anthropic", version.ref = "parley" }
 parley-openai = { group = "me.whereareiam.parley", name = "provider-openai", version.ref = "parley" }
 parley-standing = { group = "me.whereareiam.parley", name = "standing-points", version.ref = "parley" }
@@ -144,7 +144,7 @@ cloud = [
 ]
 
 parley = [
-    "parley-common",
+    "parley-core",
     "parley-anthropic",
     "parley-openai",
     "parley-standing",

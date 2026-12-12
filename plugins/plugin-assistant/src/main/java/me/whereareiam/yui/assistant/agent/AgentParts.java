@@ -3,8 +3,8 @@ package me.whereareiam.yui.assistant.agent;
 import lombok.Value;
 import me.whereareiam.parley.Agent;
 import me.whereareiam.parley.AgentFeature;
+import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.Transcript;
-import me.whereareiam.parley.common.Parley;
 import me.whereareiam.parley.model.AgentSettings;
 import org.jetbrains.annotations.NotNull;
 
