@@ -23,6 +23,8 @@
     "events",
     "scheduling",
     "channels",
+    "---Between plugins---",
+    "extension-points",
     "---Data---",
     "tables",
     "---Quality---",

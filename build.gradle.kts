@@ -30,12 +30,13 @@ allprojects {
 defaultTasks("build")
 
 // A bean never registers itself (AGENTS.md): Yui collects lifecycle tasks and Reloadables by their type, in its own
-// context and, through a plugin part, in each plugin's. So only a PluginPart calls register or unregister on a
-// Registry, Yui's ReloadableRegistry among them; any other class that does registers itself or stands in for a part.
+// context and, through a plugin part, in each plugin's, and fills a plugin's PluginCollection with the beans of the
+// plugins that depend on it. So only a PluginPart calls register or unregister on a Registry, Yui's ReloadableRegistry
+// among them, or on a PluginCollection; any other class that does registers itself or stands in for a part.
 object SelfRegistrationRule : SourceRule {
     val REGISTERS_ITSELF = ExemptionKind("registersItself")
 
-    private val REGISTRY_FIELD = Regex("""\b(?:Registry<[\w.]+>|ReloadableRegistry)\s+(\w+)\s*[;,)=]""")
+    private val REGISTRY_FIELD = Regex("""\b(?:(?:Registry|PluginCollection)(?:<[\w.?]+>)?|ReloadableRegistry)\s+(\w+)\s*[;,)=]""")
     private val PART = Regex("""\bimplements\s+(?:[\w.<>]+\s*,\s*)*PluginPart\b""")
 
     override val id = "self-registration"
@@ -53,8 +54,8 @@ object SelfRegistrationRule : SourceRule {
                 Breach(
                     source.path,
                     found.line,
-                    "${source.typeName} registers itself in a Registry; Yui collects a bean by its type, and only a PluginPart " +
-                        "registers what a plugin brings, or ${REGISTERS_ITSELF.declaration(source.qualifiedName)}",
+                    "${source.typeName} registers itself in a Registry or a PluginCollection; Yui collects a bean by its type, " +
+                        "and only a PluginPart registers what a plugin brings, or ${REGISTERS_ITSELF.declaration(source.qualifiedName)}",
                     ExemptionPlace(REGISTERS_ITSELF, source.qualifiedName)
                 )
             }
