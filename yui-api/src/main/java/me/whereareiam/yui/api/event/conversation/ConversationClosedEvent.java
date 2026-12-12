@@ -6,8 +6,9 @@ import me.whereareiam.yui.api.conversation.Conversation;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A conversation closed: code closed it, it was idle or open for too long, nobody it is for is left, or its channel
- * was deleted. Published once per conversation, with why, so whatever ran in it can stop.
+ * A conversation closed: code closed it, it was idle or open for too long, nobody it is for is left, nobody was in its
+ * voice channel for a while, or its channel was deleted. Published once per conversation, with why, so whatever ran in
+ * it can stop.
  *
  * <pre>{@code
  * @EventListener
@@ -50,6 +51,11 @@ public class ConversationClosedEvent {
 		 * Nobody it is for is left in it.
 		 */
 		EMPTY,
+
+		/**
+		 * Nobody was in its voice channel for the {@code empty} of its voice group.
+		 */
+		NOBODY_PRESENT,
 
 		/**
 		 * Its channel was deleted.

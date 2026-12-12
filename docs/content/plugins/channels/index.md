@@ -31,6 +31,8 @@ An entry without `requires:` is for everyone and becomes the channel's `@everyon
 access.keep(room.getIdLong(), "rooms." + room.getId() + ".access", invitedOnly, AccessChange.CHOSEN);
 ```
 
+A channel that lives only as long as a talk with some members, such as a room or a ticket channel, can be a [conversation](../conversations/index.md) instead: Yui then makes it, keeps it with its people, staff and the entries you give, and deletes it when it closes.
+
 ## Facts
 
 What Yui checks is only as fresh as what it hears. A plugin that owns a fact about members, something a condition of its own reads, is a [fact source](../facts/index.md) and tells Yui once the change is stored, whether or not the fact gives a role:

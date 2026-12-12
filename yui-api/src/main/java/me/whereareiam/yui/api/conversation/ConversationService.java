@@ -102,7 +102,7 @@ public interface ConversationService {
 	 * @return the conversation, or failed with {@link me.whereareiam.yui.api.exception.ConversationRefusedException} when
 	 * a limit keeps it closed, or with an {@link IllegalStateException} when it is open already
 	 */
-	@NotNull CompletableFuture<Conversation> reopen(
+	@NotNull CompletableFuture<ThreadConversation> reopen(
 			@NotNull String purpose,
 			@NotNull ThreadChannel thread,
 			@NotNull Map<Long, ConversationPart> people,

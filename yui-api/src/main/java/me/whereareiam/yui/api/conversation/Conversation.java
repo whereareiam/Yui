@@ -13,14 +13,24 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 /**
- * Yui talking privately with people for one purpose, in a direct message, a private thread or a temporary channel.
- * {@link ConversationService} opens and closes it; it closes on its own when {@code conversations.yml} or the options
- * it was opened with say, unless its closing is paused.
+ * Yui talking privately with people for one purpose: a {@link DmConversation}, a {@link ThreadConversation}, a
+ * {@link ChannelConversation} or a {@link VoiceConversation}. {@link ConversationService} opens and closes it; it
+ * closes on its own when {@code conversations.yml} or the options it was opened with say, unless its closing is paused.
+ * This type has what every conversation has; what only some have, such as a name or who is present, is on its kind:
+ *
+ * <pre>{@code
+ * switch (conversation) {
+ *     case VoiceConversation room -> room.limitUsers(5);
+ *     case ThreadConversation thread -> thread.rename("solved");
+ *     default -> { }
+ * }
+ * }</pre>
  *
  * <p>Everyone in it has a {@link ConversationPart} that the code which opened it named. People may be added and
  * removed while it is open, except in a direct message, which stays between Yui and one member.</p>
  */
-public interface Conversation {
+public sealed interface Conversation
+		permits DmConversation, ThreadConversation, ChannelConversation, VoiceConversation {
 	/**
 	 * @return what the conversation is for, such as {@code onboarding}
 	 */
@@ -80,8 +90,8 @@ public interface Conversation {
 	@NotNull CompletableFuture<Void> remove(long user);
 
 	/**
-	 * Stops it closing on its own, after quiet or after its lifetime, until {@link #resumeClosing()}; it is kept so
-	 * over a restart. Closing it by code still works.
+	 * Stops it closing on its own, after quiet, after its lifetime or, for a voice conversation, after it stood empty,
+	 * until {@link #resumeClosing()}; it is kept so over a restart. Closing it by code still works.
 	 */
 	void pauseClosing();
 

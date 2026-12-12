@@ -2,12 +2,18 @@ package me.whereareiam.yui.common.conversation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.conditia.exception.ConditionException;
+import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
 import me.whereareiam.yui.api.type.ConversationType;
+import me.whereareiam.yui.api.type.authority.AccessChange;
 import me.whereareiam.yui.common.conversation.closing.ConversationClosing;
+import me.whereareiam.yui.common.conversation.held.KeptConversation;
+import me.whereareiam.yui.common.conversation.held.OpenConversation;
+import me.whereareiam.yui.common.conversation.venue.ConversationAccess;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
@@ -18,7 +24,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Carries out what code changes on an open conversation: people let in and taken out, held to the purpose's limits,
- * and its closing paused, resumed or asked for, each kept in the ledger so it outlives a restart.
+ * whom else its channel lets in, and its closing paused, resumed or asked for, each kept in the ledger so it outlives a
+ * restart. A channel or voice conversation's channel is kept again through Authority whenever who it lets in changes.
  */
 @Slf4j
 @Component
@@ -26,13 +33,15 @@ import java.util.concurrent.CompletableFuture;
 public class ConversationUpkeep {
 	private final @NotNull ConversationLedger ledger;
 	private final @NotNull ConversationClosing closing;
+	private final @NotNull ConversationAccess access;
 
-	CompletableFuture<Void> add(OpenConversation conversation, long user, ConversationPart part) {
+	public @NotNull CompletableFuture<Void> add(@NotNull OpenConversation conversation, long user, @NotNull ConversationPart part) {
 		if (!conversation.isOpen()) return CompletableFuture.failedFuture(new IllegalStateException("The conversation is closed"));
 		if (conversation.getType() == ConversationType.DIRECT)
 			return CompletableFuture.failedFuture(new UnsupportedOperationException("Nobody joins a direct message"));
 
-		boolean newlyCounted = part.isCounted() && !conversation.partOf(user).map(ConversationPart::isCounted).orElse(false);
+		boolean counted = conversation.asConversation().partOf(user).map(ConversationPart::isCounted).orElse(false);
+		boolean newlyCounted = part.isCounted() && !counted;
 		if (newlyCounted) {
 			Optional<Reason> refusal = ledger.refusal(List.of(user), conversation.getPurpose(), conversation.getSetup().getLimit());
 			if (refusal.isPresent())
@@ -42,14 +51,15 @@ public class ConversationUpkeep {
 
 		return conversation.getVenue().getAdmit().apply(user).thenRun(() -> {
 			conversation.put(user, part);
+			keep(conversation);
 			ledger.save(conversation);
 			log.info("[Conversations] {} joined the {} conversation in {} as {}", user, conversation.getPurpose(),
 					conversation.getChannel().getIdLong(), part.getId());
 		});
 	}
 
-	CompletableFuture<Void> remove(OpenConversation conversation, long user) {
-		if (!conversation.isOpen() || conversation.partOf(user).isEmpty()) return CompletableFuture.completedFuture(null);
+	public @NotNull CompletableFuture<Void> remove(@NotNull OpenConversation conversation, long user) {
+		if (!conversation.isOpen() || conversation.asConversation().partOf(user).isEmpty()) return CompletableFuture.completedFuture(null);
 
 		return conversation.getVenue().getDismiss().apply(user).thenCompose(ignored -> left(conversation, user));
 	}
@@ -59,19 +69,40 @@ public class ConversationUpkeep {
 	 * closes.
 	 */
 	CompletableFuture<Void> left(OpenConversation conversation, long user) {
-		if (conversation.partOf(user).isEmpty()) return CompletableFuture.completedFuture(null);
+		if (conversation.asConversation().partOf(user).isEmpty()) return CompletableFuture.completedFuture(null);
 
 		conversation.take(user);
 		log.info("[Conversations] {} left the {} conversation in {}", user, conversation.getPurpose(),
 				conversation.getChannel().getIdLong());
 		if (!conversation.hasCounted()) return closing.close(conversation, ConversationClosedEvent.Reason.EMPTY);
 
+		keep(conversation);
 		ledger.save(conversation);
 
 		return CompletableFuture.completedFuture(null);
 	}
 
-	void pause(OpenConversation conversation) {
+	/**
+	 * Keeps a channel or voice conversation's channel with other entries of its code.
+	 *
+	 * @param conversation the conversation
+	 * @param entries      the entries
+	 * @return completes once Authority keeps it so, or failed when an entry cannot be bound
+	 */
+	public @NotNull CompletableFuture<Void> access(@NotNull KeptConversation conversation, @NotNull List<AccessEntry> entries) {
+		if (!conversation.isOpen()) return CompletableFuture.failedFuture(new IllegalStateException("The conversation is closed"));
+
+		try {
+			access.keep(conversation, entries, AccessChange.CHOSEN);
+		} catch (ConditionException exception) {
+			return CompletableFuture.failedFuture(exception);
+		}
+		conversation.setAccess(entries);
+
+		return CompletableFuture.completedFuture(null);
+	}
+
+	public void pause(@NotNull OpenConversation conversation) {
 		if (!conversation.isOpen() || conversation.isClosingPaused()) return;
 
 		conversation.setClosingPaused(true);
@@ -79,7 +110,7 @@ public class ConversationUpkeep {
 		ledger.save(conversation);
 	}
 
-	void resume(OpenConversation conversation) {
+	public void resume(@NotNull OpenConversation conversation) {
 		if (!conversation.isOpen() || !conversation.isClosingPaused()) return;
 
 		conversation.setClosingPaused(false);
@@ -87,11 +118,16 @@ public class ConversationUpkeep {
 		ledger.save(conversation);
 	}
 
-	void closeIfQuiet(OpenConversation conversation, Duration within) {
+	public void closeIfQuiet(@NotNull OpenConversation conversation, @NotNull Duration within) {
 		if (conversation.isOpen()) closing.closeIfQuiet(conversation, within);
 	}
 
-	void touch(OpenConversation conversation) {
+	public void touch(@NotNull OpenConversation conversation) {
 		if (conversation.isOpen()) closing.touched(conversation);
+	}
+
+	// A channel or voice conversation's channel is kept again whenever who it lets in changes.
+	private void keep(OpenConversation conversation) {
+		if (conversation instanceof KeptConversation kept) access.keep(kept, AccessChange.CHOSEN);
 	}
 }

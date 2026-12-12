@@ -10,7 +10,9 @@ import java.util.List;
 
 /**
  * The values a {@code conversations.yml} setting takes when the file does not name it. Every type is allowed; a
- * thread needs a {@code parent} and a channel {@code categories} before it can open.
+ * thread needs a {@code defaults.thread.parent}, and a channel and a voice conversation {@code categories} in their
+ * group, or the call's own, before it can open. A voice conversation closes after standing empty for a minute, and is
+ * never among {@code via} by default: only a call that names it opens one.
  */
 @Component
 public class ConversationsTemplate implements DefaultsProvider<Conversations> {
@@ -23,23 +25,24 @@ public class ConversationsTemplate implements DefaultsProvider<Conversations> {
 	}
 
 	private static Conversations.Types types() {
-		Conversations.Direct direct = new Conversations.Direct();
-		direct.setEnabled(true);
-
-		Conversations.Thread thread = new Conversations.Thread();
+		Conversations.ThreadKind thread = new Conversations.ThreadKind();
 		thread.setEnabled(true);
 		thread.setArchive(Duration.parse("1h"));
 
-		Conversations.Channel channel = new Conversations.Channel();
-		channel.setEnabled(true);
-		channel.setCategories(List.of());
-
 		Conversations.Types types = new Conversations.Types();
-		types.setDirect(direct);
+		types.setDirect(enabled());
 		types.setThread(thread);
-		types.setChannel(channel);
+		types.setChannel(enabled());
+		types.setVoice(enabled());
 
 		return types;
+	}
+
+	private static Conversations.Kind enabled() {
+		Conversations.Kind kind = new Conversations.Kind();
+		kind.setEnabled(true);
+
+		return kind;
 	}
 
 	private static Conversations.Defaults defaults() {
@@ -65,6 +68,17 @@ public class ConversationsTemplate implements DefaultsProvider<Conversations> {
 		defaults.setLimit(limit);
 		defaults.setTranscript(transcript);
 
+		defaults.setThread(new Conversations.Thread());
+		defaults.setChannel(new Conversations.Channel());
+		defaults.setVoice(voice());
+
 		return defaults;
+	}
+
+	private static Conversations.Voice voice() {
+		Conversations.Voice voice = new Conversations.Voice();
+		voice.setEmpty(Duration.parse("1m"));
+
+		return voice;
 	}
 }

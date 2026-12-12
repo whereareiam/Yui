@@ -9,7 +9,8 @@ import me.whereareiam.yui.api.deadline.prompt.Prompts;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.common.conversation.ConversationLedger;
-import me.whereareiam.yui.common.conversation.OpenConversation;
+import me.whereareiam.yui.common.conversation.held.OpenConversation;
+import me.whereareiam.yui.common.conversation.held.OpenVoice;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -22,8 +23,9 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Closes conversations: at once when code asks, on their own {@code idle} after the last message or click or
  * {@code after} they opened, with the reminders of {@code remind} and the warning {@code warn} before, and when code
- * asked to close one that stays quiet. Each of these is a stored {@link Prompt} or {@link Deadline} of the
- * conversation's channel, so it outlives a restart. A message or a click, or Keep open on the warning, calls off a
+ * asked to close one that stays quiet; a voice conversation once its channel stood {@code empty}, without a warning, and
+ * never on {@code idle}. Each of these is a stored {@link Prompt} or {@link Deadline} of the conversation's channel, so
+ * it outlives a restart. A message or a click, or Keep open on the warning, calls off a
  * close that waits. A conversation whose closing is paused only closes when code asks. A closing conversation's
  * transcript is made first, while its messages are still there. Only the people in a conversation may press Keep
  * open.
@@ -48,6 +50,11 @@ public class ConversationClosing {
 	static final String QUIET = "conversation.quiet";
 
 	/**
+	 * The action of a close after a voice conversation's channel stood empty.
+	 */
+	static final String NOBODY_PRESENT = "conversation.nobody-present";
+
+	/**
 	 * The action of Keep open on the warning.
 	 */
 	static final String KEEP_OPEN = "conversation.keep-open";
@@ -66,8 +73,9 @@ public class ConversationClosing {
 	private final @NotNull Clock clock;
 
 	/**
-	 * Starts counting down a conversation's idle time and its lifetime, unless its closing is paused. What is counted
-	 * down already, of a conversation taken up after a restart, carries on.
+	 * Starts counting down a conversation's idle time and its lifetime, unless its closing is paused; for a voice
+	 * conversation, its empty time while nobody is in its channel instead of its idle time. What is counted down already,
+	 * of a conversation taken up after a restart, carries on.
 	 *
 	 * @param conversation the conversation
 	 */
@@ -77,7 +85,37 @@ public class ConversationClosing {
 		long channel = conversation.getChannel().getIdLong();
 		me.whereareiam.yui.api.model.type.Duration after = conversation.getSetup().getClose().getAfter();
 		if (after != null && !prompts.isAsked(key(OPEN_TOO_LONG, channel))) prompts.ask(warning.lifetime(conversation, after));
+		if (conversation instanceof OpenVoice voice) {
+			if (!voice.getPresent().isEmpty()) filled(voice);
+			if (voice.getPresent().isEmpty() && deadlines.find(key(NOBODY_PRESENT, channel)).isEmpty()) emptied(voice);
+			return;
+		}
+
 		if (!prompts.isAsked(key(IDLE, channel))) restartIdle(conversation);
+	}
+
+	/**
+	 * The last member left a voice conversation's channel: it closes once the channel stood empty for {@code empty},
+	 * unless its closing is paused.
+	 *
+	 * @param conversation the conversation
+	 */
+	public void emptied(@NotNull OpenVoice conversation) {
+		me.whereareiam.yui.api.model.type.Duration empty = conversation.getSetup().getPlacement().getVoice().getEmpty();
+		if (conversation.isClosingPaused() || empty == null) return;
+
+		long channel = conversation.getChannel().getIdLong();
+		Instant closes = clock.instant().plusSeconds(empty.getSeconds());
+		deadlines.set(new Deadline(key(NOBODY_PRESENT, channel), NOBODY_PRESENT, Long.toString(channel), closes));
+	}
+
+	/**
+	 * Someone is in a voice conversation's channel again: the close its emptiness waited for is called off.
+	 *
+	 * @param conversation the conversation
+	 */
+	public void filled(@NotNull OpenVoice conversation) {
+		deadlines.cancel(key(NOBODY_PRESENT, conversation.getChannel().getIdLong()));
 	}
 
 	/**
@@ -90,7 +128,7 @@ public class ConversationClosing {
 		long channel = conversation.getChannel().getIdLong();
 		deadlines.cancel(key(QUIET, channel));
 		if (warnedOfLifetime(conversation)) prompts.cancel(key(OPEN_TOO_LONG, channel));
-		if (!conversation.isClosingPaused()) restartIdle(conversation);
+		if (!conversation.isClosingPaused() && !(conversation instanceof OpenVoice)) restartIdle(conversation);
 	}
 
 	/**
@@ -103,6 +141,7 @@ public class ConversationClosing {
 		long channel = conversation.getChannel().getIdLong();
 		prompts.cancel(key(IDLE, channel));
 		prompts.cancel(key(OPEN_TOO_LONG, channel));
+		deadlines.cancel(key(NOBODY_PRESENT, channel));
 	}
 
 	/**
@@ -127,7 +166,7 @@ public class ConversationClosing {
 		log.info("[Conversations] Closed the {} conversation in {} ({})", conversation.getPurpose(),
 				conversation.getChannel().getIdLong(), reason);
 		forget(conversation);
-		if (ledger.remove(conversation)) events.publishEvent(new ConversationClosedEvent(conversation, reason));
+		if (ledger.remove(conversation)) events.publishEvent(new ConversationClosedEvent(conversation.asConversation(), reason));
 
 		return transcript.send(conversation).thenCompose(ignored -> conversation.shut());
 	}
@@ -142,7 +181,7 @@ public class ConversationClosing {
 				conversation.getChannel().getIdLong());
 		forget(conversation);
 		if (ledger.remove(conversation))
-			events.publishEvent(new ConversationClosedEvent(conversation, ConversationClosedEvent.Reason.CHANNEL_GONE));
+			events.publishEvent(new ConversationClosedEvent(conversation.asConversation(), ConversationClosedEvent.Reason.CHANNEL_GONE));
 	}
 
 	/**
@@ -170,7 +209,7 @@ public class ConversationClosing {
 	 * @return whether they are in the conversation now, whatever their part
 	 */
 	boolean isIn(@NotNull Prompt prompt, long member) {
-		return ledger.byChannel(prompt.getChannel()).flatMap(conversation -> conversation.partOf(member)).isPresent();
+		return ledger.byChannel(prompt.getChannel()).flatMap(conversation -> conversation.asConversation().partOf(member)).isPresent();
 	}
 
 	/**
@@ -201,5 +240,6 @@ public class ConversationClosing {
 		prompts.cancel(key(IDLE, channel));
 		prompts.cancel(key(OPEN_TOO_LONG, channel));
 		deadlines.cancel(key(QUIET, channel));
+		deadlines.cancel(key(NOBODY_PRESENT, channel));
 	}
 }

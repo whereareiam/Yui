@@ -7,7 +7,7 @@ import me.whereareiam.yui.api.deadline.prompt.Answerers;
 import me.whereareiam.yui.api.deadline.prompt.Prompt;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
-import me.whereareiam.yui.common.conversation.OpenConversation;
+import me.whereareiam.yui.common.conversation.held.OpenConversation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;

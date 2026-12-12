@@ -15,9 +15,11 @@ import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.StyleColor;
 import me.whereareiam.yui.api.model.config.style.embed.EmbedStyle;
+import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
+import me.whereareiam.yui.api.type.authority.AccessLevel;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.api.type.update.UpdateWarning;
 import me.whereareiam.yui.common.config.template.ConversationsTemplate;
@@ -127,18 +129,24 @@ class ConfiguraConfigurationTest {
 				  role: "1206929557987401740"
 				""");
 		write("conversations.yml", """
-				types:
-				  channel:
-				    categories: conversations
 				defaults:
 				  staff: staff
+				  channel:
+				    categories: conversations
+				  voice:
+				    limit: 5
+				    access:
+				      - level: voice
 				""");
 
 		Languages languages = named.merge(file("languages"), new Languages());
 		Conversations conversations = named.merge(file("conversations"), new ConversationsTemplate().supply(new Conversations()));
 
 		assertEquals(RoleRef.of("russian"), languages.get(DiscordLocale.RUSSIAN).orElseThrow().getRole());
-		assertEquals(List.of(CategoryRef.of("conversations")), conversations.getTypes().getChannel().getCategories());
+		assertEquals(List.of(CategoryRef.of("conversations")), conversations.getDefaults().getChannel().getCategories());
+		assertEquals(5, conversations.getDefaults().getVoice().getLimit());
+		assertEquals(AccessLevel.VOICE, conversations.getDefaults().getVoice().getAccess().getFirst().getLevel());
+		assertEquals(Duration.parse("1m"), conversations.getDefaults().getVoice().getEmpty());
 		assertEquals(List.of(RoleRef.of("staff")), conversations.getDefaults().getStaff());
 	}
 

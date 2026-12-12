@@ -20,8 +20,9 @@ import java.util.function.Function;
 /**
  * Conversations without Discord threads: each opens as a thread on the channel the test gives, and stays open until it
  * is closed or nobody it is for is left in it. {@link #refuseOpening()} makes every later one fail to open, as when
- * Discord refuses the thread. Nothing is kept over a restart, so {@link #resume} takes up nothing, and nothing closes
- * on its own, so closing on quiet is not counted.
+ * Discord refuses the thread; {@link #reopen} holds a new one the same way, and a rename changes nothing. Nothing is
+ * kept over a restart, so {@link #resume} takes up nothing, and nothing closes on its own, so closing on quiet is not
+ * counted.
  */
 public final class InMemoryConversationService implements ConversationService {
 	private final MessageChannel channel;
@@ -43,10 +44,7 @@ public final class InMemoryConversationService implements ConversationService {
 	) {
 		if (refusing) return CompletableFuture.failedFuture(new IllegalStateException("No conversation opens"));
 
-		Held conversation = new Held(purpose, people);
-		conversations.add(conversation);
-
-		return CompletableFuture.completedFuture(conversation);
+		return CompletableFuture.completedFuture(hold(purpose, people));
 	}
 
 	@Override
@@ -58,13 +56,15 @@ public final class InMemoryConversationService implements ConversationService {
 	}
 
 	@Override
-	public @NotNull CompletableFuture<Conversation> reopen(
+	public @NotNull CompletableFuture<ThreadConversation> reopen(
 			@NotNull String purpose,
 			@NotNull ThreadChannel thread,
 			@NotNull Map<Long, ConversationPart> people,
 			@NotNull ConversationOptions options
 	) {
-		return open(purpose, people, options);
+		if (refusing) return CompletableFuture.failedFuture(new IllegalStateException("No conversation opens"));
+
+		return CompletableFuture.completedFuture(hold(purpose, people));
 	}
 
 	@Override
@@ -91,6 +91,13 @@ public final class InMemoryConversationService implements ConversationService {
 		return CompletableFuture.completedFuture(null);
 	}
 
+	private Held hold(String purpose, Map<Long, ConversationPart> people) {
+		Held conversation = new Held(purpose, people);
+		conversations.add(conversation);
+
+		return conversation;
+	}
+
 	/**
 	 * Makes every conversation opened from now on fail to open.
 	 */
@@ -98,7 +105,7 @@ public final class InMemoryConversationService implements ConversationService {
 		refusing = true;
 	}
 
-	private final class Held implements Conversation {
+	private final class Held implements ThreadConversation {
 		private final String purpose;
 		private final Map<Long, ConversationPart> people;
 		private boolean paused;
@@ -145,6 +152,11 @@ public final class InMemoryConversationService implements ConversationService {
 			people.remove(user);
 			if (people.values().stream().noneMatch(ConversationPart::isCounted)) open = false;
 
+			return CompletableFuture.completedFuture(null);
+		}
+
+		@Override
+		public @NotNull CompletableFuture<Void> rename(@NotNull String name) {
 			return CompletableFuture.completedFuture(null);
 		}
 

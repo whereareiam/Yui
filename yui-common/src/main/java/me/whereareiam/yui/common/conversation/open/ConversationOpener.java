@@ -4,6 +4,7 @@ import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
+import me.whereareiam.yui.common.conversation.venue.ConversationVenue;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import org.jetbrains.annotations.NotNull;
 
