@@ -29,10 +29,9 @@ import javax.sql.DataSource;
 })
 public class PersistenceConfiguration {
 	/**
-	 * Where Yui's migrations live. Those that read the same on every database are in {@code common}, the others in a
-	 * folder per database.
+	 * Where Yui's migrations live, laid out as {@link Migrations} reads them.
 	 */
-	static final String MIGRATIONS = "classpath:db/migration/yui/";
+	static final String MIGRATIONS = "db/migration/yui/";
 
 	/**
 	 * The table in which Flyway records Yui's migrations. A plugin keeps its own.
@@ -41,9 +40,7 @@ public class PersistenceConfiguration {
 
 	@Bean(initMethod = "migrate")
 	public Flyway flyway(DataSource dataSource, DatabaseType databaseType) {
-		return Flyway.configure(getClass().getClassLoader())
-				.dataSource(dataSource)
-				.locations(MIGRATIONS + "common", MIGRATIONS + databaseType.getScheme())
+		return Migrations.flyway(getClass().getClassLoader(), dataSource, databaseType, MIGRATIONS)
 				.table(HISTORY_TABLE)
 				.load();
 	}

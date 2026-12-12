@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.adapter.database.Migrations;
 import me.whereareiam.yui.api.persistence.PluginDatabase;
 import me.whereareiam.yui.api.type.DatabaseType;
 import org.flywaydb.core.Flyway;
@@ -53,10 +54,7 @@ public class PluginDatabaseAdapter implements PluginDatabase {
 	}
 
 	private void migrate(String plugin, ClassLoader loader, String migrations, String prefix) {
-		String location = "classpath:" + migrations;
-		Flyway flyway = Flyway.configure(loader)
-				.dataSource(dataSource)
-				.locations(location + "common", location + databaseType.getScheme())
+		Flyway flyway = Migrations.flyway(loader, dataSource, databaseType, migrations)
 				.table(prefix + "schema_history")
 				// Yui's tables are there before any plugin's: a plugin's history starts empty, below its V1.
 				.baselineOnMigrate(true)

@@ -5,7 +5,6 @@ import me.whereareiam.yui.api.event.FactChangedEvent;
 import me.whereareiam.yui.api.service.HeldFactRoles;
 import me.whereareiam.yui.onboarding.api.MemberVerifiedEvent;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
-import me.whereareiam.yui.onboarding.repository.InMemoryVerifiedMemberRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +27,7 @@ class VerifiedMembersTest {
 
 	@BeforeEach
 	void setUp() {
-		verified = new VerifiedMembers(new InMemoryVerifiedMemberRepository(), new HeldFactRoles(),
+		verified = new VerifiedMembers(new OnboardingTestbed.Members(), new HeldFactRoles(),
 				OnboardingTestbed.provider(new OnboardingSettings()), published::add, MappedAtlas.empty());
 	}
 

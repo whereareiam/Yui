@@ -8,6 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
+
 @Getter
 @Entity
 @Table(name = "greeting_words")
@@ -19,4 +21,7 @@ public class WordEntity {
 
 	@Column(nullable = false, length = 64)
 	private String word;
+
+	@Column(name = "added_at", nullable = false)
+	private Instant addedAt;
 }

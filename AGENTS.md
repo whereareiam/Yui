@@ -27,8 +27,9 @@ assembles them; Yui's own plugins live in `plugins/plugin-<name>/`, each with it
 - A role follows a fact: the owner of the fact (Yui for languages, a plugin for its own) calls `FactRoles` when the
   fact changes, and keeps the fact itself in its own table, never in the role.
 - Whatever a plugin needs from Yui belongs in `yui-api`; plugins cannot see `yui-common`.
-- A plugin's tables start with its id; its migrations cover H2, PostgreSQL and MariaDB, and a shipped migration is
-  never changed.
+- A plugin's tables start with its id. Each migration, Yui's or a plugin's, is written once in `common/`, with Yui's
+  placeholders (`${timestamp}`, `${identity}`) where H2, PostgreSQL and MariaDB differ; the copies per database shipped
+  before stay as they are, and a shipped migration is never changed. `MigrationLayout` checks it in each module's tests.
 - A bean never registers itself: Yui collects lifecycle tasks, `Reloadable`s and `CommandDefaults` by their type, in its
   own context and, through a plugin part, in each plugin's.
 
