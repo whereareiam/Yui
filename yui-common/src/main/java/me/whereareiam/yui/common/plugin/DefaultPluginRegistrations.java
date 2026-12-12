@@ -16,18 +16,27 @@ import java.util.List;
 /**
  * Registers what a starting plugin holds, part by part (texts, condition types, listeners and actions, commands,
  * journeys, events), and undoes it the last first when the plugin stops. A part that fails to undo is logged; the others are still undone.
+ * The plugin's context is kept in {@link PluginContexts} while its parts are attached, so each part takes only the
+ * plugin's own beans; a part that fails to attach undoes what the parts before it registered.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DefaultPluginRegistrations implements PluginRegistrations {
 	private final @NotNull List<PluginPart> parts;
+	private final @NotNull PluginContexts contexts;
 
 	@Override
 	public @NotNull AutoCloseable attach(@NotNull ApplicationContext plugin, @NotNull ExtensionContext extension) {
 		String id = extension.descriptor().getId();
 		Deque<AutoCloseable> undo = new ArrayDeque<>();
-		parts.forEach(part -> undo.push(part.attach(plugin, extension)));
+		undo.push(contexts.add(id, plugin));
+		try {
+			parts.forEach(part -> undo.push(part.attach(plugin, extension)));
+		} catch (RuntimeException failure) {
+			close(id, undo);
+			throw failure;
+		}
 
 		log.info("[Plugins] Attached {}", id);
 

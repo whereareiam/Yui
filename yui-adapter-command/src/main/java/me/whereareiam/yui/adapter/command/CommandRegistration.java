@@ -44,13 +44,13 @@ class CommandRegistration {
 	private AnnotationCommandRegistrar<Interaction> registrar;
 
 	/**
-	 * Registers every command container of a context, tracks their definitions by it and binds each definition's
+	 * Registers the command containers among a context's beans, tracks their definitions by it and binds each definition's
 	 * {@code requires:}. A definition that cannot be bound fails the registration, so a plugin's fails that plugin's
 	 * start, and Yui's own stops Yui, with the path of the line at fault.
 	 */
-	void register(@NotNull ApplicationContext context) {
+	void register(@NotNull ApplicationContext context, @NotNull Collection<?> beans) {
 		DefinitionSnapshot snapshot = buildSnapshot();
-		Collection<Object> containers = commandScanner.findCommand(context);
+		Collection<Object> containers = commandScanner.findCommands(beans);
 		log.debug("Registering {} command containers for context {}", containers.size(), context.getId());
 
 		registerContainers(snapshot, containers);

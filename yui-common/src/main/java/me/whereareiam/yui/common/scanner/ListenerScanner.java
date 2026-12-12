@@ -8,8 +8,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 /**
- * Attaches the {@link ListenerAdapter} beans of a context, Yui's own or a plugin's, to JDA, so they receive
- * Discord's events.
+ * Attaches the {@link ListenerAdapter} beans of Yui's context to JDA, so they receive Discord's events. A plugin's own
+ * are attached by its part.
  */
 @Slf4j
 @Service

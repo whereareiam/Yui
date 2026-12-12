@@ -9,6 +9,7 @@ import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.model.config.Audiences;
 import me.whereareiam.yui.api.permission.AudienceDefaults;
+import me.whereareiam.yui.common.plugin.PluginContexts;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.Order;
@@ -30,21 +31,22 @@ import java.util.Map;
 class ConditionsPart implements PluginPart {
 	private final @NotNull Conditions conditions;
 	private final @NotNull Configura configura;
+	private final @NotNull PluginContexts contexts;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {
 		ConditionScope scope = conditions.scope(extension.descriptor().getId());
-		for (ConditionType<?> type : plugin.getBeansOfType(ConditionType.class).values()) scope.register(type);
+		for (ConditionType<?> type : contexts.ownBeans(plugin, extension, ConditionType.class)) scope.register(type);
 
 		audiences(plugin, extension).all().forEach(scope::name);
 
 		return scope;
 	}
 
-	// The plugin's own defaults (beans of its context, not Yui's), under what its file says.
+	// The plugin's own defaults (not Yui's, nor those its dependencies hand it), under what its file says.
 	private Audiences audiences(ApplicationContext plugin, ExtensionContext extension) {
 		Map<String, Requirements> defaults = new LinkedHashMap<>();
-		for (AudienceDefaults owned : plugin.getBeansOfType(AudienceDefaults.class).values()) defaults.putAll(owned.defaults().all());
+		for (AudienceDefaults owned : contexts.ownBeans(plugin, extension, AudienceDefaults.class)) defaults.putAll(owned.defaults().all());
 
 		Path file = extension.dataFolder().resolve("audiences" + configura.extension());
 		if (!Files.exists(file)) return new Audiences(defaults);

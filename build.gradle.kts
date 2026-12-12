@@ -61,6 +61,31 @@ object SelfRegistrationRule : SourceRule {
             }
 }
 
+// Chassis hands a dependency's exported beans down into its dependents' contexts, so a part that took every bean of a
+// type from a plugin's context would register a dependency's beans for the dependent and take them away when the
+// dependent stops. A PluginPart takes a plugin's beans only through PluginContexts.ownBeans.
+object OwnBeansRule : SourceRule {
+    private val PART = Regex("""\bimplements\s+(?:[\w.<>]+\s*,\s*)*PluginPart\b""")
+    private val ALL_BEANS = Regex("""\.\s*(?:getBeansOfType|getBeansWithAnnotation|getBeanNamesForType)\s*\(""")
+
+    override val id = "own-beans"
+    override val category = RuleCategory("registration", "Yui collects beans by their type; none registers itself")
+    override val enforcement = Enforcement.FAILS
+    override val exemptions = emptySet<ExemptionKind>()
+
+    override fun check(sources: JavaSources, context: RuleContext): List<Breach> =
+        sources.all.filter { it.main && PART.containsMatchIn(it.code) }.flatMap { source ->
+            source.find(ALL_BEANS).map { found ->
+                Breach(
+                    source.path,
+                    found.line,
+                    "${source.typeName} takes beans of a plugin's context directly, its dependencies' among them; a PluginPart " +
+                        "takes the plugin's own through PluginContexts.ownBeans"
+                )
+            }
+        }
+}
+
 // Every module's Java and build files are held to the standard's general rules, a task per subject; `check` runs them.
 shipshape {
     packageRoots.add("me.whereareiam.yui")
@@ -71,6 +96,7 @@ shipshape {
 
     exemptionKind(SelfRegistrationRule.REGISTERS_ITSELF)
     source(SelfRegistrationRule)
+    source(OwnBeansRule)
 
     // Where whatever a plugin's code throws must stay with that plugin, or with its one part, rather than stop Yui.
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.journey.engine.StepHooks",

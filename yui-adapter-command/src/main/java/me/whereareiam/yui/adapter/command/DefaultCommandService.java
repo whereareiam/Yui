@@ -20,6 +20,7 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -43,8 +44,8 @@ public class DefaultCommandService implements CommandService, ApplicationListene
 	private final @NotNull CommandUnregistration unregistration;
 
 	@Override
-	public void register(@NotNull ApplicationContext context) {
-		registration.register(context);
+	public void register(@NotNull ApplicationContext context, @NotNull Collection<?> beans) {
+		registration.register(context, beans);
 	}
 
 	@Override

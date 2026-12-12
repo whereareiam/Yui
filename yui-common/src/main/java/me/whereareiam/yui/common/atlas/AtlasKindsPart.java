@@ -3,6 +3,7 @@ package me.whereareiam.yui.common.atlas;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.atlas.AtlasKind;
+import me.whereareiam.yui.common.plugin.PluginContexts;
 import me.whereareiam.yui.common.plugin.part.PluginPart;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
@@ -19,10 +20,11 @@ import java.util.List;
 @RequiredArgsConstructor
 class AtlasKindsPart implements PluginPart {
 	private final @NotNull AtlasKinds kinds;
+	private final @NotNull PluginContexts contexts;
 
 	@Override
 	public @NotNull AutoCloseable attach(@NotNull ApplicationContext plugin, @NotNull ExtensionContext extension) {
-		List<AtlasKind> owned = List.copyOf(plugin.getBeansOfType(AtlasKind.class).values());
+		List<AtlasKind> owned = contexts.ownBeans(plugin, extension, AtlasKind.class);
 		owned.forEach(kinds::register);
 
 		return () -> owned.forEach(kinds::unregister);

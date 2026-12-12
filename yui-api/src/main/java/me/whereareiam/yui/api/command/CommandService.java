@@ -8,6 +8,7 @@ import me.whereareiam.yui.api.model.command.CommandDefinition;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -21,13 +22,18 @@ import java.util.function.Function;
 @SuppressWarnings("unused")
 public interface CommandService {
 	/**
-	 * Register all command containers found in the given Spring {@link ApplicationContext}.
+	 * Registers the command containers among beans of a Spring {@link ApplicationContext}, tracked by that context. Yui
+	 * passes every bean of its own context and, as a plugin starts, the plugin's own beans, never those its dependencies
+	 * hand it, so a dependency's commands stay its own.
 	 * <p>
 	 * A command container is any bean whose concrete class is annotated with
-	 * {@code @me.whereareiam.yui.api.annotation.command.Command} at the type level.
+	 * {@code @me.whereareiam.yui.api.annotation.command.Command} at the type level or on a method it declares.
 	 * Method-level annotations are discovered by the underlying annotation parser.
+	 *
+	 * @param context the context the beans belong to, by which {@link #unregisterByContext} takes them out again
+	 * @param beans   the beans among which the containers are
 	 */
-	void register(@NotNull ApplicationContext context);
+	void register(@NotNull ApplicationContext context, @NotNull Collection<?> beans);
 
 	/**
 	 * Register a command container by its class, resolved from Yui's Spring context. A class no bean of the context
@@ -94,7 +100,7 @@ public interface CommandService {
 	 * Unregister all commands associated with the given ApplicationContext.
 	 * <p>
 	 * This is primarily used when disabling plugins to clean up their commands.
-	 * Only commands that were registered via {@link #register(ApplicationContext)} for
+	 * Only commands that were registered via {@link #register(ApplicationContext, Collection)} for
 	 * the given context will be unregistered.
 	 *
 	 * @param context the application context whose commands should be unregistered
