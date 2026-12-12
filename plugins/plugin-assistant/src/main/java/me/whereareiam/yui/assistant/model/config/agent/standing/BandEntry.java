@@ -1,4 +1,4 @@
-package me.whereareiam.yui.assistant.model.config.agent;
+package me.whereareiam.yui.assistant.model.config.agent.standing;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;

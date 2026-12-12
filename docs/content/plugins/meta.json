@@ -27,6 +27,8 @@
     "extension-points",
     "---Data---",
     "tables",
+    "---Assistant---",
+    "assistant-tools",
     "---Quality---",
     "testing"
   ]

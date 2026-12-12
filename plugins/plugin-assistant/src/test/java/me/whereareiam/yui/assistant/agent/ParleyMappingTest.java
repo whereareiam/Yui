@@ -11,8 +11,8 @@ import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.model.config.agent.KnowledgeEntry;
-import me.whereareiam.yui.assistant.model.config.agent.SourceEntry;
+import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
+import me.whereareiam.yui.assistant.model.config.agent.knowledge.SourceEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import org.junit.jupiter.api.Test;
 
@@ -48,12 +48,15 @@ class ParleyMappingTest {
 	}
 
 	@Test
-	void aChatAgent_IsToldItMayStaySilentAndAHelpAgentIsNot() {
-		AgentSettings chat = ParleyMapping.agent("chatty", entry(AgentMode.CHAT));
-		AgentSettings help = ParleyMapping.agent("helper", entry(AgentMode.HELP));
+	void anAgent_TakesItsChainHistoryAndInstructions() {
+		AgentEntry entry = entry(AgentMode.HELP);
+		entry.setHistory(12);
 
-		assertTrue(chat.getInstructions().endsWith(ParleyMapping.LISTENING));
-		assertEquals("You are Yui.", help.getInstructions());
+		AgentSettings settings = ParleyMapping.agent("helper", entry, "Rules\n\nYou are Yui.");
+
+		assertEquals("smart", settings.getChain());
+		assertEquals(12, settings.getHistoryLimit());
+		assertEquals("Rules\n\nYou are Yui.", settings.getInstructions());
 	}
 
 	@Test

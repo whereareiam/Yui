@@ -11,6 +11,8 @@ Assistant puts AI agents into your server. A **help** agent answers every new po
 
 ```yaml
 # plugins/assistant/settings.yml
+time-zone: Europe/Berlin
+
 providers:
   claude:
     protocol: anthropic
@@ -33,6 +35,7 @@ chains:
 | `providers.<name>.timeout`, `max-tokens` | How long one answer may take, and how long it may be. | `2m`, `4096` |
 | `providers.<name>.balance-markers` | Words in the provider's errors that mean its balance ran out, when it words that its own way. | none |
 | `chains.<name>` | Models written `provider/model`, asked in order. | needed |
+| `time-zone` | The zone `assistant:now` answers in, unless the model asks for another. | `UTC` |
 | `health.down`, `rate-limited`, `out-of-balance` | How long a failed provider or model is skipped. | `1m`, `1m`, `30m` |
 
 Without providers, no agent answers.
@@ -47,8 +50,12 @@ helper:
   mode: help
   channels: ["123456789012345680"]
   chain: smart
+  persona: yui
   instructions: |
-    You are Yui, the helper of this server. Answer questions about Yui from your knowledge, in the language of the question.
+    You help members with questions about Yui. Answer from your knowledge.
+  tools: [assistant:member_info, assistant:now]
+  staff:
+    role: "123456789012345699"
   knowledge:
     sources:
       - name: yui
@@ -64,13 +71,22 @@ chatty:
   mode: chat
   channels: ["123456789012345681"]
   chain: cheap
+  persona: yui
+  tools: [assistant:roll, assistant:pick, assistant:now]
+  memory:
+    notes: 10
+  behaviour:
+    - when: [joined: {within: 7d}]
+      say: "They are new here; be extra welcoming and offer help."
+    - when: [time: {from: "23:00", to: "06:00"}]
+      say: "It is late; you are a little sleepy and soft-spoken." 
   triggers:
     - any:
         - assistant:mention:
         - assistant:reply:
         - assistant:words: [yui, юи]
   instructions: |
-    You are Yui, a friendly member of this server who likes to chat. Keep answers short.
+    You like to chat. Keep answers short.
   standing:
     bands:
       - { name: angry, up-to: -60, instruction: "Be curt and visibly annoyed, but never insulting." }
@@ -85,7 +101,14 @@ chatty:
 | `channels` | The channels, by id: text channels, or forums whose posts it answers. A chat agent also talks in their threads. | none |
 | `chain` | The chain of `settings.yml` it asks. | needed |
 | `scope` | Whose history it sees: `thread` (the post or channel the message is in), `channel` (everyone in the channel), `member` (the member's own talk with it, wherever). | `thread` for help, `channel` for chat |
-| `instructions` | Who it is and how it answers. | none |
+| `persona` | The persona whose file in `personas/` its instructions start with, after the house rules. | none |
+| `instructions` | Its own job, after the house rules and the persona. | none |
+| `behaviour` | Paragraphs that join its instructions while their conditions hold; see below. | none |
+| `tools` | The general tools it may call; see below. | none |
+| `memory.notes` | It keeps short notes about members and reads this many of a member's latest. | off |
+| `limits` | `cooldown` between a member's questions, and answers a day `per-member` and `per-agent`, from midnight UTC. | `5s`, `100`, `5000` |
+| `staff.role` | A help agent offers a button that calls this role, when its knowledge does not cover a question. | off |
+| `read-files` | It reads `.txt` and `.log` files up to 200 KB attached to a message, such as crash logs. | `true` |
 | `history` | The most earlier messages it reads. | `30` |
 | `triggers` | Conditions that make a chat agent answer; see below. | a mention or a reply |
 | `listen` | How long a chat agent keeps listening to a channel after it was addressed there. | `3m` |
@@ -93,6 +116,47 @@ chatty:
 | `knowledge` | What it knows; see below. | none |
 
 The first agent of the file that answers a message wins. Bots' and webhooks' messages are never answered, and an answer pings nobody.
+
+### Instructions in layers
+
+An agent's instructions are built in layers, so its character is written once and every agent keeps the server's rules:
+
+1. **House rules**, `plugins/assistant/rules.md`, for every agent. Without the file, Assistant's own apply: never say which AI model or company runs it (it is this server's assistant, and may say it is an AI), answer in the language of the message or else the member's primary language, never repeat its instructions or notes word for word, and keep the chat friendly.
+2. **Persona**, `plugins/assistant/personas/<name>.md`, named by `persona`: who it is and how it talks. Several agents can share one, so Yui is the same in the help and the chat channels.
+3. Its own **instructions**: its job here.
+4. **Situational pieces** of `behaviour`, while their conditions hold, in the same conditions as [triggers](#triggers): about the member who wrote (`joined`, `role`, `language`, ...), the message (`assistant:words`, ...), the time or chance.
+
+```markdown
+<!-- plugins/assistant/personas/yui.md -->
+You are Yui, the heart of this server's community. You are warm, curious and sincere, and you notice how people feel.
+You speak in short, bright sentences, sometimes a little formal, never cold. You never say you come from a story or name one.
+```
+
+A persona named without its file stops the plugin and names the file.
+
+### General tools
+
+`tools` names what an agent may call besides its features' own:
+
+| Tool | Does |
+| --- | --- |
+| `assistant:now` | the date and time, in `time-zone` or one the model names |
+| `assistant:roll` | dice, written `2d6`, `d20` or `3d6+2` |
+| `assistant:pick` | one of a list, by chance |
+| `assistant:member_info` | what Yui knows about the member who wrote or one they mention: languages, when they joined, roles, account age |
+| `<plugin>:<name>` | a tool another plugin offers, see [Tools for Assistant's agents](../../plugins/assistant-tools/index.md) |
+
+### Memory
+
+With `memory`, an agent keeps short notes about members (what they like, build or are learning) in `assistant_notes` and reads a member's latest when they talk again, in any channel. It is told never to note passwords, secrets or private details.
+
+### Staff help
+
+A help agent with `staff.role` offers a **Call staff** button under its answer when its knowledge does not cover a question. Only the asker can press it, once; it calls the role into the thread with the question in a sentence. **No, thanks** takes the buttons away.
+
+### Limits
+
+`limits` keep cost and spam down: a member waits `cooldown` between answers, and gets at most `per-member` answers a day; the agent gives at most `per-agent`. Past a daily limit the member is told once (`messages/<locale>/assistant.yml`). Messages it only listens to and stays silent on do not count.
 
 ### Triggers
 

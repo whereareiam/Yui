@@ -1,4 +1,4 @@
-package me.whereareiam.yui.assistant.agent;
+package me.whereareiam.yui.assistant.agent.store;
 
 import me.whereareiam.yui.assistant.entity.StandingEntity;
 import me.whereareiam.yui.assistant.repository.StandingRepository;

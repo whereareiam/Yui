@@ -22,7 +22,7 @@ conditia = "dev-3090ccb"
 semantica = "0.0.1-dev.61+e30438f"
 attache = "2.0.0-dev.13+89523b1"
 chassis = "0.0.1-dev.32+eb686de"
-parley = "0.0.1-dev.7+e596324"
+parley = "0.0.1-dev.10+9c67315"
 
 # spring
 spring = "4.1.2"
@@ -98,6 +98,10 @@ parley-sandbox = { group = "me.whereareiam.parley", name = "knowledge-sandbox", 
 parley-git = { group = "me.whereareiam.parley", name = "source-git", version.ref = "parley" }
 parley-files = { group = "me.whereareiam.parley", name = "source-files", version.ref = "parley" }
 parley-triggers = { group = "me.whereareiam.parley", name = "trigger-conditia", version.ref = "parley" }
+parley-memory = { group = "me.whereareiam.parley", name = "memory-notes", version.ref = "parley" }
+parley-profiles = { group = "me.whereareiam.parley", name = "profile-tool", version.ref = "parley" }
+parley-clock = { group = "me.whereareiam.parley", name = "feature-clock", version.ref = "parley" }
+parley-chance = { group = "me.whereareiam.parley", name = "feature-chance", version.ref = "parley" }
 parley-testing = { group = "me.whereareiam.parley", name = "parley-testing", version.ref = "parley" }
 
 # testing
@@ -147,5 +151,9 @@ parley = [
     "parley-sandbox",
     "parley-git",
     "parley-files",
-    "parley-triggers"
+    "parley-triggers",
+    "parley-memory",
+    "parley-profiles",
+    "parley-clock",
+    "parley-chance"
 ]

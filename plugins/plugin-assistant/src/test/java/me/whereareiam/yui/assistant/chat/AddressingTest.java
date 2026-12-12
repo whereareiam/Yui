@@ -3,12 +3,17 @@ package me.whereareiam.yui.assistant.chat;
 import me.whereareiam.conditia.Place;
 import me.whereareiam.conditia.model.Situation;
 import me.whereareiam.conditia.result.Verdict;
-import me.whereareiam.parley.Agent;
+import me.whereareiam.parley.common.Parley;
 import me.whereareiam.parley.feature.trigger.conditia.TriggerParts;
 import me.whereareiam.parley.feature.trigger.model.Heard;
+import me.whereareiam.parley.model.AgentSettings;
+import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.chat.ChatScope;
+import me.whereareiam.parley.model.provider.HealthSettings;
+import me.whereareiam.parley.testing.MemoryTranscript;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
+import me.whereareiam.yui.assistant.agent.AgentParts;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
@@ -121,7 +126,12 @@ class AddressingTest {
 				? new Verdict.Passed()
 				: new Verdict.Failed("triggers", "test", List.of(), Optional.empty(), Map.of()));
 
-		return new RunningAgent(mode.name().toLowerCase(), entry, mock(Agent.class), null, mode == AgentMode.CHAT ? place : null);
+		Parley parley = Parley.of(new ParleySettings(List.of(), List.of(), HealthSettings.defaults()), List.of(), clock);
+		AgentSettings settings = AgentSettings.builder().name("yui").chain("smart").instructions("").build();
+
+		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
+
+		return new RunningAgent(mode.name().toLowerCase(), entry, parts, null, mode == AgentMode.CHAT ? place : null, List.of());
 	}
 
 	private static MessageChannelUnion text(String id) {

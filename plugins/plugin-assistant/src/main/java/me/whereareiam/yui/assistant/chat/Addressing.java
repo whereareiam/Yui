@@ -130,7 +130,7 @@ public class Addressing {
 	 * @param quiet   how quiet its channel was before it
 	 * @return what the agent heard
 	 */
-	static @NotNull Heard heard(@NotNull Message message, @Nullable Duration quiet) {
+	public static @NotNull Heard heard(@NotNull Message message, @Nullable Duration quiet) {
 		long self = message.getJDA().getSelfUser().getIdLong();
 		Message replied = message.getReferencedMessage();
 		boolean mention = message.getMentions().getUsers().stream().anyMatch(user -> user.getIdLong() == self);

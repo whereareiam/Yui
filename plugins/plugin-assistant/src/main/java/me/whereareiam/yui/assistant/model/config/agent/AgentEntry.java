@@ -6,6 +6,8 @@ import lombok.Setter;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.parley.type.ScopeKind;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
+import me.whereareiam.yui.assistant.model.config.agent.standing.StandingEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +58,32 @@ public class AgentEntry {
 	 */
 	private @NotNull Duration listen = Duration.ofMinutes(3);
 
+	/**
+	 * The persona whose file in {@code personas/} its instructions start with, after the house rules.
+	 */
+	private @Nullable String persona;
+
+	/**
+	 * Paragraphs that join its instructions while their conditions hold.
+	 */
+	private @NotNull List<PieceEntry> behaviour = new ArrayList<>();
+
+	/**
+	 * The general tools it may call, as {@code <plugin id>:<name>}: {@code assistant:now}, {@code assistant:roll},
+	 * {@code assistant:pick}, {@code assistant:member_info}, or one a plugin offers.
+	 */
+	private @NotNull List<String> tools = new ArrayList<>();
+
+	/**
+	 * Whether it reads text files attached to a message, such as crash logs.
+	 */
+	@JsonProperty("read-files")
+	private boolean readFiles = true;
+
+	private @NotNull LimitsEntry limits = new LimitsEntry();
+	private @Nullable StaffEntry staff;
 	private @Nullable StandingEntry standing;
+	private @Nullable MemoryEntry memory;
 	private @Nullable KnowledgeEntry knowledge;
 
 	/**
