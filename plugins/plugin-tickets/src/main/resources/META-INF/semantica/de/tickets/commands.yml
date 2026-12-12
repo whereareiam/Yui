@@ -1,0 +1,33 @@
+ticket:
+  description: "Ein privates Ticket mit dem Team eines Themas öffnen"
+  example: "/ticket"
+  topic:
+    title: "Thema"
+    description: "Worum geht es in deinem Ticket? Wähl das Thema im Menü."
+    suggested: "Worum geht es in deinem Ticket? Hier wird **{topic}** vorgeschlagen; wähl ein anderes im Menü, wenn es nicht passt."
+  people:
+    title: "Noch jemand?"
+    description: "Hat noch jemand dieses Problem und soll mit dir im Ticket sein?"
+    whom: "Wer noch? Wähl die Personen im Menü."
+    "yes": "Ja, noch jemand"
+    "no": "Nein, nur ich"
+  describe:
+    title: "Beschreibung"
+    description: "Beschreib mit **Ausfüllen**, was du brauchst: was passiert ist, was du erwartet hast und was du schon versucht hast."
+    field: "Wobei brauchst du Hilfe?"
+  confirm:
+    label: "Ticket öffnen"
+    opened: "Dein Ticket ist offen: {thread}"
+    with: "Mit"
+  problem:
+    no-topics: "Es gibt noch keine Themen, zu denen man ein Ticket öffnen kann."
+    no-place: "Hier können keine Tickets geöffnet werden; nutz /ticket in einem Textkanal."
+    limit: "Du hast so viele Tickets offen, wie du darfst."
+    cooldown: "Du hast gerade ein Ticket geschlossen; warte kurz, bevor du das nächste öffnest."
+    failed: "Das Ticket konnte nicht geöffnet werden."
+solved:
+  description: "Die Ersteller dieses Tickets fragen, ob es gelöst ist"
+  example: "/solved"
+  not-ticket: "Das ist kein offenes Ticket."
+  denied: "Das dürfen nur die Helfer des Tickets fragen."
+  asked: "Gefragt."

@@ -1,0 +1,12 @@
+opened:
+  title: "Тикет #{number} открыт"
+  description: "Тикет по теме {topic} открыт ({member}): {thread}\n{detail}"
+closed:
+  title: "Тикет #{number} закрыт"
+  description: "{thread} ({topic}) закрыт ({member}): {detail}"
+reopened:
+  title: "Тикет #{number} открыт снова"
+  description: "{thread} ({topic}) снова открыт ({member}). {detail}"
+moved:
+  title: "Тикет #{number} перенесён"
+  description: "{thread} перенесён из {detail} в {topic} ({member})."
