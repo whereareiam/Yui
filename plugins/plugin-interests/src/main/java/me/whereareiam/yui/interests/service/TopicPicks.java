@@ -1,43 +1,37 @@
 package me.whereareiam.yui.interests.service;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.atlas.Atlas;
-import me.whereareiam.yui.api.event.FactChangedEvent;
-import me.whereareiam.yui.api.model.FactRole;
-import me.whereareiam.yui.api.service.FactRoles;
+import me.whereareiam.yui.api.fact.FactRole;
+import me.whereareiam.yui.api.fact.FactSource;
+import me.whereareiam.yui.api.fact.Facts;
 import me.whereareiam.yui.interests.entity.TopicPickEntity;
-import me.whereareiam.yui.interests.model.Topic;
 import me.whereareiam.yui.interests.model.Topics;
 import me.whereareiam.yui.interests.repository.TopicPickRepository;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Owns the topics each member picked: keeps them in {@code interests_picks}, makes each topic's role follow them
- * through core's {@link FactRoles}, and announces each change as a {@link FactChangedEvent}.
+ * Owns the topics each member picked: keeps them in {@code interests_picks} and answers Yui, as a {@link FactSource},
+ * that a member holds the role of each topic they picked and not of the others.
  */
 @Component
 @RequiredArgsConstructor
-public class TopicPicks {
+public class TopicPicks implements FactSource {
 	/**
-	 * The fact, as {@link FactChangedEvent} names it.
+	 * The fact, as {@link me.whereareiam.yui.api.event.FactChangedEvent} names it.
 	 */
 	public static final String FACT = "interests:topics";
 
 	private final TopicPickRepository picks;
-	private final FactRoles roles;
+	private final Facts facts;
 	private final ObjectProvider<Topics> topics;
-	private final Atlas atlas;
-	private final ApplicationEventPublisher events;
 
 	/**
 	 * @return the ids of the topics the member picked
@@ -47,52 +41,40 @@ public class TopicPicks {
 	}
 
 	/**
-	 * Makes the member's picks the given topics, of those {@code topics.yml} offers: the others are dropped.
+	 * Makes the member's picks the given topics, of those {@code topics.yml} offers: the others are dropped. A change
+	 * is announced, which makes the roles follow.
 	 */
 	public void pick(long member, Collection<String> picked) {
 		Set<String> wanted = picked.stream().filter(topics.getObject().all()::containsKey).collect(Collectors.toSet());
-		Set<String> had = of(member);
-		List<FactRole> holds = new ArrayList<>();
-		boolean changed = false;
-
-		for (String topic : had) {
-			if (wanted.contains(topic)) continue;
-
-			picks.deleteById(new TopicPickEntity.Key(member, topic));
-			hold(topic, false).ifPresent(holds::add);
-			changed = true;
-		}
-		for (String topic : wanted) {
-			if (had.contains(topic)) continue;
-
-			picks.save(new TopicPickEntity(member, topic));
-			hold(topic, true).ifPresent(holds::add);
-			changed = true;
-		}
-
-		if (!holds.isEmpty()) roles.hold(member, holds);
-		if (changed) events.publishEvent(new FactChangedEvent(member, FACT));
+		if (store(member, wanted)) facts.changed(member, this);
 	}
 
-	/**
-	 * Gives a member the roles of their picks again, such as one who rejoined.
-	 */
-	public void restore(long member) {
-		List<FactRole> holds = of(member).stream().flatMap(topic -> hold(topic, true).stream()).toList();
-		if (!holds.isEmpty()) roles.hold(member, holds);
+	@Override
+	public @NotNull String fact() {
+		return FACT;
 	}
 
-	/**
-	 * Forgets the member's picks and takes their roles.
-	 */
+	@Override
+	public @NotNull List<FactRole> roles(long member) {
+		Set<String> picked = of(member);
+
+		return topics.getObject().all().entrySet().stream()
+				.filter(topic -> topic.getValue().getRole() != null)
+				.map(topic -> new FactRole(topic.getValue().getRole(), picked.contains(topic.getKey()), topic.getKey()))
+				.toList();
+	}
+
+	@Override
 	public void forget(long member) {
-		pick(member, Set.of());
+		store(member, Set.of());
 	}
 
-	private Optional<FactRole> hold(String topic, boolean holds) {
-		Topic offered = topics.getObject().all().get(topic);
-		if (offered == null || offered.getRole() == null) return Optional.empty();
+	// Makes the stored picks the wanted ones; whether that changed any.
+	private boolean store(long member, Set<String> wanted) {
+		Set<String> had = of(member);
+		had.stream().filter(topic -> !wanted.contains(topic)).forEach(topic -> picks.deleteById(new TopicPickEntity.Key(member, topic)));
+		wanted.stream().filter(topic -> !had.contains(topic)).forEach(topic -> picks.save(new TopicPickEntity(member, topic)));
 
-		return Optional.of(new FactRole(String.valueOf(atlas.id(offered.getRole())), holds, "topic " + topic));
+		return !had.equals(wanted);
 	}
 }

@@ -3,7 +3,6 @@ package me.whereareiam.yui.common.fluctlight;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.event.Cancellable;
-import me.whereareiam.yui.api.event.FactChangedEvent;
 import me.whereareiam.yui.api.event.fluctlight.FluctlightCreatedEvent;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.settings.Settings;
@@ -29,11 +28,6 @@ import java.util.function.UnaryOperator;
 @Component
 @RequiredArgsConstructor
 class FluctlightChanges {
-	/**
-	 * The fact a change of languages is, as {@link FactChangedEvent} names it.
-	 */
-	static final String FACT = "language";
-
 	private final @NotNull FluctlightPersistence persistence;
 	private final @NotNull FluctlightCache cache;
 	private final @NotNull ApplicationEventPublisher events;
@@ -57,7 +51,8 @@ class FluctlightChanges {
 
 	/**
 	 * Applies a change to the user's stored facts. The before event is published first and may veto; the after event
-	 * and a {@link FactChangedEvent} reach transactional listeners once the change is committed.
+	 * reaches transactional listeners once the change is committed, after the cache let the user go, so what they read
+	 * is the change.
 	 *
 	 * @param given  the user the caller holds; only their identity is used, the facts are loaded again
 	 * @param change what to change
@@ -84,9 +79,8 @@ class FluctlightChanges {
 		}
 
 		persistence.save(changed.getId(), facts(changed));
-		events.publishEvent(after.apply(current, changed));
-		events.publishEvent(new FactChangedEvent(changed.getId(), FACT));
 		cache.invalidateAfterCommit(changed.getId());
+		events.publishEvent(after.apply(current, changed));
 
 		return changed;
 	}

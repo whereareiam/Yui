@@ -4,8 +4,6 @@ import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.model.type.Duration;
-import me.whereareiam.yui.api.service.HeldFactRoles;
-import me.whereareiam.yui.api.service.HeldFactRoles.Held;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
@@ -34,7 +32,6 @@ class DefaultOnboardingServiceTest {
 	private static final RoleRef VERIFIED_ROLE = RoleRef.of("9");
 
 	private VerifiedMemberRepository members;
-	private HeldFactRoles roles;
 	private InMemoryConversationService conversations;
 	private OnboardingJourneys journeys;
 	private RecordingAuditService audit;
@@ -53,7 +50,6 @@ class DefaultOnboardingServiceTest {
 		);
 		OnboardingTestbed testbed = new OnboardingTestbed(onboarding, mock(MessageChannel.class));
 		members = testbed.getMembers();
-		roles = testbed.getRoles();
 		conversations = testbed.getConversations();
 		journeys = testbed.getJourneys();
 		audit = testbed.getAudit();
@@ -116,12 +112,12 @@ class DefaultOnboardingServiceTest {
 	}
 
 	@Test
-	void aVerifiedMember_HoldsTheRoleAgainInstead() {
+	void aVerifiedMember_IsLeftAlone() {
 		members.save(new VerifiedMemberEntity(MEMBER, Instant.EPOCH));
 
 		assertEquals(Start.VERIFIED, service.start(MEMBER, null).join());
-		assertEquals(List.of(new Held(MEMBER, "9", true, "verified")), roles.holds());
 		assertFalse(journeys.isRunning(MEMBER));
+		assertEquals(List.of(), audit.recorded());
 	}
 
 	@Test

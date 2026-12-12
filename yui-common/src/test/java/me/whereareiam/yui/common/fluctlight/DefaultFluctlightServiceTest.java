@@ -1,6 +1,5 @@
 package me.whereareiam.yui.common.fluctlight;
 
-import me.whereareiam.yui.api.event.FactChangedEvent;
 import me.whereareiam.yui.api.event.fluctlight.FluctlightClearedEvent;
 import me.whereareiam.yui.api.event.fluctlight.FluctlightCreatedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageAddedEvent;
@@ -19,10 +18,12 @@ import net.dv8tion.jda.api.requests.restaction.CacheRestAction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.context.event.EventListener;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -118,7 +119,7 @@ class DefaultFluctlightServiceTest {
 	}
 
 	@Test
-	void changePrimaryLanguage_SavesAndAnnouncesAfterCommit() {
+	void changePrimaryLanguage_SavesAndAnnouncesAfterCommit_ToListenersWhoReadTheChange() {
 		Fluctlight fluctlight = service.get(USER).orElseThrow();
 		listeners.committed.clear();
 
@@ -129,7 +130,7 @@ class DefaultFluctlightServiceTest {
 		assertEquals(DiscordLocale.GERMAN, persistence.facts.get(USER).getPrimaryLanguage());
 		FluctlightLanguageChangedEvent event = assertInstanceOf(FluctlightLanguageChangedEvent.class, listeners.committed.getFirst());
 		assertEquals(DiscordLocale.ENGLISH_US, event.getPreviousLanguage());
-		assertEquals(List.of(new FactChangedEvent(USER, "language")), listeners.facts);
+		assertEquals(List.of(DiscordLocale.GERMAN), listeners.read);
 	}
 
 	@Test
@@ -159,7 +160,7 @@ class DefaultFluctlightServiceTest {
 		assertEquals(DiscordLocale.ENGLISH_US, result.getPrimaryLanguage());
 		assertEquals(DiscordLocale.ENGLISH_US, persistence.facts.get(USER).getPrimaryLanguage());
 		assertTrue(listeners.committed.isEmpty());
-		assertTrue(listeners.facts.isEmpty());
+		assertTrue(listeners.read.isEmpty());
 	}
 
 	@Test
@@ -254,7 +255,11 @@ class DefaultFluctlightServiceTest {
 
 	static class Listeners {
 		final List<Object> committed = new ArrayList<>();
-		final List<FactChangedEvent> facts = new ArrayList<>();
+		// What a listener of a committed change reads of the user through the service.
+		final List<DiscordLocale> read = new ArrayList<>();
+		@Autowired
+		@Lazy
+		FluctlightService service;
 		boolean veto;
 		boolean failAfter;
 
@@ -271,6 +276,7 @@ class DefaultFluctlightServiceTest {
 		@TransactionalEventListener
 		void onLanguageChanged(FluctlightLanguageChangedEvent event) {
 			committed.add(event);
+			read.add(service.get(event.getFluctlight().getId()).orElseThrow().getPrimaryLanguage());
 		}
 
 		@TransactionalEventListener
@@ -282,11 +288,6 @@ class DefaultFluctlightServiceTest {
 		@TransactionalEventListener
 		void onCleared(FluctlightClearedEvent event) {
 			committed.add(event);
-		}
-
-		@TransactionalEventListener
-		void onFact(FactChangedEvent event) {
-			facts.add(event);
 		}
 	}
 

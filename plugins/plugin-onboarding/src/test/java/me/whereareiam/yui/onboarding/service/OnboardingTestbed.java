@@ -1,15 +1,14 @@
 package me.whereareiam.yui.onboarding.service;
 
 import lombok.Getter;
-import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
+import me.whereareiam.yui.api.fact.RecordingFacts;
 import me.whereareiam.yui.api.journey.InMemoryJourneyService;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.persistence.InMemoryRepository;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
-import me.whereareiam.yui.api.service.HeldFactRoles;
 import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.service.RecordingAuditService;
@@ -46,7 +45,7 @@ public final class OnboardingTestbed {
 	public static final long MEMBER = 42L;
 
 	private final VerifiedMemberRepository members = new Members();
-	private final HeldFactRoles roles = new HeldFactRoles();
+	private final RecordingFacts facts = new RecordingFacts();
 	private final RecordingAuditService audit = new RecordingAuditService();
 	private final InMemoryJourneyService journeyService = new InMemoryJourneyService();
 	private final InMemoryConversationService conversations;
@@ -60,8 +59,7 @@ public final class OnboardingTestbed {
 	 * @param channel    where every conversation is held
 	 */
 	public OnboardingTestbed(OnboardingSettings onboarding, MessageChannel channel) {
-		VerifiedMembers verified = new VerifiedMembers(members, roles, provider(onboarding), event -> {}, MappedAtlas.empty(),
-				Clock.systemUTC());
+		VerifiedMembers verified = new VerifiedMembers(members, facts, provider(onboarding), event -> {}, Clock.systemUTC());
 		HomeGuild home = home();
 		InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
 		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());

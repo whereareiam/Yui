@@ -15,6 +15,7 @@
     "actions",
     "panels",
     "conditions",
+    "facts",
     "journeys",
     "conversations",
     "dialogs",

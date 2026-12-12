@@ -1,11 +1,10 @@
 package me.whereareiam.yui.interests.service;
 
-import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
-import me.whereareiam.yui.api.event.FactChangedEvent;
+import me.whereareiam.yui.api.fact.FactRole;
+import me.whereareiam.yui.api.fact.RecordingFacts;
+import me.whereareiam.yui.api.fact.RecordingFacts.Changed;
 import me.whereareiam.yui.api.persistence.InMemoryRepository;
-import me.whereareiam.yui.api.service.HeldFactRoles;
-import me.whereareiam.yui.api.service.HeldFactRoles.Held;
 import me.whereareiam.yui.interests.entity.TopicPickEntity;
 import me.whereareiam.yui.interests.model.Topic;
 import me.whereareiam.yui.interests.model.Topics;
@@ -14,7 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,38 +24,36 @@ import static org.mockito.Mockito.when;
 
 class TopicPicksTest {
 	private static final long MEMBER = 42L;
+	private static final RoleRef DEVELOPMENT = RoleRef.of("1");
+	private static final RoleRef MINECRAFT = RoleRef.of("2");
 
 	private Picks repository;
-	private HeldFactRoles roles;
+	private RecordingFacts facts;
 	private TopicPicks picks;
-	private List<Object> published;
 
 	@BeforeEach
 	@SuppressWarnings("unchecked")
 	void setUp() {
 		repository = new Picks();
-		roles = new HeldFactRoles();
-		Topics topics = new Topics(Map.of("development", new Topic(RoleRef.of("1")), "minecraft", new Topic(RoleRef.of("2"))));
+		facts = new RecordingFacts();
+		Map<String, Topic> offered = new LinkedHashMap<>();
+		offered.put("development", new Topic(DEVELOPMENT));
+		offered.put("minecraft", new Topic(MINECRAFT));
+		offered.put("cooking", new Topic(null));
 		ObjectProvider<Topics> provider = mock(ObjectProvider.class);
-		when(provider.getObject()).thenReturn(topics);
+		when(provider.getObject()).thenReturn(new Topics(offered));
 
-		published = new ArrayList<>();
-
-		picks = new TopicPicks(repository, roles, provider, MappedAtlas.empty(), published::add);
+		picks = new TopicPicks(repository, facts, provider);
 	}
 
 	@Test
-	void picking_GivesTheNewAndTakesTheDroppedRoles() {
+	void picking_KeepsThePicksAndAnnouncesTheChange() {
 		repository.save(new TopicPickEntity(MEMBER, "minecraft"));
 
 		picks.pick(MEMBER, List.of("development"));
 
 		assertEquals(Set.of("development"), picks.of(MEMBER));
-		assertEquals(List.of(
-				new Held(MEMBER, "2", false, "topic minecraft"),
-				new Held(MEMBER, "1", true, "topic development")
-		), roles.holds());
-		assertEquals(List.of(new FactChangedEvent(MEMBER, TopicPicks.FACT)), published);
+		assertEquals(List.of(new Changed(MEMBER, TopicPicks.FACT)), facts.changes());
 	}
 
 	@Test
@@ -65,15 +62,35 @@ class TopicPicksTest {
 
 		picks.pick(MEMBER, List.of("development"));
 
-		assertEquals(List.of(), published);
+		assertEquals(List.of(), facts.changes());
 	}
 
 	@Test
 	void aTopicTheFileDoesNotOffer_IsNotKept() {
-		picks.pick(MEMBER, List.of("cooking"));
+		picks.pick(MEMBER, List.of("gardening"));
 
 		assertEquals(Set.of(), picks.of(MEMBER));
-		assertEquals(List.of(), roles.holds());
+		assertEquals(List.of(), facts.changes());
+	}
+
+	@Test
+	void roles_HoldThePickedTopicsAndNotTheOthers() {
+		repository.save(new TopicPickEntity(MEMBER, "development"));
+
+		assertEquals(List.of(
+				new FactRole(DEVELOPMENT, true, "development"),
+				new FactRole(MINECRAFT, false, "minecraft")
+		), picks.roles(MEMBER));
+	}
+
+	@Test
+	void forgetting_DropsThePicksWithoutAnnouncing() {
+		repository.save(new TopicPickEntity(MEMBER, "development"));
+
+		picks.forget(MEMBER);
+
+		assertEquals(Set.of(), picks.of(MEMBER));
+		assertEquals(List.of(), facts.changes());
 	}
 
 	@Test

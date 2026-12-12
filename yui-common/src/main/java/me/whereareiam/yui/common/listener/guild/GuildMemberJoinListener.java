@@ -1,24 +1,23 @@
 package me.whereareiam.yui.common.listener.guild;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.service.FluctlightService;
-import me.whereareiam.yui.common.role.LanguageRoleRule;
+import me.whereareiam.yui.common.fact.FactRoleKeeper;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 /**
- * Gives a member who joins the roles of the languages they speak, so a member who rejoins gets them back.
+ * Gives a member who joins the roles of their facts, so a member who rejoins gets back the roles of the languages they
+ * speak and of every plugin's facts.
  */
 @Component
 @RequiredArgsConstructor
 public class GuildMemberJoinListener extends ListenerAdapter {
-	private final @NotNull FluctlightService fluctlightService;
-	private final @NotNull LanguageRoleRule languageRoleRule;
+	private final @NotNull FactRoleKeeper facts;
 
 	@Override
-	public void onGuildMemberJoin(GuildMemberJoinEvent event) {
-		fluctlightService.get(event.getUser().getIdLong()).ifPresent(languageRoleRule::grant);
+	public void onGuildMemberJoin(@NotNull GuildMemberJoinEvent event) {
+		facts.restore(event.getUser().getIdLong());
 	}
 }
