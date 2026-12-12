@@ -11,8 +11,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
- * A joining member verifies, when {@code member-join} says so, or gets the role back when verified already; a
- * leaving member's onboarding ends.
+ * A joining member verifies when {@code member-join} says so (Yui gives a verified one the role back); a leaving
+ * member's onboarding ends.
  */
 @Component
 @RequiredArgsConstructor
@@ -22,9 +22,7 @@ public class MemberListener extends ListenerAdapter {
 
 	@Override
 	public void onGuildMemberJoin(@NotNull GuildMemberJoinEvent event) {
-		long member = event.getUser().getIdLong();
-		boolean join = settings.getObject().getTriggers().isMemberJoin();
-		if (join || onboarding.isVerified(member)) onboarding.start(member, null);
+		if (settings.getObject().getTriggers().isMemberJoin()) onboarding.start(event.getUser().getIdLong(), null);
 	}
 
 	@Override

@@ -1,4 +1,4 @@
-package me.whereareiam.yui.interests.listener;
+package me.whereareiam.yui.interests;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.ComponentListener;

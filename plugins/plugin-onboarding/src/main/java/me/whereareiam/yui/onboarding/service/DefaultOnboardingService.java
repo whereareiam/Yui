@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Starts onboarding: a verified member gets the role back, a onboarding one is left alone, anyone else gets a
+ * Starts onboarding: a verified or onboarding member is left alone, anyone else gets a
  * conversation and the journey. Every member it starts for is recorded as asked, and one past the deadline meets its
  * action.
  */
@@ -119,11 +119,11 @@ public class DefaultOnboardingService implements OnboardingService {
 	}
 
 	/**
-	 * The member is no longer verified, and verifies again when {@code verify} says so.
+	 * The member's profile was cleared, and with it that they were verified: their onboarding ends, and starts again
+	 * when {@code verify} says so.
 	 */
 	public void reset(long member, boolean verify) {
 		journeys.cancel(member);
-		verified.forget(member);
 		if (verify) start(member, null);
 	}
 
@@ -132,8 +132,7 @@ public class DefaultOnboardingService implements OnboardingService {
 		if (member.getUser().isBot()) return CompletableFuture.completedFuture(Start.REFUSED);
 		if (journeys.isRunning(id)) return CompletableFuture.completedFuture(Start.RUNNING);
 		if (verified.isVerified(id)) {
-			log.info("[Onboarding] {} ({}) is verified already and gets the role back", member.getUser().getName(), id);
-			verified.restore(id);
+			log.info("[Onboarding] {} ({}) is verified already", member.getUser().getName(), id);
 			return CompletableFuture.completedFuture(Start.VERIFIED);
 		}
 

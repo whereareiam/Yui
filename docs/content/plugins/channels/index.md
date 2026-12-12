@@ -33,11 +33,11 @@ access.keep(room.getIdLong(), "rooms." + room.getId() + ".access", invitedOnly, 
 
 ## Facts
 
-What Yui checks is only as fresh as what it hears. A plugin that owns a fact about members, something a condition of its own reads, publishes `FactChangedEvent` once the change is stored, whether or not the fact gives a role:
+What Yui checks is only as fresh as what it hears. A plugin that owns a fact about members, something a condition of its own reads, is a [fact source](../facts/index.md) and tells Yui once the change is stored, whether or not the fact gives a role:
 
 ```java
 members.save(new VerifiedMemberEntity(member, clock.instant()));
-events.publishEvent(new FactChangedEvent(member, "onboarding:verified"));
+facts.changed(member, this);
 ```
 
-Yui checks that member again on every kept channel once the transaction commits. Name the fact as its condition is named. Yui publishes `FactChangedEvent` for languages; Onboarding for being verified, Interests for picks.
+Yui publishes `FactChangedEvent` and checks that member again on every kept channel once the transaction commits. Yui's languages, Onboarding's being verified and Interests' picks are fact sources.

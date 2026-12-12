@@ -1,15 +1,15 @@
 package me.whereareiam.yui.onboarding.service;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
-import me.whereareiam.yui.api.event.FactChangedEvent;
-import me.whereareiam.yui.api.model.FactRole;
-import me.whereareiam.yui.api.service.FactRoles;
+import me.whereareiam.yui.api.fact.FactRole;
+import me.whereareiam.yui.api.fact.FactSource;
+import me.whereareiam.yui.api.fact.Facts;
 import me.whereareiam.yui.onboarding.api.MemberVerifiedEvent;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.repository.VerifiedMemberRepository;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -18,27 +18,22 @@ import java.time.Clock;
 import java.util.List;
 
 /**
- * Owns the fact that a member is verified: keeps it in {@code onboarding_members}, makes the verified role follow it
- * through core's {@link FactRoles}, and announces each change as a {@link FactChangedEvent}.
+ * Owns the fact that a member is verified: keeps it in {@code onboarding_members} and answers Yui, as a
+ * {@link FactSource}, that a verified member holds the verified role, so Yui gives it back to one who rejoins and
+ * takes it from a cleared profile.
  */
 @Component
 @RequiredArgsConstructor
-public class VerifiedMembers {
+public class VerifiedMembers implements FactSource {
 	/**
-	 * The fact, as the role log and the audit trail name it.
+	 * The fact, named as its condition is.
 	 */
-	public static final String FACT = "verified";
-
-	/**
-	 * The fact, as {@link FactChangedEvent} names it: like its condition.
-	 */
-	public static final String CHANGED_FACT = "onboarding:verified";
+	public static final String FACT = "onboarding:verified";
 
 	private final VerifiedMemberRepository members;
-	private final FactRoles roles;
+	private final Facts facts;
 	private final ObjectProvider<OnboardingSettings> settings;
 	private final ApplicationEventPublisher events;
-	private final Atlas atlas;
 	private final Clock clock;
 
 	public boolean isVerified(long member) {
@@ -46,35 +41,29 @@ public class VerifiedMembers {
 	}
 
 	/**
-	 * Records that the member finished onboarding, gives the role and announces it.
+	 * Records that the member finished onboarding, announces the fact, which gives the role, and the verification.
 	 */
 	public void verify(long member) {
 		members.save(new VerifiedMemberEntity(member, clock.instant()));
-		hold(member, true);
-		events.publishEvent(new FactChangedEvent(member, CHANGED_FACT));
+		facts.changed(member, this);
 		events.publishEvent(new MemberVerifiedEvent(member));
 	}
 
-	/**
-	 * Gives the role again to a verified member, such as one who rejoined.
-	 */
-	public void restore(long member) {
-		hold(member, true);
+	@Override
+	public @NotNull String fact() {
+		return FACT;
 	}
 
-	/**
-	 * Forgets that the member was verified and takes the role.
-	 */
+	@Override
+	public @NotNull List<FactRole> roles(long member) {
+		RoleRef role = settings.getObject().getVerifiedRole();
+		if (role == null) return List.of();
+
+		return List.of(new FactRole(role, isVerified(member), null));
+	}
+
+	@Override
 	public void forget(long member) {
 		members.deleteById(member);
-		hold(member, false);
-		events.publishEvent(new FactChangedEvent(member, CHANGED_FACT));
-	}
-
-	private void hold(long member, boolean holds) {
-		RoleRef role = settings.getObject().getVerifiedRole();
-		if (role == null) return;
-
-		roles.hold(member, List.of(new FactRole(String.valueOf(atlas.id(role)), holds, FACT)));
 	}
 }

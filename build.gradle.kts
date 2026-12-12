@@ -76,6 +76,8 @@ shipshape {
         "A step's end-of-journey hook is a plugin's code; its failure is logged so the other hooks run and the journey ends")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.service.lifecycle.LifecycleOrchestrator",
         "A lifecycle task, Yui's or a plugin's, that throws as it starts or stops is logged, and the other tasks still run")
+    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.fact.FactSources",
+        "A fact source may be a plugin's; what it throws is logged so the other sources, and the change that asked, go on")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.plugin.DefaultPluginRegistrations",
         "A stopping plugin's parts are each undone whatever another throws, so one failure leaves none registered")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.scheduler.TimedJob",

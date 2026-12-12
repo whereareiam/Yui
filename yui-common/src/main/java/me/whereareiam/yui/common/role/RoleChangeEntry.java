@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  */
 @Component
 @RequiredArgsConstructor
-class RoleChangeEntry {
+public class RoleChangeEntry {
 	private static final AuditMessages.Role MESSAGES = new GeneratedAuditMessages().member().role();
 
 	private final @NotNull TextService texts;

@@ -9,7 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * A cleared profile ({@code /clear}) is no longer verified; it verifies again when {@code member-cleared} says so.
+ * A cleared profile ({@code /clear}), which Yui had forget that it was verified, ends its onboarding and verifies
+ * again when {@code member-cleared} says so.
  */
 @Component
 @RequiredArgsConstructor

@@ -22,7 +22,7 @@ Changes to what Yui knows about a member publish two events: one before, named i
 | `FluctlightCreatedEvent` | Yui meets a user for the first time |
 | `FluctlightLanguageChangedEvent`, `FluctlightAdditionalLanguageAddedEvent`, `…RemovedEvent` | a member's languages change |
 | `FluctlightClearedEvent` | a member's profile is cleared (`/yui clear`) |
-| `FactChangedEvent` | a fact about a member changed: Yui's languages, or a plugin's own fact, see [Channel access](../channels/index.md) |
+| `FactChangedEvent` | a fact about a member changed: Yui's languages, or a plugin's own fact, see [Roles from facts](../facts/index.md) |
 | `ConversationOpenedEvent`, `ConversationClosedEvent` | a [conversation](../conversations/index.md) opens or closes, with why it closed |
 | `JourneyCompletedEvent`, `JourneyCancelledEvent`, `JourneyFailedEvent` | a journey ends |
 | `JourneySessionTimeoutEvent` | a journey was cancelled after its member did not answer for its `JourneyKeys.TIMEOUT_SECONDS`, counted from their last answer and kept over a restart |
