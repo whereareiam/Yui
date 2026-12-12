@@ -1,9 +1,9 @@
-package me.whereareiam.yui.adapter.database.adapter;
+package me.whereareiam.yui.adapter.database.adapter.fluctlight;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import me.whereareiam.yui.adapter.database.TestDatabaseConfiguration;
-import me.whereareiam.yui.adapter.database.entity.LanguageEntity;
+import me.whereareiam.yui.adapter.database.entity.fluctlight.LanguageEntity;
 import me.whereareiam.yui.api.persistence.core.FluctlightPersistence.Facts;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.flywaydb.core.Flyway;
