@@ -25,3 +25,4 @@ Plugins kept in Yui's repository:
 
 - [Onboarding](../onboarding/index.md): a new member picks their languages and is verified.
 - [Interests](../interests/index.md): members say what they are here for, in groups asked by conditions.
+- [Assistant](../assistant/index.md): AI agents that answer in help channels from given knowledge and talk in chat channels.

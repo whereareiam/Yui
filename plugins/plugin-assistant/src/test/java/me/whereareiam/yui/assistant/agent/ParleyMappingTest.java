@@ -1,0 +1,99 @@
+package me.whereareiam.yui.assistant.agent;
+
+import me.whereareiam.parley.feature.knowledge.sandbox.model.SandboxPart;
+import me.whereareiam.parley.feature.knowledge.source.files.FilesSource;
+import me.whereareiam.parley.feature.knowledge.source.git.GitSource;
+import me.whereareiam.parley.model.AgentSettings;
+import me.whereareiam.parley.model.ParleySettings;
+import me.whereareiam.parley.model.provider.ModelReference;
+import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.assistant.model.config.AssistantSettings;
+import me.whereareiam.yui.assistant.model.config.ProviderEntry;
+import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.model.config.agent.KnowledgeEntry;
+import me.whereareiam.yui.assistant.model.config.agent.SourceEntry;
+import me.whereareiam.yui.assistant.type.AgentMode;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ParleyMappingTest {
+	@Test
+	void theProvidersAndChains_BecomeParleysSettings() {
+		ProviderEntry willow = new ProviderEntry();
+		willow.setUrl("https://api.hiwillow.tech/v1");
+		willow.setKey("key");
+		willow.setTimeout(Duration.ofSeconds(30));
+		willow.setBalanceMarkers(List.of("insufficient balance"));
+		AssistantSettings settings = new AssistantSettings();
+		settings.setProviders(Map.of("willow", willow));
+		settings.setChains(Map.of("cheap", List.of("willow/glm-5.4")));
+
+		ParleySettings parley = ParleyMapping.settings(settings);
+
+		ProviderSettings provider = parley.getProviders().getFirst();
+		assertEquals("openai", provider.getProtocol());
+		assertEquals(java.time.Duration.ofSeconds(30), provider.getTimeout());
+		assertEquals(List.of("insufficient balance"), provider.getBalanceMarkers());
+		assertEquals(List.of(ModelReference.parse("willow/glm-5.4")), parley.getChains().getFirst().getModels());
+		assertEquals(java.time.Duration.ofMinutes(30), parley.getHealth().getOutOfBalance());
+	}
+
+	@Test
+	void aChatAgent_IsToldItMayStaySilentAndAHelpAgentIsNot() {
+		AgentSettings chat = ParleyMapping.agent("chatty", entry(AgentMode.CHAT));
+		AgentSettings help = ParleyMapping.agent("helper", entry(AgentMode.HELP));
+
+		assertTrue(chat.getInstructions().endsWith(ParleyMapping.LISTENING));
+		assertEquals("You are Yui.", help.getInstructions());
+	}
+
+	@Test
+	void theSources_BecomeSandboxPartsWithFoldersInThePluginsFolder() {
+		SourceEntry yui = new SourceEntry();
+		yui.setName("yui");
+		yui.setGit("https://github.com/whereareiam/Yui");
+		yui.setRef("dev");
+		yui.setInclude(List.of("docs/**"));
+		SourceEntry notes = new SourceEntry();
+		notes.setName("notes");
+		notes.setFiles("notes/helper");
+		KnowledgeEntry knowledge = new KnowledgeEntry();
+		knowledge.setSources(List.of(yui, notes));
+
+		List<SandboxPart> parts = ParleyMapping.parts(knowledge, Path.of("/data/assistant"));
+
+		assertInstanceOf(GitSource.class, parts.get(0).getSource());
+		assertEquals(List.of("docs/**"), parts.get(0).getInclude());
+		assertInstanceOf(FilesSource.class, parts.get(1).getSource());
+		assertEquals("notes", parts.get(1).getSource().name());
+	}
+
+	@Test
+	void aSourceNamingBothARepositoryAndAFolder_IsRefused() {
+		SourceEntry both = new SourceEntry();
+		both.setGit("https://github.com/whereareiam/Yui");
+		both.setFiles("notes");
+		KnowledgeEntry knowledge = new KnowledgeEntry();
+		knowledge.setSources(List.of(both));
+
+		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.parts(knowledge, Path.of("/data")));
+	}
+
+	private static AgentEntry entry(AgentMode mode) {
+		AgentEntry entry = new AgentEntry();
+		entry.setMode(mode);
+		entry.setChain("smart");
+		entry.setInstructions("You are Yui.");
+
+		return entry;
+	}
+}
