@@ -5,7 +5,7 @@ import me.whereareiam.yui.adapter.database.entity.fluctlight.FluctlightEntity;
 import me.whereareiam.yui.adapter.database.entity.fluctlight.LanguageEntity;
 import me.whereareiam.yui.adapter.database.repository.fluctlight.FluctlightRepository;
 import me.whereareiam.yui.adapter.database.repository.fluctlight.LanguageRepository;
-import me.whereareiam.yui.api.persistence.core.FluctlightPersistence;
+import me.whereareiam.yui.api.persistence.core.fluctlight.FluctlightPersistence;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;

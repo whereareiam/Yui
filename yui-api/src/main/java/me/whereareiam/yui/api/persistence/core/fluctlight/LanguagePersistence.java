@@ -1,4 +1,4 @@
-package me.whereareiam.yui.api.persistence.core;
+package me.whereareiam.yui.api.persistence.core.fluctlight;
 
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;

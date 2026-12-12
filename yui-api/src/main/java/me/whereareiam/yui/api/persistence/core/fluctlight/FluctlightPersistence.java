@@ -1,4 +1,4 @@
-package me.whereareiam.yui.api.persistence.core;
+package me.whereareiam.yui.api.persistence.core.fluctlight;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
