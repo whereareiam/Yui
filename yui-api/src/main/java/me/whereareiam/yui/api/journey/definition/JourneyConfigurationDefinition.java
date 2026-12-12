@@ -1,5 +1,7 @@
 package me.whereareiam.yui.api.journey.definition;
 
+import me.whereareiam.yui.api.model.journey.JourneyPolicyDecision;
+import me.whereareiam.yui.api.model.journey.JourneyStepContext;
 import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
 import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
 import org.jetbrains.annotations.NotNull;
@@ -19,6 +21,26 @@ public interface JourneyConfigurationDefinition {
 	 */
 	default @Nullable String sessionStore() {
 		return null;
+	}
+
+	/**
+	 * Asked before every step of the journey, before the step's group and the step itself: a journey may skip or
+	 * redirect any step, its own or one a plugin added, such as onboarding that asks a verified member only some steps
+	 * again.
+	 *
+	 * <pre>{@code
+	 * public JourneyPolicyDecision evaluatePolicy(String stepId, JourneyStepContext<Object> context) {
+	 *     MyState state = (MyState) context.state();
+	 *     return state.asks(stepId) ? JourneyPolicyDecision.allow() : JourneyPolicyDecision.skip();
+	 * }
+	 * }</pre>
+	 *
+	 * @param stepId  the step about to be entered
+	 * @param context the session
+	 * @return the decision; the default lets the step and its group decide
+	 */
+	default @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull String stepId, @NotNull JourneyStepContext<Object> context) {
+		return JourneyPolicyDecision.allow();
 	}
 
 	/**
