@@ -9,22 +9,27 @@ Onboarding greets each new member in a [conversation](../conversations/index.md)
 # plugins/onboarding/settings.yml
 triggers:
   member-join: true
-  startup: true
   member-cleared: true
-deadline:
-  enabled: true
-  after: 1d
-  action: kick
+earlier-members: ask-once
+follow-up:
+  reminders: [12h]
+  deadline:
+    enabled: true
+    after: 1d
+    action: kick
 verified-role: "123456789012345678"
 ```
 
 | Setting | Meaning |
 | --- | --- |
 | `triggers.member-join` | a member who joins starts onboarding |
-| `triggers.startup` | every member not verified yet starts it when the plugin starts |
 | `triggers.member-cleared` | a member whose profile is cleared with `/yui clear` is no longer verified and starts again |
-| `deadline` | after `after`, an unfinished onboarding ends; `action: kick` kicks the member, `nothing` leaves them unverified |
+| `earlier-members` | the members who were there before and never finished: `ask-once` starts onboarding once for each of them, at the first start of Yui that finds them, and never again; `leave` leaves them to a trigger or `/yui verify` |
+| `follow-up.reminders` | how long after the member's last answer each reminder is posted in their conversation, in order |
+| `follow-up.deadline` | `after` that long without an answer, the onboarding ends; `action: kick` kicks the member, `nothing` leaves them unverified |
 | `verified-role` | the role verified members hold |
+
+An onboarding outlives a restart of Yui. Its conversation stays open, and the member carries on at the step they were on, on the same message, without a new one. Reminders and the deadline count from the member's last answer across the restart, and no reminder is sent twice. Stopping the plugin with `/plugin` puts its onboardings aside the same way; they carry on when it starts again. The last reminder names the deadline when one follows.
 
 Being verified is kept in Onboarding's own table, not in the role: a member who leaves and rejoins gets the role back without onboarding again, and a role taken away by hand stays away until the fact changes.
 
@@ -40,4 +45,4 @@ end:
     - "Lies bitte die Regeln in <#123456789012345678>."
 ```
 
-`settings.yml` in that folder holds the kick reason (`deadline.kick`).
+`journey.yml` also holds the reminders (`reminder.title`, `reminder.description`, and `reminder.last` with `{deadline}`). `settings.yml` in that folder holds the kick reason (`deadline.kick`).

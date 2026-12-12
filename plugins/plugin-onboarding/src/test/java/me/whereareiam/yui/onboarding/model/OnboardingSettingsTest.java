@@ -5,12 +5,14 @@ import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.config.ConfiguraReader;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
+import me.whereareiam.yui.onboarding.type.EarlierMembers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,12 +32,14 @@ class OnboardingSettingsTest {
 		Files.writeString(folder.resolve("settings.yml"), """
 				triggers:
 				  member-join: false
-				  startup: true
 				  member-cleared: false
-				deadline:
-				  enabled: true
-				  after: 2d
-				  action: nothing
+				earlier-members: leave
+				follow-up:
+				  reminders: [2d, 1d]
+				  deadline:
+				    enabled: true
+				    after: 3d
+				    action: nothing
 				verified-role: "123456789012345678"
 				""");
 
@@ -43,17 +47,28 @@ class OnboardingSettingsTest {
 
 		assertFalse(settings.getTriggers().isMemberJoin());
 		assertFalse(settings.getTriggers().isMemberCleared());
-		assertEquals(Duration.ofDays(2), settings.getDeadline().getAfter());
-		assertEquals(DeadlineAction.NOTHING, settings.getDeadline().getAction());
+		assertEquals(EarlierMembers.LEAVE, settings.getEarlierMembers());
+		assertEquals(List.of(1L, 2L), settings.getFollowUp().getReminders().stream().map(Duration::toDays).toList());
+		assertEquals(Duration.ofDays(3), settings.getFollowUp().getDeadline().getAfter());
+		assertEquals(DeadlineAction.NOTHING, settings.getFollowUp().getDeadline().getAction());
 		assertEquals("123456789012345678", settings.getVerifiedRole());
 	}
 
 	@Test
-	void withoutAFile_EveryTriggerIsOnAndTheDeadlineKicksAfterADay() {
+	void askOnce_IsWrittenWithAHyphen() throws IOException {
+		Files.writeString(folder.resolve("settings.yml"), "earlier-members: ask-once\n");
+
+		assertEquals(EarlierMembers.ASK_ONCE, reader.read(folder.resolve("settings"), new OnboardingSettings()).getEarlierMembers());
+	}
+
+	@Test
+	void withoutAFile_EarlierMembersAreAskedOnceRemindedAfterHalfADayAndKickedAfterADay() {
 		OnboardingSettings settings = reader.read(folder.resolve("settings"), new OnboardingSettings());
 
 		assertTrue(settings.getTriggers().isMemberJoin());
-		assertEquals(Duration.ofDays(1), settings.getDeadline().getAfter());
-		assertEquals(DeadlineAction.KICK, settings.getDeadline().getAction());
+		assertEquals(EarlierMembers.ASK_ONCE, settings.getEarlierMembers());
+		assertEquals(List.of(Duration.ofHours(12)), settings.getFollowUp().getReminders());
+		assertEquals(Duration.ofDays(1), settings.getFollowUp().getDeadline().getAfter());
+		assertEquals(DeadlineAction.KICK, settings.getFollowUp().getDeadline().getAction());
 	}
 }

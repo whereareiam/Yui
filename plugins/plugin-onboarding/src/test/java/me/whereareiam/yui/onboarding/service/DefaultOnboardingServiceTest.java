@@ -1,34 +1,24 @@
 package me.whereareiam.yui.onboarding.service;
 
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
-import me.whereareiam.yui.api.journey.InMemoryJourneyService;
-import me.whereareiam.yui.api.message.KeyTextService;
-import me.whereareiam.yui.api.message.PlainEmbeds;
-import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.service.HeldFactRoles;
 import me.whereareiam.yui.api.service.HeldFactRoles.Held;
-import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.repository.InMemoryVerifiedMemberRepository;
-import net.dv8tion.jda.api.JDA;
-import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.Member;
+import me.whereareiam.yui.onboarding.type.DeadlineAction;
+import me.whereareiam.yui.onboarding.type.EarlierMembers;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
-import net.dv8tion.jda.api.interactions.DiscordLocale;
-import net.dv8tion.jda.api.requests.restaction.CacheRestAction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -37,7 +27,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class DefaultOnboardingServiceTest {
-	private static final long MEMBER = 42L;
+	private static final long MEMBER = OnboardingTestbed.MEMBER;
 	private static final long MODERATOR = 7L;
 	private static final String VERIFIED_ROLE = "9";
 
@@ -47,38 +37,27 @@ class DefaultOnboardingServiceTest {
 	private OnboardingJourneys journeys;
 	private RecordingAuditService audit;
 	private User user;
+	private AskedMembers asked;
 	private DefaultOnboardingService service;
 
 	@BeforeEach
 	void setUp() {
-		members = new InMemoryVerifiedMemberRepository();
-		roles = new HeldFactRoles();
-		audit = new RecordingAuditService();
 		OnboardingSettings onboarding = new OnboardingSettings(
 				new OnboardingSettings.Triggers(),
-				new OnboardingSettings.Deadline(),
+				EarlierMembers.ASK_ONCE,
+				new OnboardingSettings.FollowUp(List.of(),
+						new OnboardingSettings.Deadline(true, Duration.ofDays(1), DeadlineAction.NOTHING)),
 				VERIFIED_ROLE
 		);
-		VerifiedMembers verified = new VerifiedMembers(members, roles, provider(onboarding), event -> {});
-
-		Settings settings = new Settings();
-		settings.setGuild("1");
-
-		JDA jda = jda();
-		InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
-		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());
-		conversations = new InMemoryConversationService(mock(MessageChannel.class));
-		journeys = new OnboardingJourneys(
-				new InMemoryJourneyService(),
-				conversations,
-				fluctlights,
-				provider(onboarding),
-				new KeyTextService()
-		);
-
-		OnboardingAudit onboardingAudit = new OnboardingAudit(new KeyTextService(), new PlainEmbeds(), audit);
-
-		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, provider(settings), jda);
+		OnboardingTestbed testbed = new OnboardingTestbed(onboarding, mock(MessageChannel.class));
+		members = testbed.getMembers();
+		roles = testbed.getRoles();
+		conversations = testbed.getConversations();
+		journeys = testbed.getJourneys();
+		audit = testbed.getAudit();
+		user = testbed.getUser();
+		asked = testbed.getAsked();
+		service = testbed.getService();
 	}
 
 	@Test
@@ -86,6 +65,30 @@ class DefaultOnboardingServiceTest {
 		assertEquals(Start.STARTED, service.start(MEMBER, MODERATOR).join());
 		assertTrue(journeys.isRunning(MEMBER));
 		assertEquals(List.of("onboarding.started onboarding.audit.started.description <@42> <@7>"), audit.recorded());
+	}
+
+	@Test
+	void aMemberOnboardingStartedFor_IsRecordedAsAsked() {
+		service.start(MEMBER, null).join();
+
+		assertTrue(asked.wasAsked(MEMBER));
+	}
+
+	@Test
+	void aMemberPastTheDeadline_EndsTheOnboardingAndIsPosted() {
+		journeys.start(MEMBER, null).join();
+		audit.recorded().clear();
+
+		assertTrue(service.expire(MEMBER));
+
+		assertFalse(journeys.isRunning(MEMBER));
+		assertEquals(List.of("onboarding.timeout onboarding.audit.timeout.description <@42> none"), audit.recorded());
+	}
+
+	@Test
+	void aMemberWithoutAnOnboarding_DoesNotExpire() {
+		assertFalse(service.expire(MEMBER));
+		assertEquals(List.of(), audit.recorded());
 	}
 
 	@Test
@@ -129,33 +132,5 @@ class DefaultOnboardingServiceTest {
 
 		assertFalse(journeys.isRunning(MEMBER));
 		assertEquals(List.of("onboarding.abandoned onboarding.audit.abandoned.description <@42> none"), audit.recorded());
-	}
-
-	@SuppressWarnings("unchecked")
-	private static <T> ObjectProvider<T> provider(T value) {
-		ObjectProvider<T> provider = mock(ObjectProvider.class);
-		when(provider.getObject()).thenReturn(value);
-
-		return provider;
-	}
-
-	@SuppressWarnings("unchecked")
-	private JDA jda() {
-		user = mock(User.class);
-		when(user.getIdLong()).thenReturn(MEMBER);
-		when(user.getName()).thenReturn("member");
-		when(user.getAsMention()).thenReturn("<@" + MEMBER + ">");
-		Member member = mock(Member.class);
-		when(member.getIdLong()).thenReturn(MEMBER);
-		when(member.getUser()).thenReturn(user);
-
-		CacheRestAction<Member> retrieval = mock(CacheRestAction.class);
-		when(retrieval.submit()).thenReturn(CompletableFuture.completedFuture(member));
-		Guild guild = mock(Guild.class);
-		when(guild.retrieveMemberById(MEMBER)).thenReturn(retrieval);
-		JDA jda = mock(JDA.class);
-		when(jda.getGuildById("1")).thenReturn(guild);
-
-		return jda;
 	}
 }

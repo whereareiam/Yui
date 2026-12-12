@@ -13,6 +13,7 @@ import me.whereareiam.yui.api.journey.definition.JourneyConfigurationDefinition;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.Conversations;
+import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
 import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
 import me.whereareiam.yui.api.service.FluctlightService;
@@ -37,7 +38,8 @@ import java.util.concurrent.CompletableFuture;
 /**
  * The journey {@code onboarding}: welcome (the primary language), languages (the others) and end, in a conversation
  * of the purpose {@code onboarding}. The conversation stays open while the member verifies and closes when the
- * journey ends; when it closes before, deleted by hand, the journey ends with it.
+ * journey ends; when it closes before, deleted by hand, the journey ends with it. After a restart the journey is
+ * rebuilt from the member's conversation, which Yui takes up again, and the step's message already in it.
  */
 @Slf4j
 @Component
@@ -51,6 +53,7 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 
 	private static final Set<JourneyStatus> ACTIVE = EnumSet.of(JourneyStatus.RUNNING, JourneyStatus.WAITING);
 	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
+	private static final int STEP_MESSAGE_SEARCH = 25;
 
 	private final JourneyService journeys;
 	private final ConversationService conversations;
@@ -60,6 +63,30 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 
 	public boolean isRunning(long member) {
 		return session(member).isPresent();
+	}
+
+	/**
+	 * @return where the member's onboarding stands, also one waiting to resume after a restart
+	 */
+	public Optional<JourneyPosition> position(long member) {
+		return journeys.position(ID, member);
+	}
+
+	@Override
+	public CompletableFuture<Optional<JourneySessionRequest<?>>> resume(JourneyPosition position) {
+		long member = position.getParticipantId();
+		Fluctlight fluctlight = fluctlights.get(member).orElse(null);
+		if (fluctlight == null) return CompletableFuture.completedFuture(Optional.empty());
+
+		return conversations.open(ID, List.of(member), options(fluctlight))
+				.thenCompose(conversation -> stepMessage(conversation).thenApply(message -> {
+					OnboardingState state = new OnboardingState(member, conversation, null);
+					state.setMessage(message);
+
+					JourneySessionRequest<?> request = JourneySessionRequest.builder(ID, member, OnboardingState.class, state).build();
+
+					return Optional.<JourneySessionRequest<?>>of(request);
+				}));
 	}
 
 	/**
@@ -111,10 +138,6 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 		return session(member).map(session -> journeys.cancel(session.getId())).orElse(false);
 	}
 
-	public void cancelAll() {
-		journeys.findAll(ID, ACTIVE).forEach(session -> journeys.cancel(session.getId()));
-	}
-
 	@EventListener
 	public void onConversationClosed(ConversationClosedEvent event) {
 		Conversation conversation = event.getConversation();
@@ -125,11 +148,19 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 
 	private void begin(long member, Conversation conversation, @Nullable Long initiator) {
 		OnboardingState state = new OnboardingState(member, conversation, initiator);
-		JourneySessionRequest.Builder<OnboardingState> request = JourneySessionRequest.builder(ID, member, OnboardingState.class, state);
-		OnboardingSettings.Deadline deadline = settings.getObject().getDeadline();
-		if (deadline.isEnabled()) request.attribute(JourneyKeys.TIMEOUT_SECONDS, deadline.getAfter().getSeconds());
 
-		journeys.start(request.build());
+		journeys.start(JourneySessionRequest.builder(ID, member, OnboardingState.class, state).build());
+	}
+
+	// The step's message: Yui's latest message in the conversation that carries buttons, or none, and the step sends one.
+	private CompletableFuture<Message> stepMessage(Conversation conversation) {
+		long self = conversation.getChannel().getJDA().getSelfUser().getIdLong();
+
+		return conversation.getChannel().getHistory().retrievePast(STEP_MESSAGE_SEARCH).submit()
+				.thenApply(messages -> messages.stream()
+						.filter(message -> message.getAuthor().getIdLong() == self && !message.getComponents().isEmpty())
+						.findFirst()
+						.orElse(null));
 	}
 
 	private ConversationOptions options(Fluctlight fluctlight) {

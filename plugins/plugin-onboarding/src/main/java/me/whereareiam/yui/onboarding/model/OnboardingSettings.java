@@ -5,30 +5,47 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
+import me.whereareiam.yui.onboarding.type.EarlierMembers;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
+import java.util.List;
+
 /**
- * {@code plugins/onboarding/settings.yml}: when onboarding starts, how long a member has to finish it and what
- * happens after, and the role a verified member holds. Yui reads the file through the constructors marked
- * {@code @JsonCreator}; the constructors without parameters hold the defaults.
+ * {@code plugins/onboarding/settings.yml}: when onboarding starts, what happens to the members who were there before and
+ * never finished, how a member who stops answering is followed up, and the role a verified member holds. Yui reads
+ * the file through the constructors marked {@code @JsonCreator}; the constructors without parameters hold the defaults.
  *
  * <pre>{@code
  * triggers:
  *   member-join: true
- *   startup: true
  *   member-cleared: true
- * deadline:
- *   enabled: true
- *   after: 1d
- *   action: kick
+ * earlier-members: ask-once
+ * follow-up:
+ *   reminders: [12h]
+ *   deadline:
+ *     enabled: true
+ *     after: 1d
+ *     action: kick
  * verified-role: "123456789012345678"
  * }</pre>
  */
 @Getter
 public class OnboardingSettings {
 	private final @NotNull Triggers triggers;
-	private final @NotNull Deadline deadline;
+
+	/**
+	 * What happens to the members who were there before and never finished.
+	 */
+	@JsonProperty("earlier-members")
+	private final @NotNull EarlierMembers earlierMembers;
+
+	/**
+	 * What happens to a member who stops answering.
+	 */
+	@JsonProperty("follow-up")
+	private final @NotNull FollowUp followUp;
 
 	/**
 	 * The role a verified member holds; without one, members are verified and hold nothing.
@@ -37,17 +54,19 @@ public class OnboardingSettings {
 	private final @Nullable String verifiedRole;
 
 	public OnboardingSettings() {
-		this(new Triggers(), new Deadline(), null);
+		this(new Triggers(), EarlierMembers.ASK_ONCE, new FollowUp(), null);
 	}
 
 	@JsonCreator
 	public OnboardingSettings(
 			@JsonProperty("triggers") @NotNull Triggers triggers,
-			@JsonProperty("deadline") @NotNull Deadline deadline,
+			@JsonProperty("earlier-members") @NotNull EarlierMembers earlierMembers,
+			@JsonProperty("follow-up") @NotNull FollowUp followUp,
 			@JsonProperty("verified-role") @Nullable String verifiedRole
 	) {
 		this.triggers = triggers;
-		this.deadline = deadline;
+		this.earlierMembers = earlierMembers;
+		this.followUp = followUp;
 		this.verifiedRole = verifiedRole;
 	}
 
@@ -63,34 +82,54 @@ public class OnboardingSettings {
 		private final boolean memberJoin;
 
 		/**
-		 * Onboarding starts, for every member of the guild.
-		 */
-		private final boolean startup;
-
-		/**
 		 * A member's profile is cleared ({@code /clear}): they are no longer verified and verify again.
 		 */
 		@JsonProperty("member-cleared")
 		private final boolean memberCleared;
 
 		public Triggers() {
-			this(true, true, true);
+			this(true, true);
 		}
 
 		@JsonCreator
 		public Triggers(
 				@JsonProperty("member-join") boolean memberJoin,
-				@JsonProperty("startup") boolean startup,
 				@JsonProperty("member-cleared") boolean memberCleared
 		) {
 			this.memberJoin = memberJoin;
-			this.startup = startup;
 			this.memberCleared = memberCleared;
 		}
 	}
 
 	/**
-	 * How long a member has to finish, and what happens after.
+	 * A member who stops answering: reminded after each quiet time, then met by the deadline. Each counts from the
+	 * member's last answer, and both outlive a restart.
+	 */
+	@Getter
+	public static class FollowUp {
+		/**
+		 * How long after the last answer each reminder is posted in the member's conversation, in order.
+		 */
+		private final @NotNull List<Duration> reminders;
+
+		private final @NotNull Deadline deadline;
+
+		public FollowUp() {
+			this(List.of(Duration.ofHours(12)), new Deadline());
+		}
+
+		@JsonCreator
+		public FollowUp(
+				@JsonProperty("reminders") @NotNull List<Duration> reminders,
+				@JsonProperty("deadline") @NotNull Deadline deadline
+		) {
+			this.reminders = reminders.stream().sorted(Comparator.comparingLong(Duration::getSeconds)).toList();
+			this.deadline = deadline;
+		}
+	}
+
+	/**
+	 * How long after the last answer a member has to go on, and what happens after.
 	 */
 	@Getter
 	public static class Deadline {
