@@ -13,9 +13,12 @@ import java.util.UUID;
  * qualified with its id through its own {@code InteractionService}.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class InteractionPaths {
+public final class InteractionPaths {
 	/** What stands between a component's path and what makes its id unique. */
 	static final char UNIQUE_SEPARATOR = '|';
+
+	/** What stands between a keyed button's path and its key. */
+	static final char KEY_SEPARATOR = '#';
 
 	static @NotNull String qualify(@Nullable String path) {
 		if (path != null && path.indexOf(':') >= 0) return path;
@@ -28,10 +31,34 @@ final class InteractionPaths {
 		return qualify(path) + UNIQUE_SEPARATOR + UUID.randomUUID();
 	}
 
-	/** The path a component id was made for, without what makes it unique. */
+	/** The id of a button of the path that carries the key. */
+	static @NotNull String keyed(@NotNull String path, @NotNull String key) {
+		if (key.indexOf(UNIQUE_SEPARATOR) >= 0 || key.indexOf(KEY_SEPARATOR) >= 0)
+			throw new IllegalArgumentException("A component's key holds neither | nor #: " + key);
+
+		return qualify(path) + KEY_SEPARATOR + key;
+	}
+
+	/** The path a component id was made for, without what makes it unique or its key. */
 	static @NotNull String pathOf(@NotNull String componentId) {
-		int separator = componentId.indexOf(UNIQUE_SEPARATOR);
+		int separator = separator(componentId);
 
 		return separator < 0 ? componentId : componentId.substring(0, separator);
+	}
+
+	/** The key a component id carries, or null when it carries none. */
+	public static @Nullable String keyOf(@NotNull String componentId) {
+		int separator = componentId.indexOf(KEY_SEPARATOR);
+
+		return separator < 0 ? null : componentId.substring(separator + 1);
+	}
+
+	private static int separator(String componentId) {
+		int unique = componentId.indexOf(UNIQUE_SEPARATOR);
+		int key = componentId.indexOf(KEY_SEPARATOR);
+		if (unique < 0) return key;
+		if (key < 0) return unique;
+
+		return Math.min(unique, key);
 	}
 }

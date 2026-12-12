@@ -14,8 +14,8 @@ import java.util.Deque;
 import java.util.List;
 
 /**
- * Registers what a starting plugin holds, part by part (texts, condition types, listeners, commands, journeys), and
- * undoes it the last first when the plugin stops. A part that fails to undo is logged; the others are still undone.
+ * Registers what a starting plugin holds, part by part (texts, condition types, listeners and actions, commands,
+ * journeys, events), and undoes it the last first when the plugin stops. A part that fails to undo is logged; the others are still undone.
  */
 @Slf4j
 @Service

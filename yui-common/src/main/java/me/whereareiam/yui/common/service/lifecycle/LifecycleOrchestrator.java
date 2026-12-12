@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.LifecycleTask;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -26,17 +27,20 @@ import java.util.stream.Collectors;
 /**
  * Runs Yui's lifecycle tasks: at startup, once the application is ready, in the order of their dependencies, and at
  * shutdown in the reverse order. Tasks that do not depend on each other run together in one wave; a task that fails
- * is logged and does not stop the others or the start of Yui.
+ * is logged and does not stop the others or the start of Yui. Once they all ran it publishes
+ * {@link StartupFinishedEvent}, whose listeners check what can only be checked then and may stop the start.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class LifecycleOrchestrator {
 	private final @NotNull LifecycleTaskRegistry registry;
+	private final @NotNull ApplicationEventPublisher events;
 
 	@EventListener(ApplicationReadyEvent.class)
 	public void onStartup() {
 		run(true).join();
+		events.publishEvent(new StartupFinishedEvent());
 	}
 
 	@EventListener(ContextClosedEvent.class)

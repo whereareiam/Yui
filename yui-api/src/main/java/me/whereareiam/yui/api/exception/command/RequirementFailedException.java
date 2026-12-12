@@ -15,6 +15,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * A command's {@code requires:} did not hold for the member who used it. The reply says why: the text of the failed
@@ -44,16 +45,30 @@ public class RequirementFailedException extends CommandException {
 				.setDescription(texts.resolve(description(requirement, texts), interaction.getFluctlight())));
 	}
 
+	/**
+	 * The text of why a condition failed, {@code commands.error.requirement.reasons.<key>}, when the condition's owner
+	 * wrote one; a button's {@code requires:} is answered with it too.
+	 *
+	 * @param verdict a verdict that did not pass
+	 * @param texts   Yui's texts
+	 * @return the reason's text, empty when the condition gave no reason or nobody wrote its text
+	 */
+	public static @NotNull Optional<Message> reason(@NotNull Verdict verdict, @NotNull TextService texts) {
+		if (!(verdict instanceof Verdict.Failed failed) || failed.key().isEmpty()) return Optional.empty();
+
+		Message reason = new GeneratedCommandErrorMessages().requirement().reasons(failed.key().get())
+				.with(values(failed.reason().orElseThrow().values()));
+
+		return texts.has(reason) ? Optional.of(reason) : Optional.empty();
+	}
+
 	// The failed condition's reason when its owner wrote one, else the command's own denied text, else Yui's.
 	private Message description(CommandErrorMessages.Requirement requirement, TextService texts) {
-		if (verdict instanceof Verdict.Failed failed && failed.key().isPresent()) {
-			Message reason = requirement.reasons(failed.key().get()).with(values(failed.reason().orElseThrow().values()));
-			if (texts.has(reason)) return reason;
-		}
+		return reason(verdict, texts).orElseGet(() -> {
+			Message denied = Message.of("commands." + command + ".denied");
 
-		Message denied = Message.of("commands." + command + ".denied");
-
-		return texts.has(denied) ? denied : requirement.description();
+			return texts.has(denied) ? denied : requirement.description();
+		});
 	}
 
 	private static Map<String, Value> values(Map<String, ?> values) {

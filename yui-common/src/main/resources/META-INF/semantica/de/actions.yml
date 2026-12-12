@@ -1,0 +1,4 @@
+problem:
+  denied: "Du erfüllst nicht, was dieser Knopf verlangt."
+  unavailable: "Dieser Knopf tut gerade nichts: Was er auslöst, ist nicht verfügbar."
+  failed: "Etwas ist schiefgelaufen. Bitte versuch es später noch einmal."

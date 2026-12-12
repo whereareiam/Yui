@@ -6,7 +6,7 @@ import org.springframework.context.ApplicationContext;
 
 /**
  * Registers what a starting plugin holds: its JDA and component listeners, its definition providers and commands, its
- * texts and its condition types and audiences.
+ * texts, its condition types and audiences, and its actions.
  */
 public interface PluginRegistrations {
 	/**
