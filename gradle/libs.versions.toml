@@ -22,6 +22,7 @@ conditia = "dev-3090ccb"
 semantica = "0.0.1-dev.61+e30438f"
 attache = "2.0.0-dev.13+89523b1"
 chassis = "0.0.1-dev.32+eb686de"
+parley = "0.0.1-dev.7+e596324"
 
 # spring
 spring = "4.1.2"
@@ -88,6 +89,17 @@ chassis-spring = { group = "me.whereareiam.chassis", name = "chassis-adapter-spr
 chassis-attache = { group = "me.whereareiam.chassis", name = "chassis-adapter-attache", version.ref = "chassis" }
 chassis-testing = { group = "me.whereareiam.chassis", name = "chassis-testing", version.ref = "chassis" }
 
+# parley
+parley-common = { group = "me.whereareiam.parley", name = "parley-common", version.ref = "parley" }
+parley-anthropic = { group = "me.whereareiam.parley", name = "provider-anthropic", version.ref = "parley" }
+parley-openai = { group = "me.whereareiam.parley", name = "provider-openai", version.ref = "parley" }
+parley-standing = { group = "me.whereareiam.parley", name = "standing-points", version.ref = "parley" }
+parley-sandbox = { group = "me.whereareiam.parley", name = "knowledge-sandbox", version.ref = "parley" }
+parley-git = { group = "me.whereareiam.parley", name = "source-git", version.ref = "parley" }
+parley-files = { group = "me.whereareiam.parley", name = "source-files", version.ref = "parley" }
+parley-triggers = { group = "me.whereareiam.parley", name = "trigger-conditia", version.ref = "parley" }
+parley-testing = { group = "me.whereareiam.parley", name = "parley-testing", version.ref = "parley" }
+
 # testing
 junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
 junit-platform = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junit" }
@@ -125,4 +137,15 @@ cloud = [
     "cloud-core",
     "cloud-annotations",
     "cloud-discord"
+]
+
+parley = [
+    "parley-common",
+    "parley-anthropic",
+    "parley-openai",
+    "parley-standing",
+    "parley-sandbox",
+    "parley-git",
+    "parley-files",
+    "parley-triggers"
 ]

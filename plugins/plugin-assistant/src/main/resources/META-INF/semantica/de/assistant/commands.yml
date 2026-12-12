@@ -1,0 +1,9 @@
+assistant-sync:
+  description: "Das Wissen eines Agenten neu aus seinen Quellen füllen"
+  example: "/assistant sync helper"
+  variables:
+    agent: "Der Agent, dessen Wissen gefüllt wird, mit seinem Namen aus agents.yml"
+  filling: "Das Wissen von {agent} wird gefüllt …"
+  filled: "Das Wissen von {agent} wurde neu gefüllt."
+  failed: "Das Wissen von {agent} konnte nicht gefüllt werden: {reason}"
+  unknown: "Es gibt keinen Agenten {agent} mit Wissen."

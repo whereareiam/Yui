@@ -1,0 +1,72 @@
+package me.whereareiam.yui.assistant.model.config.agent;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Getter;
+import lombok.Setter;
+import me.whereareiam.conditia.model.Requirements;
+import me.whereareiam.parley.type.ScopeKind;
+import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.assistant.type.AgentMode;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * One agent of {@code agents.yml}, by its name: where and when it speaks, which chain it asks, whose history it sees,
+ * and what it has besides: standing and knowledge. Without {@code scope}, a help agent sees its thread and a chat
+ * agent its channel.
+ *
+ * <pre>{@code
+ * helper:
+ *   mode: help
+ *   channels: ["123456789012345680"]
+ *   chain: smart
+ *   instructions: |
+ *     You are Yui, the helper of this server. Answer questions about Yui from your knowledge.
+ * }</pre>
+ */
+@Getter
+@Setter
+public class AgentEntry {
+	private @NotNull AgentMode mode = AgentMode.CHAT;
+
+	/**
+	 * The channels it speaks in, by id: text channels, or forums whose posts it answers.
+	 */
+	private @NotNull List<String> channels = new ArrayList<>();
+
+	private @NotNull String chain = "";
+	private @Nullable ScopeKind scope;
+	private @NotNull String instructions = "";
+	private int history = 30;
+
+	@JsonProperty("tool-rounds")
+	private int toolRounds = 6;
+
+	/**
+	 * What addresses a chat agent: conditions about the message ({@code assistant:words}, {@code assistant:mention},
+	 * ...) and about its author (Yui's {@code role}, {@code permission}, ...); without them a mention or a reply.
+	 */
+	private @Nullable Requirements triggers;
+
+	/**
+	 * How long it keeps listening to a chat channel after it was addressed there.
+	 */
+	private @NotNull Duration listen = Duration.ofMinutes(3);
+
+	private @Nullable StandingEntry standing;
+	private @Nullable KnowledgeEntry knowledge;
+
+	/**
+	 * Whose history it sees: the file's {@code scope}, or by its mode when the file names none.
+	 *
+	 * @return the scope
+	 */
+	public @NotNull ScopeKind getScope() {
+		if (scope != null) return scope;
+
+		return mode == AgentMode.HELP ? ScopeKind.THREAD : ScopeKind.CHANNEL;
+	}
+}
