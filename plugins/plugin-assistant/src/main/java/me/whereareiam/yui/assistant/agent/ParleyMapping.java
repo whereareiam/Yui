@@ -51,7 +51,7 @@ public final class ParleyMapping {
 	}
 
 	/**
-	 * An agent of {@code agents.yml}.
+	 * An agent of {@code agents/}.
 	 *
 	 * @param name         its name
 	 * @param entry        its entry

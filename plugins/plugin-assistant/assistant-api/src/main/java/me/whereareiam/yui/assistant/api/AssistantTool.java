@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * A tool a plugin offers Assistant's agents, such as opening a ticket. An agent may call it once its entry in
- * {@code agents.yml} names it as {@code <plugin id>:<name>}.
+ * an agent in {@code agents/} names it as {@code <plugin id>:<name>}.
  *
  * <pre>{@code
  * public final class OpenTicketTool implements AssistantTool {

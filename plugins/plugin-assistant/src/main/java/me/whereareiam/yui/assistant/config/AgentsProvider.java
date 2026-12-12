@@ -1,18 +1,20 @@
 package me.whereareiam.yui.assistant.config;
 
+import me.whereareiam.yui.api.config.ConfigReader.Uniqueness;
 import me.whereareiam.yui.api.config.PluginConfigProvider;
 import me.whereareiam.yui.assistant.model.AgentEntries;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads {@code agents.yml}; without the file there are no agents.
+ * Reads the agents from the files in {@code agents/}, each name taken once across them; without the folder there are
+ * no agents.
  */
 @Component
 public class AgentsProvider extends PluginConfigProvider<AgentEntries> {
 	@Override
 	protected AgentEntries load() {
-		return new AgentEntries(readMap("agents", AgentEntry.class));
+		return new AgentEntries(readFolder("agents", AgentEntry.class, Uniqueness.ACROSS_FILES));
 	}
 
 	@Override

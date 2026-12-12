@@ -23,7 +23,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * The agents of {@code agents.yml}, built with Parley from {@code settings.yml} as the plugin starts and again on
+ * The agents of {@code agents/}, built with Parley from {@code settings.yml} as the plugin starts and again on
  * {@code /yui reload}, which also makes the chains forget what failed.
  */
 @Slf4j
@@ -55,7 +55,7 @@ public class AgentRoster implements Reloadable {
 	}
 
 	/**
-	 * The agents now running, in the order of {@code agents.yml}.
+	 * The agents now running, in the order of {@code agents/}.
 	 *
 	 * @return the agents
 	 */

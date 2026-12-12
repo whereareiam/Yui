@@ -25,7 +25,4 @@ public interface AssistantMessages {
 
 	@Default("{role}, {member} needs a human: {summary}")
 	@NotNull Message called(@NotNull String role, @NotNull String member, @NotNull String summary);
-
-	@Default("Only the one who asked can press this.")
-	@NotNull Message notYours();
 }
