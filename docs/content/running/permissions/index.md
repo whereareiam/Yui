@@ -28,12 +28,13 @@ A command without `requires` is open to everyone. A command whose list comes dow
 | `account: 30d` | the member's Discord account is at least that old |
 | `scope: guild` | the command runs in the server; `direct` in a direct message |
 | `channels: support` | the command runs in one of the listed channels |
+| `categories: socialismus` | the command runs in a channel of one of the listed categories; in a thread, its channel's category counts |
 | `channel-type: [text, thread]` | the command runs in a channel of one of the kinds |
 | `any: [ … ]` | at least one of the nested conditions holds |
 | `not: { … }` | the nested condition does not hold |
 | `audience: moderator` | the named list holds, see below |
 
-Roles, users and channels are [Atlas](../atlas/index.md) names or ids; a name Atlas does not know stops Yui at startup with its path.
+Roles, users, channels and categories are [Atlas](../atlas/index.md) names or ids; a name Atlas does not know stops Yui at startup with its path.
 
 Plugins add conditions of their own, named with the plugin's id as their audiences are: `onboarding:verified: true` from Onboarding, `interests:picked: [development]` from Interests. Two plugins may each have a condition of the same name.
 
