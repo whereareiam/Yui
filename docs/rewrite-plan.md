@@ -771,4 +771,17 @@ Yui and its own PostgreSQL run under Docker Compose on node-worker-1 in `/data/a
     writes `yui-plugin.yml` for every plugin. Left for step 12: the Dockerfile and `Deliver`.
 
 12. `arcadeya/yui-deploy`, namespace policy in `arcadeya-cluster`, OpenBao paths, Argo CD following it.
+    Built on 12 December 2026, up to what needs the owner's word: Yui publishes `Yui.jar`
+    (`me.whereareiam.yui:yui`), `common`, `onboarding-api`, the jars of Onboarding and Interests and the Gradle
+    plugin (a development build of `dev`; the registry admits no other branch), and `--fetch-libraries` downloads
+    every library while an image is built. `arcadeya/delivery` holds `applications/arcadeya/yui.json`;
+    `arcadeya/yui-deploy` holds the overlay, the configuration files and its `check`, with its rule on `main` and
+    the robot `arcadeya_yui_npa`; the namespace `yui` (the old one, taken over with its unused `postgres-yui`) has
+    its policy from `arcadeya/cluster` `namespaces/yui` through `base-yui`. `arcadeya/yui` has the Dockerfile and
+    `Deliver` on the branch `feat/image`, waiting for Yui's first published build to name in its catalog.
+    Left: the registry's rules (the release rule of `arcadeya/yui`, the pull mapping of
+    `system:serviceaccount:yui:yui`), OpenBao (the role `arcadeya-prod-yui`, `platform/yui/discord`, the robot's
+    token as `DEPLOY_PROMOTER_TOKEN`), the first version tag of `arcadeya/yui`, and then Argo CD's project
+    `arcadeya-prod-yui` with the element `yui` of the set `arcadeya-prod`. The pull request that records the first
+    version in `arcadeya/yui-deploy` is the cutover: merging it starts Yui with the live token.
 13. Cutover into the cluster with a way back.
