@@ -22,7 +22,7 @@ conditia = "dev-3090ccb"
 semantica = "0.0.1-dev.61+e30438f"
 attache = "2.0.0-dev.13+89523b1"
 chassis = "0.0.1-dev.32+eb686de"
-parley = "0.0.1-dev.12+27423a0"
+parley = "0.0.1-dev.13+f4beeaa"
 
 # spring
 spring = "4.1.2"
@@ -89,20 +89,21 @@ chassis-spring = { group = "me.whereareiam.chassis", name = "chassis-adapter-spr
 chassis-attache = { group = "me.whereareiam.chassis", name = "chassis-adapter-attache", version.ref = "chassis" }
 chassis-testing = { group = "me.whereareiam.chassis", name = "chassis-testing", version.ref = "chassis" }
 
-# parley
-parley-core = { group = "me.whereareiam.parley", name = "parley", version.ref = "parley" }
-parley-anthropic = { group = "me.whereareiam.parley", name = "provider-anthropic", version.ref = "parley" }
-parley-openai = { group = "me.whereareiam.parley", name = "provider-openai", version.ref = "parley" }
-parley-standing = { group = "me.whereareiam.parley", name = "standing-points", version.ref = "parley" }
-parley-sandbox = { group = "me.whereareiam.parley", name = "knowledge-sandbox", version.ref = "parley" }
-parley-git = { group = "me.whereareiam.parley", name = "source-git", version.ref = "parley" }
-parley-files = { group = "me.whereareiam.parley", name = "source-files", version.ref = "parley" }
-parley-triggers = { group = "me.whereareiam.parley", name = "trigger-conditia", version.ref = "parley" }
-parley-memory = { group = "me.whereareiam.parley", name = "memory-notes", version.ref = "parley" }
-parley-profiles = { group = "me.whereareiam.parley", name = "profile-tool", version.ref = "parley" }
-parley-clock = { group = "me.whereareiam.parley", name = "feature-clock", version.ref = "parley" }
-parley-chance = { group = "me.whereareiam.parley", name = "feature-chance", version.ref = "parley" }
-parley-testing = { group = "me.whereareiam.parley", name = "parley-testing", version.ref = "parley" }
+# parley: versions come from parley-bom
+parley-bom = { group = "me.whereareiam.parley", name = "parley-bom", version.ref = "parley" }
+parley-core = { module = "me.whereareiam.parley:parley" }
+parley-anthropic = { module = "me.whereareiam.parley:parley-anthropic" }
+parley-openai = { module = "me.whereareiam.parley:parley-openai" }
+parley-standing = { module = "me.whereareiam.parley:parley-standing-points" }
+parley-sandbox = { module = "me.whereareiam.parley:parley-knowledge-sandbox" }
+parley-git = { module = "me.whereareiam.parley:parley-source-git" }
+parley-files = { module = "me.whereareiam.parley:parley-source-files" }
+parley-triggers = { module = "me.whereareiam.parley:parley-trigger-conditia" }
+parley-memory = { module = "me.whereareiam.parley:parley-memory-notes" }
+parley-profiles = { module = "me.whereareiam.parley:parley-profile-tool" }
+parley-clock = { module = "me.whereareiam.parley:parley-clock" }
+parley-chance = { module = "me.whereareiam.parley:parley-chance" }
+parley-testing = { module = "me.whereareiam.parley:parley-testing" }
 
 # testing
 junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
