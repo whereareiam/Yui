@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.language;
 import me.whereareiam.yui.api.language.LanguageNames;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.persistence.core.LanguagePersistence;
+import me.whereareiam.yui.api.persistence.core.fluctlight.LanguagePersistence;
 import me.whereareiam.yui.api.service.IdleInteractionService;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.User;

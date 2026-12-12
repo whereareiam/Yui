@@ -5,14 +5,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
+import me.whereareiam.yui.api.limit.Limit;
+import me.whereareiam.yui.api.limit.Limits;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
-import java.time.Clock;
-import java.time.Instant;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +22,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The conversations Yui has open, and when each member's last one of a purpose closed: what the limits of a purpose
- * are checked against, by the people of counted parts. Every open conversation is kept in the database, where Yui has
+ * The conversations Yui has open: what the limits of a purpose are checked against, by the people of counted parts.
+ * How many a member may have open is counted here; the wait after one closes is a stored cooldown of {@link Limits},
+ * bucket {@code conversation:<purpose>}, so it outlives a restart. Every open conversation is kept in the database, where Yui has
  * one, so that after a restart the ledger holds what an earlier run left open until its purpose takes it up again or it
  * is closed.
  */
@@ -31,11 +33,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class ConversationLedger {
 	private final Set<OpenConversation> open = ConcurrentHashMap.newKeySet();
-	private final Map<Key, Instant> closed = new ConcurrentHashMap<>();
 	// What an earlier run kept open, by channel, until its purpose takes it up or it is closed.
 	private final Map<Long, ConversationPersistence.Stored> left = new ConcurrentHashMap<>();
 	private final @NotNull ObjectProvider<ConversationPersistence> persistence;
-	private final @NotNull Clock clock;
+	private final @NotNull Limits limits;
 
 	/**
 	 * Reads the conversations an earlier run kept, as Yui starts and before any plugin does.
@@ -103,17 +104,14 @@ public class ConversationLedger {
 	 * @return why the members may not be in one more conversation of the purpose, if they may not
 	 */
 	Optional<Reason> refusal(Collection<Long> members, String purpose, Conversations.Limit limit) {
+		Optional<Limit> cooldown = cooldown(purpose, limit);
 		for (long member : members) {
 			long count = open.stream()
 					.filter(conversation -> conversation.getPurpose().equals(purpose))
 					.filter(conversation -> conversation.partOf(member).map(ConversationPart::isCounted).orElse(false))
 					.count();
 			if (limit.getOpen() > 0 && count >= limit.getOpen()) return Optional.of(Reason.LIMIT);
-
-			Instant last = closed.get(new Key(member, purpose));
-			if (last != null && limit.getCooldown() != null
-					&& last.plusSeconds(limit.getCooldown().getSeconds()).isAfter(clock.instant()))
-				return Optional.of(Reason.COOLDOWN);
+			if (cooldown.isPresent() && !limits.check(cooldown.get(), member).allowed()) return Optional.of(Reason.COOLDOWN);
 		}
 
 		return Optional.empty();
@@ -143,10 +141,10 @@ public class ConversationLedger {
 	public boolean remove(@NotNull OpenConversation conversation) {
 		if (!open.remove(conversation)) return false;
 
-		Instant now = clock.instant();
-		conversation.getPeople().forEach((person, part) -> {
-			if (part.isCounted()) closed.put(new Key(person, conversation.getPurpose()), now);
-		});
+		cooldown(conversation.getPurpose(), conversation.getSetup().getLimit()).ifPresent(cooldown -> conversation.getPeople()
+				.forEach((person, part) -> {
+					if (part.isCounted()) limits.take(cooldown, person);
+				}));
 
 		ConversationPersistence kept = persistence.getIfAvailable();
 		if (kept != null) kept.remove(conversation.getChannel().getIdLong());
@@ -154,6 +152,10 @@ public class ConversationLedger {
 		return true;
 	}
 
-	private record Key(long member, String purpose) {
+	// The wait after a member's conversation of the purpose closed, when the purpose has one.
+	private static Optional<Limit> cooldown(String purpose, Conversations.Limit limit) {
+		if (limit.getCooldown() == null || limit.getCooldown().getSeconds() <= 0) return Optional.empty();
+
+		return Optional.of(Limit.cooldown("conversation:" + purpose, Duration.ofSeconds(limit.getCooldown().getSeconds())).stored());
 	}
 }

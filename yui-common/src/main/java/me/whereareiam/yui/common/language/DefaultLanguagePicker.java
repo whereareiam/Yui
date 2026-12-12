@@ -6,7 +6,7 @@ import me.whereareiam.yui.api.language.LanguageNames;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.PayloadButton;
-import me.whereareiam.yui.api.persistence.core.LanguagePersistence;
+import me.whereareiam.yui.api.persistence.core.fluctlight.LanguagePersistence;
 import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;

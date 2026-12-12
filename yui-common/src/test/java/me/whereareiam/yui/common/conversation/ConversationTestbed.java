@@ -6,6 +6,7 @@ import me.whereareiam.yui.api.deadline.prompt.InMemoryPrompts;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
+import me.whereareiam.yui.api.persistence.core.LimitPersistence;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.common.config.template.ConversationsTemplate;
 import me.whereareiam.yui.common.conversation.closing.ConversationClosing;
@@ -14,6 +15,7 @@ import me.whereareiam.yui.common.conversation.closing.ConversationWarning;
 import me.whereareiam.yui.common.conversation.closing.DefaultClosingTexts;
 import me.whereareiam.yui.common.conversation.open.ConversationOpener;
 import me.whereareiam.yui.common.conversation.open.ConversationOpeners;
+import me.whereareiam.yui.common.limit.DefaultLimits;
 import net.dv8tion.jda.api.JDA;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.context.support.StaticApplicationContext;
@@ -45,7 +47,8 @@ final class ConversationTestbed {
 		beans.addBean("conversations", settings);
 		beans.addBean("persistence", kept);
 
-		ledger = new ConversationLedger(beans.getBeanProvider(ConversationPersistence.class), clock);
+		ledger = new ConversationLedger(beans.getBeanProvider(ConversationPersistence.class),
+				new DefaultLimits(beans.getBeanProvider(LimitPersistence.class), clock));
 		StaticApplicationContext events = new StaticApplicationContext();
 		events.refresh();
 		ConversationTranscript transcript = new ConversationTranscript(new RecordingAuditService(), mock(JDA.class), new KeyTextService());

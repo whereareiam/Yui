@@ -4,7 +4,10 @@ import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
 import me.whereareiam.yui.api.exception.command.CooldownActiveException;
 import me.whereareiam.yui.api.model.command.CommandCooldown;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.api.persistence.core.LimitPersistence;
+import me.whereareiam.yui.common.limit.DefaultLimits;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.threeten.extra.MutableClock;
 
 import java.time.Instant;
@@ -16,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CommandCooldownPostprocessorTest {
 	private final MutableClock clock = MutableClock.of(Instant.parse("2026-11-13T12:00:00Z"), ZoneOffset.UTC);
-	private final CommandCooldownPostprocessor cooldowns = new CommandCooldownPostprocessor(new CommandDefinitionRegistry(), clock);
+	private final CommandCooldownPostprocessor cooldowns = new CommandCooldownPostprocessor(new CommandDefinitionRegistry(),
+			new DefaultLimits(new StaticListableBeanFactory().getBeanProvider(LimitPersistence.class), clock), clock);
 	private final CommandCooldown tenSeconds = new CommandCooldown(true, Duration.ofSeconds(10), null);
 
 	@Test

@@ -16,6 +16,7 @@
     "panels",
     "conditions",
     "facts",
+    "limits",
     "journeys",
     "conversations",
     "dialogs",

@@ -7,7 +7,7 @@ import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChange
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangedEvent;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.persistence.core.FluctlightPersistence;
+import me.whereareiam.yui.api.persistence.core.fluctlight.FluctlightPersistence;
 import me.whereareiam.yui.api.service.FluctlightService;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.User;
