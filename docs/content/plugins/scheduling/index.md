@@ -77,14 +77,41 @@ prompts.ask(Prompt.builder()
 		.dueAt(closes)
 		.defaultAction("close-idle")
 		.question(new Prompt.Question(title, description, List.of(new Prompt.Answer(keepLabel, "keep-open")),
-				closes.minus(Duration.ofMinutes(1))))
+				Answerers.check("guests"), closes.minus(Duration.ofMinutes(1))))
 		.reminder(new Prompt.Reminder(closes.minus(Duration.ofHours(1)), stillThere, closesSoon))
 		.build());
 ```
 
 - The question is posted as a warning at its `asksAt`, or at once without one, and taken back when the prompt ends. Without a question, a prompt only reminds.
 - A reminder is posted as an information at its time. After a restart only the latest one that is due is posted, and none twice.
-- Pressing an answer ends the prompt and runs the answer's action; at `dueAt` the default action runs, or, without one, the prompt just ends. Both get a `Deadline` with the prompt's key and subject.
+- Pressing an answer ends the prompt and runs the answer's action; at `dueAt` the default action runs, or, without one, the prompt just ends. Both get a `Deadline` with the prompt's key and subject. An answer's deadline also names who pressed it, `getAnswerer()`; it is `null` for the default action, which nobody pressed.
 - `ask` again with the same key replaces the prompt, its question taken back, such as after activity; `cancel(key)` calls it off.
 
 The texts are yours, resolved in the reader's language when you ask; Yui keeps them with the prompt. A prompt's key is at most 64 characters, without `|`, `#` or `/`, since its buttons carry it.
+
+### Who may answer
+
+A question names who may press its answers, its `Answerers`, and Yui keeps them with the prompt, so they hold after a restart. Anyone else who presses one reads Yui's one refusal, the same as for a [component for one member](../components/index.md), and the prompt carries on.
+
+| | |
+| --- | --- |
+| `Answerers.members(ids)` | these members alone, such as the openers of a ticket |
+| `Answerers.check(id)` | whom the `AnswererCheck` of that id allows, asked at each press |
+| `Answerers.anyone()` | every member who sees the question |
+
+There is no default: a question that any member may answer says so with `anyone()`. A check reads how things are when someone presses, such as who is in a room now. It is a bean found by its id, like a deadline action, and your plugin's ids are qualified with its id:
+
+```java
+@Bean
+public AnswererCheck guests(Rooms rooms) {
+	return AnswererCheck.of("guests", (prompt, member) -> rooms.isGuest(Long.parseLong(prompt.getSubject()), member));
+}
+```
+
+While your plugin is stopped, its checks are not there, and nobody may answer the prompts that name them. The action of an answer learns who answered from its deadline:
+
+```java
+public void run(Deadline deadline) {
+	tickets.close(Long.parseLong(deadline.getSubject()), deadline.getAnswerer());
+}
+```

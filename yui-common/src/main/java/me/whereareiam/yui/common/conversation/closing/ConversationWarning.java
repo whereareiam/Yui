@@ -3,7 +3,8 @@ package me.whereareiam.yui.common.conversation.closing;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.config.ClosingTexts;
-import me.whereareiam.yui.api.deadline.Prompt;
+import me.whereareiam.yui.api.deadline.prompt.Answerers;
+import me.whereareiam.yui.api.deadline.prompt.Prompt;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.common.conversation.OpenConversation;
@@ -18,9 +19,9 @@ import java.util.Objects;
 
 /**
  * What a conversation reads before it closes on its own, as the {@link Prompt}s its closing asks: the reminders of
- * {@code close.remind}, and the warning {@code warn} before it closes, with Keep open. Their texts are those its
- * purpose brought ({@code ConversationOptions.Texts.closing}), else Yui's own, each in the language of the first person
- * it is for.
+ * {@code close.remind}, and the warning {@code warn} before it closes, with Keep open for the people in it. Their
+ * texts are those its purpose brought ({@code ConversationOptions.Texts.closing}), else Yui's own, each in the
+ * language of the first person it is for.
  */
 @Component
 @RequiredArgsConstructor
@@ -90,7 +91,7 @@ public class ConversationWarning {
 		Prompt.Answer keepOpen = new Prompt.Answer(label, ConversationClosing.KEEP_OPEN);
 
 		return prompt.question(new Prompt.Question(warning.getTitle(), warning.getDescription(), List.of(keepOpen),
-				due.minusSeconds(warn.getSeconds())));
+				Answerers.check(ConversationClosing.MEMBERS), due.minusSeconds(warn.getSeconds())));
 	}
 
 	// The texts its purpose brought; each it leaves out is Yui's own.

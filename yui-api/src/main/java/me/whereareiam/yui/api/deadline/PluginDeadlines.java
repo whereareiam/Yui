@@ -17,7 +17,7 @@ public class PluginDeadlines implements Deadlines {
 
 	@Override
 	public void set(@NotNull Deadline deadline) {
-		delegate.set(new Deadline(qualify(deadline.getKey()), qualify(deadline.getAction()), deadline.getSubject(), deadline.getDueAt()));
+		delegate.set(deadline.withKey(qualify(deadline.getKey())).withAction(qualify(deadline.getAction())));
 	}
 
 	@Override
@@ -35,7 +35,11 @@ public class PluginDeadlines implements Deadlines {
 		return delegate.find(qualify(key));
 	}
 
-	@NotNull String qualify(@NotNull String id) {
+	/**
+	 * @param id a key or an id, such as an action's
+	 * @return the id as it is when it names its owner, else qualified with the plugin's
+	 */
+	public @NotNull String qualify(@NotNull String id) {
 		return id.indexOf(':') >= 0 ? id : pluginId + ":" + id;
 	}
 }

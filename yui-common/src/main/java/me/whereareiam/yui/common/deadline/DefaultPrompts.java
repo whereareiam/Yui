@@ -6,8 +6,8 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.deadline.Deadline;
 import me.whereareiam.yui.api.deadline.DeadlineAction;
 import me.whereareiam.yui.api.deadline.Deadlines;
-import me.whereareiam.yui.api.deadline.Prompt;
-import me.whereareiam.yui.api.deadline.Prompts;
+import me.whereareiam.yui.api.deadline.prompt.Prompt;
+import me.whereareiam.yui.api.deadline.prompt.Prompts;
 import me.whereareiam.yui.api.persistence.core.deadline.PromptPersistence;
 import me.whereareiam.yui.api.persistence.core.deadline.PromptPersistence.Stored;
 import org.jetbrains.annotations.NotNull;
@@ -24,8 +24,8 @@ import java.util.Map;
 /**
  * Yui's {@link Prompts}: each prompt is kept in memory and, where Yui has a database, in {@code yui_prompts}, with how
  * far it got, and walks its time line on one deadline of its key: the reminders, the question, then the default
- * answer. An answer or the default answer runs its action as a deadline that passes at once, so an action of a
- * stopped plugin waits for it.
+ * answer. Only its answerers may answer. An answer or the default answer runs its action as a deadline that passes at
+ * once, which names who answered, so an action of a stopped plugin waits for it and still learns who.
  */
 @Slf4j
 @Component
@@ -39,6 +39,7 @@ public class DefaultPrompts implements Prompts, DeadlineAction {
 	private final @NotNull ObjectProvider<PromptPersistence> persistence;
 	private final @NotNull Deadlines deadlines;
 	private final @NotNull PromptPosts posts;
+	private final @NotNull PromptAnswerers answerers;
 	private final @NotNull Clock clock;
 	private final Map<String, Stored> asked = new HashMap<>();
 
@@ -58,9 +59,12 @@ public class DefaultPrompts implements Prompts, DeadlineAction {
 
 	@Override
 	public synchronized void ask(@NotNull Prompt prompt) {
+		Prompt.Question question = prompt.getQuestion();
+		if (question != null && question.getAnswerers() == null) throw new IllegalArgumentException(prompt.getKey() + " has no answerers");
+
 		end(prompt.getKey());
 
-		Stored stored = new Stored(prompt, prompt.getQuestion() == null, null, 0);
+		Stored stored = new Stored(prompt, question == null, null, 0);
 		keep(stored);
 		deadlines.set(new Deadline(prompt.getKey(), STEP, prompt.getKey(), next(stored)));
 	}
@@ -105,22 +109,25 @@ public class DefaultPrompts implements Prompts, DeadlineAction {
 	}
 
 	/**
-	 * Someone pressed an answer: the prompt ends and the answer's action runs.
+	 * Someone pressed an answer: when they are among its answerers, the prompt ends and the answer's action runs with
+	 * them as its answerer.
 	 *
 	 * @param key    the prompt's key
 	 * @param answer the answer's place among the answers
-	 * @return false when the prompt ended already
+	 * @param member the id of the member who pressed it
+	 * @return what came of it
 	 */
-	synchronized boolean answered(@NotNull String key, int answer) {
+	synchronized @NotNull Press answered(@NotNull String key, int answer, long member) {
 		Stored stored = asked.get(key);
 		Prompt.Question question = stored == null ? null : stored.getPrompt().getQuestion();
-		if (question == null || answer < 0 || answer >= question.getAnswers().size()) return false;
+		if (question == null || answer < 0 || answer >= question.getAnswers().size()) return Press.ENDED;
+		if (!answerers.allow(stored.getPrompt(), member)) return Press.REFUSED;
 
 		end(key);
 		String action = question.getAnswers().get(answer).getAction();
-		deadlines.set(new Deadline(key, action, stored.getPrompt().getSubject(), clock.instant()));
+		deadlines.set(new Deadline(key, action, stored.getPrompt().getSubject(), clock.instant(), member));
 
-		return true;
+		return Press.ANSWERED;
 	}
 
 	// Nobody answered in time: the prompt ends and its default action runs.
@@ -206,5 +213,25 @@ public class DefaultPrompts implements Prompts, DeadlineAction {
 
 	private static Instant earlier(Instant one, Instant other) {
 		return one.isBefore(other) ? one : other;
+	}
+
+	/**
+	 * What came of pressing an answer.
+	 */
+	enum Press {
+		/**
+		 * The prompt ended, and the answer's action runs.
+		 */
+		ANSWERED,
+
+		/**
+		 * The member is not among its answerers: they read Yui's refusal, and the prompt carries on.
+		 */
+		REFUSED,
+
+		/**
+		 * The prompt ended already, or has no such answer: nothing changes.
+		 */
+		ENDED
 	}
 }

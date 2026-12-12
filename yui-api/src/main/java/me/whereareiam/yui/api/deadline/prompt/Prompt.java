@@ -1,8 +1,10 @@
-package me.whereareiam.yui.api.deadline;
+package me.whereareiam.yui.api.deadline.prompt;
 
 import lombok.Builder;
 import lombok.Singular;
 import lombok.Value;
+import me.whereareiam.yui.api.deadline.Deadline;
+import me.whereareiam.yui.api.deadline.DeadlineAction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,8 +13,9 @@ import java.util.List;
 
 /**
  * A question Yui asks in a channel, on a deadline: its answers are buttons under it, each running an action, and when
- * nobody answers by {@link #dueAt}, the default action runs. Reminders may come before. The texts are resolved by
- * whoever asks, in the reader's language; Yui keeps them with the prompt, so it outlives a restart.
+ * nobody answers by {@link #dueAt}, the default action runs. Only its {@link Answerers} may press an answer; anyone
+ * else reads Yui's one refusal. Reminders may come before. The texts are resolved by whoever asks, in the reader's
+ * language; Yui keeps them with the prompt, and who may answer, so it outlives a restart.
  *
  * <pre>{@code
  * prompts.ask(Prompt.builder()
@@ -22,7 +25,7 @@ import java.util.List;
  *         .dueAt(lastMessage.plus(idle))
  *         .defaultAction("rooms:close")
  *         .question(new Prompt.Question(title, description, List.of(new Prompt.Answer(keepLabel, "rooms:keep")),
- *                 lastMessage.plus(idle).minus(warn)))
+ *                 Answerers.check("rooms:guests"), lastMessage.plus(idle).minus(warn)))
  *         .reminder(new Prompt.Reminder(lastMessage.plus(idle).minus(Duration.ofHours(1)), stillThere, closesSoon))
  *         .build());
  * }</pre>
@@ -42,7 +45,7 @@ public class Prompt {
 	long channel;
 
 	/**
-	 * What the answers are about, handed to their actions; at most 128 characters.
+	 * What the answers are about, handed to their actions as their {@link Deadline}'s subject; at most 128 characters.
 	 */
 	@NotNull String subject;
 
@@ -76,9 +79,15 @@ public class Prompt {
 		@NotNull String description;
 
 		/**
-		 * The answers, in order; an answer ends the prompt and runs its action.
+		 * The answers, in order; an answer ends the prompt and runs its action, which learns who answered from its
+		 * {@link Deadline#getAnswerer()}.
 		 */
 		@NotNull List<Answer> answers;
+
+		/**
+		 * Who may press the answers; anyone else reads Yui's refusal, and the prompt carries on.
+		 */
+		@NotNull Answerers answerers;
 
 		/**
 		 * When it is posted; at once without one.

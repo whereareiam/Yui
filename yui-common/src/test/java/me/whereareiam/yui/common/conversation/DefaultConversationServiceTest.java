@@ -5,10 +5,13 @@ import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.config.ClosingTexts;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.deadline.Deadline;
-import me.whereareiam.yui.api.deadline.Prompt;
+import me.whereareiam.yui.api.deadline.prompt.AnswererCheck;
+import me.whereareiam.yui.api.deadline.prompt.Answerers;
+import me.whereareiam.yui.api.deadline.prompt.Prompt;
 import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence.Stored;
 import me.whereareiam.yui.api.type.ConversationType;
+import me.whereareiam.yui.common.conversation.closing.ConversationDeadlineActions;
 import me.whereareiam.yui.common.conversation.open.ConversationOpener;
 import me.whereareiam.yui.common.conversation.open.ConversationVenue;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
@@ -182,6 +185,21 @@ class DefaultConversationServiceTest {
 		Prompt lifetime = testbed.getPrompts().find("conversation.open-too-long:" + channel).orElseThrow();
 		assertEquals(NOON.plus(Duration.ofHours(2)), lifetime.getDueAt());
 		assertEquals("conversation.open-too-long", lifetime.getDefaultAction());
+	}
+
+	@Test
+	void keepOpenIsForThePeopleInTheConversationWhenTheyPress() {
+		Conversation ticket = open(Map.of(MARA, OPENER, KAI, HELPER));
+		Prompt idle = testbed.getPrompts().find("conversation.idle:" + ticket.getChannel().getIdLong()).orElseThrow();
+		AnswererCheck members = new ConversationDeadlineActions().conversationMembers(testbed.getClosing());
+
+		assertEquals(Answerers.check(members.getId()), idle.getQuestion().getAnswerers());
+		assertTrue(members.allows(idle, MARA));
+		assertTrue(members.allows(idle, KAI));
+		assertFalse(members.allows(idle, INNA));
+
+		ticket.remove(KAI).join();
+		assertFalse(members.allows(idle, KAI));
 	}
 
 	@Test
