@@ -1,6 +1,6 @@
 package me.whereareiam.yui.assistant.chat;
 
-import me.whereareiam.parley.common.Parley;
+import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.provider.HealthSettings;
