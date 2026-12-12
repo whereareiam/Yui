@@ -22,7 +22,7 @@ conditia = "dev-3090ccb"
 semantica = "0.0.1-dev.61+e30438f"
 attache = "2.0.0-dev.13+89523b1"
 chassis = "0.0.1-dev.32+eb686de"
-parley = "0.0.1-dev.13+f4beeaa"
+parley = "0.0.1-dev.14+c4a29d0"
 
 # spring
 spring = "4.1.2"
@@ -96,8 +96,8 @@ parley-anthropic = { module = "me.whereareiam.parley:parley-anthropic" }
 parley-openai = { module = "me.whereareiam.parley:parley-openai" }
 parley-standing = { module = "me.whereareiam.parley:parley-standing-points" }
 parley-sandbox = { module = "me.whereareiam.parley:parley-knowledge-sandbox" }
-parley-git = { module = "me.whereareiam.parley:parley-source-git" }
-parley-files = { module = "me.whereareiam.parley:parley-source-files" }
+parley-git = { module = "me.whereareiam.parley:parley-knowledge-source-git" }
+parley-files = { module = "me.whereareiam.parley:parley-knowledge-source-files" }
 parley-triggers = { module = "me.whereareiam.parley:parley-trigger-conditia" }
 parley-memory = { module = "me.whereareiam.parley:parley-memory-notes" }
 parley-profiles = { module = "me.whereareiam.parley:parley-profile-tool" }
