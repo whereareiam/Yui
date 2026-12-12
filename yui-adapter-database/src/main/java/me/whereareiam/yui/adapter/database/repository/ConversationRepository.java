@@ -1,6 +1,6 @@
 package me.whereareiam.yui.adapter.database.repository;
 
-import me.whereareiam.yui.adapter.database.entity.ConversationEntity;
+import me.whereareiam.yui.adapter.database.entity.conversation.ConversationEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**

@@ -1,0 +1,82 @@
+package me.whereareiam.yui.common.conversation;
+
+import lombok.Getter;
+import me.whereareiam.yui.api.message.KeyTextService;
+import me.whereareiam.yui.api.message.PlainEmbeds;
+import me.whereareiam.yui.api.model.config.Conversations;
+import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
+import me.whereareiam.yui.api.service.IdleInteractionService;
+import me.whereareiam.yui.api.service.RecordingAuditService;
+import me.whereareiam.yui.common.config.template.ConversationsTemplate;
+import me.whereareiam.yui.common.conversation.closing.ConversationClosing;
+import me.whereareiam.yui.common.conversation.closing.ConversationTranscript;
+import me.whereareiam.yui.common.conversation.closing.ConversationWarning;
+import me.whereareiam.yui.common.conversation.open.ConversationOpener;
+import me.whereareiam.yui.common.conversation.open.ConversationOpeners;
+import net.dv8tion.jda.api.JDA;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.context.support.StaticApplicationContext;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.mockito.Mockito.mock;
+
+/**
+ * Yui's conversations put together without Discord or a database: {@code conversations.yml}'s defaults, the database
+ * as lists, and the openers a test gives.
+ */
+@Getter
+final class ConversationTestbed {
+	private final Conversations settings = new ConversationsTemplate().supply(new Conversations());
+	private final Kept kept = new Kept();
+	private final ConversationLedger ledger;
+	private final ConversationMaker maker;
+	private final DefaultConversationService conversations;
+
+	ConversationTestbed(Clock clock, ConversationOpener... openers) {
+		settings.getDefaults().getTranscript().setAudit(false);
+		StaticListableBeanFactory beans = new StaticListableBeanFactory();
+		beans.addBean("conversations", settings);
+		beans.addBean("persistence", kept);
+
+		ledger = new ConversationLedger(beans.getBeanProvider(ConversationPersistence.class), clock);
+		StaticApplicationContext events = new StaticApplicationContext();
+		events.refresh();
+		ConversationTranscript transcript = new ConversationTranscript(new RecordingAuditService(), mock(JDA.class), new KeyTextService());
+		ConversationWarning warning = new ConversationWarning(new KeyTextService(), new PlainEmbeds(), new IdleInteractionService());
+		ConversationClosing closing = new ConversationClosing(ledger, transcript, warning, events, clock);
+		ConversationUpkeep upkeep = new ConversationUpkeep(ledger, closing);
+		maker = new ConversationMaker(beans.getBeanProvider(Conversations.class), upkeep, clock);
+		conversations = new DefaultConversationService(new ConversationOpeners(List.of(openers)), maker, ledger, closing, events);
+	}
+
+	/**
+	 * The database, as lists.
+	 */
+	@Getter
+	static final class Kept implements ConversationPersistence {
+		private final List<Stored> stored = new ArrayList<>();
+		private final List<Long> removed = new ArrayList<>();
+
+		@Override
+		public void save(Stored conversation) {
+			stored.add(conversation);
+		}
+
+		@Override
+		public void remove(long channel) {
+			removed.add(channel);
+		}
+
+		@Override
+		public List<Stored> all() {
+			return stored;
+		}
+
+		Stored last() {
+			return stored.getLast();
+		}
+	}
+}

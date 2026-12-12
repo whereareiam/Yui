@@ -25,12 +25,13 @@ public interface JourneyConfigurationDefinition {
 	 * Rebuilds a journey that ran when Yui stopped. Yui keeps only where a journey stands ({@link JourneyPosition}); once
 	 * every plugin is attached it asks the journey's configuration for the request that starts it again, and enters the
 	 * journey at the step it stood on, keeping when it began and when the member last answered. The state is rebuilt from
-	 * what the plugin keeps itself, such as the member's conversation, which Yui takes up again when it is opened.
+	 * what the plugin keeps itself, such as the member's conversation, which the plugin took up with
+	 * {@link me.whereareiam.yui.api.conversation.ConversationService#resume} as it started.
 	 *
 	 * <pre>{@code
 	 * public CompletableFuture<Optional<JourneySessionRequest<?>>> resume(JourneyPosition position) {
-	 *     return conversations.open(ID, List.of(position.getParticipantId()), options)
-	 *             .thenApply(conversation -> Optional.of(JourneySessionRequest
+	 *     return resumed.thenApply(taken -> conversations.find(position.getParticipantId(), ID))
+	 *             .thenApply(found -> found.map(conversation -> JourneySessionRequest
 	 *                     .builder(ID, position.getParticipantId(), MyState.class, new MyState(conversation))
 	 *                     .build()));
 	 * }

@@ -1,4 +1,4 @@
-package me.whereareiam.yui.adapter.database.entity;
+package me.whereareiam.yui.adapter.database.entity.conversation;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -9,21 +9,23 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.Instant;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
- * A row of {@code yui_conversations}, with its members in {@code yui_conversation_members}: one conversation Yui has
- * open.
+ * A row of {@code yui_conversations}, with everyone in it and their part in {@code yui_conversation_people}: one
+ * conversation Yui has open.
  */
 @Getter
 @Entity
@@ -42,9 +44,12 @@ public class ConversationEntity {
 	private @NotNull ConversationType type;
 
 	@ElementCollection(fetch = FetchType.EAGER)
-	@CollectionTable(name = "yui_conversation_members", joinColumns = @JoinColumn(name = "channel_id"))
-	@Column(name = "member_id", nullable = false)
-	private @NotNull Set<Long> members = new LinkedHashSet<>();
+	@CollectionTable(name = "yui_conversation_people", joinColumns = @JoinColumn(name = "channel_id"))
+	@MapKeyColumn(name = "user_id")
+	private @NotNull Map<Long, ConversationPartEmbeddable> people = new LinkedHashMap<>();
+
+	@Column(name = "closing_paused", nullable = false)
+	private boolean closingPaused;
 
 	@Column(name = "opened_at", nullable = false)
 	private @NotNull Instant openedAt;
@@ -56,7 +61,8 @@ public class ConversationEntity {
 		this.channelId = conversation.getChannel();
 		this.purpose = conversation.getPurpose();
 		this.type = conversation.getType();
-		this.members = new LinkedHashSet<>(conversation.getMembers());
+		conversation.getPeople().forEach((user, part) -> this.people.put(user, new ConversationPartEmbeddable(part)));
+		this.closingPaused = conversation.isClosingPaused();
 		this.openedAt = conversation.getOpenedAt();
 	}
 
@@ -64,6 +70,9 @@ public class ConversationEntity {
 	 * @return the conversation the row keeps
 	 */
 	public @NotNull ConversationPersistence.Stored toStored() {
-		return new ConversationPersistence.Stored(channelId, purpose, type, Set.copyOf(members), openedAt);
+		Map<Long, ConversationPart> parts = new LinkedHashMap<>();
+		people.forEach((user, part) -> parts.put(user, part.toPart()));
+
+		return new ConversationPersistence.Stored(channelId, purpose, type, parts, closingPaused, openedAt);
 	}
 }

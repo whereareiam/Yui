@@ -1,9 +1,8 @@
-package me.whereareiam.yui.adapter.plugin;
+package me.whereareiam.yui.api.service;
 
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.model.PayloadButton;
-import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
@@ -22,9 +21,9 @@ import java.util.function.Consumer;
 /**
  * Yui's interactions where nobody clicks: a component's id is its path, what is bound to it is kept, and the paths of
  * handlers are remembered, but no event ever reaches one. Stands in for Yui's own service, which needs Discord, where
- * a plugin's context only has to find one beneath it.
+ * a plugin's context only has to find one beneath it, or code under test only has to make buttons.
  */
-final class IdleInteractionService implements InteractionService {
+public final class IdleInteractionService implements InteractionService {
 	private final Map<String, String> payloads = new HashMap<>();
 	private final Map<String, ComponentAttributes> attributes = new HashMap<>();
 	private final Set<String> handlers = new HashSet<>();

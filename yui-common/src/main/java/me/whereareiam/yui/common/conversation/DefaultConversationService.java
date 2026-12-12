@@ -1,62 +1,50 @@
 package me.whereareiam.yui.common.conversation;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.conversation.Conversation;
+import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.ConversationService;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.event.conversation.ConversationOpenedEvent;
 import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
-import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
-import me.whereareiam.yui.common.conversation.open.ConversationOpener;
+import me.whereareiam.yui.common.conversation.closing.ConversationClosing;
+import me.whereareiam.yui.common.conversation.open.ConversationOpeners;
+import me.whereareiam.yui.common.conversation.open.ConversationVenue;
+import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
-import java.util.EnumMap;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 /**
- * Opens a conversation by trying its setup's types in order, once the limits of its purpose allow one; a member who
- * already has one of that purpose open gets it back. After a restart, the first {@link #open} of a member's purpose
- * takes up the conversation the ledger kept for them, without a second greeting, and {@link #closeUnclaimed} closes the
- * kept ones nobody took up.
+ * Opens a conversation by trying its setup's types in order, once the limits of its purpose allow one. After a
+ * restart, {@link #resume} takes up the conversations the ledger kept for a purpose, without a second greeting, and
+ * {@link #closeUnclaimed} closes the kept ones nobody took up.
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class DefaultConversationService implements ConversationService {
-	private final @NotNull ObjectProvider<Conversations> config;
+	private final @NotNull ConversationOpeners openers;
+	private final @NotNull ConversationMaker maker;
 	private final @NotNull ConversationLedger ledger;
 	private final @NotNull ConversationClosing closing;
 	private final @NotNull ApplicationEventPublisher events;
-	private final Map<ConversationType, ConversationOpener> openers = new EnumMap<>(ConversationType.class);
-
-	public DefaultConversationService(
-			@NotNull ObjectProvider<Conversations> config,
-			@NotNull ConversationLedger ledger,
-			@NotNull ConversationClosing closing,
-			@NotNull ApplicationEventPublisher events,
-			@NotNull List<ConversationOpener> openers
-	) {
-		this.config = config;
-		this.ledger = ledger;
-		this.closing = closing;
-		this.events = events;
-		openers.forEach(opener -> this.openers.put(opener.type(), opener));
-	}
 
 	/**
-	 * Closes every kept conversation that its purpose did not open again, as it would have closed: its transcript
+	 * Closes every kept conversation that its purpose did not take up again, as it would have closed: its transcript
 	 * first, then its channel the way its type closes. One whose channel is gone is forgotten.
 	 *
 	 * @return completes once each is closed or forgotten
@@ -67,8 +55,7 @@ public class DefaultConversationService implements ConversationService {
 				rest.size());
 
 		return CompletableFuture.allOf(rest.stream()
-				.map(stored -> openers.get(stored.getType())
-						.adopt(stored, setup(stored, ConversationOptions.none()))
+				.map(stored -> adopt(stored, ConversationOptions.none())
 						.thenCompose(conversation -> {
 							ledger.add(conversation);
 							return closing.close(conversation);
@@ -83,85 +70,86 @@ public class DefaultConversationService implements ConversationService {
 	@Override
 	public @NotNull CompletableFuture<Conversation> open(
 			@NotNull String purpose,
-			@NotNull Collection<Long> members,
+			@NotNull Map<Long, ConversationPart> people,
 			@NotNull ConversationOptions options
 	) {
-		if (members.isEmpty()) return CompletableFuture.failedFuture(new IllegalArgumentException("A conversation needs a member"));
+		if (people.values().stream().noneMatch(ConversationPart::isCounted))
+			return CompletableFuture.failedFuture(new IllegalArgumentException("A conversation needs someone it is for"));
 
-		Optional<OpenConversation> existing = ledger.find(members.iterator().next(), purpose);
-		if (existing.isPresent()) return CompletableFuture.completedFuture(existing.get());
+		Map<Long, ConversationPart> everyone = new LinkedHashMap<>(people);
+		ConversationSetup setup = maker.setup(options, everyone.size());
+		Optional<ConversationRefusedException> refusal = refusal(purpose, everyone, setup);
+		if (refusal.isPresent()) return CompletableFuture.failedFuture(refusal.get());
 
-		Optional<ConversationPersistence.Stored> kept = ledger.claim(members.iterator().next(), purpose);
-		if (kept.isPresent())
-			return openers.get(kept.get().getType()).adopt(kept.get(), setup(kept.get(), options))
-					.<Conversation>thenApply(conversation -> {
-						log.info("[Conversations] Took up the {} conversation of {} kept from before the restart", purpose, members);
-						return opened(conversation);
-					})
-					.exceptionallyCompose(gone -> {
-						log.info("[Conversations] The kept {} conversation of {} is gone; opening a new one", purpose, members);
-						ledger.forget(kept.get());
-						return open(purpose, members, options);
-					});
-
-		Set<Long> people = new LinkedHashSet<>(members);
-		ConversationSetup setup = ConversationSetup.of(config.getObject(), options, people.size());
-		Optional<Reason> refusal = ledger.refusal(people, purpose, setup.getLimit());
-		if (refusal.isPresent()) {
-			String message = "No " + purpose + " conversation now: " + refusal.get();
-			log.info("[Conversations] No {} conversation for {}: {}", purpose, people, refusal.get());
-			return CompletableFuture.failedFuture(new ConversationRefusedException(refusal.get(), message));
-		}
-
-		return attempt(purpose, people, setup, 0, null).thenApply(conversation -> {
-			log.info("[Conversations] Opened the {} conversation of {} as {} in {}", purpose, people,
+		return attempt(purpose, everyone, setup, 0, null).thenApply(venue -> {
+			OpenConversation conversation = maker.fresh(purpose, everyone, venue, setup);
+			log.info("[Conversations] Opened the {} conversation of {} as {} in {}", purpose, everyone.keySet(),
 					conversation.getType(), conversation.getChannel().getIdLong());
-			opened(conversation);
-			events.publishEvent(new ConversationOpenedEvent(conversation));
 
-			return conversation;
+			return opened(conversation);
 		});
 	}
 
-	private OpenConversation opened(OpenConversation conversation) {
-		ledger.add(conversation);
-		closing.watch(conversation);
-
-		return conversation;
-	}
-
-	private ConversationSetup setup(ConversationPersistence.Stored stored, ConversationOptions options) {
-		return ConversationSetup.of(config.getObject(), options, stored.getMembers().size());
-	}
-
-	private CompletableFuture<OpenConversation> attempt(
-			String purpose,
-			Set<Long> members,
-			ConversationSetup setup,
-			int index,
-			@Nullable Throwable last
+	@Override
+	public @NotNull CompletableFuture<List<Conversation>> resume(
+			@NotNull String purpose,
+			@NotNull Function<ConversationPersistence.Stored, ConversationOptions> options
 	) {
-		if (index >= setup.getVia().size()) {
-			log.warn("[Conversations] No type of {} could open the {} conversation of {}", setup.getVia(), purpose, members);
-			return CompletableFuture.failedFuture(new ConversationRefusedException(Reason.NO_TYPE,
-					"No type of " + setup.getVia() + " could open a " + purpose + " conversation", last));
-		}
+		List<CompletableFuture<@Nullable Conversation>> taken = ledger.claim(purpose).stream()
+				.map(stored -> adopt(stored, options.apply(stored))
+						.<@Nullable Conversation>thenApply(conversation -> {
+							log.info("[Conversations] Took up the {} conversation in {} kept from before the restart",
+									purpose, stored.getChannel());
+							ledger.add(conversation);
+							closing.watch(conversation);
 
-		ConversationType type = setup.getVia().get(index);
+							return conversation;
+						})
+						.exceptionally(gone -> {
+							log.info("[Conversations] The kept {} conversation in {} is gone", purpose, stored.getChannel());
+							ledger.forget(stored);
 
-		return openers.get(type).open(purpose, members, setup)
-				.handle((conversation, error) -> {
-					if (error == null) return CompletableFuture.completedFuture(conversation);
+							return null;
+						}))
+				.toList();
 
-					log.debug("[Conversations] {} did not open for {}, trying the next type", type, purpose, error);
-					return attempt(purpose, members, setup, index + 1, error);
-				})
-				.thenCompose(next -> next);
+		return CompletableFuture.allOf(taken.toArray(CompletableFuture[]::new))
+				.thenApply(ignored -> taken.stream().map(CompletableFuture::join).filter(Objects::nonNull).toList());
+	}
+
+	@Override
+	public @NotNull CompletableFuture<Conversation> reopen(
+			@NotNull String purpose,
+			@NotNull ThreadChannel thread,
+			@NotNull Map<Long, ConversationPart> people,
+			@NotNull ConversationOptions options
+	) {
+		if (ledger.byChannel(thread.getIdLong()).isPresent())
+			return CompletableFuture.failedFuture(new IllegalStateException("The conversation in " + thread.getIdLong() + " is open"));
+		if (people.values().stream().noneMatch(ConversationPart::isCounted))
+			return CompletableFuture.failedFuture(new IllegalArgumentException("A conversation needs someone it is for"));
+
+		Map<Long, ConversationPart> everyone = new LinkedHashMap<>(people);
+		ConversationSetup setup = maker.setup(options, everyone.size());
+		Optional<ConversationRefusedException> refusal = refusal(purpose, everyone, setup);
+		if (refusal.isPresent()) return CompletableFuture.failedFuture(refusal.get());
+
+		return openers.of(ConversationType.THREAD).reopen(thread, everyone, setup).thenApply(venue -> {
+			OpenConversation conversation = maker.fresh(purpose, everyone, venue, setup);
+			log.info("[Conversations] Opened the {} conversation in {} again", purpose, thread.getIdLong());
+
+			return opened(conversation);
+		});
 	}
 
 	@Override
 	public @NotNull Optional<Conversation> find(long member, @NotNull String purpose) {
-		return ledger.find(member, purpose).map(conversation -> conversation);
+		return ledger.find(member, purpose).map(Conversation.class::cast);
+	}
+
+	@Override
+	public @NotNull Optional<Conversation> findByChannel(long channel) {
+		return ledger.byChannel(channel).map(Conversation.class::cast);
 	}
 
 	@Override
@@ -169,5 +157,56 @@ public class DefaultConversationService implements ConversationService {
 		if (!(conversation instanceof OpenConversation open)) return CompletableFuture.completedFuture(null);
 
 		return closing.close(open);
+	}
+
+	private Conversation opened(OpenConversation conversation) {
+		ledger.add(conversation);
+		closing.watch(conversation);
+		events.publishEvent(new ConversationOpenedEvent(conversation));
+
+		return conversation;
+	}
+
+	private Optional<ConversationRefusedException> refusal(String purpose, Map<Long, ConversationPart> people, ConversationSetup setup) {
+		List<Long> counted = people.entrySet().stream()
+				.filter(person -> person.getValue().isCounted())
+				.map(Map.Entry::getKey)
+				.toList();
+
+		return ledger.refusal(counted, purpose, setup.getLimit()).map(reason -> {
+			log.info("[Conversations] No {} conversation for {}: {}", purpose, counted, reason);
+			return new ConversationRefusedException(reason, "No " + purpose + " conversation now: " + reason);
+		});
+	}
+
+	private CompletableFuture<OpenConversation> adopt(ConversationPersistence.Stored stored, ConversationOptions options) {
+		ConversationSetup setup = maker.setup(options, stored.getPeople().size());
+
+		return openers.of(stored.getType()).adopt(stored, setup).thenApply(venue -> maker.kept(stored, venue, setup));
+	}
+
+	private CompletableFuture<ConversationVenue> attempt(
+			String purpose,
+			Map<Long, ConversationPart> people,
+			ConversationSetup setup,
+			int index,
+			@Nullable Throwable last
+	) {
+		if (index >= setup.getVia().size()) {
+			log.warn("[Conversations] No type of {} could open the {} conversation of {}", setup.getVia(), purpose, people.keySet());
+			return CompletableFuture.failedFuture(new ConversationRefusedException(Reason.NO_TYPE,
+					"No type of " + setup.getVia() + " could open a " + purpose + " conversation", last));
+		}
+
+		ConversationType type = setup.getVia().get(index);
+
+		return openers.of(type).open(purpose, people, setup)
+				.handle((venue, error) -> {
+					if (error == null) return CompletableFuture.completedFuture(venue);
+
+					log.debug("[Conversations] {} did not open for {}, trying the next type", type, purpose, error);
+					return attempt(purpose, people, setup, index + 1, error);
+				})
+				.thenCompose(next -> next);
 	}
 }

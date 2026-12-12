@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.annotation.journey.JourneyConfiguration;
 import me.whereareiam.yui.api.conversation.Conversation;
+import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.ConversationService;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
@@ -38,8 +39,9 @@ import java.util.concurrent.CompletableFuture;
 /**
  * The journey {@code onboarding}: welcome (the primary language), languages (the others) and end, in a conversation
  * of the purpose {@code onboarding}. The conversation stays open while the member verifies and closes when the
- * journey ends; when it closes before, deleted by hand, the journey ends with it. After a restart the journey is
- * rebuilt from the member's conversation, which Yui takes up again, and the step's message already in it.
+ * journey ends; when it closes before, deleted by hand, the journey ends with it. After a restart the plugin takes up
+ * its conversations as it starts ({@link #takeUp()}), and each journey is rebuilt from the member's conversation and
+ * the step's message already in it.
  */
 @Slf4j
 @Component
@@ -60,6 +62,7 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 	private final FluctlightService fluctlights;
 	private final ObjectProvider<OnboardingSettings> settings;
 	private final TextService texts;
+	private volatile CompletableFuture<?> takenUp = CompletableFuture.completedFuture(null);
 
 	public boolean isRunning(long member) {
 		return session(member).isPresent();
@@ -83,7 +86,7 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 
 		log.info("[Onboarding] Rebuilding the onboarding of {} ({}) at the step {}", fluctlight.getName(), member, position.getStepId());
 
-		return conversations.open(ID, List.of(member), options(fluctlight))
+		return takenUp.thenCompose(ignored -> conversation(member, fluctlight))
 				.thenCompose(conversation -> stepMessage(conversation).thenApply(message -> {
 					OnboardingState state = new OnboardingState(member, conversation, null);
 					state.setMessage(message);
@@ -92,6 +95,13 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 
 					return Optional.<JourneySessionRequest<?>>of(request);
 				}));
+	}
+
+	/**
+	 * Takes up the onboarding conversations that were open when Yui stopped, before the journeys are rebuilt in them.
+	 */
+	public void takeUp() {
+		takenUp = conversations.resume(ID, stored -> ConversationOptions.builder().close(close()).build());
 	}
 
 	/**
@@ -123,7 +133,7 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 		Fluctlight fluctlight = fluctlights.get(member).orElse(null);
 		if (fluctlight == null) return CompletableFuture.completedFuture(false);
 
-		return conversations.open(ID, List.of(member), options(fluctlight))
+		return conversation(member, fluctlight)
 				.thenApply(conversation -> {
 					begin(member, conversation, initiator);
 					return true;
@@ -148,7 +158,14 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 		Conversation conversation = event.getConversation();
 		if (!ID.equals(conversation.getPurpose())) return;
 
-		conversation.getMembers().forEach(this::cancel);
+		conversation.people(ConversationPart.MEMBER).forEach(this::cancel);
+	}
+
+	// The member's open onboarding conversation, or a new one.
+	private CompletableFuture<Conversation> conversation(long member, Fluctlight fluctlight) {
+		return conversations.find(member, ID)
+				.map(CompletableFuture::completedFuture)
+				.orElseGet(() -> conversations.open(ID, List.of(member), options(fluctlight)));
 	}
 
 	private void begin(long member, Conversation conversation, @Nullable Long initiator) {

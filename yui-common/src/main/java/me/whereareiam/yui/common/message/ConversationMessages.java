@@ -6,7 +6,8 @@ import me.whereareiam.semantica.declaration.Messages;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code messages/<locale>/conversations.yml}: the warning before a conversation closes and its transcript's caption.
+ * {@code messages/<locale>/conversations.yml}: the warning before a conversation closes, with its Keep open button, and
+ * its transcript's caption.
  */
 @Messages("conversations")
 public interface ConversationMessages {
@@ -19,7 +20,10 @@ public interface ConversationMessages {
 		@Default("Closing conversation")
 		@NotNull Message title();
 
-		@Default("This conversation will be closed in *{seconds}* seconds.")
+		@Default("This conversation will be closed in *{seconds}* seconds. Write here or press Keep open to keep it.")
 		@NotNull Message description(long seconds);
+
+		@Default("Keep open")
+		@NotNull Message keepOpen();
 	}
 }

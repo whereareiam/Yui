@@ -4,11 +4,11 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
+import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
-import me.whereareiam.yui.common.conversation.OpenConversation;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
@@ -19,14 +19,15 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Opens a private thread under the setup's parent channel, adds the members and the staff's members, and greets
- * them. Discord archives it after {@code types.thread.archive} without messages; closing archives and locks it, so
- * it stays readable for staff.
+ * Opens a private thread under the setup's parent channel, lets everyone in with the staff's members, and greets them.
+ * Discord archives it after {@code types.thread.archive} without messages; closing archives and locks it, so it stays
+ * readable for staff, and opening it again unlocks it.
  */
 @Component
 @RequiredArgsConstructor
@@ -36,12 +37,16 @@ public class ThreadOpener implements ConversationOpener {
 	private final @NotNull Atlas atlas;
 
 	@Override
-	public ConversationType type() {
+	public @NotNull ConversationType type() {
 		return ConversationType.THREAD;
 	}
 
 	@Override
-	public CompletableFuture<OpenConversation> open(String purpose, Set<Long> members, ConversationSetup setup) {
+	public @NotNull CompletableFuture<ConversationVenue> open(
+			@NotNull String purpose,
+			@NotNull Map<Long, ConversationPart> people,
+			@NotNull ConversationSetup setup
+	) {
 		ChannelRef parentRef = setup.getParent();
 		TextChannel parent = parentRef == null ? null : jda.getTextChannelById(atlas.id(parentRef));
 		if (parent == null)
@@ -54,34 +59,51 @@ public class ThreadOpener implements ConversationOpener {
 				.setInvitable(thread.isInvitable())
 				.setAutoArchiveDuration(archive(thread))
 				.submit()
-				.thenCompose(channel -> join(channel, members, setup)
-						.thenApply(ignored -> conversation(purpose, members, setup, channel)));
+				.thenCompose(channel -> join(channel, people, setup)
+						.thenCompose(ignored -> greet(channel, people, setup))
+						.thenApply(ignored -> venue(channel)));
 	}
 
 	@Override
-	public CompletableFuture<OpenConversation> adopt(ConversationPersistence.Stored stored, ConversationSetup setup) {
+	public @NotNull CompletableFuture<ConversationVenue> adopt(
+			@NotNull ConversationPersistence.Stored stored,
+			@NotNull ConversationSetup setup
+	) {
 		ThreadChannel channel = jda.getThreadChannelById(stored.getChannel());
 		if (channel == null || channel.isLocked())
 			return CompletableFuture.failedFuture(new IllegalStateException("The thread " + stored.getChannel() + " is gone or closed"));
 
-		return CompletableFuture.completedFuture(conversation(stored.getPurpose(), stored.getMembers(), setup, channel));
+		return CompletableFuture.completedFuture(venue(channel));
 	}
 
-	private CompletableFuture<?> join(ThreadChannel channel, Set<Long> members, ConversationSetup setup) {
-		Set<Long> people = new LinkedHashSet<>(members);
-		for (RoleRef staff : setup.getStaff()) {
+	@Override
+	public @NotNull CompletableFuture<ConversationVenue> reopen(
+			@NotNull ThreadChannel thread,
+			@NotNull Map<Long, ConversationPart> people,
+			@NotNull ConversationSetup setup
+	) {
+		return thread.getManager().setArchived(false).setLocked(false).submit()
+				.thenCompose(ignored -> join(thread, people, setup))
+				.thenApply(ignored -> venue(thread));
+	}
+
+	private CompletableFuture<?> join(ThreadChannel channel, Map<Long, ConversationPart> people, ConversationSetup setup) {
+		Set<Long> everyone = new LinkedHashSet<>(people.keySet());
+		for (RoleRef staff : setup.getStaff())
 			for (long id : atlas.ids(staff)) {
 				Role role = channel.getGuild().getRoleById(id);
-				if (role != null) channel.getGuild().getMembersWithRoles(role).stream().map(Member::getIdLong).forEach(people::add);
+				if (role != null) channel.getGuild().getMembersWithRoles(role).stream().map(Member::getIdLong).forEach(everyone::add);
 			}
-		}
 
-		CompletableFuture<?> joined = CompletableFuture.allOf(people.stream()
+		return CompletableFuture.allOf(everyone.stream()
 				.map(person -> channel.addThreadMemberById(person).submit())
 				.toArray(CompletableFuture[]::new));
-		String greeting = ConversationOpener.greeting(members, setup);
+	}
 
-		return greeting.isEmpty() ? joined : joined.thenCompose(ignored -> channel.sendMessage(greeting).submit());
+	private static CompletableFuture<?> greet(ThreadChannel channel, Map<Long, ConversationPart> people, ConversationSetup setup) {
+		String greeting = ConversationOpener.greeting(people, setup);
+
+		return greeting.isEmpty() ? CompletableFuture.completedFuture(null) : channel.sendMessage(greeting).submit();
 	}
 
 	private static ThreadChannel.AutoArchiveDuration archive(Conversations.Thread thread) {
@@ -90,12 +112,13 @@ public class ThreadOpener implements ConversationOpener {
 		return ThreadChannel.AutoArchiveDuration.fromKey(minutes);
 	}
 
-	private static OpenConversation conversation(String purpose, Set<Long> members, ConversationSetup setup, ThreadChannel channel) {
-		OpenConversation.Kind kind = new OpenConversation.Kind(
+	private static ConversationVenue venue(ThreadChannel channel) {
+		return new ConversationVenue(
+				channel,
 				ConversationType.THREAD,
+				user -> channel.addThreadMemberById(user).submit(),
+				user -> channel.removeThreadMemberById(user).submit(),
 				() -> channel.getManager().setArchived(true).setLocked(true).submit()
 		);
-
-		return new OpenConversation(purpose, members, channel, setup, kind);
 	}
 }

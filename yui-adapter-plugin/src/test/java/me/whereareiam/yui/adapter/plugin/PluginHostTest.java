@@ -7,6 +7,7 @@ import me.whereareiam.chassis.type.ExtensionState;
 import me.whereareiam.yui.api.authority.ChannelAccess;
 import me.whereareiam.yui.api.plugin.PluginRegistrations;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
+import me.whereareiam.yui.api.service.IdleInteractionService;
 import me.whereareiam.yui.api.service.InteractionService;
 import org.example.greeting.Greeter;
 import org.example.greeting.GreetingPlugin;

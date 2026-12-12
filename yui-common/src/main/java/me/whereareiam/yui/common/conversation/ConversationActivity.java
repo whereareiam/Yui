@@ -1,6 +1,7 @@
 package me.whereareiam.yui.common.conversation;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.common.conversation.closing.ConversationClosing;
 import net.dv8tion.jda.api.events.channel.ChannelDeleteEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
@@ -9,17 +10,21 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 /**
- * What happens to open conversations outside Yui: a message starts the idle time again, a deleted channel ends its
- * conversation, and a member who leaves the server closes theirs.
+ * What happens to open conversations outside Yui: a message starts the idle time again and calls off a close that
+ * waits, a deleted channel ends its conversation, and a member who leaves the server leaves theirs, which closes once
+ * nobody it is for is left.
  */
 @Component
 @RequiredArgsConstructor
 public class ConversationActivity extends ListenerAdapter {
 	private final @NotNull ConversationLedger ledger;
 	private final @NotNull ConversationClosing closing;
+	private final @NotNull ConversationUpkeep upkeep;
 
 	@Override
 	public void onMessageReceived(@NotNull MessageReceivedEvent event) {
+		if (event.getAuthor().getIdLong() == event.getJDA().getSelfUser().getIdLong()) return;
+
 		ledger.byChannel(event.getChannel().getIdLong()).ifPresent(closing::touched);
 	}
 
@@ -30,6 +35,7 @@ public class ConversationActivity extends ListenerAdapter {
 
 	@Override
 	public void onGuildMemberRemove(@NotNull GuildMemberRemoveEvent event) {
-		ledger.of(event.getUser().getIdLong()).forEach(closing::close);
+		long user = event.getUser().getIdLong();
+		ledger.with(user).forEach(conversation -> upkeep.left(conversation, user));
 	}
 }

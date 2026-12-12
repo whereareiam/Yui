@@ -4,12 +4,13 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
+import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.type.ConversationType;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * Keeps the conversations Yui has open, so that the code that opened one takes it up again after Yui restarts instead
@@ -17,6 +18,8 @@ import java.util.Set;
  */
 public interface ConversationPersistence {
 	/**
+	 * Keeps a conversation, in place of what was kept of it before.
+	 *
 	 * @param conversation the open conversation to keep
 	 */
 	void save(@NotNull Stored conversation);
@@ -55,9 +58,14 @@ public interface ConversationPersistence {
 		private final @NotNull ConversationType type;
 
 		/**
-		 * The members in it, by user id.
+		 * Everyone in it, by user id, with their part.
 		 */
-		private final @NotNull Set<Long> members;
+		private final @NotNull Map<Long, ConversationPart> people;
+
+		/**
+		 * Whether its closing on its own was paused.
+		 */
+		private final boolean closingPaused;
 
 		/**
 		 * When it opened.
