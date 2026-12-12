@@ -22,6 +22,7 @@ Changes to what Yui knows about a member publish two events: one before, named i
 | `FluctlightCreatedEvent` | Yui meets a user for the first time |
 | `FluctlightLanguageChangedEvent`, `FluctlightAdditionalLanguageAddedEvent`, `…RemovedEvent` | a member's languages change |
 | `FluctlightClearedEvent` | a member's profile is cleared (`/yui clear`) |
+| `FactChangedEvent` | a fact about a member changed: Yui's languages, or a plugin's own fact, see [Channel access](../channels/index.md) |
 | `ConversationOpenedEvent`, `ConversationClosedEvent` | a [conversation](../../running/conversations/index.md) opens or closes, for whatever reason |
 | `JourneyCompletedEvent`, `JourneyCancelledEvent`, `JourneyFailedEvent`, `JourneySessionTimeoutEvent` | a journey ends |
 | `MemberVerifiedEvent` (Onboarding) | a member finished onboarding |

@@ -14,6 +14,8 @@ public interface AuditMessages {
 
 	@NotNull Update update();
 
+	@NotNull Authority authority();
+
 	interface Member {
 		@NotNull Join join();
 
@@ -157,4 +159,39 @@ public interface AuditMessages {
 		}
 	}
 
+
+	/**
+	 * What Yui did to the channels of {@code channels.yml}, and what an operator decided.
+	 */
+	interface Authority {
+		@NotNull ChannelCreated channelCreated();
+
+		@NotNull ChannelDeleted channelDeleted();
+
+		@NotNull Declined declined();
+	}
+
+	interface ChannelCreated {
+		@Default("🏗️ Channel Made")
+		@NotNull Message title();
+
+		@Default("{channel} was made for {key} of channels.yml")
+		@NotNull Message description(@NotNull String channel, @NotNull String key);
+	}
+
+	interface ChannelDeleted {
+		@Default("🗑️ Channel Deleted")
+		@NotNull Message title();
+
+		@Default("{name} left channels.yml and was deleted, as {confirmer} confirmed")
+		@NotNull Message description(@NotNull String name, @NotNull String confirmer);
+	}
+
+	interface Declined {
+		@Default("⚖️ Change Declined")
+		@NotNull Message title();
+
+		@Default("{confirmer} declined: {change}. Yui left it as it is and stopped keeping it.")
+		@NotNull Message description(@NotNull String confirmer, @NotNull String change);
+	}
 }

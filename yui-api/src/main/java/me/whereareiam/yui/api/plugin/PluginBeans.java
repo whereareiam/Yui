@@ -1,6 +1,8 @@
 package me.whereareiam.yui.api.plugin;
 
 import me.whereareiam.chassis.ExtensionContext;
+import me.whereareiam.yui.api.authority.ChannelAccess;
+import me.whereareiam.yui.api.authority.PluginChannelAccess;
 import me.whereareiam.yui.api.service.InteractionService;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -18,5 +20,13 @@ public class PluginBeans {
 		InteractionService yui = plugin.getParent().getBean(InteractionService.class);
 
 		return new PluginInteractionService(extension.descriptor().getId(), yui);
+	}
+
+	@Bean
+	@Primary
+	public ChannelAccess pluginChannelAccess(ExtensionContext extension, ApplicationContext plugin) {
+		ChannelAccess yui = plugin.getParent().getBean(ChannelAccess.class);
+
+		return new PluginChannelAccess(extension.descriptor().getId(), yui);
 	}
 }

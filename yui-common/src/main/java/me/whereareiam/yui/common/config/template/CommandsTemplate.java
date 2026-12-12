@@ -54,6 +54,10 @@ public class CommandsTemplate implements DefaultsProvider<Commands> {
 				.requires(OPERATOR)
 				.into(commands);
 
+		command("authority", List.of("authority"), "{command} {alias} pending", CommandCategory.ADMINISTRATION, 5)
+				.requires(OPERATOR)
+				.into(commands);
+
 		command("update-check", List.of("update", "check-update"), "{command} {alias} <target>", CommandCategory.ADMINISTRATION, 10)
 				.requires(OPERATOR)
 				.into(commands);

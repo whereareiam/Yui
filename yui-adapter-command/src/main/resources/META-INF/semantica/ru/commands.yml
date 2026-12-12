@@ -240,3 +240,6 @@ atlas:
   unknown: "Atlas не знает вида {asked}. Виды: {known}"
   line: "`{name}` → {things}"
   missing: "⚠️ {id} нет"
+authority:
+  description: "Просмотреть изменения каналов, ожидающие подтверждения"
+  example: "/yui authority pending"

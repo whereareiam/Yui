@@ -1,0 +1,62 @@
+package me.whereareiam.yui.common.authority;
+
+import me.whereareiam.yui.api.persistence.core.AuthorityPersistence;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * {@link AuthorityPersistence} in memory, for Authority's tests.
+ */
+public final class StoredAuthority implements AuthorityPersistence {
+	private final Map<String, Long> made = new LinkedHashMap<>();
+	private final Map<Long, Set<Long>> overwrites = new HashMap<>();
+
+	@Override
+	public @NotNull Map<String, Long> madeChannels() {
+		return Map.copyOf(made);
+	}
+
+	@Override
+	public void madeChannel(@NotNull String key, long channel) {
+		made.put(key, channel);
+	}
+
+	@Override
+	public void forgetChannel(@NotNull String key) {
+		made.remove(key);
+	}
+
+	@Override
+	public @NotNull Set<Long> overwrites(long channel) {
+		return Set.copyOf(overwrites.getOrDefault(channel, Set.of()));
+	}
+
+	@Override
+	public void wroteOverwrites(long channel, @NotNull Set<Long> members) {
+		overwrites.computeIfAbsent(channel, ignored -> new HashSet<>()).addAll(members);
+	}
+
+	@Override
+	public void forgetOverwrites(long channel, @NotNull Set<Long> members) {
+		overwrites.getOrDefault(channel, new HashSet<>()).removeAll(members);
+	}
+
+	@Override
+	public void forgetChannelOverwrites(long channel) {
+		overwrites.remove(channel);
+	}
+
+	@Override
+	public @NotNull Set<Long> forgetMember(long member) {
+		Set<Long> channels = new HashSet<>();
+		overwrites.forEach((channel, members) -> {
+			if (members.remove(member)) channels.add(channel);
+		});
+		return channels;
+	}
+}

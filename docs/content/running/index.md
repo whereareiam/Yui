@@ -3,7 +3,7 @@ title: Getting started
 description: Start Yui for your Discord server with the database it brings along.
 ---
 
-Yui is a Discord bot for one server. It knows its members and the languages they speak, opens private conversations with them, keeps an audit trail of what happens and gives roles that follow facts about members, such as a language they speak or a product they use. Plugins add the rest: Yui's own **Onboarding** greets new members, **Interests** lets them pick topics.
+Yui is a Discord bot for one server. It knows its members and the languages they speak, opens private conversations with them, keeps an audit trail of what happens, gives roles that follow facts about members, such as a language they speak or a product they use, and keeps the channels you declare open to exactly the members who should see them. Plugins add the rest: Yui's own **Onboarding** greets new members, **Interests** lets them pick topics.
 
 ## What you need
 
@@ -45,6 +45,7 @@ It downloads Yui's libraries into `.libraries/` and those of every plugin in `pl
 
 - [Configuration](./configuration/index.md): every file, and what a missing one means.
 - [Permissions](./permissions/index.md): who may use which command.
+- [Channels](./channels/index.md): the channels Yui makes and who may see each.
 - [Plugins](./plugins/index.md): adding Onboarding and other plugins.
 
 ## When it does not start

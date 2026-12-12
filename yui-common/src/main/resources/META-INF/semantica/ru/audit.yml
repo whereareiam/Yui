@@ -41,3 +41,13 @@ update:
       fields:
         latest: "Последняя версия"
         current: "Текущая версия"
+authority:
+  channel-created:
+    title: "🏗️ Канал создан"
+    description: "{channel} создан для {key} из channels.yml"
+  channel-deleted:
+    title: "🗑️ Канал удалён"
+    description: "{name} больше нет в channels.yml, и он удалён по подтверждению {confirmer}"
+  declined:
+    title: "⚖️ Изменение отклонено"
+    description: "{confirmer} отказал: {change}. Yui оставила всё как есть и больше это не ведёт."

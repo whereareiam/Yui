@@ -32,6 +32,7 @@ body:
       options:
         - Atlas
         - Audit
+        - Authority
         - Commands
         - Configuration
         - Database
