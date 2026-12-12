@@ -3,8 +3,6 @@ package me.whereareiam.yui.common.action;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.conditia.DeferredPlace;
-import me.whereareiam.conditia.model.Situation;
-import me.whereareiam.conditia.result.Verdict;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.action.ActionContext;
 import me.whereareiam.yui.api.action.ActionControl;
@@ -12,9 +10,7 @@ import me.whereareiam.yui.api.exception.ActionRefusedException;
 import me.whereareiam.yui.api.exception.command.RequirementFailedException;
 import me.whereareiam.yui.api.message.Replies;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.permission.Actor;
-import me.whereareiam.yui.api.permission.PermissionParts;
-import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
+import me.whereareiam.yui.api.permission.RequirementChecks;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
@@ -37,6 +33,7 @@ public class ActionRunner {
 	private final @NotNull ActionInputs inputs;
 	private final @NotNull TextService texts;
 	private final @NotNull Replies replies;
+	private final @NotNull RequirementChecks checks;
 
 	/**
 	 * @param control a button or menu
@@ -57,13 +54,20 @@ public class ActionRunner {
 			return;
 		}
 
-		Verdict verdict = requires.get().check(situation(context)).toCompletableFuture().join();
-		if (!verdict.passed()) {
-			refuse(context, RequirementFailedException.reason(verdict, texts).orElse(MESSAGES.problem().denied()));
-			return;
-		}
+		checks.check(requires.get(), context.getInteraction()).whenComplete((verdict, failure) -> {
+			if (failure != null) {
+				log.warn("[Actions] Could not check {} for {}: {}", binding.getPlace(), context.getInteraction().getUser().getIdLong(),
+						failure.getMessage());
+				refuse(context, MESSAGES.problem().failed());
+				return;
+			}
+			if (!verdict.passed()) {
+				refuse(context, RequirementFailedException.reason(verdict, texts).orElse(MESSAGES.problem().denied()));
+				return;
+			}
 
-		call(binding, action.get(), context);
+			call(binding, action.get(), context);
+		});
 	}
 
 	// The input is read anew: the action's plugin may have restarted with another input since the control was checked.
@@ -97,13 +101,6 @@ public class ActionRunner {
 			log.error("[Actions] {} cannot be called", action.qualified(), failure);
 			refuse(context, MESSAGES.problem().failed());
 		}
-	}
-
-	private Situation situation(ActionContext context) {
-		IReplyCallback interaction = context.getInteraction();
-		Actor actor = new Actor(interaction.getUser(), interaction.getMember(), context.getMember());
-
-		return Situation.of(PermissionParts.ACTOR, actor).and(PermissionParts.INTERACTION, interaction);
 	}
 
 	private void refuse(ActionContext context, Message reason) {

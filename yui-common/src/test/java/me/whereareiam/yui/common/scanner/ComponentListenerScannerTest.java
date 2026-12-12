@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.scanner;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.message.RecordingReplies;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.service.FluctlightService;
+import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.common.service.DefaultInteractionService;
 import me.whereareiam.yui.common.service.interaction.ComponentAccess;
 import me.whereareiam.yui.common.service.interaction.ComponentBindings;
@@ -14,7 +14,6 @@ import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -22,7 +21,6 @@ import org.springframework.context.support.GenericApplicationContext;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -52,7 +50,9 @@ class ComponentListenerScannerTest {
 
 		when(user.getIdLong()).thenReturn(MEMBER);
 		Fluctlight fluctlight = Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build();
-		scanner = new ComponentListenerScanner(interactions, new GenericApplicationContext(), new OneMember(fluctlight));
+		InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
+		fluctlights.put(fluctlight);
+		scanner = new ComponentListenerScanner(interactions, new GenericApplicationContext(), fluctlights);
 	}
 
 	@Test
@@ -129,34 +129,6 @@ class ComponentListenerScannerTest {
 		@ComponentListener("test:hidden")
 		void onHidden(ButtonInteractionEvent event) {
 			// never registered
-		}
-	}
-
-	/** A Fluctlight service that knows one member and changes nothing. */
-	private record OneMember(Fluctlight fluctlight) implements FluctlightService {
-		@Override
-		public @NotNull Optional<Fluctlight> get(long userId) {
-			return userId == fluctlight.getId() ? Optional.of(fluctlight) : Optional.empty();
-		}
-
-		@Override
-		public @NotNull Fluctlight changePrimaryLanguage(@NotNull Fluctlight fluctlight, @NotNull DiscordLocale language) {
-			throw new UnsupportedOperationException();
-		}
-
-		@Override
-		public @NotNull Fluctlight addAdditionalLanguage(@NotNull Fluctlight fluctlight, @NotNull DiscordLocale language) {
-			throw new UnsupportedOperationException();
-		}
-
-		@Override
-		public @NotNull Fluctlight removeAdditionalLanguage(@NotNull Fluctlight fluctlight, @NotNull DiscordLocale language) {
-			throw new UnsupportedOperationException();
-		}
-
-		@Override
-		public @NotNull Fluctlight clear(@NotNull Fluctlight fluctlight) {
-			throw new UnsupportedOperationException();
 		}
 	}
 }

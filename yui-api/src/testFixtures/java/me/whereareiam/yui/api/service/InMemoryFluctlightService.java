@@ -1,6 +1,7 @@
 package me.whereareiam.yui.api.service;
 
 import me.whereareiam.yui.api.model.Fluctlight;
+import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 
@@ -36,6 +37,11 @@ public final class InMemoryFluctlightService implements FluctlightService {
 	@Override
 	public @NotNull Optional<Fluctlight> get(long userId) {
 		return Optional.ofNullable(known.get(userId));
+	}
+
+	@Override
+	public @NotNull Fluctlight get(@NotNull User user) {
+		return known.computeIfAbsent(user.getIdLong(), _ -> Fluctlight.builder().user(user).primaryLanguage(defaultLanguage).build());
 	}
 
 	@Override

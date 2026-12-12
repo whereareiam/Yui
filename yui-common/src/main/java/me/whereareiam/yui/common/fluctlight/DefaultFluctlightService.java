@@ -47,6 +47,17 @@ public class DefaultFluctlightService implements FluctlightService {
 	}
 
 	@Override
+	public @NotNull Fluctlight get(@NotNull User user) {
+		Optional<Fluctlight> cached = cache.find(user.getIdLong());
+		if (cached.isPresent()) return cached.get();
+
+		Fluctlight loaded = changes.load(user);
+		cache.put(loaded);
+
+		return loaded;
+	}
+
+	@Override
 	public @NotNull Fluctlight changePrimaryLanguage(@NotNull Fluctlight fluctlight, @NotNull DiscordLocale language) {
 		return changes.change(
 				fluctlight,

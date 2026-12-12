@@ -1,6 +1,7 @@
 package me.whereareiam.yui.api.service;
 
 import me.whereareiam.yui.api.model.Fluctlight;
+import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,6 +31,15 @@ public interface FluctlightService {
 	 * @return the user, or empty when Discord knows no user with that id
 	 */
 	@NotNull Optional<Fluctlight> get(long userId);
+
+	/**
+	 * Returns a user at hand, such as who used a command or wrote a message, loading them from the database but never
+	 * asking Discord. A user Yui has never seen is stored as {@link #get(long)} stores one.
+	 *
+	 * @param user the user
+	 * @return the user, as Yui knows them
+	 */
+	@NotNull Fluctlight get(@NotNull User user);
 
 	/**
 	 * Changes the user's primary language. A language that was additional stops being additional.

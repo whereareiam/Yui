@@ -18,6 +18,7 @@ import me.whereareiam.yui.common.authority.pending.Pending;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.config.template.AuthorityTemplate;
+import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
@@ -209,7 +210,9 @@ class DefaultChannelAccessTest {
 	private DefaultChannelAccess access(AuthoritySettings file) {
 		KeptChannels kept = new KeptChannels(conditions);
 		AccessWriter writer = new AccessWriter(stored, pending);
-		AccessChecks checks = new AccessChecks(new FixedHomeGuild(guild), new FixedAuthority(file), fluctlights, kept, writer, worker);
+		FixedHomeGuild home = new FixedHomeGuild(guild);
+		DefaultRequirementChecks requirements = new DefaultRequirementChecks(home, fluctlights);
+		AccessChecks checks = new AccessChecks(home, new FixedAuthority(file), requirements, kept, writer, worker);
 
 		return new DefaultChannelAccess(kept, checks, writer, worker);
 	}
@@ -228,6 +231,7 @@ class DefaultChannelAccessTest {
 		Member member = mock(Member.class);
 		when(member.getIdLong()).thenReturn(id);
 		when(member.getUser()).thenReturn(user);
+		when(member.getGuild()).thenReturn(guild);
 		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(language).build());
 		return member;
 	}
