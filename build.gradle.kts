@@ -1,3 +1,12 @@
+import me.whereareiam.toolkit.shipshape.api.RuleCategory
+import me.whereareiam.toolkit.shipshape.api.RuleContext
+import me.whereareiam.toolkit.shipshape.api.SourceRule
+import me.whereareiam.toolkit.shipshape.api.exemption.ExemptionKind
+import me.whereareiam.toolkit.shipshape.api.exemption.ExemptionPlace
+import me.whereareiam.toolkit.shipshape.api.java.JavaSource
+import me.whereareiam.toolkit.shipshape.api.java.JavaSources
+import me.whereareiam.toolkit.shipshape.api.report.Breach
+import me.whereareiam.toolkit.shipshape.api.type.Enforcement
 import me.whereareiam.toolkit.shipshape.rule.language.LanguageRules
 import me.whereareiam.toolkit.versioning.extension.ToolkitVersioningExtension
 
@@ -20,6 +29,37 @@ allprojects {
 
 defaultTasks("build")
 
+// A bean never registers itself (AGENTS.md): Yui collects lifecycle tasks and Reloadables by their type, in its own
+// context and, through a plugin part, in each plugin's. So only a PluginPart calls register or unregister on a
+// Registry, Yui's ReloadableRegistry among them; any other class that does registers itself or stands in for a part.
+object SelfRegistrationRule : SourceRule {
+    val REGISTERS_ITSELF = ExemptionKind("registersItself")
+
+    private val REGISTRY_FIELD = Regex("""\b(?:Registry<[\w.]+>|ReloadableRegistry)\s+(\w+)\s*[;,)=]""")
+    private val PART = Regex("""\bimplements\s+(?:[\w.<>]+\s*,\s*)*PluginPart\b""")
+
+    override val id = "self-registration"
+    override val category = RuleCategory("registration", "Yui collects beans by their type; none registers itself")
+    override val enforcement = Enforcement.FAILS
+    override val exemptions = setOf(REGISTERS_ITSELF)
+
+    override fun check(sources: JavaSources, context: RuleContext): List<Breach> =
+        sources.all.filter { it.main && !PART.containsMatchIn(it.code) }.flatMap(::breaches)
+
+    private fun breaches(source: JavaSource): List<Breach> =
+        REGISTRY_FIELD.findAll(source.code).map { it.groupValues[1] }.toSet()
+            .flatMap { registry -> source.find(Regex("""\b$registry\s*\.\s*(?:un)?register\s*\(""")) }
+            .map { found ->
+                Breach(
+                    source.path,
+                    found.line,
+                    "${source.typeName} registers itself in a Registry; Yui collects a bean by its type, and only a PluginPart " +
+                        "registers what a plugin brings, or ${REGISTERS_ITSELF.declaration(source.qualifiedName)}",
+                    ExemptionPlace(REGISTERS_ITSELF, source.qualifiedName)
+                )
+            }
+}
+
 // Every module's Java and build files are held to the standard's general rules, a task per subject; `check` runs them.
 shipshape {
     packageRoots.add("me.whereareiam.yui")
@@ -27,6 +67,11 @@ shipshape {
     // A plugin keeps its command, its table and its repository in these, also with a single one.
     roleFolders.addAll("command", "entity", "repository")
     javaRelease = 25
+
+    exemptionKind(SelfRegistrationRule.REGISTERS_ITSELF)
+    source(SelfRegistrationRule)
+    exempt(SelfRegistrationRule.REGISTERS_ITSELF, "me.whereareiam.yui.posts.post.FilePosts",
+        "Posts is left as it is until Panels takes it over on feature/panels, which drops this registration")
 
     // Where whatever a plugin's code throws must stay with that plugin, or with its one part, rather than stop Yui.
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.journey.engine.StepHooks",
