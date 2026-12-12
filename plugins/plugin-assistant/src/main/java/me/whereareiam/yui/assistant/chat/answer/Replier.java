@@ -1,6 +1,5 @@
 package me.whereareiam.yui.assistant.chat.answer;
 
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.parley.exception.ParleyException;
@@ -8,6 +7,8 @@ import me.whereareiam.parley.model.answer.Reply;
 import me.whereareiam.parley.model.chat.Attachment;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.scheduler.ScheduledJob;
+import me.whereareiam.yui.api.scheduler.Scheduler;
 import me.whereareiam.yui.assistant.agent.AgentRoster;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.behaviour.Instructions;
@@ -29,11 +30,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Finds the agent that answers a message and runs its answer off Discord's thread, posting it as a reply. The
@@ -55,21 +51,9 @@ public class Replier {
 	/**
 	 * How often the typing indicator is sent again while an answer runs; Discord shows it for about ten seconds.
 	 */
-	static final long TYPING_SECONDS = 8;
+	static final Duration TYPING = Duration.ofSeconds(8);
 
-	private final ExecutorService answers = Executors.newFixedThreadPool(4, runnable -> {
-		Thread thread = new Thread(runnable, "yui-assistant-answers");
-		thread.setDaemon(true);
-
-		return thread;
-	});
-	private final ScheduledExecutorService typing = Executors.newSingleThreadScheduledExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "yui-assistant-typing");
-		thread.setDaemon(true);
-
-		return thread;
-	});
-
+	private final @NotNull Scheduler scheduler;
 	private final @NotNull TextService texts;
 	private final @NotNull AgentRoster roster;
 	private final @NotNull Addressing addressing;
@@ -84,13 +68,8 @@ public class Replier {
 	 * @param quiet   how quiet its channel was before it, or {@code null} when not known
 	 */
 	public void consider(@NotNull Message message, @Nullable Duration quiet) {
-		answers.execute(() -> addressing.of(message, roster.agents(), quiet).ifPresent(address -> run(message, address, quiet)));
-	}
-
-	@PreDestroy
-	void stop() {
-		answers.shutdownNow();
-		typing.shutdownNow();
+		scheduler.run("consider a message", () -> addressing.of(message, roster.agents(), quiet)
+				.ifPresent(address -> run(message, address, quiet)));
 	}
 
 	private void run(Message message, Addressing.Address address, Duration quiet) {
@@ -109,9 +88,9 @@ public class Replier {
 			}
 		}
 
-		ScheduledFuture<?> typed = address.isListening()
+		ScheduledJob typed = address.isListening()
 				? null
-				: typing.scheduleAtFixedRate(() -> message.getChannel().sendTyping().queue(), 0, TYPING_SECONDS, TimeUnit.SECONDS);
+				: scheduler.every("keep typing", Duration.ZERO, TYPING, () -> message.getChannel().sendTyping().queue());
 		try {
 			BoundFeatures bound = features.of(agent, message, Addressing.heard(message, quiet));
 			Reply reply = agent.agent(bound.getFeatures()).respond(exchange(message, address));
@@ -126,7 +105,7 @@ public class Replier {
 			String unavailable = texts.resolve(MESSAGES.unavailable(), message.getAuthor().getIdLong());
 			if (!address.isListening()) send(message, List.of(unavailable), null);
 		} finally {
-			if (typed != null) typed.cancel(false);
+			if (typed != null) typed.cancel();
 		}
 	}
 

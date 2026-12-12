@@ -35,7 +35,7 @@ public interface CommandMessages {
 	}
 
 	interface Variables {
-		@Default("The agent whose knowledge is filled, by its name in agents.yml")
+		@Default("The agent whose knowledge is filled, by its name in agents/")
 		@NotNull Message agent();
 	}
 }

@@ -11,7 +11,7 @@ import org.springframework.beans.factory.ObjectProvider;
 /**
  * Assistant, a plugin of Yui: AI agents, built on Parley, that answer new posts in help channels from given knowledge
  * and talk in chat channels when addressed. Its folder {@code plugins/assistant/} holds {@code settings.yml} (the
- * providers and chains), {@code agents.yml} (the agents), {@code commands.yml}, the agents' notes in {@code notes/}
+ * providers and chains), {@code agents/} (the agents), {@code commands.yml}, the agents' notes in {@code notes/}
  * and their prepared knowledge in {@code sandbox/}.
  */
 @Plugin

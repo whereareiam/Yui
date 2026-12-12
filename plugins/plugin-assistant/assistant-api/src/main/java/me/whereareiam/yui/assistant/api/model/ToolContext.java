@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 @Value
 public class ToolContext {
 	/**
-	 * The agent's name in {@code agents.yml}.
+	 * The agent's name in {@code agents/}.
 	 */
 	@NotNull String agent;
 

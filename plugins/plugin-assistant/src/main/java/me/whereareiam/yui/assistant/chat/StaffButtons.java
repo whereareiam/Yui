@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * The buttons a help agent's answer carries when it offered staff help: one calls the staff role into the thread with
- * the asker's question, the other declines. Only the asker can press them, once.
+ * the asker's question, the other declines. Only the asker can press them, once; Yui turns anyone else away.
  */
 @Component
 @RequiredArgsConstructor
@@ -31,7 +31,6 @@ public class StaffButtons {
 	static final String DECLINE = "assistant.staff.decline";
 
 	private static final AssistantMessages MESSAGES = new GeneratedAssistantMessages();
-	private static final Key<Long> ASKER = Key.of("assistant.asker", Long.class);
 	private static final Key<String> ROLE = Key.of("assistant.role", String.class);
 	private static final Key<String> SUMMARY = Key.of("assistant.summary", String.class);
 
@@ -49,7 +48,7 @@ public class StaffButtons {
 	 */
 	public @NotNull ActionRow row(@NotNull Message asker, @NotNull RoleRef role, @NotNull String summary) {
 		ComponentAttributes attributes = ComponentAttributes.builder()
-				.put(ASKER, asker.getAuthor().getIdLong())
+				.onlyFor(asker.getAuthor().getIdLong())
 				.put(ROLE, String.valueOf(atlas.id(role)))
 				.put(SUMMARY, summary)
 				.build();
@@ -63,8 +62,6 @@ public class StaffButtons {
 	@ComponentListener(CALL)
 	public void onCall(@NotNull Fluctlight member, @NotNull ButtonInteractionEvent event) {
 		ComponentAttributes attributes = interactions.getAttributes(event);
-		if (!asker(member, attributes, event)) return;
-
 		String role = attributes.get(ROLE).orElse("");
 		String summary = attributes.get(SUMMARY).orElse("");
 		event.editComponents(List.of()).queue();
@@ -77,14 +74,6 @@ public class StaffButtons {
 
 	@ComponentListener(DECLINE)
 	public void onDecline(@NotNull Fluctlight member, @NotNull ButtonInteractionEvent event) {
-		if (asker(member, interactions.getAttributes(event), event)) event.editComponents(List.of()).queue();
-	}
-
-	private boolean asker(Fluctlight member, ComponentAttributes attributes, ButtonInteractionEvent event) {
-		if (attributes.get(ASKER).filter(asker -> asker == member.getId()).isPresent()) return true;
-
-		event.reply(texts.resolve(MESSAGES.notYours(), member)).setEphemeral(true).queue();
-
-		return false;
+		event.editComponents(List.of()).queue();
 	}
 }

@@ -43,7 +43,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Builds one agent of {@code agents.yml}: its layered instructions, its standing and notes kept in the database, its
+ * Builds one agent of {@code agents/}: its layered instructions, its standing and notes kept in the database, its
  * sandbox in {@code sandbox/<agent>/}, the general tools it may call, its triggers and its situational pieces.
  */
 @Component

@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
  * Decides which agent, if any, answers a message, and in which scope. A help agent answers every new post or
  * question in its channels and the follow-ups of whoever asked. A chat agent answers when its triggers hold for the
  * message and its author, and then listens to that channel for a while, answering what the model judges meant for
- * it. The first agent of {@code agents.yml} that answers wins.
+ * it. The first agent of {@code agents/} that answers wins.
  */
 @Slf4j
 @Component

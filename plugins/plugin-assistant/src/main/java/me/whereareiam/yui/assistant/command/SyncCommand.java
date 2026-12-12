@@ -5,8 +5,7 @@ import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.message.Replies;
 import me.whereareiam.yui.assistant.agent.AgentRoster;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.message.CommandMessages;
@@ -19,7 +18,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * {@code /assistant sync <agent>}: fills an agent's knowledge anew from its sources, and says when it is done.
+ * {@code /assistant sync <agent>}: fills an agent's knowledge anew from its sources, and says in a follow-up when it is
+ * done.
  */
 @Component
 @RequiredArgsConstructor
@@ -27,23 +27,25 @@ public class SyncCommand {
 	private static final CommandMessages.AssistantSync MESSAGES = new GeneratedCommandMessages().assistantSync();
 
 	private final AgentRoster roster;
-	private final TextService texts;
+	private final Replies replies;
 
 	@Definition("assistant-sync")
 	@Command("assistant sync <agent>")
 	public void onCommand(@NotNull Interaction interaction, @Argument("agent") @NotNull String name) {
 		IReplyCallback reply = Objects.requireNonNull(interaction.getReplyCallback(), "replyCallback");
-		Fluctlight user = interaction.getFluctlight();
 		Optional<RunningAgent> agent = roster.agent(name).filter(running -> running.getSandbox() != null);
 		if (agent.isEmpty()) {
-			reply.reply(texts.resolve(MESSAGES.unknown(name), user)).setEphemeral(true).queue();
+			replies.warning(reply, MESSAGES.unknown(name));
 			return;
 		}
 
-		reply.reply(texts.resolve(MESSAGES.filling(name), user)).setEphemeral(true).queue(hook -> roster.refresh(agent.get())
-				.whenComplete((filled, failure) -> hook.editOriginal(texts.resolve(failure == null
-						? MESSAGES.filled(name)
-						: MESSAGES.failed(name, reason(failure)), user)).queue()));
+		replies.info(reply, MESSAGES.filling(name));
+		roster.refresh(agent.get()).whenComplete((filled, failure) -> {
+			if (failure == null)
+				replies.success(reply, MESSAGES.filled(name));
+			else
+				replies.error(reply, MESSAGES.failed(name, reason(failure)));
+		});
 	}
 
 	private static String reason(Throwable failure) {

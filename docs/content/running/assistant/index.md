@@ -42,10 +42,10 @@ Without providers, no agent answers.
 
 ## Agents
 
-`plugins/assistant/agents.yml` holds the agents by name. A name is made of lower-case letters, digits and `-`.
+The files in `plugins/assistant/agents/` hold the agents by name, one file or several (`agents/help.yml`, `agents/chat.yml`), in subfolders too. A name is made of lower-case letters, digits and `-`, and is taken once across all the files. Agents stand in the order of the files' paths, then of each file; where two could answer a message, the first does.
 
 ```yaml
-# plugins/assistant/agents.yml
+# plugins/assistant/agents/server.yml
 helper:
   mode: help
   channels: [help]
@@ -154,7 +154,7 @@ With `memory`, an agent keeps short notes about members (what they like, build o
 
 ### Staff help
 
-A help agent with `staff.role` offers a **Call staff** button under its answer when its knowledge does not cover a question. Only the asker can press it, once; it calls the role into the thread with the question in a sentence. **No, thanks** takes the buttons away.
+A help agent with `staff.role` offers a **Call staff** button under its answer when its knowledge does not cover a question. Only the asker can press it, once, and Yui turns anyone else away; it calls the role into the thread with the question in a sentence. **No, thanks** takes the buttons away.
 
 ### Keeping it on topic and within budget
 

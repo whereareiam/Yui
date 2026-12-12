@@ -3,7 +3,7 @@ title: Tools for Assistant's agents
 description: Offer a tool that Assistant's AI agents may call, such as opening a ticket.
 ---
 
-A plugin can give [Assistant](../../running/assistant/index.md)'s agents a tool of its own. An agent calls it while it answers, when its entry in `agents.yml` names it as `<plugin id>:<name>`, such as `tickets:open_ticket`.
+A plugin can give [Assistant](../../running/assistant/index.md)'s agents a tool of its own. An agent calls it while it answers, when its entry in `agents/` names it as `<plugin id>:<name>`, such as `tickets:open_ticket`.
 
 Depend on Assistant and its API:
 

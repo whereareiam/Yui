@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One agent of {@code agents.yml}, by its name: where and when it speaks, which chain it asks, whose history it sees,
+ * One agent of {@code agents/}, by its name: where and when it speaks, which chain it asks, whose history it sees,
  * and what it has besides: standing and knowledge. Without {@code scope}, a help agent sees its thread and a chat
  * agent its channel.
  *

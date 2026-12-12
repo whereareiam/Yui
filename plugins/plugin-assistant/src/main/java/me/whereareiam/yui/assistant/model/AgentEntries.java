@@ -4,29 +4,26 @@ import lombok.Getter;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
- * {@code agents.yml}: the agents by name. A name is made of lower-case letters, digits and {@code -}, since it names
- * the agent's folders in {@code notes/} and {@code sandbox/}.
+ * The agents of the files in {@code agents/}, by name, in the order of the files' paths and then of each file. A name
+ * is a {@link me.whereareiam.yui.api.config.ConfigId}, taken once across the files, since it names the agent's folders
+ * in {@code notes/} and {@code sandbox/}; Yui's reader checks both as it reads the folder.
  */
 @Getter
 public class AgentEntries {
-	private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
-
 	private final @NotNull Map<String, AgentEntry> agents;
 
 	/**
-	 * @param agents the agents by name
-	 * @throws IllegalArgumentException when a name is not of the allowed letters
+	 * @param files each file's agents by name, by the file's path inside {@code agents/}
 	 */
-	public AgentEntries(@NotNull Map<String, AgentEntry> agents) {
-		agents.keySet().forEach(name -> {
-			if (!NAME.matcher(name).matches())
-				throw new IllegalArgumentException("The agent " + name + " of agents.yml may hold only lower-case letters, digits and -");
-		});
+	public AgentEntries(@NotNull Map<String, Map<String, AgentEntry>> files) {
+		Map<String, AgentEntry> all = new LinkedHashMap<>();
+		files.values().forEach(all::putAll);
 
-		this.agents = Map.copyOf(agents);
+		this.agents = Collections.unmodifiableMap(new LinkedHashMap<>(all));
 	}
 }

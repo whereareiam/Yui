@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * An agent as it runs: its entry of {@code agents.yml}, the parts Parley builds it of, its sandbox, its triggers when it
+ * An agent as it runs: its entry of {@code agents/}, the parts Parley builds it of, its sandbox, its triggers when it
  * chats, and its situational pieces. What depends on one message, such as the member's profile, joins when it answers
  * that message.
  */
