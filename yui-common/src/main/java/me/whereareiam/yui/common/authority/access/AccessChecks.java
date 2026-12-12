@@ -7,7 +7,7 @@ import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.permission.Actor;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.service.FluctlightService;
-import me.whereareiam.yui.common.config.provider.ChannelsProvider;
+import me.whereareiam.yui.common.authority.AuthorityProvider;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -36,7 +36,7 @@ class AccessChecks {
 	private final Set<Long> queued = ConcurrentHashMap.newKeySet();
 	private final @NotNull JDA jda;
 	private final @NotNull ObjectProvider<Settings> settings;
-	private final @NotNull ChannelsProvider channels;
+	private final @NotNull AuthorityProvider authority;
 	private final @NotNull FluctlightService fluctlights;
 	private final @NotNull KeptChannels kept;
 	private final @NotNull AccessWriter writer;
@@ -103,7 +103,7 @@ class AccessChecks {
 		});
 		Set<Long> written = writer.written(channel).contains(member) ? Set.of(member) : Set.of();
 
-		AccessPlan plan = AccessPlan.of(passing, existing, written, channels.get().getMassTake(), Set.of());
+		AccessPlan plan = AccessPlan.of(passing, existing, written, authority.get().getMassTake(), Set.of());
 		writer.apply(guild, container, entry, plan, false);
 	}
 
@@ -121,7 +121,7 @@ class AccessChecks {
 			actor(member).flatMap(actor -> overwrite(entry, actor)).ifPresent(overwrite -> passing.put(member.getIdLong(), overwrite));
 		}
 
-		AccessPlan plan = AccessPlan.of(passing, existing(container), writer.written(channel), channels.get().getMassTake(), confirmed);
+		AccessPlan plan = AccessPlan.of(passing, existing(container), writer.written(channel), authority.get().getMassTake(), confirmed);
 		writer.apply(guild, container, entry, plan, true);
 	}
 

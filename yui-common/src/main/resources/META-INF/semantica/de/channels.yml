@@ -4,10 +4,10 @@ pending:
     description: "{count, plural, one {# Änderung wartet} other {# Änderungen warten}} auf einen Operator. Prüfe sie hier oder mit /yui authority pending."
     review: "Prüfen"
   none: "Nichts wartet auf Bestätigung."
-  denied: "Nur wen channels.yml bestätigen lässt, darf über wartende Änderungen entscheiden."
+  denied: "Nur wen authority.yml bestätigen lässt, darf über wartende Änderungen entscheiden."
   deletion:
     title: "{name} löschen?"
-    description: "Er steht nicht mehr in channels.yml. Bestätigen löscht ihn mit allem darin; Ablehnen lässt ihn, wie er ist, und Yui pflegt ihn nicht mehr."
+    description: "Er steht nicht mehr in channels/. Bestätigen löscht ihn mit allem darin; Ablehnen lässt ihn, wie er ist, und Yui pflegt ihn nicht mehr."
     line: "{name} löschen"
   take:
     title: "{name} {count, plural, one {# Mitglied} other {# Mitgliedern}} entziehen?"

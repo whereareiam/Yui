@@ -21,7 +21,7 @@ public sealed interface Pending {
 	@NotNull String getName();
 
 	/**
-	 * Deleting a category or channel Yui made that is no longer in {@code channels.yml}.
+	 * Deleting a category or channel Yui made that is no longer in {@code channels/}.
 	 */
 	@Value
 	class Deletion implements Pending {

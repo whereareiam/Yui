@@ -16,6 +16,7 @@ import java.time.Instant;
 
 /**
  * The audit entries of Authority, filed under {@code system}: {@code authority.channel-created},
+ * {@code authority.channel-taken},
  * {@code authority.channel-deleted} and {@code authority.declined}.
  */
 @Component
@@ -34,6 +35,17 @@ public class AuthorityAudit {
 		audit.embed(AuditCategory.SYSTEM, Constants.AuditEntries.AUTHORITY_CHANNEL_CREATED, locale -> embeds.success()
 				.setTitle(texts.resolve(MESSAGES.channelCreated().title(), locale))
 				.setDescription(texts.resolve(MESSAGES.channelCreated().description(channel.getAsMention(), key), locale))
+				.setTimestamp(Instant.now())
+				.build());
+	}
+
+	/**
+	 * Yui took over an existing channel for a key of the files.
+	 */
+	public void taken(@NotNull GuildChannel channel, @NotNull String key) {
+		audit.embed(AuditCategory.SYSTEM, Constants.AuditEntries.AUTHORITY_CHANNEL_TAKEN, locale -> embeds.info()
+				.setTitle(texts.resolve(MESSAGES.channelTaken().title(), locale))
+				.setDescription(texts.resolve(MESSAGES.channelTaken().description(channel.getAsMention(), key), locale))
 				.setTimestamp(Instant.now())
 				.build());
 	}

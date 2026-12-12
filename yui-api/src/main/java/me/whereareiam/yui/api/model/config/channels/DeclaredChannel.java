@@ -10,11 +10,18 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * A channel of {@code channels.yml}: its type and who may see it. Its name and topic are texts.
+ * A channel of {@code channels/}: its type, an existing channel Yui takes over, and who may see it. Its name and topic
+ * are texts.
  */
 @Getter
 @Setter
 public class DeclaredChannel {
+	/**
+	 * An existing channel Yui takes over instead of making one: an Atlas name or an id. Taking over replaces its role
+	 * overwrites with its access. Read only until Yui keeps the channel.
+	 */
+	private @Nullable String id;
+
 	/**
 	 * What kind of channel it is: {@code text} unless it says otherwise. Discord cannot change a channel's type, so a
 	 * new type makes a new channel and the old one waits to be deleted.

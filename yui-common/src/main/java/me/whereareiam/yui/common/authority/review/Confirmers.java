@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * Who may confirm or decline a waiting change: {@code channels.yml}'s {@code confirmers}, bound when the file is read.
+ * Who may confirm or decline a waiting change: {@code authority.yml}'s {@code confirmers}, bound when the file is read.
  */
 @Component
 @RequiredArgsConstructor

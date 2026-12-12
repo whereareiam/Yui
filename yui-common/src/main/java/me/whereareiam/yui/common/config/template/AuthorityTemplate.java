@@ -5,31 +5,28 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.configura.merge.defaults.DefaultsProvider;
-import me.whereareiam.yui.api.model.config.channels.Channels;
+import me.whereareiam.yui.api.model.config.channels.AuthoritySettings;
 import me.whereareiam.yui.api.model.type.Duration;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
-import java.util.LinkedHashMap;
 
 /**
- * The values a {@code channels.yml} setting takes when the file does not name it: no channel is kept, operators confirm,
- * more than 10 members losing access to one channel at once waits for them, and every member is checked hourly.
+ * The values an {@code authority.yml} setting takes when the file does not name it: operators confirm, more than 10
+ * members losing access to one channel at once waits for them, and every member is checked hourly.
  */
 @Component
 @RequiredArgsConstructor
-public class ChannelsTemplate implements DefaultsProvider<Channels> {
+public class AuthorityTemplate implements DefaultsProvider<AuthoritySettings> {
 	private final @NotNull Configura configura;
 
 	@Override
-	public Channels supply(Channels channels) {
-		channels.setConfirmers(requirements("- audience: operator"));
-		channels.setMassTake(10);
-		channels.setCheckEvery(Duration.parse("1h"));
-		channels.setCategories(new LinkedHashMap<>());
-		channels.setChannels(new LinkedHashMap<>());
+	public AuthoritySettings supply(AuthoritySettings settings) {
+		settings.setConfirmers(requirements("- audience: operator"));
+		settings.setMassTake(10);
+		settings.setCheckEvery(Duration.parse("1h"));
 
-		return channels;
+		return settings;
 	}
 
 	private Requirements requirements(String yaml) {

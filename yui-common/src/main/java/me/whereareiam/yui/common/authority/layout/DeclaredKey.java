@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * A category or channel of {@code channels.yml} by its key, as Yui stores which Discord channel it made for it:
+ * A category or channel of {@code channels/} by its key, as Yui stores which Discord channel it made for it:
  * {@code category/socialismus}, {@code channel/s-help-ru}. A channel Yui replaced, because its type changed, is kept as
  * {@code retired/<id>} until it is deleted or let go.
  */

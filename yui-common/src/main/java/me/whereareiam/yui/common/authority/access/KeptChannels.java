@@ -62,7 +62,7 @@ class KeptChannels {
 	}
 
 	/**
-	 * @param owner a plugin's id, or {@code null} for the channels of {@code channels.yml}
+	 * @param owner a plugin's id, or {@code null} for the channels of {@code channels/}
 	 * @return the channels the owner keeps
 	 */
 	@NotNull Set<Long> of(@Nullable String owner) {
@@ -95,7 +95,7 @@ class KeptChannels {
 		@NotNull List<AccessEntry> entries;
 		@NotNull List<DeferredPlace> places;
 
-		// A plugin's paths start with its id and a colon; channels.yml's do not.
+		// A plugin's paths start with its id and a colon; those of channels/ do not.
 		@Nullable String owner() {
 			int colon = path.indexOf(':');
 			return colon < 0 ? null : path.substring(0, colon);

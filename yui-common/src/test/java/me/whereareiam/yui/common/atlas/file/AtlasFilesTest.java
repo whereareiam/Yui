@@ -1,4 +1,4 @@
-package me.whereareiam.yui.common.atlas;
+package me.whereareiam.yui.common.atlas.file;
 
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;

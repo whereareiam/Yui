@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * {@code channels.yml} as Yui keeps it: every category, then every channel, in the file's order, each with the access it
+ * The files of {@code channels/} as Yui keeps them: every category, then every channel, in the file's order, each with the access it
  * is kept with.
  */
 @Value
@@ -34,7 +34,7 @@ public class DeclaredLayout {
 			DeclaredKey category = DeclaredKey.category(entry.getKey());
 			String path = "channels.categories." + entry.getKey();
 			List<AccessEntry> access = kept(entry.getValue().getAccess());
-			categories.add(new Item(category, null, null, access, path + ".access"));
+			categories.add(new Item(category, null, null, access, path + ".access", entry.getValue().getId()));
 
 			for (Map.Entry<String, DeclaredChannel> channel : entry.getValue().getChannels().entrySet())
 				inside.add(channel(channel, category, access, path));
@@ -75,11 +75,12 @@ public class DeclaredLayout {
 		DeclaredChannel channel = entry.getValue();
 		String own = parentPath + ".channels." + entry.getKey() + ".access";
 		if (channel.getAccess() != null)
-			return new Item(DeclaredKey.channel(entry.getKey()), channel.getType(), category, kept(channel.getAccess()), own);
+			return new Item(DeclaredKey.channel(entry.getKey()), channel.getType(), category, kept(channel.getAccess()), own,
+					channel.getId());
 
 		String inherited = category == null ? own : parentPath + ".access";
 
-		return new Item(DeclaredKey.channel(entry.getKey()), channel.getType(), category, categoryAccess, inherited);
+		return new Item(DeclaredKey.channel(entry.getKey()), channel.getType(), category, categoryAccess, inherited, channel.getId());
 	}
 
 	// No entries leave the permissions to Discord: nothing is kept.
@@ -116,6 +117,11 @@ public class DeclaredLayout {
 		 * Where its entries stand in the file.
 		 */
 		@NotNull String accessPath;
+
+		/**
+		 * The existing category or channel it takes over, an Atlas name or an id; {@code null} to make one.
+		 */
+		@Nullable String takeOver;
 
 		/**
 		 * @return whether it is a category
