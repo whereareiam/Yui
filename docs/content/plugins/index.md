@@ -54,7 +54,7 @@ A plugin never compiles against `me.whereareiam.yui:common`, Yui's implementatio
 | `id` | the plugin's id; its folder is `plugins/<id>/` and its texts' keys start with it |
 | `main` | the main class |
 | `dependencies` | ids of plugins it needs; they start first |
-| `exports` | packages plugins that depend on it may use, such as its own `-api` |
+| `exports` | packages plugins that depend on it may use, such as its own `-api`; see [Extension points](./extension-points/index.md) |
 | `updates` | where its releases are, `GITHUB:owner/repository`, for Yui's updater |
 
 Modules listed under `bundled` in `dependencies { }` are packed into the jar; a plugin's own `-api` goes there. Yui's API, JDA, Spring, Conditia, Semantica and Jakarta Persistence are provided by Yui and are never packed. The Gradle plugin also runs Semantica's processor, of the Semantica the Yui it was released with uses, which checks the plugin's [texts](./texts/index.md) and packs their defaults.
