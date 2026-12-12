@@ -9,6 +9,7 @@ import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.annotation.command.Optional;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.Replies;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
@@ -38,6 +39,7 @@ public class AuditCommand {
 	private final @NotNull ObjectProvider<AuditPersistence> persistence;
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
+	private final @NotNull Replies replies;
 
 	@Definition("audit")
 	@Command("audit [entry]")
@@ -47,15 +49,14 @@ public class AuditCommand {
 
 		AuditPersistence kept = persistence.getIfAvailable();
 		if (!trail.getObject().getStore().isEnabled() || kept == null) {
-			reply(interaction, embed.setDescription(texts.resolve(MESSAGES.disabled(), fluctlight)));
+			replies.show(interaction.getReplyCallback(), embed.setDescription(texts.resolve(MESSAGES.disabled(), fluctlight)).build());
 			return;
 		}
 
 		String filter = entry == null || entry.isBlank() ? null : entry.trim().toLowerCase(Locale.ROOT);
 		List<AuditPersistence.Record> records = kept.search(null, filter, SHOWN);
-		reply(interaction, embed.setDescription(records.isEmpty()
-				? texts.resolve(MESSAGES.empty(), fluctlight)
-				: lines(records, fluctlight)));
+		String lines = records.isEmpty() ? texts.resolve(MESSAGES.empty(), fluctlight) : lines(records, fluctlight);
+		replies.show(interaction.getReplyCallback(), embed.setDescription(lines).build());
 	}
 
 	private String lines(List<AuditPersistence.Record> records, Fluctlight fluctlight) {
@@ -73,9 +74,5 @@ public class AuditCommand {
 		}
 
 		return text.toString().trim();
-	}
-
-	private static void reply(Interaction interaction, EmbedBuilder embed) {
-		interaction.getReplyCallback().replyEmbeds(embed.build()).setEphemeral(true).queue();
 	}
 }

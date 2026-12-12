@@ -18,21 +18,4 @@ The definition's `requires` is the default the server owner may change in the pl
 
 ## Buttons and menus
 
-Inject `InteractionService`: the plugin's own one qualifies every path with the plugin's id, so two plugins never handle each other's clicks.
-
-```java
-Button done = interactions.createButton(ButtonStyle.SUCCESS, "done", label, attributes);
-```
-
-```java
-@ComponentListener("done")
-public void onDone(ButtonInteractionEvent event) {
-	event.deferEdit().queue();
-	String session = interactions.getAttributes(event).get(JourneyKeys.SESSION_ID).orElse(null);
-	// ...
-}
-```
-
-A listener method is public and takes the event, or the member's `Fluctlight` and then the event; Yui refuses to start a plugin with a listener that is not public. A listener that throws is logged.
-
-`ComponentAttributes` carry values with a button or menu to its handler; a payload carries one string.
+A command that shows buttons or menus handles them with `@ComponentListener`, under the plugin's id; see [Buttons, menus and replies](../components/index.md). Its short answers, such as that something worked or why it cannot, go through `Replies`, and a question before something that cannot be taken back is a [confirmation](../dialogs/index.md#confirmations).

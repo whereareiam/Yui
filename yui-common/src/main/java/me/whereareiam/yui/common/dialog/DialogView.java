@@ -26,7 +26,8 @@ import java.util.List;
 
 /**
  * Draws a dialog as it stands: the page with its menu and the buttons Yui adds (Fill in, Back, Next, Cancel), or the
- * preview with Back, the dialog's own confirm button and Cancel; and what is left of it once it is over.
+ * preview with Back, the dialog's own confirm button and Cancel, without Back for a dialog without pages; and what is
+ * left of it once it is over.
  */
 @Component
 @RequiredArgsConstructor
@@ -116,14 +117,16 @@ public class DialogView {
 				.build();
 	}
 
+	// A dialog without pages, a confirmation, asks its question alone: no preview line and nothing to go back to.
 	private <S> MessageCreateData preview(RunningDialog<S> running, ComponentAttributes attributes) {
 		Fluctlight user = running.getUser();
 		String label = shorten(running.getDialog().confirmLabel(running.getState(), user));
 		Button confirm = interactions.createButton(ButtonStyle.SUCCESS, CONFIRM, label, attributes);
+		MessageCreateBuilder preview = new MessageCreateBuilder().setEmbeds(running.getDialog().preview(running.getState(), user));
+		if (running.getPages().isEmpty()) return preview.setComponents(ActionRow.of(confirm, cancel(user, attributes))).build();
 
-		return new MessageCreateBuilder()
+		return preview
 				.setContent(texts.resolve(MESSAGES.preview(), user))
-				.setEmbeds(running.getDialog().preview(running.getState(), user))
 				.setComponents(ActionRow.of(back(running, attributes), confirm, cancel(user, attributes)))
 				.build();
 	}

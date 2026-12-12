@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * A step of onboarding, after the languages: the member picks the topics they are here for on the onboarding message,
- * then goes on. Skipped while {@code topics.yml} offers none.
+ * then goes on; the menu and the button are theirs alone. Skipped while {@code topics.yml} offers none.
  */
 @Component
 @RequiredArgsConstructor
@@ -57,7 +57,7 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 		Fluctlight member = fluctlights.get(id).orElse(null);
 		if (member == null) return JourneyInstruction.fail();
 
-		ComponentAttributes attributes = JourneyKeys.forSession(context.getSession().getId());
+		ComponentAttributes attributes = JourneyKeys.forSession(context.getSession().getId(), id);
 		onboarding.show(id, screen.embed(member), screen.rows(member, attributes, DONE));
 
 		return JourneyInstruction.waitForSignal();
@@ -69,14 +69,14 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 	}
 
 	@ComponentListener(DONE)
-	public void onDone(ButtonInteractionEvent event) {
+	public void onDone(@NotNull ButtonInteractionEvent event) {
 		event.deferEdit().queue();
 
-		long user = event.getUser().getIdLong();
 		String session = interactions.getAttributes(event).get(JourneyKeys.SESSION_ID).orElse(null);
 		JourneySession<Object> found = journeys.findSession(session, Object.class).orElse(null);
-		if (found == null || found.getParticipantId() != user) return;
+		if (found == null) return;
 
+		long user = event.getUser().getIdLong();
 		journeys.signal(found.getId(), Object.class, JourneySignal.builder(Signal.DONE).actorId(user).build());
 	}
 

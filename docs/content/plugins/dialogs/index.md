@@ -1,6 +1,6 @@
 ---
 title: Dialogs
-description: Ask a user something over several pages, with forms, menus, Back, Next and a preview, in a reply only they see.
+description: Ask a user something over several pages, with forms, menus, Back, Next and a preview, or ask them to confirm, in a reply only they see.
 ---
 
 A dialog asks one user something over a few pages, in a reply only they see. You write the pages; Yui adds the rest: **Back**, **Next** and **Cancel** under every page, **Fill in** for a page's form, and after the last page a preview with your confirm button. `/embed` of [Posts](../../running/posts/index.md) is one.
@@ -60,4 +60,20 @@ dialogs.open(interaction.getReplyCallback(), interaction.getFluctlight(), new Di
 
 `open` answers the interaction itself, so do not reply to it or defer it first. `confirm` returns what the user reads afterwards. When it fails, the preview stays with the failure's message above it, so the user can try again or go back.
 
+Only the dialog's user may use its buttons and menu; anyone else is refused (see [Buttons, menus and replies](../components/index.md#who-may-use-a-component)).
+
 A dialog lives in memory. It ends when it is confirmed or cancelled, after 15 minutes without a click, since Discord stops letting Yui edit the reply, and when Yui restarts. For something a member must be able to finish days later, use a [journey](../journeys/index.md).
+
+## Confirmations
+
+A confirmation is a dialog without pages: a question before something that cannot be taken back, such as `/yui reload`. It shows its title and text with a confirm button and **Cancel**, and confirming runs `onConfirm`:
+
+```java
+dialogs.confirm(interaction.getReplyCallback(), member, Confirmation.builder()
+		.title(texts.resolve(MESSAGES.confirmation().title(), member))
+		.text(texts.resolve(MESSAGES.confirmation().description(target.getAsMention()), member))
+		.onConfirm(() -> clear(target).thenApply(done -> texts.resolve(MESSAGES.cleared(), member)))
+		.build());
+```
+
+The button reads `Confirm` in the user's language unless `confirmLabel` says otherwise. Like a dialog's `confirm`, `onConfirm` completes with what the user reads afterwards; when it fails, the question stays with the failure's message above it, to try again or cancel. `confirm` answers the interaction itself, like `open`.

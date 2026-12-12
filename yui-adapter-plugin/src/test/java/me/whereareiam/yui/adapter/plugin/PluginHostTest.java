@@ -5,6 +5,8 @@ import me.whereareiam.chassis.testing.ExtensionJar;
 import me.whereareiam.chassis.testing.LeakCheck;
 import me.whereareiam.chassis.type.ExtensionState;
 import me.whereareiam.yui.api.authority.ChannelAccess;
+import me.whereareiam.yui.api.component.LanguagePicker;
+import me.whereareiam.yui.api.component.PlainLanguagePicker;
 import me.whereareiam.yui.api.plugin.PluginRegistrations;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
 import me.whereareiam.yui.api.service.IdleInteractionService;
@@ -58,6 +60,7 @@ class PluginHostTest {
 		yui.registerBean(PluginRegistrations.class, () -> registrations);
 		yui.registerBean(InteractionService.class, IdleInteractionService::new);
 		yui.registerBean(ChannelAccess.class, IdleChannelAccess::new);
+		yui.registerBean(LanguagePicker.class, () -> new PlainLanguagePicker(List.of()));
 		yui.refresh();
 
 		host = new PluginHost(yui, folder.resolve("plugins"), folder);

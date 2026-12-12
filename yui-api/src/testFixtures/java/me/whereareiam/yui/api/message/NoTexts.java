@@ -1,15 +1,15 @@
-package me.whereareiam.yui.common.authority.layout;
+package me.whereareiam.yui.api.message;
 
 import me.whereareiam.semantica.Message;
-import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A {@link TextService} that has no text at all, as for a server that names no channel in {@code channels.yml}'s texts.
+ * A {@link TextService} that has no text at all, as for a server that writes none of the texts asked about; each
+ * message resolves to its key.
  */
-final class NoTexts implements TextService {
+public final class NoTexts implements TextService {
 	@Override
 	public @NotNull String resolve(@NotNull Message message, @NotNull DiscordLocale locale) {
 		return message.getKey();

@@ -2,6 +2,7 @@ package me.whereareiam.yui.onboarding.journey.step;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.journey.JourneyStep;
+import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
 import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
@@ -30,6 +31,7 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
 
 	private final FluctlightService fluctlights;
+	private final LanguagePicker picker;
 	private final LanguageButtons buttons;
 	private final TextService texts;
 	private final Embeds embeds;
@@ -42,7 +44,7 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 
 		state.getConversation().getChannel()
 				.sendMessageEmbeds(embed(member))
-				.setComponents(buttons.rows(buttons.offered(language -> true), member, false, context.getSession().getId()))
+				.setComponents(buttons.rows(picker.offered(language -> true), member, false, context.getSession().getId()))
 				.queue(state::setMessage);
 
 		return JourneyInstruction.waitForSignal();
@@ -62,7 +64,7 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 		Fluctlight changed = fluctlights.changePrimaryLanguage(member, DiscordLocale.from(locale));
 		DiscordLocale primary = changed.getPrimaryLanguage();
 		state.getMessage().editMessageEmbeds(embed(changed))
-				.setComponents(buttons.rows(buttons.offered(language -> language != primary), changed, true, context.getSession().getId()))
+				.setComponents(buttons.rows(picker.offered(language -> language != primary), changed, true, context.getSession().getId()))
 				.queue(state::setMessage, error -> {
 				});
 

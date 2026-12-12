@@ -131,7 +131,9 @@ A server's `plugins/<id>/messages/<locale>/` replaces any of them, text by text.
 
 ## Yui's own texts
 
-Yui's API declares texts plugins share: `Words` (`Cancel`, `Continue`, `Back`, ... and the command categories), `LanguageMessages` (the names of the languages `languages.yml` offers) and `CommandErrorMessages` (what a member reads when a command cannot run). Use them through `new GeneratedWords()` and the others, like a plugin's own.
+Yui's API declares texts plugins share: `Words` (`Cancel`, `Continue`, `Back`, ... and the command categories), `LanguageMessages` (the names of the languages `languages.yml` offers) and `CommandErrorMessages` (what a member reads when a command cannot run). Use them through `new GeneratedWords()` and the others, like a plugin's own. To show a language, inject `LanguageNames` rather than reading `LanguageMessages`: it falls back to Discord's name for a language without a text, and gives the emoji of `languages.yml` only when Discord takes it.
+
+For a short answer to a command or a click, inject `Replies` (see [Buttons, menus and replies](../components/index.md#replies)).
 
 ## Embeds and the audit trail
 

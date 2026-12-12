@@ -24,7 +24,8 @@ import java.util.stream.Collectors;
 
 /**
  * A dialog page's form: Fill in opens it as a Discord pop-up with the answers given so far, and sending it hands the
- * texts to the page and draws the dialog again.
+ * texts to the page and draws the dialog again. Only the dialog's user may use Fill in, and Discord lets only the one
+ * it opened for send a pop-up.
  */
 @Component
 @RequiredArgsConstructor
@@ -82,7 +83,7 @@ public class DialogForms implements InitializingBean {
 
 	private void answered(ModalInteractionEvent event) {
 		String id = event.getModalId().substring(FORM.length());
-		sessions.of(id, event.getUser().getIdLong()).ifPresentOrElse(
+		sessions.of(id).ifPresentOrElse(
 				running -> answer(event, running),
 				() -> event.editMessage(view.ended(event.getUser().getIdLong())).queue()
 		);

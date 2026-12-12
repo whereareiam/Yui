@@ -75,21 +75,19 @@ public class DialogSessions {
 	}
 
 	/**
-	 * @param event a click on one of a dialog's components
-	 * @return the dialog it belongs to, when it is still open and the click is its user's
+	 * @param event a click on one of a dialog's components, which only the dialog's user gets this far with
+	 * @return the dialog it belongs to, when it is still open
 	 */
 	@NotNull Optional<RunningDialog<?>> of(@NotNull GenericComponentInteractionCreateEvent event) {
-		return interactions.getAttributes(event).get(DIALOG).flatMap(id -> of(id, event.getUser().getIdLong()));
+		return interactions.getAttributes(event).get(DIALOG).flatMap(this::of);
 	}
 
 	/**
-	 * @param id   a dialog's id
-	 * @param user who acts on it
-	 * @return the dialog, when it is still open and is that user's; using it counts as activity
+	 * @param id a dialog's id
+	 * @return the dialog, when it is still open; using it counts as activity
 	 */
-	@NotNull Optional<RunningDialog<?>> of(@NotNull String id, long user) {
-		Optional<RunningDialog<?>> running = Optional.<RunningDialog<?>>ofNullable(open.get(id))
-				.filter(found -> found.getUser().getId() == user);
+	@NotNull Optional<RunningDialog<?>> of(@NotNull String id) {
+		Optional<RunningDialog<?>> running = Optional.ofNullable(open.get(id));
 		running.ifPresent(found -> found.touch(clock.instant()));
 
 		return running;
@@ -97,12 +95,15 @@ public class DialogSessions {
 
 	/**
 	 * @param running a dialog
-	 * @return what its next components carry; the ones it showed before are forgotten
+	 * @return what its next components carry, for its user alone; the ones it showed before are forgotten
 	 */
 	@NotNull ComponentAttributes attributes(@NotNull RunningDialog<?> running) {
 		interactions.unbindAllByAttribute(DIALOG, running.getId());
 
-		return ComponentAttributes.builder().put(DIALOG, running.getId()).build();
+		return ComponentAttributes.builder()
+				.put(DIALOG, running.getId())
+				.onlyFor(running.getUser().getId())
+				.build();
 	}
 
 	void end(@NotNull RunningDialog<?> running, @NotNull String how) {

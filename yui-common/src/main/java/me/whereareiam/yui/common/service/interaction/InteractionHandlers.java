@@ -1,5 +1,6 @@
 package me.whereareiam.yui.common.service.interaction;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.dv8tion.jda.api.events.interaction.component.GenericComponentInteractionCreateEvent;
 import org.jetbrains.annotations.NotNull;
@@ -11,12 +12,15 @@ import java.util.function.Consumer;
 
 /**
  * The handlers of component interactions, one per path: {@code DefaultInteractionService} registers them and hands
- * every component interaction JDA receives to the handler of its path, when the event is of the handler's type.
+ * every component interaction JDA receives to the handler of its path, when the event is of the handler's type and
+ * {@link ComponentAccess} lets the user use the component.
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class InteractionHandlers {
 	private final Map<String, Registered<?>> handlers = new ConcurrentHashMap<>();
+	private final @NotNull ComponentAccess access;
 
 	/**
 	 * Registers the handler of a path, in place of an earlier one.
@@ -42,11 +46,14 @@ public class InteractionHandlers {
 	}
 
 	/**
-	 * Hands an interaction to the handler of its component's path, if there is one for its type of event.
+	 * Hands an interaction to the handler of its component's path, if there is one for its type of event and the
+	 * component lets the user use it; a user it does not let is refused instead.
 	 *
 	 * @param event the interaction
 	 */
 	public void dispatch(@NotNull GenericComponentInteractionCreateEvent event) {
+		if (!access.admits(event)) return;
+
 		String path = InteractionPaths.pathOf(event.getComponentId());
 		Registered<?> registered = handlers.get(path);
 		if (registered != null && registered.accepts(event)) {

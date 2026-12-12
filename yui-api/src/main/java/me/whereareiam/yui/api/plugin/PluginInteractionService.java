@@ -25,9 +25,21 @@ public class PluginInteractionService implements InteractionService {
 	private final @NotNull String pluginId;
 	private final @NotNull InteractionService delegate;
 
-	private @NotNull String qualify(@Nullable String path) {
+	/**
+	 * Qualifies a listener path with a plugin's id, unless it names an owner already.
+	 *
+	 * @param pluginId the plugin's id
+	 * @param path     the path as the plugin names it
+	 * @return the path under the plugin's id, such as {@code onboarding:start}
+	 */
+	public static @NotNull String qualify(@NotNull String pluginId, @Nullable String path) {
 		if (path == null) return pluginId + ":";
+
 		return path.indexOf(':') >= 0 ? path : pluginId + ":" + path;
+	}
+
+	private @NotNull String qualify(@Nullable String path) {
+		return qualify(pluginId, path);
 	}
 
 	@Override

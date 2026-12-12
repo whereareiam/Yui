@@ -1,8 +1,10 @@
 package me.whereareiam.yui.common.service;
 
+import me.whereareiam.yui.api.message.RecordingReplies;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.model.PayloadButton;
+import me.whereareiam.yui.common.service.interaction.ComponentAccess;
 import me.whereareiam.yui.common.service.interaction.ComponentBindings;
 import me.whereareiam.yui.common.service.interaction.ComponentCreation;
 import me.whereareiam.yui.common.service.interaction.InteractionHandlers;
@@ -35,7 +37,8 @@ class DefaultInteractionServiceTest {
 	@BeforeEach
 	void setUp() {
 		ComponentBindings bindings = new ComponentBindings();
-		interactions = new DefaultInteractionService(jda, new InteractionHandlers(), bindings, new ComponentCreation(bindings));
+		InteractionHandlers handlers = new InteractionHandlers(new ComponentAccess(bindings, new RecordingReplies()));
+		interactions = new DefaultInteractionService(jda, handlers, bindings, new ComponentCreation(bindings));
 	}
 
 	@Test

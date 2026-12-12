@@ -15,7 +15,7 @@ import java.util.function.Consumer;
 
 /**
  * The buttons and the menu Yui adds to every dialog: Back, Next, Cancel, the menu of a page, and the preview's
- * confirm button. A click on a dialog that is over, or on someone else's, says that the dialog ended.
+ * confirm button. They are the dialog's user's alone, and a click on a dialog that is over says that it ended.
  */
 @Slf4j
 @Component

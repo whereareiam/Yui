@@ -19,14 +19,17 @@ public final class JourneyKeys {
 	public static final @NotNull Key<String> SESSION_ID = Key.of("journey.session.id", String.class);
 
 	/**
-	 * Creates component attributes bound to the given session id.
+	 * Creates the attributes of a session's components: they carry the session's id and only its participant may use
+	 * them, so someone else reads Yui's refusal instead of moving the journey on.
 	 *
-	 * @param sessionId journey session id
-	 * @return component attributes with session id
+	 * @param sessionId     journey session id
+	 * @param participantId the id of the session's participant
+	 * @return component attributes with session id, for the participant alone
 	 */
-	public static @NotNull ComponentAttributes forSession(@NotNull String sessionId) {
+	public static @NotNull ComponentAttributes forSession(@NotNull String sessionId, long participantId) {
 		return ComponentAttributes.builder()
 				.put(SESSION_ID, sessionId)
+				.onlyFor(participantId)
 				.build();
 	}
 }

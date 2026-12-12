@@ -5,6 +5,7 @@ import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.authority.PendingChanges;
 import me.whereareiam.yui.api.dialog.DialogService;
 import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.Replies;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.common.authority.pending.ChannelsMessages;
@@ -38,17 +39,18 @@ public class PendingReview implements PendingChanges {
 	private final @NotNull DialogService dialogs;
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
+	private final @NotNull Replies replies;
 
 	@Override
 	public void review(@NotNull IReplyCallback interaction, @NotNull Fluctlight user) {
 		if (!confirmers.allow(interaction.getMember(), user)) {
-			reply(interaction, texts.resolve(MESSAGES.denied(), user));
+			replies.warning(interaction, MESSAGES.denied());
 			return;
 		}
 
 		List<Pending> waiting = pending.waiting();
 		if (waiting.isEmpty()) {
-			reply(interaction, texts.resolve(MESSAGES.none(), user));
+			replies.info(interaction, MESSAGES.none());
 			return;
 		}
 
@@ -58,9 +60,5 @@ public class PendingReview implements PendingChanges {
 	@ComponentListener(REVIEW)
 	public void onReview(@NotNull Fluctlight user, @NotNull ButtonInteractionEvent event) {
 		review(event, user);
-	}
-
-	private void reply(IReplyCallback interaction, String text) {
-		interaction.replyEmbeds(embeds.info().setDescription(text).build()).setEphemeral(true).queue();
 	}
 }

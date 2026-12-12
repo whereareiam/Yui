@@ -1,18 +1,17 @@
 package me.whereareiam.yui.adapter.command.executor.language;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.adapter.command.executor.language.LanguageChoice;
 import me.whereareiam.yui.adapter.command.message.CommandMessages;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.FluctlightService;
-import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
@@ -33,7 +32,7 @@ public class LanguageCommand {
 	private final @NotNull LanguageChoice choice;
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
-	private final @NotNull InteractionService interactions;
+	private final @NotNull LanguagePicker picker;
 
 	@Definition("language")
 	@Command("language")
@@ -43,13 +42,11 @@ public class LanguageCommand {
 
 	@ComponentListener(LanguageChoice.SELECT_PRIMARY_LISTENER)
 	public void onSelectPrimaryLanguage(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
-		String payload = interactions.getPayload(event);
-		if (payload == null || payload.isBlank()) {
+		DiscordLocale selectedLanguage = picker.picked(event).orElse(null);
+		if (selectedLanguage == null) {
 			event.deferEdit().queue();
 			return;
 		}
-
-		DiscordLocale selectedLanguage = DiscordLocale.from(payload);
 
 		// Picking a primary language starts the choice over. The new primary leaves the additional languages with the
 		// change itself, so its role is never taken away in between.
@@ -70,13 +67,12 @@ public class LanguageCommand {
 
 	@ComponentListener(LanguageChoice.SELECT_ADDITIONAL_LISTENER)
 	public void onSelectAdditionalLanguage(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
-		String payload = interactions.getPayload(event);
-		if (payload == null || payload.isBlank()) {
+		DiscordLocale selectedLanguage = picker.picked(event).orElse(null);
+		if (selectedLanguage == null) {
 			event.deferEdit().queue();
 			return;
 		}
 
-		DiscordLocale selectedLanguage = DiscordLocale.from(payload);
 		Fluctlight changed = fluctlightService.addAdditionalLanguage(fluctlight, selectedLanguage);
 
 		choice.showAdditional(event, changed);
