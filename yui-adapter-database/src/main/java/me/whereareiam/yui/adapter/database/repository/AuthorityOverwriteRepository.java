@@ -1,0 +1,18 @@
+package me.whereareiam.yui.adapter.database.repository;
+
+import me.whereareiam.yui.adapter.database.entity.AuthorityOverwriteEntity;
+import org.jetbrains.annotations.NotNull;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+/**
+ * Reads and writes the rows of {@code yui_authority_overwrites} for {@code AuthorityPersistenceAdapter}.
+ */
+public interface AuthorityOverwriteRepository extends JpaRepository<AuthorityOverwriteEntity, AuthorityOverwriteEntity.Key> {
+	@NotNull List<AuthorityOverwriteEntity> findByChannelId(long channelId);
+
+	@NotNull List<AuthorityOverwriteEntity> findByMemberId(long memberId);
+
+	void deleteByChannelId(long channelId);
+}

@@ -1,0 +1,26 @@
+pending:
+  notice:
+    title: "⏳ Änderungen warten auf Bestätigung"
+    description: "{count, plural, one {# Änderung wartet} other {# Änderungen warten}} auf einen Operator. Prüfe sie hier oder mit /yui authority pending."
+    review: "Prüfen"
+  none: "Nichts wartet auf Bestätigung."
+  denied: "Nur wen channels.yml bestätigen lässt, darf über wartende Änderungen entscheiden."
+  deletion:
+    title: "{name} löschen?"
+    description: "Er steht nicht mehr in channels.yml. Bestätigen löscht ihn mit allem darin; Ablehnen lässt ihn, wie er ist, und Yui pflegt ihn nicht mehr."
+    line: "{name} löschen"
+  take:
+    title: "{name} {count, plural, one {# Mitglied} other {# Mitgliedern}} entziehen?"
+    description: "Sie erfüllen seinen Zugang nicht mehr, vielleicht weil ein Plugin einer Bedingung gestoppt wurde. Bestätigen entzieht ihren Zugang; Ablehnen lässt ihn, und Yui pflegt ihre Überschreibungen nicht mehr."
+    line: "{name} {count, plural, one {# Mitglied} other {# Mitgliedern}} entziehen"
+  choice:
+    confirm: "Bestätigen"
+    decline: "Ablehnen"
+    later: "Später entscheiden"
+  preview:
+    title: "Deine Entscheidungen"
+    confirmed: "✅ {change}"
+    declined: "✋ {change}"
+    nothing: "Noch keine Entscheidung: Alle Änderungen warten weiter."
+    apply: "Anwenden"
+  applied: "{count, plural, one {# Entscheidung angewendet} other {# Entscheidungen angewendet}}."

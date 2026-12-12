@@ -1,4 +1,4 @@
-package me.whereareiam.yui.adapter.command.executor;
+package me.whereareiam.yui.adapter.command.executor.server;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.adapter.command.message.AtlasMessages;

@@ -240,3 +240,6 @@ atlas:
   unknown: "Atlas kennt keine Art namens {asked}. Arten: {known}"
   line: "`{name}` → {things}"
   missing: "⚠️ {id} fehlt"
+authority:
+  description: "Die Änderungen an Kanälen prüfen, die auf Bestätigung warten"
+  example: "/yui authority pending"

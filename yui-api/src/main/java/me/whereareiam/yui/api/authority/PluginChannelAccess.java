@@ -1,0 +1,28 @@
+package me.whereareiam.yui.api.authority;
+
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.authority.AccessEntry;
+import me.whereareiam.yui.api.authority.ChannelAccess;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+
+/**
+ * A plugin's {@link ChannelAccess}: every path it names is qualified with the plugin's id ({@code rooms:rooms.123.access}),
+ * so Yui knows whose channels to let go when the plugin stops.
+ */
+@RequiredArgsConstructor
+public class PluginChannelAccess implements ChannelAccess {
+	private final @NotNull String pluginId;
+	private final @NotNull ChannelAccess delegate;
+
+	@Override
+	public void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries) {
+		delegate.keep(channel, path.startsWith(pluginId + ":") ? path : pluginId + ":" + path, entries);
+	}
+
+	@Override
+	public void release(long channel) {
+		delegate.release(channel);
+	}
+}

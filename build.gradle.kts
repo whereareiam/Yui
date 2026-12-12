@@ -37,6 +37,8 @@ shipshape {
         "A stopping plugin's parts are each undone whatever another throws, so one failure leaves none registered")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.onboarding.journey.JourneyFollowUp",
         "The follow-up runs once a minute on its own thread; a failure is logged so the next minute checks again")
+    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.authority.access.AuthorityWorker",
+        "Authority changes Discord on its own thread; a failure is logged, or handed to whoever waits for it, so the next work runs")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.plugin.PluginLibraries",
         "Chassis' preparation of a plugin's loader declares Exception; whatever it throws names the plugin whose libraries failed")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.command.executor.ReloadCommand",

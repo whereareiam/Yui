@@ -27,6 +27,8 @@ import me.whereareiam.yui.api.model.config.style.StyleColor;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.api.type.ConversationType;
+import me.whereareiam.yui.api.type.authority.AccessLevel;
+import me.whereareiam.yui.api.type.authority.DeclaredChannelType;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.api.type.update.UpdateWarning;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
@@ -102,6 +104,9 @@ public final class ConfigModule extends SimpleModule {
 		camelCase(UpdateWarning.class);
 		camelCase(AuditCategory.class);
 		camelCase(ConversationType.class);
+
+		camelCase(AccessLevel.class);
+		camelCase(DeclaredChannelType.class);
 		camelCaseKeys(AuditCategory.class);
 	}
 

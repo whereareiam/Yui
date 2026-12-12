@@ -1,0 +1,75 @@
+package me.whereareiam.yui.adapter.database.adapter;
+
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.adapter.database.entity.AuthorityChannelEntity;
+import me.whereareiam.yui.adapter.database.entity.AuthorityOverwriteEntity;
+import me.whereareiam.yui.adapter.database.repository.AuthorityChannelRepository;
+import me.whereareiam.yui.adapter.database.repository.AuthorityOverwriteRepository;
+import me.whereareiam.yui.api.persistence.core.AuthorityPersistence;
+import org.jetbrains.annotations.NotNull;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Keeps the channels Yui made in {@code yui_authority_channels} and the overwrites it wrote in
+ * {@code yui_authority_overwrites}.
+ */
+@Service
+@Transactional
+@RequiredArgsConstructor
+public class AuthorityPersistenceAdapter implements AuthorityPersistence {
+	private final @NotNull AuthorityChannelRepository channels;
+	private final @NotNull AuthorityOverwriteRepository overwrites;
+
+	@Override
+	@Transactional(readOnly = true)
+	public @NotNull Map<String, Long> madeChannels() {
+		return channels.findAll().stream().collect(Collectors.toMap(
+				AuthorityChannelEntity::getKey, AuthorityChannelEntity::getChannelId, (first, second) -> first, LinkedHashMap::new
+		));
+	}
+
+	@Override
+	public void madeChannel(@NotNull String key, long channel) {
+		channels.save(new AuthorityChannelEntity(key, channel));
+	}
+
+	@Override
+	public void forgetChannel(@NotNull String key) {
+		channels.deleteById(key);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public @NotNull Set<Long> overwrites(long channel) {
+		return overwrites.findByChannelId(channel).stream().map(AuthorityOverwriteEntity::getMemberId).collect(Collectors.toSet());
+	}
+
+	@Override
+	public void wroteOverwrites(long channel, @NotNull Set<Long> members) {
+		overwrites.saveAll(members.stream().map(member -> new AuthorityOverwriteEntity(channel, member)).toList());
+	}
+
+	@Override
+	public void forgetOverwrites(long channel, @NotNull Set<Long> members) {
+		overwrites.deleteAllById(members.stream().map(member -> new AuthorityOverwriteEntity.Key(channel, member)).toList());
+	}
+
+	@Override
+	public void forgetChannelOverwrites(long channel) {
+		overwrites.deleteByChannelId(channel);
+	}
+
+	@Override
+	public @NotNull Set<Long> forgetMember(long member) {
+		var kept = overwrites.findByMemberId(member);
+		overwrites.deleteAll(kept);
+
+		return kept.stream().map(AuthorityOverwriteEntity::getChannelId).collect(Collectors.toSet());
+	}
+}
