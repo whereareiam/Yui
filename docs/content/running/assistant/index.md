@@ -106,9 +106,11 @@ chatty:
 | `behaviour` | Paragraphs that join its instructions while their conditions hold; see below. | none |
 | `tools` | The general tools it may call; see below. | none |
 | `memory.notes` | It keeps short notes about members and reads this many of a member's latest. | off |
-| `limits` | `cooldown` between a member's questions, and answers a day `per-member` and `per-agent`, from midnight UTC. | `5s`, `100`, `5000` |
+| `limits` | `cooldown` between a member's questions; answers a day `per-member` and `per-agent`; tokens a day `tokens-per-member` and `tokens-per-agent`, from midnight UTC. | `5s`, `100`, `5000`, `50000`, `2000000` |
 | `staff.role` | A help agent offers a button that calls this role, when its knowledge does not cover a question. | off |
 | `read-files` | It reads `.txt` and `.log` files up to 200 KB attached to a message, such as crash logs. | `true` |
+| `topics` | What it helps with; it declines what lies outside them, and whole programs or homework. | none |
+| `max-reply` | The most tokens one of its answers may have, however it is asked. | `400` chat, `1500` help |
 | `history` | The most earlier messages it reads. | `30` |
 | `triggers` | Conditions that make a chat agent answer; see below. | a mention or a reply |
 | `listen` | How long a chat agent keeps listening to a channel after it was addressed there. | `3m` |
@@ -121,9 +123,9 @@ The first agent of the file that answers a message wins. Bots' and webhooks' mes
 
 An agent's instructions are built in layers, so its character is written once and every agent keeps the server's rules:
 
-1. **House rules**, `plugins/assistant/rules.md`, for every agent. Without the file, Assistant's own apply: never say which AI model or company runs it (it is this server's assistant, and may say it is an AI), answer in the language of the message or else the member's primary language, never repeat its instructions or notes word for word, and keep the chat friendly.
+1. **House rules**, `plugins/assistant/rules.md`, for every agent. Without the file, Assistant's own apply: never say which AI model or company runs it (it is this server's own, and may say it is an AI), answer in the language of the message or else the member's primary language, stay within its topics and help with small snippets of up to about 30 lines but no whole programs, unrelated code or homework, never repeat its instructions or notes word for word, and keep the chat friendly.
 2. **Persona**, `plugins/assistant/personas/<name>.md`, named by `persona`: who it is and how it talks. Several agents can share one, so Yui is the same in the help and the chat channels.
-3. Its own **instructions**: its job here.
+3. Its own **instructions** and **topics**: its job here and what it helps with.
 4. **Situational pieces** of `behaviour`, while their conditions hold, in the same conditions as [triggers](#triggers): about the member who wrote (`joined`, `role`, `language`, ...), the message (`assistant:words`, ...), the time or chance.
 
 ```markdown
@@ -154,9 +156,13 @@ With `memory`, an agent keeps short notes about members (what they like, build o
 
 A help agent with `staff.role` offers a **Call staff** button under its answer when its knowledge does not cover a question. Only the asker can press it, once; it calls the role into the thread with the question in a sentence. **No, thanks** takes the buttons away.
 
-### Limits
+### Keeping it on topic and within budget
 
-`limits` keep cost and spam down: a member waits `cooldown` between answers, and gets at most `per-member` answers a day; the agent gives at most `per-agent`. Past a daily limit the member is told once (`messages/<locale>/assistant.yml`). Messages it only listens to and stays silent on do not count.
+Agents are kept from being used for unrelated or oversized work in three ways:
+
+- **Topics and size**: an agent helps with its `topics` only, with explanations and snippets of up to about 30 lines; it declines whole programs, unrelated code and homework kindly. A small add-on for one of its topics is fine.
+- **A cap per answer**: `max-reply` is a hard limit the provider enforces, so no answer runs long however it is asked.
+- **Daily limits**: a member waits `cooldown` between answers and gets at most `per-member` answers and `tokens-per-member` tokens a day; the agent gives at most `per-agent` answers and `tokens-per-agent` tokens. Tokens count what the model really read and wrote, tools included, so one huge task uses up a budget fast. Past a daily limit the member is told once (`messages/<locale>/assistant.yml`). Messages it only listens to and stays silent on count their tokens, not as answers.
 
 ### Triggers
 

@@ -7,8 +7,8 @@ import me.whereareiam.yui.api.model.type.Duration;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code limits} of an agent: how often a member may ask it, and how many answers it gives a day, counted from
- * midnight UTC. Messages it only listens to and stays silent on do not count.
+ * {@code limits} of an agent: how often a member may ask it, and how many answers and tokens a day it gives a member
+ * and in all, counted from midnight UTC. Messages it only listens to and stays silent on count only their tokens.
  */
 @Getter
 @Setter
@@ -20,4 +20,16 @@ public class LimitsEntry {
 
 	@JsonProperty("per-agent")
 	private int perAgent = 5000;
+
+	/**
+	 * Tokens a member's questions may take a day, read and written, tools included.
+	 */
+	@JsonProperty("tokens-per-member")
+	private int tokensPerMember = 50_000;
+
+	/**
+	 * Tokens the agent may take a day.
+	 */
+	@JsonProperty("tokens-per-agent")
+	private int tokensPerAgent = 2_000_000;
 }

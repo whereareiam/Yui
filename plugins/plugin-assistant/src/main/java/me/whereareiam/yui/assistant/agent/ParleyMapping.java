@@ -65,6 +65,7 @@ public final class ParleyMapping {
 				.instructions(instructions)
 				.historyLimit(entry.getHistory())
 				.toolRounds(entry.getToolRounds())
+				.maxReply(entry.getMaxReply())
 				.build();
 	}
 

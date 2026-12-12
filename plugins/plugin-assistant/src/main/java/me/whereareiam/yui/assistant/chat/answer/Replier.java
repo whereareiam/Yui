@@ -4,9 +4,9 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.parley.exception.ParleyException;
+import me.whereareiam.parley.model.answer.Reply;
 import me.whereareiam.parley.model.chat.Attachment;
 import me.whereareiam.parley.model.chat.Exchange;
-import me.whereareiam.parley.model.chat.Reply;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.assistant.agent.AgentRoster;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
@@ -99,9 +99,10 @@ public class Replier {
 			BoundFeatures bound = features.of(agent, message, Addressing.heard(message, quiet));
 			Reply reply = agent.agent(bound.getFeatures()).respond(exchange(message, address));
 			String answer = reply.getText().strip();
-			if (answer.isEmpty() || answer.equals(Instructions.SKIP)) return;
+			boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);
+			limits.spend(agent, member, reply.getUsage().total(), !silent);
+			if (silent) return;
 
-			limits.spend(agent, member);
 			send(message, parts(answer), buttons(agent, message, bound));
 		} catch (ParleyException failure) {
 			log.warn("[Assistant] {} could not answer: {}", agent.getName(), failure.getMessage());
