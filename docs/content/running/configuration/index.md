@@ -7,6 +7,7 @@ Yui reads its configuration from YAML files in its folder and never writes them.
 
 ```text
 settings.yml          the bot's token, your server, the default language, the updater
+atlas/                names for the server's roles, channels and categories, see Atlas
 persistence.yml       the database
 languages.yml         the languages members may say they speak
 audiences.yml         named lists of conditions, see Permissions
@@ -20,7 +21,7 @@ messages/<locale>/    texts, see Texts
 plugins/<id>/         each plugin's own files, the same shape
 ```
 
-Durations are written `30s`, `15m`, `2h`, `1d` or combined, `1h30m`. Ids of roles, channels and users are written as strings in quotes.
+Durations are written `30s`, `15m`, `2h`, `1d` or combined, `1h30m`. Roles, channels, categories, users and emoji are written as [Atlas](../atlas/index.md) names, or as ids in quotes. The server in `settings.yml` is always its id.
 
 ## settings.yml
 
@@ -66,7 +67,7 @@ The languages members may say they speak, by Discord locale. A listed language i
 ```yaml
 en-US:
   emoji: "🇺🇸"
-  role: "123456789012345678"
+  role: english
 de:
   emoji: "🇩🇪"
 ```

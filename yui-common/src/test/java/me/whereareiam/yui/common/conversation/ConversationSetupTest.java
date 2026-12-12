@@ -1,5 +1,6 @@
 package me.whereareiam.yui.common.conversation;
 
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
@@ -19,7 +20,7 @@ class ConversationSetupTest {
 	@BeforeEach
 	void setUp() {
 		config = new ConversationsTemplate().supply(new Conversations());
-		config.getTypes().getThread().setParent("789");
+		config.getTypes().getThread().setParent(ChannelRef.of("789"));
 	}
 
 	@Test
@@ -27,7 +28,7 @@ class ConversationSetupTest {
 		ConversationSetup setup = ConversationSetup.of(config, ConversationOptions.none(), 1);
 
 		assertEquals(List.of(ConversationType.DIRECT, ConversationType.THREAD, ConversationType.CHANNEL), setup.getVia());
-		assertEquals("789", setup.getParent());
+		assertEquals(ChannelRef.of("789"), setup.getParent());
 		assertSame(config.getDefaults().getClose(), setup.getClose());
 	}
 
@@ -52,10 +53,10 @@ class ConversationSetupTest {
 		Conversations.Close close = new Conversations.Close();
 		close.setIdle(Duration.parse("5m"));
 
-		ConversationOptions options = ConversationOptions.builder().parent("456").close(close).mention(false).build();
+		ConversationOptions options = ConversationOptions.builder().parent(ChannelRef.of("456")).close(close).mention(false).build();
 		ConversationSetup setup = ConversationSetup.of(config, options, 1);
 
-		assertEquals("456", setup.getParent());
+		assertEquals(ChannelRef.of("456"), setup.getParent());
 		assertSame(close, setup.getClose());
 		assertEquals(false, setup.isMention());
 		assertSame(config.getDefaults().getLimit(), setup.getLimit());

@@ -14,13 +14,13 @@ A conversation is Yui talking with one or more members for one purpose, such as 
 ```yaml
 types:
   thread:
-    parent: "123456789012345678"
+    parent: onboarding
   channel:
-    categories: ["123456789012345679"]
+    categories: conversations
 defaults:
   via: [direct, thread, channel]
   mention: true
-  staff: ["123456789012345680"]
+  staff: staff
   close:
     idle: 15m
     after: 2h
@@ -34,7 +34,7 @@ defaults:
 ```
 
 - `types.<type>.enabled: false` never uses a type. A thread needs `parent`, a channel at least one category, before it can open; `thread.archive` (`1h`) is how long a thread stays without messages before Discord archives it.
-- `staff` are roles that see every conversation and can help in it.
+- `staff` are roles that see every conversation and can help in it. `parent`, `categories` and `staff` are [Atlas](../atlas/index.md) names or ids; a name may stand for several categories or roles.
 - `close` closes a conversation once it was `idle` for that long or open `after` that long, posting a warning `warn` before.
 - `limit` keeps a member to `open` conversations of a purpose at once, and waits `cooldown` before they get the next.
 - `transcript` sends the conversation's messages to the audit trail, or to the member, when it closes.

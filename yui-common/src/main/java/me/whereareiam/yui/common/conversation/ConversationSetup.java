@@ -3,6 +3,8 @@ package me.whereareiam.yui.common.conversation;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Value;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.type.ConversationType;
@@ -27,10 +29,10 @@ public class ConversationSetup {
 	/**
 	 * The channel a thread is made under.
 	 */
-	@Nullable String parent;
+	@Nullable ChannelRef parent;
 
 	boolean mention;
-	@NotNull List<String> staff;
+	@NotNull List<RoleRef> staff;
 	Conversations.@NotNull Close close;
 	Conversations.@NotNull Limit limit;
 	Conversations.@NotNull Transcript transcript;

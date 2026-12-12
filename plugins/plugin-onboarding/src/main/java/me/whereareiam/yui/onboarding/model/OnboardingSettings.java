@@ -3,6 +3,7 @@ package me.whereareiam.yui.onboarding.model;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
 import me.whereareiam.yui.onboarding.type.EarlierMembers;
@@ -28,7 +29,7 @@ import java.util.List;
  *     enabled: true
  *     after: 1d
  *     action: kick
- * verified-role: "123456789012345678"
+ * verified-role: verified
  * }</pre>
  */
 @Getter
@@ -48,10 +49,10 @@ public class OnboardingSettings {
 	private final @NotNull FollowUp followUp;
 
 	/**
-	 * The role a verified member holds; without one, members are verified and hold nothing.
+	 * The role a verified member holds, an Atlas name or an id; without one, members are verified and hold nothing.
 	 */
 	@JsonProperty("verified-role")
-	private final @Nullable String verifiedRole;
+	private final @Nullable RoleRef verifiedRole;
 
 	public OnboardingSettings() {
 		this(new Triggers(), EarlierMembers.ASK_ONCE, new FollowUp(), null);
@@ -62,7 +63,7 @@ public class OnboardingSettings {
 			@JsonProperty("triggers") @NotNull Triggers triggers,
 			@JsonProperty("earlier-members") @NotNull EarlierMembers earlierMembers,
 			@JsonProperty("follow-up") @NotNull FollowUp followUp,
-			@JsonProperty("verified-role") @Nullable String verifiedRole
+			@JsonProperty("verified-role") @Nullable RoleRef verifiedRole
 	) {
 		this.triggers = triggers;
 		this.earlierMembers = earlierMembers;

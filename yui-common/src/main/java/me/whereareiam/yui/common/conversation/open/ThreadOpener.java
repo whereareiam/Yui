@@ -1,6 +1,9 @@
 package me.whereareiam.yui.common.conversation.open;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.atlas.Atlas;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
@@ -30,6 +33,7 @@ import java.util.concurrent.CompletableFuture;
 public class ThreadOpener implements ConversationOpener {
 	private final @NotNull JDA jda;
 	private final @NotNull ObjectProvider<Conversations> config;
+	private final @NotNull Atlas atlas;
 
 	@Override
 	public ConversationType type() {
@@ -38,10 +42,10 @@ public class ThreadOpener implements ConversationOpener {
 
 	@Override
 	public CompletableFuture<OpenConversation> open(String purpose, Set<Long> members, ConversationSetup setup) {
-		String parentId = setup.getParent();
-		TextChannel parent = parentId == null ? null : jda.getTextChannelById(parentId);
+		ChannelRef parentRef = setup.getParent();
+		TextChannel parent = parentRef == null ? null : jda.getTextChannelById(atlas.id(parentRef));
 		if (parent == null)
-			return CompletableFuture.failedFuture(new IllegalStateException("No text channel " + parentId + " to make threads under"));
+			return CompletableFuture.failedFuture(new IllegalStateException("No text channel " + parentRef + " to make threads under"));
 
 		Conversations.Thread thread = config.getObject().getTypes().getThread();
 		String name = Objects.requireNonNullElse(setup.getTexts().getName(), purpose);
@@ -65,9 +69,11 @@ public class ThreadOpener implements ConversationOpener {
 
 	private CompletableFuture<?> join(ThreadChannel channel, Set<Long> members, ConversationSetup setup) {
 		Set<Long> people = new LinkedHashSet<>(members);
-		for (String staff : setup.getStaff()) {
-			Role role = channel.getGuild().getRoleById(staff);
-			if (role != null) channel.getGuild().getMembersWithRoles(role).stream().map(Member::getIdLong).forEach(people::add);
+		for (RoleRef staff : setup.getStaff()) {
+			for (long id : atlas.ids(staff)) {
+				Role role = channel.getGuild().getRoleById(id);
+				if (role != null) channel.getGuild().getMembersWithRoles(role).stream().map(Member::getIdLong).forEach(people::add);
+			}
 		}
 
 		CompletableFuture<?> joined = CompletableFuture.allOf(people.stream()

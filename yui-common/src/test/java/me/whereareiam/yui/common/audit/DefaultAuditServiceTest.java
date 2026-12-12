@@ -1,5 +1,7 @@
 package me.whereareiam.yui.common.audit;
 
+import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.config.audit.AuditRoute;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
 import me.whereareiam.yui.api.model.config.settings.Settings;
@@ -50,7 +52,8 @@ class DefaultAuditServiceTest {
 		ObjectProvider<Settings> settingsProvider = mock(ObjectProvider.class);
 		when(settingsProvider.getObject()).thenReturn(settings);
 
-		service = new DefaultAuditService(provider, stores, settingsProvider, mock(JDA.class), Clock.fixed(NOW, ZoneOffset.UTC));
+		service = new DefaultAuditService(provider, stores, settingsProvider, mock(JDA.class), Clock.fixed(NOW, ZoneOffset.UTC),
+				MappedAtlas.empty());
 	}
 
 	@Test
@@ -124,7 +127,7 @@ class DefaultAuditServiceTest {
 
 	private static AuditTrail.Category category(String channel) {
 		AuditTrail.Category category = new AuditTrail.Category();
-		category.setChannel(channel);
+		category.setChannel(ChannelRef.of(channel));
 
 		return category;
 	}

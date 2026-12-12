@@ -1,9 +1,11 @@
 package me.whereareiam.yui.adapter.command.message;
 
+import me.whereareiam.configura.Configura;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.issue.Issue;
 import me.whereareiam.yui.adapter.command.parsing.definition.UsageArgument;
+import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.command.CommandTexts;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.TextService;
@@ -59,7 +61,8 @@ class CommandMessagesTest {
 
 	@Test
 	void everyCoreCommand_HasItsDescriptionExampleAndArguments() {
-		Commands commands = new CommandsTemplate(ConfiguraConfiguration.build(ConfigurationType.YAML)).supply(new Commands());
+		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
+		Commands commands = new CommandsTemplate(configura).supply(new Commands());
 		assertFalse(commands.getCommands().isEmpty());
 
 		List<String> missing = new ArrayList<>();

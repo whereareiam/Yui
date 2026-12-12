@@ -5,12 +5,14 @@ import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.common.config.template.ConversationsTemplate;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 /**
  * Reads {@code conversations.yml}. A thread's {@code archive} must be one of Discord's: 1h, 24h, 3d or 1w.
  */
 @Component
+@DependsOn("atlasProvider")
 public class ConversationsProvider extends DefaultConfigProvider<Conversations> {
 	@Autowired
 	private ConversationsTemplate template;

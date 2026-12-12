@@ -230,3 +230,13 @@ audit:
   empty: "Подходящих сохранённых записей нет."
   disabled: "Журнал аудита не сохраняется; включи store в audit.yml."
   line: "**{posted}** · {category, select, MEMBERS {участники} MODERATION {модерация} SYSTEM {система} other {{category}}} · `{entry}`"
+atlas:
+  description: "Показать имена Atlas и то, что они означают на сервере"
+  example: "/yui atlas roles"
+  variables:
+    kind: "Вид, например roles, channels или categories; без него — сколько имён у каждого вида"
+  title: "Atlas: {plural}"
+  empty: "Ни одно имя из atlas/ не имеет этого вида."
+  unknown: "Atlas не знает вида {asked}. Виды: {known}"
+  line: "`{name}` → {things}"
+  missing: "⚠️ {id} нет"

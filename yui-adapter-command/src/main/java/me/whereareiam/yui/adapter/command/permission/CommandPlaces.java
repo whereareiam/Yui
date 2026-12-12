@@ -10,6 +10,7 @@ import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -22,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * ({@code commands.clear.requires[0].audience}).
  */
 @Component
+@DependsOn("atlasProvider")
 @RequiredArgsConstructor
 public class CommandPlaces implements Reloadable {
 	private final @NotNull Conditions conditions;

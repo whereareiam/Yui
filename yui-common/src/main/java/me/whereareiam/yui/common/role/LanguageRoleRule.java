@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.role;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.event.fluctlight.FluctlightClearedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageAddedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageRemovedEvent;
@@ -33,6 +34,7 @@ import java.util.Set;
 public class LanguageRoleRule {
 	private final @NotNull FactRoles roles;
 	private final @NotNull LanguagesProvider languagesProvider;
+	private final @NotNull Atlas atlas;
 
 	@TransactionalEventListener
 	public void onLanguageChanged(@NotNull FluctlightLanguageChangedEvent event) {
@@ -84,7 +86,7 @@ public class LanguageRoleRule {
 
 	private Optional<String> role(DiscordLocale language) {
 		return languagesProvider.get().get(language)
-				.map(Language::getRoleId)
-				.filter(role -> !role.isBlank());
+				.map(Language::getRole)
+				.map(role -> String.valueOf(atlas.id(role)));
 	}
 }

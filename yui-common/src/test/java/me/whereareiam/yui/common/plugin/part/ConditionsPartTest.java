@@ -5,6 +5,7 @@ import me.whereareiam.chassis.model.ExtensionDescriptor;
 import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
+import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
@@ -29,7 +30,7 @@ class ConditionsPartTest {
 	@Test
 	void aPluginsAudiences_AreNamedUnderItsId() throws Exception {
 		Files.writeString(folder.resolve("audiences.yml"), "staff:\n  - permission: MANAGE_ROLES\n");
-		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML);
+		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
 		Conditions conditions = new PermissionConfiguration().conditions(configura, List.of(new PermissionCondition()));
 		ExtensionContext extension = extension("onboarding");
 		GenericApplicationContext plugin = new GenericApplicationContext();

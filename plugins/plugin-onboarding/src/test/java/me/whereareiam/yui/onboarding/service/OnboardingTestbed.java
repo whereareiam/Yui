@@ -1,6 +1,7 @@
 package me.whereareiam.yui.onboarding.service;
 
 import lombok.Getter;
+import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
 import me.whereareiam.yui.api.journey.InMemoryJourneyService;
 import me.whereareiam.yui.api.message.KeyTextService;
@@ -54,7 +55,7 @@ public final class OnboardingTestbed {
 	 * @param channel    where every conversation is held
 	 */
 	public OnboardingTestbed(OnboardingSettings onboarding, MessageChannel channel) {
-		VerifiedMembers verified = new VerifiedMembers(members, roles, provider(onboarding), event -> {});
+		VerifiedMembers verified = new VerifiedMembers(members, roles, provider(onboarding), event -> {}, MappedAtlas.empty());
 		Settings settings = new Settings();
 		settings.setGuild("1");
 

@@ -230,3 +230,13 @@ audit:
   empty: "Kein gespeicherter Eintrag passt."
   disabled: "Das Audit-Protokoll wird nicht gespeichert; schalte store in audit.yml ein."
   line: "**{posted}** · {category, select, MEMBERS {Mitglieder} MODERATION {Moderation} SYSTEM {System} other {{category}}} · `{entry}`"
+atlas:
+  description: "Die Namen von Atlas auflisten und wofür sie im Server stehen"
+  example: "/yui atlas roles"
+  variables:
+    kind: "Die Art, etwa roles, channels oder categories; ohne sie, wie viele Namen jede Art hat"
+  title: "Atlas: {plural}"
+  empty: "Kein Name aus atlas/ hat diese Art."
+  unknown: "Atlas kennt keine Art namens {asked}. Arten: {known}"
+  line: "`{name}` → {things}"
+  missing: "⚠️ {id} fehlt"

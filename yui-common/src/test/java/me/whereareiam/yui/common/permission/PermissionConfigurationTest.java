@@ -7,11 +7,13 @@ import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.conditia.model.Situation;
 import me.whereareiam.conditia.result.Verdict;
 import me.whereareiam.configura.Configura;
+import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.Audiences;
 import me.whereareiam.yui.api.permission.Actor;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.type.ConfigurationType;
+import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.config.template.AudiencesTemplate;
 import me.whereareiam.yui.common.permission.type.interaction.ChannelTypeCondition;
@@ -21,6 +23,7 @@ import me.whereareiam.yui.common.permission.type.member.PermissionCondition;
 import me.whereareiam.yui.common.permission.type.member.RoleCondition;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.ChannelType;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
@@ -34,7 +37,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -46,14 +49,17 @@ import static org.mockito.Mockito.when;
  * A command's {@code requires:} as Yui binds and checks it: Conditia with Yui's core types and audiences.
  */
 class PermissionConfigurationTest {
+	private static final MappedAtlas ATLAS = MappedAtlas.empty().with("staff", DiscordKind.ROLE, 10L, 11L);
+
 	private Configura configura;
 	private Conditions conditions;
 
 	@BeforeEach
 	void setUp() {
-		configura = ConfiguraConfiguration.build(ConfigurationType.YAML);
+		configura = ConfiguraConfiguration.build(ConfigurationType.YAML, () -> ATLAS);
 		conditions = new PermissionConfiguration().conditions(configura, List.of(
-				new PermissionCondition(), new RoleCondition(), new LanguageCondition(), new ScopeCondition(), new ChannelTypeCondition()
+				new PermissionCondition(), new RoleCondition(ATLAS), new LanguageCondition(), new ScopeCondition(),
+				new ChannelTypeCondition()
 		));
 		Audiences audiences = new AudiencesTemplate(configura).supply(new Audiences());
 		audiences.all().forEach(conditions::name);
@@ -94,6 +100,19 @@ class PermissionConfigurationTest {
 	}
 
 	@Test
+	void role_ANameHoldsWithAnyOfItsRoles() throws IOException {
+		DeferredPlace staff = place("- role: staff");
+
+		assertTrue(check(staff, member(11L), ChannelType.TEXT).passed());
+		assertFalse(check(staff, member(12L), ChannelType.TEXT).passed());
+	}
+
+	@Test
+	void role_ANameAtlasDoesNotKnow_StopsBinding() {
+		assertThrows(ConditionException.class, () -> place("- role: moderators"));
+	}
+
+	@Test
 	void anUnknownType_StopsBinding() {
 		assertThrows(ConditionException.class, () -> place("- owns: product"));
 	}
@@ -123,6 +142,15 @@ class PermissionConfigurationTest {
 		Member member = mock(Member.class);
 		Set<Permission> held = Set.of(permissions);
 		when(member.hasPermission(anyCollection())).thenAnswer(call -> held.containsAll(call.<Collection<Permission>>getArgument(0)));
+
+		return member;
+	}
+
+	private static Member member(long heldRole) {
+		Role role = mock(Role.class);
+		when(role.getIdLong()).thenReturn(heldRole);
+		Member member = mock(Member.class);
+		when(member.getRoles()).thenReturn(List.of(role));
 
 		return member;
 	}

@@ -1,6 +1,7 @@
 package me.whereareiam.yui.interests.service;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.model.FactRole;
 import me.whereareiam.yui.api.service.FactRoles;
 import me.whereareiam.yui.interests.entity.TopicPickEntity;
@@ -28,6 +29,7 @@ public class TopicPicks {
 	private final TopicPickRepository picks;
 	private final FactRoles roles;
 	private final ObjectProvider<Topics> topics;
+	private final Atlas atlas;
 
 	/**
 	 * @return the ids of the topics the member picked
@@ -77,8 +79,8 @@ public class TopicPicks {
 
 	private Optional<FactRole> hold(String topic, boolean holds) {
 		Topic offered = topics.getObject().all().get(topic);
-		if (offered == null || offered.getRoleId() == null || offered.getRoleId().isBlank()) return Optional.empty();
+		if (offered == null || offered.getRole() == null) return Optional.empty();
 
-		return Optional.of(new FactRole(offered.getRoleId(), holds, "topic " + topic));
+		return Optional.of(new FactRole(String.valueOf(atlas.id(offered.getRole())), holds, "topic " + topic));
 	}
 }

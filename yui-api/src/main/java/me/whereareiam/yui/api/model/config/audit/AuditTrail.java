@@ -2,6 +2,7 @@ package me.whereareiam.yui.api.model.config.audit;
 
 import lombok.Getter;
 import lombok.Setter;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.AuditCategory;
 import org.jetbrains.annotations.NotNull;
@@ -45,7 +46,7 @@ public class AuditTrail {
 	 * @param entry    the entry, such as {@code member.leave}
 	 * @return the channel id, or empty when the entry is not posted
 	 */
-	public @NotNull Optional<String> channel(@NotNull AuditCategory category, @NotNull String entry) {
+	public @NotNull Optional<ChannelRef> channel(@NotNull AuditCategory category, @NotNull String entry) {
 		AuditRoute route = entries.getOrDefault(entry, new AuditRoute.To(category));
 
 		return switch (route) {
@@ -77,6 +78,6 @@ public class AuditTrail {
 	@Getter
 	@Setter
 	public static class Category {
-		private @Nullable String channel;
+		private @Nullable ChannelRef channel;
 	}
 }

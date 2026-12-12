@@ -1,6 +1,8 @@
 package me.whereareiam.yui.onboarding.service;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.atlas.Atlas;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.FactRole;
 import me.whereareiam.yui.api.service.FactRoles;
 import me.whereareiam.yui.onboarding.api.MemberVerifiedEvent;
@@ -30,6 +32,7 @@ public class VerifiedMembers {
 	private final FactRoles roles;
 	private final ObjectProvider<OnboardingSettings> settings;
 	private final ApplicationEventPublisher events;
+	private final Atlas atlas;
 	private final Clock clock = Clock.systemUTC();
 
 	public boolean isVerified(long member) {
@@ -61,9 +64,9 @@ public class VerifiedMembers {
 	}
 
 	private void hold(long member, boolean holds) {
-		String role = settings.getObject().getVerifiedRole();
-		if (role == null || role.isBlank()) return;
+		RoleRef role = settings.getObject().getVerifiedRole();
+		if (role == null) return;
 
-		roles.hold(member, List.of(new FactRole(role, holds, FACT)));
+		roles.hold(member, List.of(new FactRole(String.valueOf(atlas.id(role)), holds, FACT)));
 	}
 }

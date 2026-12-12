@@ -70,7 +70,7 @@ read.
 
 Areas for server owners and members:
 
-`Audit`, `Commands`, `Configuration`, `Database`, `Journeys`, `Languages`, `Plugins`, `Roles`, `Updates`,
+`Atlas`, `Audit`, `Commands`, `Configuration`, `Database`, `Journeys`, `Languages`, `Plugins`, `Roles`, `Updates`,
 `Onboarding`
 
 - reuse an existing area whenever one fits; a new command is `Commands`, a new setting in a plugin's file belongs to

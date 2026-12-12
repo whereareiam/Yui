@@ -8,6 +8,7 @@ import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.config.Audiences;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
@@ -19,6 +20,7 @@ import java.util.Set;
  * deny until it comes back.
  */
 @Component
+@DependsOn("atlasProvider")
 @RequiredArgsConstructor
 public class AudienceNames implements Reloadable {
 	private final @NotNull Conditions conditions;

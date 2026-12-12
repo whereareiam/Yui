@@ -1,5 +1,7 @@
 package me.whereareiam.yui.onboarding.model;
 
+import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
@@ -25,7 +27,7 @@ class OnboardingSettingsTest {
 	@TempDir
 	Path folder;
 
-	private final ConfiguraReader reader = new ConfiguraReader(ConfiguraConfiguration.build(ConfigurationType.YAML));
+	private final ConfiguraReader reader = new ConfiguraReader(ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty));
 
 	@Test
 	void theAgreedShape_IsRead() throws IOException {
@@ -51,7 +53,7 @@ class OnboardingSettingsTest {
 		assertEquals(List.of(1L, 2L), settings.getFollowUp().getReminders().stream().map(Duration::toDays).toList());
 		assertEquals(Duration.ofDays(3), settings.getFollowUp().getDeadline().getAfter());
 		assertEquals(DeadlineAction.NOTHING, settings.getFollowUp().getDeadline().getAction());
-		assertEquals("123456789012345678", settings.getVerifiedRole());
+		assertEquals(RoleRef.of("123456789012345678"), settings.getVerifiedRole());
 	}
 
 	@Test

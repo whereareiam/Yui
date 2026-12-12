@@ -8,6 +8,7 @@ import me.whereareiam.yui.common.config.provider.DefaultConfigProvider;
 import me.whereareiam.yui.common.config.template.CommandsTemplate;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -18,6 +19,7 @@ import java.util.Map;
  * provide.
  */
 @Component
+@DependsOn("atlasProvider")
 public class CommandsProvider extends DefaultConfigProvider<Commands> implements DefinitionProvider {
 	@Autowired
 	private CommandsTemplate template;

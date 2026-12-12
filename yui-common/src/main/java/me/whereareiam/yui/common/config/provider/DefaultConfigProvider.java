@@ -69,4 +69,21 @@ public abstract class DefaultConfigProvider<T> extends ConfigProvider<T> {
 
 		return configura.readNode(file);
 	}
+
+	/**
+	 * Reads any file as a tree, such as one of a folder of the provider's.
+	 *
+	 * @param file the file
+	 * @return its content
+	 */
+	protected @NotNull JsonNode readNode(@NotNull Path file) {
+		return configura.readNode(file);
+	}
+
+	/**
+	 * @return the extension of configuration files, with its dot, such as {@code .yml}
+	 */
+	protected @NotNull String extension() {
+		return configura.extension();
+	}
 }

@@ -2,8 +2,13 @@ package me.whereareiam.yui.common.config;
 
 import me.whereareiam.configura.Configura;
 import me.whereareiam.configura.exception.ConfigException;
+import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.atlas.ref.CategoryRef;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.model.config.Commands;
+import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
 import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.model.config.settings.Settings;
@@ -12,8 +17,10 @@ import me.whereareiam.yui.api.model.config.style.StyleColor;
 import me.whereareiam.yui.api.model.config.style.embed.EmbedStyle;
 import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.api.type.ConfigurationType;
+import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.api.type.update.UpdateWarning;
+import me.whereareiam.yui.common.config.template.ConversationsTemplate;
 import me.whereareiam.yui.common.config.template.SettingsTemplate;
 import me.whereareiam.yui.common.config.template.style.EmbedsTemplate;
 import me.whereareiam.yui.common.config.template.style.PaletteTemplate;
@@ -27,14 +34,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Reads files the way Yui's providers do, through the instance {@link ConfiguraConfiguration} builds.
@@ -47,7 +53,7 @@ class ConfiguraConfigurationTest {
 
 	@BeforeEach
 	void setUp() {
-		configura = ConfiguraConfiguration.build(ConfigurationType.YAML);
+		configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
 	}
 
 	@Test
@@ -104,8 +110,54 @@ class ConfiguraConfigurationTest {
 		Languages languages = configura.merge(file("languages"), new Languages());
 
 		assertEquals(List.of(DiscordLocale.GERMAN, DiscordLocale.ENGLISH_US), List.copyOf(languages.all().keySet()));
-		assertEquals("200", languages.get(DiscordLocale.ENGLISH_US).orElseThrow().getRoleId());
-		assertNull(languages.get(DiscordLocale.GERMAN).orElseThrow().getRoleId());
+		assertEquals("200", languages.get(DiscordLocale.ENGLISH_US).orElseThrow().getRole().getText());
+		assertNull(languages.get(DiscordLocale.GERMAN).orElseThrow().getRole());
+	}
+
+	@Test
+	void references_AreCheckedAgainstAtlasWhenTheFileIsRead() throws IOException {
+		Configura named = ConfiguraConfiguration.build(ConfigurationType.YAML, () -> MappedAtlas.empty()
+				.with("russian", DiscordKind.ROLE, 1206929308355137597L)
+				.with("staff", DiscordKind.ROLE, 1L, 2L)
+				.with("conversations", DiscordKind.CATEGORY, 3L, 4L, 5L));
+		write("languages.yml", """
+				ru:
+				  role: russian
+				de:
+				  role: "1206929557987401740"
+				""");
+		write("conversations.yml", """
+				types:
+				  channel:
+				    categories: conversations
+				defaults:
+				  staff: staff
+				""");
+
+		Languages languages = named.merge(file("languages"), new Languages());
+		Conversations conversations = named.merge(file("conversations"), new ConversationsTemplate().supply(new Conversations()));
+
+		assertEquals(RoleRef.of("russian"), languages.get(DiscordLocale.RUSSIAN).orElseThrow().getRole());
+		assertEquals(List.of(CategoryRef.of("conversations")), conversations.getTypes().getChannel().getCategories());
+		assertEquals(List.of(RoleRef.of("staff")), conversations.getDefaults().getStaff());
+	}
+
+	@Test
+	void aNameAtlasDoesNotKnow_StopsTheFile() throws IOException {
+		write("languages.yml", "ru:\n  role: russian\n");
+
+		ConfigException failure = assertThrows(ConfigException.class, () -> configura.merge(file("languages"), new Languages()));
+		assertTrue(String.valueOf(failure.getMessage()).contains("russian") || String.valueOf(failure.getCause()).contains("russian"),
+				String.valueOf(failure.getMessage()));
+	}
+
+	@Test
+	void aNameOfSeveral_IsRefusedWhereOneGoes() throws IOException {
+		MappedAtlas atlas = MappedAtlas.empty().with("staff", DiscordKind.ROLE, 1L, 2L);
+		Configura named = ConfiguraConfiguration.build(ConfigurationType.YAML, () -> atlas);
+		write("languages.yml", "ru:\n  role: staff\n");
+
+		assertThrows(ConfigException.class, () -> named.merge(file("languages"), new Languages()));
 	}
 
 	@Test
@@ -130,9 +182,9 @@ class ConfiguraConfigurationTest {
 
 		AuditTrail trail = configura.merge(file("audit"), new AuditTrail());
 
-		assertEquals(Optional.of("100"), trail.channel(AuditCategory.MEMBERS, "member.join"));
+		assertEquals(Optional.of(ChannelRef.of("100")), trail.channel(AuditCategory.MEMBERS, "member.join"));
 		assertEquals(Optional.empty(), trail.channel(AuditCategory.MEMBERS, "member.leave"));
-		assertEquals(Optional.of("300"), trail.channel(AuditCategory.MODERATION, "onboarding.failed"));
+		assertEquals(Optional.of(ChannelRef.of("300")), trail.channel(AuditCategory.MODERATION, "onboarding.failed"));
 		assertEquals(Optional.empty(), trail.channel(AuditCategory.MODERATION, "member.kick"));
 	}
 

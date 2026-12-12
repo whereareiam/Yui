@@ -1,12 +1,14 @@
 package me.whereareiam.yui.common.config.provider;
 
 import me.whereareiam.yui.api.model.config.languages.Languages;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 /**
  * Reads {@code languages.yml}. Without a file no language is listed, and Yui offers only its default locale.
  */
 @Component
+@DependsOn("atlasProvider")
 public class LanguagesProvider extends DefaultConfigProvider<Languages> {
 	@Override
 	protected Languages load() {

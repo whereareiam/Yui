@@ -3,6 +3,7 @@ package me.whereareiam.yui.interests.model;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -11,13 +12,12 @@ import org.jetbrains.annotations.Nullable;
 @Getter
 public class Topic {
 	/**
-	 * The id of the role a member who picked the topic holds, written {@code role:}; without one, picking it gives no
-	 * role.
+	 * The role a member who picked the topic holds, an Atlas name or an id; without one, picking it gives no role.
 	 */
-	private final @Nullable String roleId;
+	private final @Nullable RoleRef role;
 
 	@JsonCreator
-	public Topic(@JsonProperty("role") @Nullable String roleId) {
-		this.roleId = roleId;
+	public Topic(@JsonProperty("role") @Nullable RoleRef role) {
+		this.role = role;
 	}
 }

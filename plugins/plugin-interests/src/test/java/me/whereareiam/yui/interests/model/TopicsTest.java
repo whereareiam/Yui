@@ -1,5 +1,6 @@
 package me.whereareiam.yui.interests.model;
 
+import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.config.ConfiguraReader;
@@ -21,7 +22,7 @@ class TopicsTest {
 	@TempDir
 	Path folder;
 
-	private final ConfiguraReader reader = new ConfiguraReader(ConfiguraConfiguration.build(ConfigurationType.YAML));
+	private final ConfiguraReader reader = new ConfiguraReader(ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty));
 
 	@Test
 	void topics_KeepTheirRolesAndTheFilesOrder() throws IOException {
@@ -35,7 +36,7 @@ class TopicsTest {
 		Topics topics = new Topics(reader.readMap(folder.resolve("topics"), Topic.class));
 
 		assertEquals(List.of("minecraft", "development"), List.copyOf(topics.all().keySet()));
-		assertEquals("1", topics.all().get("development").getRoleId());
+		assertEquals("1", topics.all().get("development").getRole().getText());
 	}
 
 	@Test
