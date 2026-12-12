@@ -13,6 +13,7 @@ import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.channel.attribute.IPermissionContainer;
 import net.dv8tion.jda.api.managers.channel.attribute.IPermissionContainerManager;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumSet;
@@ -20,8 +21,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Writes a channel's plan in one request, with {@code @everyone} kept out and Yui itself kept in so it can go on managing
- * the channel, and remembers which members' overwrites Yui wrote. Takes that wait are handed to the queue.
+ * Writes a channel's plan in one request, with {@code @everyone} kept out, or given the entries for everyone, and Yui
+ * itself kept in so it can go on managing the channel, and remembers which members' overwrites Yui wrote. Takes that
+ * wait are handed to the queue.
  */
 @Slf4j
 @Component
@@ -45,14 +47,15 @@ class AccessWriter {
 	/**
 	 * Writes the plan.
 	 *
-	 * @param path  where the channel's entries come from, Discord's reason for the change
+	 * @param kept  the channel as it is kept: its path is Discord's reason for the change
 	 * @param whole whether the plan covers every member, so nothing waits for the channel unless it says so
 	 */
-	void apply(@NotNull Guild guild, @NotNull IPermissionContainer container, @NotNull String path, @NotNull AccessPlan plan,
-			   boolean whole) {
+	void apply(@NotNull Guild guild, @NotNull IPermissionContainer container, @NotNull KeptChannels.Kept kept,
+			   @NotNull AccessPlan plan, boolean whole) {
 		long channel = container.getIdLong();
 		IPermissionContainerManager<?, ?> manager = container.getManager();
-		boolean changed = keepOut(manager, container, guild.getPublicRole()) | keepSelf(manager, container, guild.getSelfMember());
+		boolean changed = everyone(manager, container, guild.getPublicRole(), kept.everyone().orElse(null))
+				| keepSelf(manager, container, guild.getSelfMember());
 
 		plan.getWrites().forEach((member, overwrite) ->
 				manager.putMemberPermissionOverride(member, overwrite.getAllow(), overwrite.getDeny()));
@@ -60,7 +63,7 @@ class AccessWriter {
 		container.getMemberPermissionOverrides().forEach(override -> present.add(override.getIdLong()));
 		plan.getTakes().stream().filter(present::contains).forEach(manager::removePermissionOverride);
 
-		if (changed || !plan.isEmpty()) manager.reason(path).complete();
+		if (changed || !plan.isEmpty()) manager.reason(kept.getPath()).complete();
 		if (!plan.getWrites().isEmpty()) persistence.wroteOverwrites(channel, plan.getWrites().keySet());
 		if (!plan.getTakes().isEmpty()) persistence.forgetOverwrites(channel, plan.getTakes());
 		if (!plan.isEmpty())
@@ -102,6 +105,19 @@ class AccessWriter {
 		log.warn("[Authority] {}: {} members would lose access at once; that waits for confirmation",
 				container.getName(), plan.getHeld().size());
 		pending.take(channel, new Pending.Take(channel, container.getName(), Set.copyOf(plan.getHeld())));
+	}
+
+	// The entries for everyone are @everyone's overwrite; without them @everyone cannot see the channel.
+	private static boolean everyone(IPermissionContainerManager<?, ?> manager, IPermissionContainer container, Role everyone,
+									@Nullable Overwrite wanted) {
+		if (wanted == null) return keepOut(manager, container, everyone);
+
+		PermissionOverride now = container.getPermissionOverride(everyone);
+		if (now != null && now.getAllowed().equals(wanted.getAllow()) && now.getDenied().equals(wanted.getDeny())) return false;
+
+		manager.putRolePermissionOverride(everyone.getIdLong(), wanted.getAllow(), wanted.getDeny());
+
+		return true;
 	}
 
 	private static boolean keepOut(IPermissionContainerManager<?, ?> manager, IPermissionContainer container, Role everyone) {

@@ -77,6 +77,13 @@ class AccessChecks {
 	}
 
 	/**
+	 * Checks every member on one kept channel after a change a member chose: whoever loses access loses it at once.
+	 */
+	void chosen(long channel) {
+		worker.run("check channel " + channel + " after a chosen change", () -> check(channel, writer.written(channel)));
+	}
+
+	/**
 	 * Takes the access an operator confirmed taking, from members who still do not pass.
 	 */
 	void confirmed(long channel, @NotNull Set<Long> members) {
@@ -97,7 +104,7 @@ class AccessChecks {
 		Set<Long> written = writer.written(channel).contains(member) ? Set.of(member) : Set.of();
 
 		AccessPlan plan = AccessPlan.of(passing, existing, written, channels.get().getMassTake(), Set.of());
-		writer.apply(guild, container, entry.getPath(), plan, false);
+		writer.apply(guild, container, entry, plan, false);
 	}
 
 	private void check(long channel, Set<Long> confirmed) {
@@ -115,13 +122,15 @@ class AccessChecks {
 		}
 
 		AccessPlan plan = AccessPlan.of(passing, existing(container), writer.written(channel), channels.get().getMassTake(), confirmed);
-		writer.apply(guild, container, entry.getPath(), plan, true);
+		writer.apply(guild, container, entry, plan, true);
 	}
 
 	private static Optional<Overwrite> overwrite(KeptChannels.Kept entry, Actor actor) {
 		List<AccessEntry> matched = new ArrayList<>();
 		Situation situation = Situation.of(PermissionParts.ACTOR, actor);
 		for (int index = 0; index < entry.getEntries().size(); index++) {
+			if (entry.getEntries().get(index).isForEveryone()) continue;
+
 			boolean passes = entry.getPlaces().get(index).check(situation).toCompletableFuture().join().passed();
 			if (passes) matched.add(entry.getEntries().get(index));
 		}

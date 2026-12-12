@@ -2,6 +2,7 @@ package me.whereareiam.yui.adapter.plugin;
 
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.authority.ChannelAccess;
+import me.whereareiam.yui.api.type.authority.AccessChange;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
@@ -17,7 +18,7 @@ final class IdleChannelAccess implements ChannelAccess {
 	private final Map<Long, List<AccessEntry>> kept = new HashMap<>();
 
 	@Override
-	public void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries) {
+	public void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries, @NotNull AccessChange change) {
 		kept.put(channel, List.copyOf(entries));
 	}
 

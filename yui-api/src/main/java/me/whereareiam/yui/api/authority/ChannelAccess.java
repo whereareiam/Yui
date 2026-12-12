@@ -1,5 +1,6 @@
 package me.whereareiam.yui.api.authority;
 
+import me.whereareiam.yui.api.type.authority.AccessChange;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -8,7 +9,8 @@ import java.util.List;
  * Keeps channels open to the members their access entries let in, the way Yui keeps the channels of
  * {@code channels.yml}: each member an entry lets in gets a permission overwrite of their own on the channel, nobody
  * else sees it, and Yui checks again whenever a member's facts or roles change, when they join, and every hour. Nothing
- * shows on members' profiles; no role is made.
+ * shows on members' profiles; no role is made. An entry with no {@code requires:} is for everyone and becomes the
+ * channel's {@code @everyone} overwrite instead.
  *
  * <p>A plugin keeps the channels it makes, such as a room or a ticket. Its paths are named with its id, and the channels
  * it keeps are let go when it stops: their overwrites stay as they are until it keeps them again.</p>
@@ -22,16 +24,30 @@ import java.util.List;
 public interface ChannelAccess {
 	/**
 	 * Keeps a channel open to the entries, in place of what it was kept with before. Members already let in by Yui who no
-	 * longer pass lose their overwrite; when that is more members at once than {@code channels.yml} allows, the change
-	 * waits for an operator's confirmation.
+	 * longer pass lose their overwrite; a {@link AccessChange#CHECKED} change that takes access from more members at once
+	 * than {@code channels.yml} allows waits for an operator's confirmation, a {@link AccessChange#CHOSEN} one never does.
+	 *
+	 * <pre>{@code
+	 * channelAccess.keep(room.getIdLong(), "rooms." + room.getId() + ".access", invitedOnly, AccessChange.CHOSEN);
+	 * }</pre>
 	 *
 	 * @param channel the channel, category or thread, by id
 	 * @param path    where the entries come from, for errors and the log, such as {@code rooms.123.access}
 	 * @param entries the entries
+	 * @param change  why the entries change
 	 * @throws me.whereareiam.conditia.exception.ConditionException when an entry names an unknown condition, or one about
 	 *                                                              an interaction rather than a member
 	 */
-	void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries);
+	void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries, @NotNull AccessChange change);
+
+	/**
+	 * Keeps a channel open to the entries as a {@link AccessChange#CHECKED} change.
+	 *
+	 * @see #keep(long, String, List, AccessChange)
+	 */
+	default void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries) {
+		keep(channel, path, entries, AccessChange.CHECKED);
+	}
 
 	/**
 	 * Stops keeping a channel. Its overwrites stay as they are; a deleted channel is let go by itself.

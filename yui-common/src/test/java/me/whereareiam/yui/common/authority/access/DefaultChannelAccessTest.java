@@ -11,6 +11,7 @@ import me.whereareiam.yui.api.model.config.channels.Channels;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
+import me.whereareiam.yui.api.type.authority.AccessChange;
 import me.whereareiam.yui.api.type.authority.AccessLevel;
 import me.whereareiam.yui.common.authority.StoredAuthority;
 import me.whereareiam.yui.common.authority.pending.Pending;
@@ -160,6 +161,34 @@ class DefaultChannelAccessTest {
 		verify(manager, never()).removePermissionOverride(anyLong());
 		assertEquals(List.of(new Pending.Take(CHANNEL, "s-help-ru", Set.of(BORIS))), pending.waiting());
 		assertTrue(stored.overwrites(CHANNEL).contains(BORIS));
+	}
+
+	@Test
+	void anEntryForEveryone_IsTheEveryoneOverwrite() throws IOException {
+		access.keep(CHANNEL, "rooms:rooms.10.access", List.of(
+				new AccessEntry(AccessLevel.VOICE, Requirements.none(), null, null),
+				entry(AccessLevel.MODERATE, "- language: ru")
+		));
+		settle();
+
+		verify(manager).putRolePermissionOverride(GUILD, AccessLevel.VOICE.getPermissions(), Set.of());
+		verify(manager, never()).putMemberPermissionOverride(eq(BORIS), anyCollection(), anyCollection());
+		verify(manager).putMemberPermissionOverride(eq(ANNA), eq(AccessLevel.MODERATE.getPermissions()), eq(Set.of()));
+	}
+
+	@Test
+	void aChosenChange_TakesAtOnce() throws IOException {
+		Channels strict = new ChannelsTemplate(configura).supply(new Channels());
+		strict.setMassTake(0);
+		stored.wroteOverwrites(CHANNEL, Set.of(BORIS));
+		PermissionOverride boris = override(BORIS, AccessLevel.WRITE.getPermissions());
+		when(channel.getMemberPermissionOverrides()).thenReturn(List.of(boris));
+
+		access(strict).keep(CHANNEL, "rooms:rooms.10.access", List.of(entry(AccessLevel.WRITE, "- language: ru")), AccessChange.CHOSEN);
+		settle();
+
+		verify(manager).removePermissionOverride(BORIS);
+		assertTrue(pending.waiting().isEmpty());
 	}
 
 	@Test
