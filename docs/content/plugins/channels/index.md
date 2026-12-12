@@ -1,6 +1,6 @@
 ---
 title: Channel access
-description: Keep a channel your plugin makes open to the members a requires list lets in, and tell Yui when a fact you own changes.
+description: Keep a channel or private thread your plugin makes open to the members a requires list lets in, ask a member's level in it, and tell Yui when a fact you own changes.
 ---
 
 A plugin that makes channels, such as a room or a ticket, lets Yui keep who may see them with `ChannelAccess`, the way Yui keeps the channels of [channels/](../../running/channels/index.md). Each member an entry lets in gets an overwrite of their own, `@everyone` is shut out, and Yui checks again when members' facts or roles change:
@@ -30,6 +30,25 @@ An entry without `requires:` is for everyone and becomes the channel's `@everyon
 ```java
 access.keep(room.getIdLong(), "rooms." + room.getId() + ".access", invitedOnly, AccessChange.CHOSEN);
 ```
+
+## Private threads
+
+A private thread has no overwrites, so Yui keeps one by who is in it: each member an entry lets in at `write` or `moderate`, the levels that write in threads, is added to the thread, and taken out again once they no longer pass. `read` and `voice` entries, and entries for everyone, let nobody into a private thread. Members someone else added stay; Yui only takes out those it added.
+
+```java
+access.keep(thread.getIdLong(), "tickets.topics." + topic + ".access", topicAccess, AccessChange.CHOSEN);
+```
+
+## Levels
+
+`level` tells the highest level a kept channel's entries give a member, checked as Yui would check them, for a plugin that lets members do more in its channel by their level:
+
+```java
+access.level(thread.getIdLong(), member)
+		.thenAccept(level -> showPanel(level.filter(AccessLevel.MODERATE::equals).isPresent()));
+```
+
+It completes with nothing when no entry with a level lets the member in, or the channel is not kept, and like every check of requirements it never waits on Discord.
 
 A channel that lives only as long as a talk with some members, such as a room or a ticket channel, can be a [conversation](../conversations/index.md) instead: Yui then makes it, keeps it with its people, staff and the entries you give, and deletes it when it closes.
 

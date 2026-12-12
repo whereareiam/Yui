@@ -1,9 +1,12 @@
 package me.whereareiam.yui.api.authority;
 
 import me.whereareiam.yui.api.type.authority.AccessChange;
+import me.whereareiam.yui.api.type.authority.AccessLevel;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Keeps channels open to the members their access entries let in, the way Yui keeps the channels of
@@ -11,6 +14,10 @@ import java.util.List;
  * else sees it, and Yui checks again whenever a member's facts or roles change, when they join, and every hour. Nothing
  * shows on members' profiles; no role is made. An entry with no {@code requires:} is for everyone and becomes the
  * channel's {@code @everyone} overwrite instead.
+ *
+ * <p>A private thread has no overwrites: there each member an entry lets in at a level that writes in threads
+ * ({@code write} or {@code moderate}) is added to the thread, and taken out again once they no longer pass. A
+ * {@code read} or {@code voice} entry, and an entry for everyone, let nobody into a private thread.</p>
  *
  * <p>A plugin keeps the channels it makes, such as a room or a ticket. Its paths are named with its id, and the channels
  * it keeps are let go when it stops: their overwrites stay as they are until it keeps them again.</p>
@@ -48,6 +55,21 @@ public interface ChannelAccess {
 	default void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries) {
 		keep(channel, path, entries, AccessChange.CHECKED);
 	}
+
+	/**
+	 * The highest level the entries a channel is kept with give a member, the way a check would let them in. Like every
+	 * check of requirements it does not wait on Discord.
+	 *
+	 * <pre>{@code
+	 * channelAccess.level(thread.getIdLong(), member)
+	 *         .thenAccept(level -> moderates = level.filter(AccessLevel.MODERATE::equals).isPresent());
+	 * }</pre>
+	 *
+	 * @param channel the channel, category or thread, by id
+	 * @param member  the member, by user id
+	 * @return the level, empty when no entry with a level lets them in, or the channel is not kept
+	 */
+	@NotNull CompletableFuture<Optional<AccessLevel>> level(long channel, long member);
 
 	/**
 	 * Stops keeping a channel. Its overwrites stay as they are; a deleted channel is let go by itself.

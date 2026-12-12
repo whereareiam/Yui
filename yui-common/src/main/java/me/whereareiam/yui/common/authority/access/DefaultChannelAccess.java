@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.authority.ChannelAccess;
 import me.whereareiam.yui.api.type.authority.AccessChange;
+import me.whereareiam.yui.api.type.authority.AccessLevel;
 import net.dv8tion.jda.api.Permission;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -12,7 +13,9 @@ import org.springframework.stereotype.Component;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Keeps channels open to the members their entries let in, for {@code channels/} and for plugins: each member who
@@ -42,6 +45,11 @@ public class DefaultChannelAccess implements ChannelAccess {
 		kept.keep(channel, path, entries);
 		if (change == AccessChange.CHOSEN) checks.chosen(channel);
 		else checks.channel(channel);
+	}
+
+	@Override
+	public @NotNull CompletableFuture<Optional<AccessLevel>> level(long channel, long member) {
+		return checks.level(channel, member);
 	}
 
 	@Override
