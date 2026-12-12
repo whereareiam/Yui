@@ -31,6 +31,16 @@ On the first start Yui downloads its libraries into `.libraries/`, creates an H2
 
 To keep the files elsewhere than the folder Yui starts in, name it with `-Dapp.dir=/path/to/yui`.
 
+## In an image
+
+`Yui.jar` and the jars of Yui's own plugins are published to `https://registry.whereareiam.me/maven/packages` as `me.whereareiam.yui:yui`, `:plugin-onboarding` and `:plugin-interests`, each as the one jar it is. An image holds them in the folder Yui starts in, the plugins in `plugins/`, and downloads every library while it is built, so that a start needs no repository:
+
+```bash
+java -jar Yui.jar --fetch-libraries
+```
+
+It downloads Yui's libraries into `.libraries/` and those of every plugin in `plugins/` into `libraries/`, starts nothing and needs no `settings.yml`. A plugin added later brings its libraries at its first start, as outside an image.
+
 ## Next
 
 - [Configuration](./configuration/index.md): every file, and what a missing one means.

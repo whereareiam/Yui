@@ -3,7 +3,6 @@ package me.whereareiam.yui.adapter.plugin;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.chassis.ExtensionContext;
-import me.whereareiam.chassis.adapter.attache.AttacheLibraries;
 import me.whereareiam.chassis.adapter.spring.SpringExtensionFactory;
 import me.whereareiam.chassis.common.ChassisHost;
 import me.whereareiam.chassis.common.HostOptions;
@@ -55,16 +54,13 @@ public class PluginHost implements PluginManager {
 		HostOptions options = HostOptions.builder()
 				.kind("plugin")
 				.folder(plugins)
-				.descriptorFile("yui-plugin.yml")
+				.descriptorFile(PluginLibraries.DESCRIPTOR)
 				.dataFolder(plugins)
 				.selectionFile(data.resolve("plugins.yml"))
 				.hostVersion(version())
 				.platform(new YuiPlatform())
 				.exportLayer(new ExportLayer(PluginHost.class.getClassLoader(), EXPORTS))
-				.preparation(AttacheLibraries.builder()
-						.folder(data.resolve("libraries"))
-						.repository("https://registry.whereareiam.me/maven/packages")
-						.build())
+				.preparation(new PluginLibraries(data).preparation())
 				.build();
 		this.host = new ChassisHost<>(options, YuiPlugin.class, Fields.class, (base, fields) -> base, new SpringExtensionFactory(yui));
 	}

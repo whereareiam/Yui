@@ -4,6 +4,7 @@ import me.whereareiam.attache.platform.spring.config.AttacheProperties;
 import me.whereareiam.attache.platform.spring.logging.SpringLoggingHelper;
 import me.whereareiam.attache.platform.standalone.StandaloneLibraryManager;
 import me.whereareiam.attache.type.VerbosityMode;
+import me.whereareiam.yui.adapter.plugin.PluginLibraries;
 import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.launcher.YuiLauncher;
 import org.jetbrains.annotations.NotNull;
@@ -55,6 +56,18 @@ public class YuiApplication {
 		application.addInitializers(context -> context.getBeanFactory().registerSingleton(LAUNCHER_LIBRARIES, libraries));
 
 		application.run(args);
+	}
+
+	/**
+	 * Downloads the libraries of every plugin in Yui's {@code plugins/} folder without starting Yui, once Yui's own
+	 * libraries are loaded.
+	 *
+	 * @throws IOException when the folder or a plugin's jar cannot be read
+	 */
+	public static void fetchPluginLibraries() throws IOException {
+		Path data = dataFolder();
+
+		new PluginLibraries(data).fetch(data.resolve(Constants.Structure.pluginsDir));
 	}
 
 	@Bean("attacheLibraryManager")
@@ -115,6 +128,11 @@ public class YuiApplication {
 	@Bean
 	@Qualifier("dataPath")
 	public Path dataPath() {
+		return dataFolder();
+	}
+
+	// Yui's data folder: app.dir, or the folder Yui is started in; made when it is missing.
+	private static Path dataFolder() {
 		String dir = System.getProperty("app.dir");
 
 		if (dir == null || dir.isEmpty())
