@@ -3,19 +3,23 @@ package me.whereareiam.yui.common.dialog;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.annotation.ComponentListener;
+import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.GenericComponentInteractionCreateEvent;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import net.dv8tion.jda.api.utils.messages.MessageEditData;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * The buttons and the menu Yui adds to every dialog: Back, Next, Cancel, the menu of a page, and the preview's
- * confirm button. They are the dialog's user's alone, and a click on a dialog that is over says that it ended.
+ * The buttons and the menus Yui adds to every dialog: Back, Next, Cancel, the menu and the member menu of a page, and
+ * the preview's confirm button. They are the dialog's user's alone, and a click on a dialog that is over says that it
+ * ended.
  */
 @Slf4j
 @Component
@@ -37,6 +41,12 @@ public class DialogControls {
 	@ComponentListener(DialogView.CHOOSE)
 	public void onChoose(@NotNull StringSelectInteractionEvent event) {
 		step(event, running -> choose(running, event.getValues().getFirst()));
+	}
+
+	@ComponentListener(DialogView.PICK)
+	public void onPick(@NotNull EntitySelectInteractionEvent event) {
+		List<Long> people = event.getMentions().getUsers().stream().map(User::getIdLong).toList();
+		step(event, running -> pick(running, people));
 	}
 
 	@ComponentListener(DialogView.CANCEL)
@@ -70,6 +80,10 @@ public class DialogControls {
 					running.getDialog().getClass().getSimpleName(), running.getUser().getId(), reason);
 			event.getHook().editOriginal(view.failed(running, String.valueOf(reason))).queue();
 		});
+	}
+
+	private static <S> void pick(RunningDialog<S> running, List<Long> people) {
+		running.current().ifPresent(page -> page.picked(running.getState(), people));
 	}
 
 	private static <S> void choose(RunningDialog<S> running, String value) {

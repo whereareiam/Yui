@@ -12,6 +12,8 @@ import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
+import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
+import net.dv8tion.jda.api.components.selections.SelectMenu;
 import net.dv8tion.jda.api.components.selections.SelectOption;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
@@ -38,6 +40,7 @@ public class DialogView {
 	static final String CONFIRM = "dialog.confirm";
 	static final String CHOOSE = "dialog.choose";
 	static final String FILL = "dialog.fill";
+	static final String PICK = "dialog.pick";
 
 	private static final Words WORDS = new GeneratedWords();
 	private static final DialogMessages MESSAGES = new GeneratedDialogMessages();
@@ -97,6 +100,12 @@ public class DialogView {
 		List<SelectOption> choices = page.choices(running.getState(), user);
 		if (!choices.isEmpty())
 			rows.add(ActionRow.of(interactions.createStringSelectMenu(CHOOSE, attributes).addOptions(choices).build()));
+
+		int people = Math.min(page.people(running.getState(), user), SelectMenu.OPTIONS_MAX_AMOUNT);
+		if (people > 0)
+			rows.add(ActionRow.of(interactions.createEntitySelectMenu(PICK, EntitySelectMenu.SelectTarget.USER, attributes)
+					.setRequiredRange(0, people)
+					.build()));
 
 		List<Button> buttons = new ArrayList<>();
 		if (!page.fields(running.getState(), user).isEmpty())

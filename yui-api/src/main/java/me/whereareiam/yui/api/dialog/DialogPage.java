@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One page of a {@link Dialog}: what it shows, and what it asks through a form, a menu, or both. Yui adds Back, Next and
+ * One page of a {@link Dialog}: what it shows, and what it asks through a form, a menu, a member menu, or several. Yui adds Back, Next and
  * Cancel under it.
  *
  * @param <S> the dialog's state, which each page reads and fills
@@ -60,6 +60,27 @@ public interface DialogPage<S> {
 	 * @param value the chosen option's value
 	 */
 	default void chosen(@NotNull S state, @NotNull String value) {
+	}
+
+	/**
+	 * How many members the page's member menu lets the user pick, such as others to include; none when it has no such
+	 * menu.
+	 *
+	 * @param state the answers so far
+	 * @param user  the user
+	 * @return the most members it picks, up to 25; 0 for no member menu
+	 */
+	default int people(@NotNull S state, @NotNull Fluctlight user) {
+		return 0;
+	}
+
+	/**
+	 * The members the user picked in the member menu, replacing those picked before; none when they cleared it.
+	 *
+	 * @param state  the answers so far, to be filled
+	 * @param people the picked members, by user id
+	 */
+	default void picked(@NotNull S state, @NotNull List<Long> people) {
 	}
 
 	/**
