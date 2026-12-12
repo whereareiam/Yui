@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Rules for contributing to Yui. The rewrite in progress and its decisions are in `docs/rewrite-plan.md`; the guides
-for server owners, plugin developers and contributors are in `docs/content/` (Scriptorium, `scriptorium.project.json`).
+Rules for contributing to Yui. The guides for server owners, plugin developers and contributors are in
+`docs/content/` (Scriptorium, `scriptorium.project.json`).
 
 ## Working on the code
 
