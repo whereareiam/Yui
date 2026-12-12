@@ -1,161 +1,86 @@
 package me.whereareiam.yui.adapter.command.executor.plugin;
 
-import lombok.Getter;
-import me.whereareiam.yui.model.plugin.InternalPlugin;
-import me.whereareiam.yui.plugin.PluginManager;
-import me.whereareiam.yui.util.translation.Translatable;
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.chassis.model.InstalledExtension;
+import me.whereareiam.chassis.type.ExtensionState;
+import me.whereareiam.yui.adapter.command.message.PluginMessages;
+import me.whereareiam.yui.api.plugin.PluginManager;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
-import java.util.function.Function;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
 
-public final class Category {
-	public static final Category ENABLE = new Category(
-			"enable",
-			"commands.plugin.enable.title",
-			"commands.plugin.enable.description",
-			"commands.plugin.enable.empty",
-			"commands.plugin.enable.format",
-			true,
-			Category::enableCandidates
-	);
+/**
+ * A view of {@code /plugin}: the plugins one action applies to, by their state. Enable lists those that do not run,
+ * disable and reload those that do, rescan those still waiting or failed after it.
+ */
+@RequiredArgsConstructor
+public enum Category {
+	ENABLE(plugin -> plugin.getState() != ExtensionState.ENABLED, true),
+	DISABLE(plugin -> plugin.getState() == ExtensionState.ENABLED, true),
+	RELOAD(plugin -> plugin.getState() == ExtensionState.ENABLED, true),
+	RESCAN(Category::waitingOrFailed, false);
 
-	public static final Category DISABLE = new Category(
-			"disable",
-			"commands.plugin.disable.title",
-			"commands.plugin.disable.description",
-			"commands.plugin.disable.empty",
-			"commands.plugin.disable.format",
-			true,
-			Category::disableCandidates
-	);
+	private final Predicate<InstalledExtension> applies;
+	private final boolean selectable;
 
-	public static final Category UNLOAD = new Category(
-			"unload",
-			"commands.plugin.unload.title",
-			"commands.plugin.unload.description",
-			"commands.plugin.unload.empty",
-			"commands.plugin.unload.format",
-			true,
-			Category::unloadCandidates
-	);
-	
-	public static final Category LOAD = new Category(
-			"load",
-			"commands.plugin.load.title",
-			"commands.plugin.load.description",
-			null,
-			null,
-			false,
-			_ -> List.of()
-	);
-
-	private static final Map<String, Category> BY_ACTION = Map.of(
-			ENABLE.action, ENABLE,
-			DISABLE.action, DISABLE,
-			UNLOAD.action, UNLOAD,
-			LOAD.action, LOAD
-	);
-
-	@Getter
-	private final String action;
-	@Getter
-	private final String titleKey;
-	private final String descriptionKey;
-	private final String emptyKey;
-	private final String pluginFormatKey;
-	private final boolean listsPlugins;
-	private final Function<PluginManager, List<InternalPlugin>> candidatesProvider;
-
-	private Category(
-			String action,
-			String titleKey,
-			String descriptionKey,
-			String emptyKey,
-			String pluginFormatKey,
-			boolean listsPlugins,
-			Function<PluginManager, List<InternalPlugin>> candidatesProvider
-	) {
-		this.action = action;
-		this.titleKey = titleKey;
-		this.descriptionKey = descriptionKey;
-		this.emptyKey = emptyKey;
-		this.pluginFormatKey = pluginFormatKey;
-		this.listsPlugins = listsPlugins;
-		this.candidatesProvider = candidatesProvider;
+	/**
+	 * @param action the action as {@code /plugin}'s buttons name it, such as {@code enable}
+	 * @return its view, or {@code null} for no action of {@code /plugin}
+	 */
+	public static @Nullable Category of(@NotNull String action) {
+		return Arrays.stream(values()).filter(category -> category.getAction().equals(action)).findFirst().orElse(null);
 	}
 
-	public static boolean isSupported(String action) {
-		return action != null && BY_ACTION.containsKey(action);
+	/**
+	 * @return the action as {@code /plugin} and its buttons name it, such as {@code enable}
+	 */
+	public @NotNull String getAction() {
+		return name().toLowerCase(Locale.ROOT);
 	}
 
-	public static Category of(String action) {
-		return BY_ACTION.get(action);
+	/**
+	 * @param plugin the texts of {@code /plugin}
+	 * @return the texts of this view
+	 */
+	public @NotNull PluginMessages.View texts(@NotNull PluginMessages plugin) {
+		return switch (this) {
+			case ENABLE -> plugin.enable();
+			case DISABLE -> plugin.disable();
+			case RELOAD -> plugin.reload();
+			case RESCAN -> plugin.rescan();
+		};
 	}
 
+	/**
+	 * @return whether each listed plugin gets a button that applies the action to it
+	 */
 	public boolean listsPlugins() {
-		return listsPlugins;
+		return selectable;
 	}
 
-	public List<InternalPlugin> candidates(PluginManager pluginManager) {
-		return candidatesProvider.apply(pluginManager);
-	}
-
-	public String content(PluginManager pluginManager, long userId) {
-		if (!listsPlugins) return Translatable.text(descriptionKey).resolve(userId);
-
-		List<InternalPlugin> plugins = candidates(pluginManager);
-		if (plugins.isEmpty()) return emptyKey == null ? "" : Translatable.text(emptyKey).resolve(userId);
-
-		String list = formatPlugins(plugins, userId);
-		String description = Translatable.text(descriptionKey).resolve(userId);
-		return description.replace("<list>", list);
-	}
-
-	private String formatPlugins(List<InternalPlugin> plugins, long userId) {
-		String format = pluginFormatKey == null ? "<index>. <name> v<version> (``<id>``)" : Translatable.text(pluginFormatKey).resolve(userId);
-		List<String> lines = new ArrayList<>();
-		for (int i = 0; i < plugins.size(); i++) {
-			InternalPlugin p = plugins.get(i);
-			String authors = p.getPlugin().getAuthors() == null || p.getPlugin().getAuthors().isEmpty()
-					? ""
-					: String.join(", ", p.getPlugin().getAuthors());
-
-			String line = format
-					.replace("<index>", String.valueOf(i + 1))
-					.replace("<name>", safe(p.getPlugin().getName()))
-					.replace("<version>", safe(p.getPlugin().getVersion()))
-					.replace("<authors>", authors)
-					.replace("<id>", safe(p.getPlugin().getId()));
-
-			if (authors.isBlank()) line = line.replace(" — ", " ");
-			lines.add(line.trim());
-		}
-		return String.join("\n", lines);
-	}
-
-	private static List<InternalPlugin> enableCandidates(PluginManager pluginManager) {
-		return sortedPlugins(pluginManager).stream()
-				.filter(p -> !p.isEnabled())
+	/**
+	 * @param plugins Yui's plugins
+	 * @return the plugins this view lists, by name
+	 */
+	public @NotNull List<InstalledExtension> candidates(@NotNull PluginManager plugins) {
+		return plugins.plugins().stream()
+				.filter(applies)
+				.sorted(Comparator.comparing(plugin -> name(plugin).toLowerCase(Locale.ROOT)))
 				.toList();
 	}
 
-	private static List<InternalPlugin> disableCandidates(PluginManager pluginManager) {
-		return sortedPlugins(pluginManager).stream()
-				.filter(InternalPlugin::isEnabled)
-				.toList();
+
+	private static String name(InstalledExtension plugin) {
+		return plugin.getDescriptor() == null ? plugin.getId() : plugin.getDescriptor().getName();
 	}
 
-	private static List<InternalPlugin> unloadCandidates(PluginManager pluginManager) {
-		return sortedPlugins(pluginManager);
-	}
 
-	private static List<InternalPlugin> sortedPlugins(PluginManager pluginManager) {
-		return pluginManager.plugins().stream()
-				.sorted(Comparator.comparing(p -> p.getPlugin().getName().toLowerCase(Locale.ROOT)))
-				.toList();
-	}
-
-	private static String safe(String v) {
-		return v == null ? "" : v;
+	private static boolean waitingOrFailed(InstalledExtension plugin) {
+		return plugin.getState() == ExtensionState.WAITING || plugin.getState() == ExtensionState.FAILED;
 	}
 }

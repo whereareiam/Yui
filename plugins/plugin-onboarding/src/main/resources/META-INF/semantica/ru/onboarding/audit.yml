@@ -1,0 +1,15 @@
+started:
+  title: "Онбординг начат"
+  description: "{initiator, select, none {{mention} начинает онбординг.} other {{initiator} запускает онбординг для {mention}.}}"
+completed:
+  title: "Онбординг завершён"
+  description: "{mention}: верификация пройдена."
+failed:
+  title: "Онбординг не удался"
+  description: "Онбординг {mention} завершился ошибкой."
+abandoned:
+  title: "Онбординг прерван"
+  description: "{mention} покидает онбординг, не завершив его."
+timeout:
+  title: "Время онбординга истекло"
+  description: "Время на онбординг для {mention} истекло."

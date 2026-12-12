@@ -1,0 +1,43 @@
+member:
+  join:
+    title: "👋 Вход на сервер"
+    description: "{mention} присоединяется к серверу"
+    fields:
+      target: "Цель"
+      account-created: "Аккаунт создан"
+  leave:
+    title: "👋 Выход с сервера"
+    description: "{mention} покидает сервер"
+    fields:
+      target: "Цель"
+      user: "Пользователь"
+      roles: "Роли"
+      none: "Нет"
+  kick:
+    title: "🔨 Кик с сервера"
+    description: "{mention} исключается с сервера"
+    fields:
+      target: "Цель"
+      reason: "Причина"
+      moderator: "Модератор"
+  role:
+    title: "🎭 Роли изменены"
+    description: "Роли {mention} изменены"
+    fields:
+      target: "Цель"
+      given: "Выданы"
+      taken: "Сняты"
+update:
+  available:
+    release:
+      title: "⬆️ Доступно обновление"
+      description: "Доступна новая версия {name}!"
+      fields:
+        current: "Текущая версия"
+        latest: "Последняя версия"
+    dev:
+      title: "⬆️ Доступны обновления"
+      description: "Доступна более новая dev-сборка {name}: {latest}"
+      fields:
+        latest: "Последняя версия"
+        current: "Текущая версия"

@@ -1,42 +1,52 @@
 package me.whereareiam.yui.adapter.database.entity;
 
-import jakarta.persistence.*;
-import lombok.Data;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 
 /**
  * JPA entity for persisting Fluctlight custom data to the database.
  * <p>
- * This entity stores only the custom application-specific data (languages, roles).
+ * This entity stores only the facts Yui keeps about a user (their languages).
  * JDA User data is never persisted and is always retrieved from JDA's cache.
  */
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name = "yui_fluctlights")
-@SuperBuilder
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class FluctlightEntity {
 	@Id
 	private long id;
 
 	@ManyToOne
 	@JoinColumn(name = "language_id")
-	private LanguageEntity primaryLanguage;
+	private @Nullable LanguageEntity primaryLanguage;
 
-	@OneToMany
+	@ManyToMany
 	@JoinTable(
 			name = "yui_fluctlights_languages",
 			joinColumns = @JoinColumn(name = "fluctlight_id"),
 			inverseJoinColumns = @JoinColumn(name = "language_id"))
-	private Set<LanguageEntity> additionalLanguages;
+	private @Nullable Set<LanguageEntity> additionalLanguages;
 
-	@ManyToMany
-	@JoinTable(
-			name = "yui_fluctlights_roles",
-			joinColumns = @JoinColumn(name = "fluctlight_id"),
-			inverseJoinColumns = @JoinColumn(name = "role_id"))
-	private Set<RoleEntity> roles;
+	/**
+	 * Makes the facts of a user that has none stored yet.
+	 *
+	 * @param id the user's Discord id
+	 */
+	public FluctlightEntity(long id) {
+		this.id = id;
+	}
 }

@@ -1,25 +1,28 @@
 package me.whereareiam.yui.adapter.command.executor;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.annotation.ComponentListener;
-import me.whereareiam.yui.annotation.command.Argument;
-import me.whereareiam.yui.annotation.command.Command;
-import me.whereareiam.yui.annotation.command.Definition;
-import me.whereareiam.yui.command.Interaction;
-import me.whereareiam.yui.model.fluctlight.Fluctlight;
-import me.whereareiam.yui.model.plugin.InternalPlugin;
-import me.whereareiam.yui.plugin.PluginManager;
-import me.whereareiam.yui.type.UpdateTarget;
-import me.whereareiam.yui.update.UpdateService;
-import me.whereareiam.yui.util.Components;
-import me.whereareiam.yui.util.style.StyleKit;
-import me.whereareiam.yui.util.translation.Translatable;
+import me.whereareiam.chassis.model.InstalledExtension;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.adapter.command.message.UpdateCheckMessages;
+import me.whereareiam.yui.api.annotation.ComponentListener;
+import me.whereareiam.yui.api.annotation.command.Argument;
+import me.whereareiam.yui.api.annotation.command.Command;
+import me.whereareiam.yui.api.annotation.command.Definition;
+import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.plugin.PluginManager;
+import me.whereareiam.yui.api.service.InteractionService;
+import me.whereareiam.yui.api.type.update.UpdateTarget;
+import me.whereareiam.yui.api.update.UpdateService;
 import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.components.actionrow.ActionRow;
+import net.dv8tion.jda.api.components.selections.SelectOption;
+import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
-import net.dv8tion.jda.api.interactions.components.ActionRow;
-import net.dv8tion.jda.api.interactions.components.selections.SelectOption;
-import net.dv8tion.jda.api.interactions.components.selections.StringSelectMenu;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -30,132 +33,131 @@ import java.util.List;
  */
 @Slf4j
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class UpdateCheckCommand {
-    private static final String PLUGIN_SELECT_LISTENER = "update_check_plugin_select";
+	private static final String PLUGIN_SELECT_LISTENER = "update_check_plugin_select";
+	private static final UpdateCheckMessages MESSAGES = new GeneratedCommandMessages().updateCheck();
 
-    private final UpdateService updateService;
-    private final PluginManager pluginManager;
+	private final @NotNull UpdateService updateService;
+	private final @NotNull PluginManager pluginManager;
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
+	private final @NotNull InteractionService interactions;
 
-    @Definition("update-check")
-    @Command("update <target>")
-    public void onCommand(Interaction interaction, @Argument("target") UpdateTarget target) {
-        interaction.deferReply(true).queue();
-        Fluctlight fluctlight = interaction.fluctlight();
+	@Definition("update-check")
+	@Command("update <target>")
+	public void onCommand(@NotNull Interaction interaction, @Argument("target") @NotNull UpdateTarget target) {
+		interaction.deferReply(true).queue();
+		Fluctlight fluctlight = interaction.getFluctlight();
 
-        switch (target) {
-            case CORE -> checkYui(interaction, fluctlight);
-            case ALL -> checkAllPlugins(interaction, fluctlight);
-            case PLUGIN -> showPluginSelection(interaction, fluctlight);
-        }
-    }
+		switch (target) {
+			case CORE -> checkYui(interaction, fluctlight);
+			case ALL -> checkAllPlugins(interaction, fluctlight);
+			case PLUGIN -> showPluginSelection(interaction, fluctlight);
+		}
+	}
 
-    private void checkYui(Interaction interaction, Fluctlight fluctlight) {
-        log.debug("Checking core updates (triggered by {})", fluctlight.getJdaUser().getAsTag());
+	private void checkYui(Interaction interaction, Fluctlight fluctlight) {
+		log.debug("Checking core updates (triggered by {})", fluctlight.getUser().getAsTag());
 
-        try {
-            updateService.checkUpdates();
+		try {
+			updateService.checkUpdates();
 
-            EmbedBuilder embed = StyleKit.embeds().success();
-            embed.setTitle(Translatable.text("commands.update_check.check.core.title").resolve(fluctlight));
-            embed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.check.core.description").resolve(fluctlight)));
+			EmbedBuilder embed = embeds.success();
+			embed.setTitle(texts.resolve(MESSAGES.check().core().title(), fluctlight));
+			embed.setDescription(texts.resolve(MESSAGES.check().core().description(), fluctlight));
 
-            interaction.getHook().editOriginalEmbeds(embed.build()).queue();
-        } catch (Exception e) {
-            handleError(interaction, fluctlight, e);
-        }
-    }
+			interaction.getHook().editOriginalEmbeds(embed.build()).queue();
+		} catch (Exception e) {
+			handleError(interaction, fluctlight, e);
+		}
+	}
 
-    private void checkAllPlugins(Interaction interaction, Fluctlight fluctlight) {
-        log.debug("Checking all plugin updates (triggered by {})", fluctlight.getJdaUser().getAsTag());
+	private void checkAllPlugins(Interaction interaction, Fluctlight fluctlight) {
+		log.debug("Checking all plugin updates (triggered by {})", fluctlight.getUser().getAsTag());
 
-        try {
-            updateService.checkAllPluginUpdates();
+		try {
+			updateService.checkAllPluginUpdates();
 
-            EmbedBuilder embed = StyleKit.embeds().success();
-            embed.setTitle(Translatable.text("commands.update_check.check.all.title").resolve(fluctlight));
-            embed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.check.all.description").resolve(fluctlight)));
+			EmbedBuilder embed = embeds.success();
+			embed.setTitle(texts.resolve(MESSAGES.check().all().title(), fluctlight));
+			embed.setDescription(texts.resolve(MESSAGES.check().all().description(), fluctlight));
 
-            interaction.getHook().editOriginalEmbeds(embed.build()).queue();
-        } catch (Exception e) {
-            handleError(interaction, fluctlight, e);
-        }
-    }
+			interaction.getHook().editOriginalEmbeds(embed.build()).queue();
+		} catch (Exception e) {
+			handleError(interaction, fluctlight, e);
+		}
+	}
 
-    private void showPluginSelection(Interaction interaction, Fluctlight fluctlight) {
-        Collection<InternalPlugin> plugins = pluginManager.plugins();
+	private void showPluginSelection(Interaction interaction, Fluctlight fluctlight) {
+		Collection<InstalledExtension> plugins = pluginManager.plugins().stream()
+				.filter(plugin -> plugin.getDescriptor() != null)
+				.toList();
 
-        if (plugins.isEmpty()) {
-            EmbedBuilder embed = StyleKit.embeds().warning();
-            embed.setTitle(Translatable.text("commands.update_check.selection.no_plugins.title").resolve(fluctlight));
-            embed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.selection.no_plugins.description").resolve(fluctlight)));
-            interaction.getHook().editOriginalEmbeds(embed.build()).queue();
-            return;
-        }
+		if (plugins.isEmpty()) {
+			EmbedBuilder embed = embeds.warning();
+			embed.setTitle(texts.resolve(MESSAGES.selection().noPlugins().title(), fluctlight));
+			embed.setDescription(texts.resolve(MESSAGES.selection().noPlugins().description(), fluctlight));
+			interaction.getHook().editOriginalEmbeds(embed.build()).queue();
+			return;
+		}
 
-        List<SelectOption> options = plugins.stream()
-                .map(p -> SelectOption.of(
-                        p.getDescriptor().getName(),
-                        p.getDescriptor().getId()
-                ).withDescription("v" + p.getDescriptor().getVersion()))
-                .toList();
+		List<SelectOption> options = plugins.stream()
+				.map(p -> SelectOption.of(
+						p.getDescriptor().getName(),
+						p.getDescriptor().getId()
+				).withDescription("v" + p.getDescriptor().getVersion()))
+				.toList();
 
-        StringSelectMenu menu = Components.menu(PLUGIN_SELECT_LISTENER)
-                .setPlaceholder(Translatable.text("commands.update_check.selection.placeholder").resolve(fluctlight))
-                .addOptions(options)
-                .build();
+		StringSelectMenu menu = interactions.createStringSelectMenu(PLUGIN_SELECT_LISTENER)
+				.setPlaceholder(texts.resolve(MESSAGES.selection().placeholder(), fluctlight))
+				.addOptions(options)
+				.build();
 
-        EmbedBuilder embed = StyleKit.embeds().info();
-        embed.setTitle(Translatable.text("commands.update_check.selection.title").resolve(fluctlight));
-        embed.setDescription(String.join("\n",
-                Translatable.text("commands.update_check.selection.description").resolve(fluctlight)));
+		EmbedBuilder embed = embeds.info();
+		embed.setTitle(texts.resolve(MESSAGES.selection().title(), fluctlight));
+		embed.setDescription(texts.resolve(MESSAGES.selection().description(), fluctlight));
 
-        interaction.getHook()
-                .editOriginalEmbeds(embed.build())
-                .setComponents(ActionRow.of(menu))
-                .queue();
-    }
+		interaction.getHook()
+				.editOriginalEmbeds(embed.build())
+				.setComponents(ActionRow.of(menu))
+				.queue();
+	}
 
-    @ComponentListener(PLUGIN_SELECT_LISTENER)
-    public void onPluginSelect(Fluctlight fluctlight, StringSelectInteractionEvent event) {
-        event.deferEdit().queue();
+	@ComponentListener(PLUGIN_SELECT_LISTENER)
+	public void onPluginSelect(@NotNull Fluctlight fluctlight, @NotNull StringSelectInteractionEvent event) {
+		event.deferEdit().queue();
 
-        String pluginId = event.getValues().getFirst();
+		String pluginId = event.getValues().getFirst();
 
-        try {
-            log.debug("Checking updates for plugin '{}' (triggered by {})",
-                    pluginId, fluctlight.getJdaUser().getAsTag());
-            updateService.checkPluginUpdates(pluginId);
+		try {
+			log.debug("Checking updates for plugin '{}' (triggered by {})",
+					pluginId, fluctlight.getUser().getAsTag());
+			updateService.checkPluginUpdates(pluginId);
 
-            EmbedBuilder embed = StyleKit.embeds().success();
-            embed.setTitle(Translatable.text("commands.update_check.check.plugin.title").resolve(fluctlight));
-            embed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.check.plugin.description").resolve(fluctlight)));
+			EmbedBuilder embed = embeds.success();
+			embed.setTitle(texts.resolve(MESSAGES.check().plugin().title(), fluctlight));
+			embed.setDescription(texts.resolve(MESSAGES.check().plugin().description(), fluctlight));
 
-            event.getHook().editOriginalEmbeds(embed.build()).setComponents().queue();
-        } catch (Exception e) {
-            log.error("Error checking updates for plugin '{}'", pluginId, e);
+			event.getHook().editOriginalEmbeds(embed.build()).setComponents().queue();
+		} catch (Exception e) {
+			log.error("Error checking updates for plugin '{}'", pluginId, e);
 
-            EmbedBuilder errorEmbed = StyleKit.embeds().error();
-            errorEmbed.setTitle(Translatable.text("commands.update_check.check.error.title").resolve(fluctlight));
-            errorEmbed.setDescription(String.join("\n",
-                    Translatable.text("commands.update_check.check.error.description").resolve(fluctlight)));
+			EmbedBuilder errorEmbed = embeds.error();
+			errorEmbed.setTitle(texts.resolve(MESSAGES.check().error().title(), fluctlight));
+			errorEmbed.setDescription(texts.resolve(MESSAGES.check().error().description(), fluctlight));
 
-            event.getHook().editOriginalEmbeds(errorEmbed.build()).setComponents().queue();
-        }
-    }
+			event.getHook().editOriginalEmbeds(errorEmbed.build()).setComponents().queue();
+		}
+	}
 
-    private void handleError(Interaction interaction, Fluctlight fluctlight, Exception e) {
-        log.error("Error checking updates", e);
+	private void handleError(Interaction interaction, Fluctlight fluctlight, Exception e) {
+		log.error("Error checking updates", e);
 
-        EmbedBuilder errorEmbed = StyleKit.embeds().error();
-        errorEmbed.setTitle(Translatable.text("commands.update_check.check.error.title").resolve(fluctlight));
-        errorEmbed.setDescription(String.join("\n",
-                Translatable.text("commands.update_check.check.error.description").resolve(fluctlight)));
+		EmbedBuilder errorEmbed = embeds.error();
+		errorEmbed.setTitle(texts.resolve(MESSAGES.check().error().title(), fluctlight));
+		errorEmbed.setDescription(texts.resolve(MESSAGES.check().error().description(), fluctlight));
 
-        interaction.getHook().editOriginalEmbeds(errorEmbed.build()).queue();
-    }
+		interaction.getHook().editOriginalEmbeds(errorEmbed.build()).queue();
+	}
 }

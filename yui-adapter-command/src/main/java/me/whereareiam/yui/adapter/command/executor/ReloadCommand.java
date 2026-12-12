@@ -1,20 +1,26 @@
 package me.whereareiam.yui.adapter.command.executor;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.Reloadable;
-import me.whereareiam.yui.annotation.ComponentListener;
-import me.whereareiam.yui.annotation.command.Command;
-import me.whereareiam.yui.annotation.command.Definition;
-import me.whereareiam.yui.Registry;
-import me.whereareiam.yui.command.Interaction;
-import me.whereareiam.yui.util.style.StyleKit;
-import me.whereareiam.yui.util.translation.Translatable;
-import me.whereareiam.yui.util.Components;
+import me.whereareiam.yui.adapter.command.message.CommandMessages;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.api.Registry;
+import me.whereareiam.yui.api.Reloadable;
+import me.whereareiam.yui.api.annotation.ComponentListener;
+import me.whereareiam.yui.api.annotation.command.Command;
+import me.whereareiam.yui.api.annotation.command.Definition;
+import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
+import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.components.actionrow.ActionRow;
+import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
-import net.dv8tion.jda.api.interactions.components.buttons.ButtonStyle;
-import me.whereareiam.yui.model.fluctlight.Fluctlight;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.CompletableFuture;
@@ -33,37 +39,42 @@ import java.util.concurrent.CompletableFuture;
  */
 @Slf4j
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class ReloadCommand {
-	private final Registry<Reloadable> reloadableRegistry;
+	private final @NotNull Registry<Reloadable> reloadableRegistry;
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
+	private final @NotNull InteractionService interactions;
 
 	private static final String CONFIRM_LISTENER = "command_reload_confirm";
 	private static final String CANCEL_LISTENER = "command_reload_cancel";
+	private static final CommandMessages.Reload MESSAGES = new GeneratedCommandMessages().reload();
+	private static final Words WORDS = new GeneratedWords();
 
 	@Definition("reload")
 	@Command("reload")
-	public void onCommand(Interaction interaction) {
-		Fluctlight fluctlight = interaction.fluctlight();
+	public void onCommand(@NotNull Interaction interaction) {
+		Fluctlight fluctlight = interaction.getFluctlight();
 
 		// Create confirmation embed
-		EmbedBuilder embed = StyleKit.embeds().warning();
-		embed.setTitle(Translatable.text("commands.reload.confirmation.title").resolve(fluctlight));
-		embed.setDescription(Translatable.text("commands.reload.confirmation.description").resolve(fluctlight));
+		EmbedBuilder embed = embeds.warning();
+		embed.setTitle(texts.resolve(MESSAGES.confirmation().title(), fluctlight));
+		embed.setDescription(texts.resolve(MESSAGES.confirmation().description(), fluctlight));
 
 		// Create buttons
-		var confirmButton = Components.button(ButtonStyle.DANGER, CONFIRM_LISTENER, Translatable.text("vocabulary.confirm").resolve(fluctlight));
-		var cancelButton = Components.button(ButtonStyle.SECONDARY, CANCEL_LISTENER, Translatable.text("vocabulary.cancel").resolve(fluctlight));
+		var confirmButton = interactions.createButton(ButtonStyle.DANGER, CONFIRM_LISTENER, texts.resolve(WORDS.confirm(), fluctlight));
+		var cancelButton = interactions.createButton(ButtonStyle.SECONDARY, CANCEL_LISTENER, texts.resolve(WORDS.cancel(), fluctlight));
 
 		// Send the confirmation message with buttons
-		interaction.replyCallback()
+		interaction.getReplyCallback()
 				.replyEmbeds(embed.build())
 				.setEphemeral(true)
-				.addActionRow(confirmButton, cancelButton)
+				.addComponents(ActionRow.of(confirmButton, cancelButton))
 				.queue();
 	}
 
 	@ComponentListener(CONFIRM_LISTENER)
-	public void onConfirmButton(Fluctlight fluctlight, ButtonInteractionEvent event) {
+	public void onConfirmButton(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
 		// Defer the edit to avoid timeout
 		event.deferEdit().queue();
 
@@ -72,9 +83,9 @@ public class ReloadCommand {
 				.exceptionally(throwable -> {
 					log.error("Error during reload process", throwable);
 
-					event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-									.setTitle(Translatable.text("commands.reload.error.title").resolve(fluctlight))
-									.setDescription(Translatable.text("commands.reload.error.description").resolve(fluctlight))
+					event.getHook().editOriginalEmbeds(embeds.error()
+									.setTitle(texts.resolve(MESSAGES.error().title(), fluctlight))
+									.setDescription(texts.resolve(MESSAGES.error().description(), fluctlight))
 									.build())
 							.setComponents()
 							.queue();
@@ -103,9 +114,9 @@ public class ReloadCommand {
 			log.info("");
 
 			// Success embed
-			EmbedBuilder successEmbed = StyleKit.embeds().success();
-			successEmbed.setTitle(Translatable.text("commands.reload.success.title").resolve(fluctlight));
-			successEmbed.setDescription(Translatable.text("commands.reload.success.description").resolve(fluctlight));
+			EmbedBuilder successEmbed = embeds.success();
+			successEmbed.setTitle(texts.resolve(MESSAGES.success().title(), fluctlight));
+			successEmbed.setDescription(texts.resolve(MESSAGES.success().description(), fluctlight));
 
 			// Remove buttons and show success message
 			event.getHook()
@@ -115,8 +126,8 @@ public class ReloadCommand {
 
 		} catch (Exception e) {
 			log.error("Error during reload process", e);
-			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-							.setTitle(Translatable.text("commands.reload.error.title").resolve(fluctlight))
+			event.getHook().editOriginalEmbeds(embeds.error()
+							.setTitle(texts.resolve(MESSAGES.error().title(), fluctlight))
 							.build())
 					.setComponents()
 					.queue();
@@ -124,14 +135,14 @@ public class ReloadCommand {
 	}
 
 	@ComponentListener(CANCEL_LISTENER)
-	public void onCancelButton(Fluctlight fluctlight, ButtonInteractionEvent event) {
+	public void onCancelButton(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
 		// Defer the edit to avoid timeout
 		event.deferEdit().queue();
 
 		// Show cancellation message and remove buttons
-		event.getHook().editOriginalEmbeds(StyleKit.embeds().info()
-						.setTitle(Translatable.text("commands.reload.cancelled.title").resolve(fluctlight))
-						.setDescription(Translatable.text("commands.reload.cancelled.description").resolve(fluctlight))
+		event.getHook().editOriginalEmbeds(embeds.info()
+						.setTitle(texts.resolve(MESSAGES.cancelled().title(), fluctlight))
+						.setDescription(texts.resolve(MESSAGES.cancelled().description(), fluctlight))
 						.build())
 				.setComponents()
 				.queue();

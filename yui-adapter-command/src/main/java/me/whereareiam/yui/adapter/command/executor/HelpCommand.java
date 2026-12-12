@@ -1,25 +1,33 @@
 package me.whereareiam.yui.adapter.command.executor;
 
-import lombok.AllArgsConstructor;
-import me.whereareiam.yui.annotation.ComponentListener;
-import me.whereareiam.yui.annotation.command.Argument;
-import me.whereareiam.yui.annotation.command.Command;
-import me.whereareiam.yui.annotation.command.Definition;
-import me.whereareiam.yui.annotation.command.Optional;
-import me.whereareiam.yui.model.command.CommandDefinition;
-import me.whereareiam.yui.command.CommandService;
-import me.whereareiam.yui.command.Interaction;
-import me.whereareiam.yui.util.style.StyleKit;
-import me.whereareiam.yui.util.translation.Translatable;
-import me.whereareiam.yui.util.translation.TranslationResolver;
-import me.whereareiam.yui.type.CommandCategory;
-import me.whereareiam.yui.util.Components;
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.semantica.Message;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.adapter.command.message.HelpMessages;
+import me.whereareiam.yui.api.annotation.ComponentListener;
+import me.whereareiam.yui.api.annotation.command.Argument;
+import me.whereareiam.yui.api.annotation.command.Command;
+import me.whereareiam.yui.api.annotation.command.Definition;
+import me.whereareiam.yui.api.annotation.command.Optional;
+import me.whereareiam.yui.api.command.CommandService;
+import me.whereareiam.yui.api.command.CommandTexts;
+import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
+import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.model.command.CommandDefinition;
+import me.whereareiam.yui.api.service.InteractionService;
+import me.whereareiam.yui.api.type.CommandCategory;
 import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.components.actionrow.ActionRow;
+import net.dv8tion.jda.api.components.selections.SelectOption;
+import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
-import net.dv8tion.jda.api.interactions.components.selections.SelectOption;
-import net.dv8tion.jda.api.interactions.components.selections.StringSelectMenu;
-import me.whereareiam.yui.model.fluctlight.Fluctlight;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
@@ -27,46 +35,54 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * {@code /help [category]}: without a category, every category {@code /help} lists with what it is for, and a menu to
+ * pick one; with one, or once picked, the commands of that category with their examples and descriptions. Also what
+ * {@link MainCommand} shows.
+ */
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class HelpCommand {
-	private final CommandService commandService;
-
 	private static final String CATEGORY_LISTENER = "command_help_category";
+	private static final HelpMessages MESSAGES = new GeneratedCommandMessages().help();
+	private static final Words.Categories CATEGORIES = new GeneratedWords().category();
+
+	private final @NotNull CommandService commandService;
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
+	private final @NotNull InteractionService interactions;
 
 	@Definition("help")
 	@Command("help [category]")
 	public void onCommand(
-			Interaction interaction,
-			@Optional @Argument("category") String categoryName
+			@NotNull Interaction interaction,
+			@Optional @Argument("category") @Nullable CommandCategory category
 	) {
-		if (categoryName != null && !categoryName.isBlank()) {
-			CommandCategory category = CommandCategory.valueOf(categoryName.toUpperCase());
-			categoryHelp(interaction.replyCallback(), interaction.fluctlight(), category);
+		if (category != null) {
+			categoryHelp(interaction.getReplyCallback(), interaction.getFluctlight(), category);
 			return;
 		}
 
-		globalHelp(interaction.replyCallback(), interaction.fluctlight());
+		globalHelp(interaction.getReplyCallback(), interaction.getFluctlight());
 	}
 
 	@ComponentListener(CATEGORY_LISTENER)
-	private void onSelectMenu(Fluctlight fluctlight, StringSelectInteractionEvent event) {
-		CommandCategory category = CommandCategory.valueOf(event.getValues().getFirst().toUpperCase());
+	public void onSelectMenu(@NotNull Fluctlight fluctlight, @NotNull StringSelectInteractionEvent event) {
+		CommandCategory category = CommandCategory.valueOf(event.getValues().getFirst());
 		categoryHelp(event, fluctlight, category);
 	}
 
 	private void globalHelp(IReplyCallback reply, Fluctlight fluctlight) {
-		EmbedBuilder embed = StyleKit.embeds().primary();
-		embed.setTitle(Translatable.text("commands.help.information.global.title").resolve(fluctlight));
-		embed.setDescription(Translatable.text("commands.help.information.global.description").resolve(fluctlight));
+		EmbedBuilder embed = embeds.primary();
+		embed.setTitle(texts.resolve(MESSAGES.information().global().title(), fluctlight));
+		embed.setDescription(texts.resolve(MESSAGES.information().global().description(), fluctlight));
 
 		for (CommandCategory category : CommandCategory.values()) {
-			if (category == CommandCategory.NONE)
-				continue;
+			if (category == CommandCategory.NONE) continue;
 
 			embed.addField(
-					Translatable.text(category.getKey()).resolve(fluctlight),
-					Translatable.text("commands.help.category." + category.name().toLowerCase()).resolve(fluctlight),
+					texts.resolve(category.title(CATEGORIES), fluctlight),
+					texts.resolve(about(category), fluctlight),
 					false
 			);
 		}
@@ -74,37 +90,33 @@ public class HelpCommand {
 		List<SelectOption> options = Arrays.stream(CommandCategory.values())
 				.filter(category -> category != CommandCategory.NONE)
 				.map(category -> SelectOption.of(
-						Translatable.text(category.getKey()).resolve(fluctlight),
-						category.name().toLowerCase()
+						texts.resolve(category.title(CATEGORIES), fluctlight),
+						category.name()
 				))
 				.toList();
 
-		StringSelectMenu selectMenu = Components.menu(CATEGORY_LISTENER)
+		StringSelectMenu selectMenu = interactions.createStringSelectMenu(CATEGORY_LISTENER)
 				.addOptions(options)
 				.build();
 
 		reply.replyEmbeds(embed.build())
 				.setEphemeral(true)
-				.addActionRow(selectMenu)
+				.addComponents(ActionRow.of(selectMenu))
 				.queue();
 	}
 
 	private void categoryHelp(IReplyCallback event, Fluctlight fluctlight, CommandCategory category) {
-		EmbedBuilder embed = StyleKit.embeds().primary();
-		
-		String categoryName = Translatable.text(category.getKey()).resolve(fluctlight);
-		
-		embed.setTitle(Translatable.text("commands.help.information.specific.title")
-			.with("categoryName", categoryName)
-			.resolve(fluctlight));
-		
-		embed.setDescription(Translatable.text("commands.help.information.specific.description")
-			.with("categoryName", categoryName)
-			.resolve(fluctlight));
+		EmbedBuilder embed = embeds.primary();
+
+		HelpMessages.Specific specific = MESSAGES.information().specific();
+		String categoryName = texts.resolve(category.title(CATEGORIES), fluctlight);
+		embed.setTitle(texts.resolve(specific.title(categoryName), fluctlight));
+		embed.setDescription(texts.resolve(specific.description(categoryName), fluctlight));
 
 		// Get commands for this category, showing only primary command names (first alias)
 		for (Map.Entry<String, CommandDefinition> entry : commandService.getDefinitions().entrySet().stream()
 				.filter(e -> e.getValue().getCategory() == category)
+				.filter(e -> !e.getValue().isHide())
 				.sorted(Comparator.comparing(e -> {
 					List<String> aliases = e.getValue().getAliases();
 					return (aliases == null || aliases.isEmpty()) ? "" : aliases.getFirst();
@@ -113,26 +125,13 @@ public class HelpCommand {
 
 			CommandDefinition def = entry.getValue();
 			List<String> aliases = def.getAliases();
-			if (aliases == null || aliases.isEmpty())
-				continue;
+			if (aliases == null || aliases.isEmpty()) continue;
 
-			String primaryName = aliases.getFirst();
-			String example = def.getExample();
-			String description = def.getDescription();
-
-			String commandName = Translatable.text(primaryName).resolve(fluctlight);
-			String exampleText = TranslationResolver.text(example).resolve(fluctlight);
-			String descriptionText = TranslationResolver.text(description).resolve(fluctlight);
-
+			CommandTexts command = commandService.texts(entry.getKey());
 			embed.addField(
-				Translatable.text("commands.help.information.specific.headFormat")
-					.with("commandName", commandName)
-					.resolve(fluctlight),
-				Translatable.text("commands.help.information.specific.footFormat")
-					.with("example", exampleText)
-					.with("description", descriptionText)
-					.resolve(fluctlight),
-				false
+					texts.resolve(specific.headFormat(aliases.getFirst()), fluctlight),
+					texts.resolve(specific.footFormat(command.example(), command.description()), fluctlight),
+					false
 			);
 		}
 
@@ -144,5 +143,16 @@ public class HelpCommand {
 		event.replyEmbeds(embed.build())
 				.setEphemeral(true)
 				.queue();
+	}
+
+	// What a listed category is for; NONE holds the commands help does not list.
+	private static Message about(CommandCategory category) {
+		return switch (category) {
+			case UTILITY -> MESSAGES.category().utility();
+			case FUN -> MESSAGES.category().fun();
+			case MODERATION -> MESSAGES.category().moderation();
+			case ADMINISTRATION -> MESSAGES.category().administration();
+			case NONE -> throw new IllegalArgumentException("Help does not list the category NONE");
+		};
 	}
 }

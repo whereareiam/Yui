@@ -1,0 +1,17 @@
+verify:
+  description: "Startet das Onboarding für ein Mitglied manuell"
+  example: "/yui verify @Asuna"
+  variables:
+    user: "Das zu verifizierende Mitglied"
+  started:
+    title: "Onboarding gestartet"
+    description: "{user} hat eine Unterhaltung für das Onboarding bekommen."
+  verified:
+    title: "Bereits verifiziert"
+    description: "{user} ist verifiziert und hat die Rolle wieder."
+  running:
+    title: "Onboarding läuft bereits"
+    description: "{user} ist mitten im Onboarding."
+  refused:
+    title: "Kein Onboarding"
+    description: "Für {user} konnte kein Onboarding starten: ein Bot, nicht auf dem Server oder nicht erreichbar."

@@ -1,0 +1,18 @@
+primary:
+  author: ""
+  footer: "Yui"
+secondary:
+  author: ""
+  footer: ""
+success:
+  author: ""
+  footer: ""
+warning:
+  author: ""
+  footer: ""
+error:
+  author: ""
+  footer: ""
+info:
+  author: ""
+  footer: ""

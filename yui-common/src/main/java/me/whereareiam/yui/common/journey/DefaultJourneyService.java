@@ -1,14 +1,14 @@
 package me.whereareiam.yui.common.journey;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.journey.JourneyService;
+import me.whereareiam.yui.api.journey.session.JourneySessionService;
+import me.whereareiam.yui.api.model.journey.JourneySignal;
+import me.whereareiam.yui.api.model.journey.definition.JourneyDefinition;
+import me.whereareiam.yui.api.model.journey.session.JourneySession;
+import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
+import me.whereareiam.yui.api.type.journey.JourneyStatus;
 import me.whereareiam.yui.common.journey.engine.JourneyEngine;
-import me.whereareiam.yui.journey.JourneyService;
-import me.whereareiam.yui.journey.session.JourneySessionService;
-import me.whereareiam.yui.model.journey.JourneySignal;
-import me.whereareiam.yui.model.journey.definition.JourneyDefinition;
-import me.whereareiam.yui.model.journey.session.JourneySession;
-import me.whereareiam.yui.model.journey.session.JourneySessionRequest;
-import me.whereareiam.yui.type.journey.JourneyStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -18,12 +18,16 @@ import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Yui's journeys as plugins use them: starts a member's journey unless one already runs, hands signals to it and
+ * cancels it, each under the session's lock, with the definitions from the registry and the steps run by the engine.
+ */
 @Service
 @RequiredArgsConstructor
 public class DefaultJourneyService implements JourneyService {
-	private final JourneyDefinitionRegistry definitionRegistry;
-	private final JourneySessionService sessionService;
-	private final JourneyEngine engine;
+	private final @NotNull JourneyDefinitionRegistry definitionRegistry;
+	private final @NotNull JourneySessionService sessionService;
+	private final @NotNull JourneyEngine engine;
 
 	@Override
 	public <S> @NotNull JourneySession<S> start(@NotNull JourneySessionRequest<S> request) {
@@ -38,9 +42,8 @@ public class DefaultJourneyService implements JourneyService {
 		if (existing.isPresent()) return existing.get();
 
 		JourneySession<S> session = sessionService.create(request, definition);
-		sessionService.withLock(session.getId(), () -> engine.start(session, definition));
 
-		return session;
+		return sessionService.withLock(session.getId(), () -> engine.start(session, definition));
 	}
 
 	@Override
@@ -54,8 +57,7 @@ public class DefaultJourneyService implements JourneyService {
 					.orElseThrow(() -> new IllegalStateException("Journey session not found: " + sessionId));
 
 			JourneyDefinition<Object> definition = requireDefinition(current.getJourneyId());
-			engine.signal(current, definition, signal);
-			return current;
+			return engine.signal(current, definition, signal);
 		});
 	}
 
@@ -88,6 +90,7 @@ public class DefaultJourneyService implements JourneyService {
 	@Override
 	public boolean cancel(@Nullable String sessionId) {
 		if (sessionId == null || sessionId.isBlank()) return false;
+
 		return sessionService.withLock(sessionId, () -> {
 			JourneySession<?> session = sessionService.findAny(sessionId).orElse(null);
 			if (session == null) return false;

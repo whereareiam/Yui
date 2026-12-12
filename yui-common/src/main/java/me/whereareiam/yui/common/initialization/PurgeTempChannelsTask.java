@@ -2,18 +2,23 @@ package me.whereareiam.yui.common.initialization;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.Registry;
-import me.whereareiam.yui.LifecycleTask;
-import me.whereareiam.yui.common.service.conversation.DefaultConversationService;
+import me.whereareiam.yui.api.LifecycleTask;
+import me.whereareiam.yui.api.Registry;
+import me.whereareiam.yui.common.conversation.open.ChannelOpener;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.CompletableFuture;
 
+/**
+ * The startup task that removes the temporary channels a previous run of Yui left behind, through the
+ * {@link ChannelOpener} that opens them.
+ */
 @Component
 @RequiredArgsConstructor
 public class PurgeTempChannelsTask implements LifecycleTask {
-	private final DefaultConversationService conversationService;
-	private final Registry<LifecycleTask> lifecycleRegistry;
+	private final @NotNull ChannelOpener channels;
+	private final @NotNull Registry<LifecycleTask> lifecycleRegistry;
 
 	@PostConstruct
 	public void registerSelf() {
@@ -27,7 +32,6 @@ public class PurgeTempChannelsTask implements LifecycleTask {
 
 	@Override
 	public CompletableFuture<Void> start() {
-		return conversationService.purgeChannels();
+		return channels.purge();
 	}
 }
-

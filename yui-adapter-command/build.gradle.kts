@@ -1,34 +1,24 @@
-import me.whereareiam.attache.plugin.gradle.extension.AttacheMetadataExtension
-
 plugins {
-    id("yui.java-common")
     alias(libs.plugins.attache)
+    id("module-java")
 }
 
 dependencies {
-    compileOnly(libs.bundles.cloud)
+    compileOnly(projects.yuiApi)
+
     attache(libs.cloud.core)
     attache(libs.cloud.annotations)
     attache(libs.cloud.cooldown)
     attache(libs.cloud.discord)
 
+    testImplementation(projects.yuiApi)
+    // Checks Yui's own commands, as commands.yml declares them, against their texts.
+    testImplementation(projects.yuiCommon)
+    testImplementation(testFixtures(projects.yuiApi))
     testImplementation(libs.bundles.cloud)
+    testImplementation(libs.threeten.extra)
 }
 
-extensions.configure<AttacheMetadataExtension>("attacheMetadata") {
-    library(libs.cloud.core) {
-        transitive.set(true)
-    }
-
-    library(libs.cloud.annotations) {
-        transitive.set(true)
-    }
-
-    library(libs.cloud.cooldown) {
-        transitive.set(true)
-    }
-
-    library(libs.cloud.discord) {
-        transitive.set(true)
-    }
+attache {
+    transitive.set(true)
 }

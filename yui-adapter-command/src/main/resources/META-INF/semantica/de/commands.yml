@@ -1,0 +1,232 @@
+main:
+  description: "Der Hauptbefehl des Bots. Meist wird er als Präfix für andere Befehle verwendet."
+  example: "/yui"
+help:
+  description: "Zeigt alle Befehle nach Kategorien mit Beschreibung und Beispielen."
+  example: "/yui help UTILITY"
+  variables:
+    category: "Zeigt die Befehle der angegebenen Kategorie."
+  information:
+    global:
+      title: "Hilfe"
+      description: "Wähle eine Kategorie, um ihre Befehle zu sehen."
+    specific:
+      title: "Hilfe"
+      description: "Befehle in der Kategorie „{categoryName}“."
+      head-format: "Befehl: {commandName}"
+      foot-format:
+        - "Beispiel: `{example}`"
+        - "*Beschreibung: {description}*"
+  category:
+    utility: "Werkzeuge und Befehle für den Alltag und Infos"
+    fun: "Unterhaltsame Befehle für eine gute Zeit"
+    moderation: "Befehle, um Ordnung zu halten und Nutzer zu verwalten"
+    administration: "Erweiterte Einstellungen und Serververwaltung"
+clear:
+  description: "Löscht die Profildaten eines Nutzers und legt sie neu an. Lässt sich nicht rückgängig machen."
+  example: "/yui clear @Asuna"
+  variables:
+    user: "Das Mitglied, dessen Profil gelöscht wird"
+  confirmation:
+    title: "Profil-Löschung bestätigen"
+    description:
+      - "Du löschst gleich die Profildaten des folgenden Nutzers. Das:"
+      - "• Entfernt alle gecachten Profildaten"
+      - "• Löscht das Profil des Nutzers aus der Datenbank"
+      - "• Erstellt ein frisches, leeres Profil"
+      - ""
+      - "**Diese Aktion kann nicht rückgängig gemacht werden!**"
+    user-info: "**Zielnutzer:**"
+  success:
+    title: "Profil zurückgesetzt"
+    description: "Das Profil des Nutzers wurde erfolgreich gelöscht und neu angelegt."
+    user-info: "**Zurückgesetzter Nutzer:**"
+  cancelled:
+    title: "Vorgang abgebrochen"
+    description: "Die Profil-Löschung wurde abgebrochen."
+reload:
+  description: "Lädt alle Bot-Komponenten neu."
+  example: "/yui reload"
+  confirmation:
+    title: "System-Neuladen bestätigen"
+    description:
+      - "Du lädst gleich das gesamte System neu. Das:"
+      - ""
+      - "• Lädt alle Konfigurationsdateien neu"
+      - "• Registriert alle Discord-Befehle neu"
+      - "• Lädt alle Übersetzungsdateien neu"
+      - "• Startet alle Plugins neu"
+      - "• Startet alle Dienste neu"
+      - ""
+      - "**Einige Bot-Funktionen sind dabei kurz unterbrochen!**"
+  success:
+    title: "System erfolgreich neu geladen"
+    description: "Alle Systemkomponenten wurden mit frischer Konfiguration neu geladen."
+  cancelled:
+    title: "Neuladen abgebrochen"
+    description: "Das Neuladen des Systems wurde abgebrochen."
+  error:
+    title: "Neuladen fehlgeschlagen"
+    description: "Beim Neuladen des Systems ist ein Fehler aufgetreten. Einige Komponenten wurden evtl. nicht richtig neu geladen."
+plugin:
+  description: "Bot-Plugins verwalten"
+  example: "/yui plugin enable Cardinal"
+  variables:
+    action: "Die Aktion für ein bestimmtes Plugin"
+    plugin: "Die ID des Plugins"
+  controls:
+    enable: "Aktivieren"
+    disable: "Deaktivieren"
+    reload: "Neu laden"
+    rescan: "Neu scannen"
+    reload-all: "Alle neu laden"
+  main:
+    title: "Plugin-Übersicht"
+    description:
+      - "Hier kannst du die Plugins des Bots verwalten."
+      - ""
+      - "Nutze die Buttons unten, um Plugins zu aktivieren, zu deaktivieren oder neu zu laden."
+      - "Scanne den Plugin-Ordner neu, um seitdem hinzugefügte Jars zu installieren."
+    fields:
+      enabled: "Aktiv [{count}]"
+      disabled: "Deaktiviert [{count}]"
+      waiting: "Wartend oder fehlgeschlagen [{count}]"
+  enable:
+    title: "Plugins aktivieren"
+    empty: "Keine Plugins zum Aktivieren verfügbar"
+    description:
+      - "Hier kannst du derzeit deaktivierte Plugins aktivieren."
+  disable:
+    title: "Plugins deaktivieren"
+    empty: "Keine Plugins zum Deaktivieren verfügbar"
+    description:
+      - "Hier kannst du derzeit aktive Plugins deaktivieren."
+  reload:
+    title: "Plugins neu laden"
+    empty: "Kein Plugin läuft"
+    description:
+      - "Beim Neuladen wird die Jar eines Plugins neu gelesen und das Plugin samt den davon abhängigen Plugins neu gestartet."
+  rescan:
+    title: "Plugin-Ordner neu gescannt"
+    empty: "Jedes Plugin läuft oder ist deaktiviert"
+    description:
+      - "Jars, die zum Plugin-Ordner hinzugefügt wurden, sind installiert. Diese Plugins warten oder sind fehlgeschlagen:"
+  lines:
+    line: "{index}. {name} [v{version}]"
+    authors: "{authors}"
+    waiting: "{index}. {name}: {reason}"
+  action:
+    error-title: "Aktion fehlgeschlagen: {actionName}"
+    reload:
+      confirmation:
+        title: "Plugin-Neuladen bestätigen"
+        description:
+          - "Du lädst gleich alle Plugins neu."
+          - ""
+          - "• Entlädt alle aktuell geladenen Plugins"
+          - "• Lädt Plugins erneut von der Festplatte"
+          - "• Aktiviert Plugins gemäß Konfiguration"
+          - ""
+          - "Plugin-Funktionen können kurz unterbrochen sein."
+      cancelled:
+        title: "Plugin-Neuladen abgebrochen"
+        description: "Es wurden keine Änderungen vorgenommen."
+      error:
+        title: "Plugin-Neuladen fehlgeschlagen"
+        description: "Beim Neuladen der Plugins ist ein Fehler aufgetreten."
+status:
+  description: "Zeigt Laufzeitumgebung und Debug-Infos von Yui"
+  example: "/yui status"
+  overview:
+    title: "Yui-Status"
+    description:
+      - "Laufzeitstatus und Diagnose für Yui."
+      - "Damit prüfst du Umgebung, Plugins und Lokalisierung."
+    plugins:
+      title: "Plugins"
+      empty: "Keine Plugins geladen"
+      line: "{mark} {id} · {version}"
+    fields:
+      memory:
+        title: "Speicher"
+        value:
+          - "Belegt: {used} / {allocated} ({percent}%)"
+          - "Maximum: {max}"
+      cpu:
+        title: "CPU"
+        value:
+          - "Prozess: {process}"
+          - "Kerne: {cores}"
+      java:
+        title: "Java"
+        value:
+          - "Laufzeit: {runtime}"
+          - "Anbieter: {vendor}"
+          - "VM: {vm}"
+      os:
+        title: "Betriebssystem"
+        value: "System: {system}"
+      locale:
+        title: "Sprache"
+        value:
+          - "Standard: {defaultLocale}"
+          - "Verfügbar: {available}"
+language:
+  description: "Spracheinstellungen ändern"
+  example: "/language"
+  primary:
+    title: "Hauptsprache wählen"
+    description: "Wähle deine Hauptsprache, indem du auf einen der Buttons unten klickst."
+  additional:
+    title: "Weitere Sprachen & Kanäle wählen"
+    description:
+      - "Wähle weitere Sprachen, die du verstehst. Sie werden für Übersetzungen genutzt, wenn deine Hauptsprache nicht verfügbar ist."
+      - ""
+      - "Für jede gewählte Sprache wird ein eigener Chat-Kanal hinzugefügt, in dem du dich mit anderen in dieser Sprache austauschen kannst."
+      - "Deine Hauptsprache bekommt automatisch ebenfalls einen eigenen Kanal."
+  success:
+    title: "Spracheinstellungen aktualisiert"
+  cancelled:
+    title: "Sprachauswahl abgebrochen"
+update-check:
+  description: "Sucht nach Updates für den Yui-Kern oder geladene Plugins"
+  example: "/yui update core"
+  variables:
+    target: "Wofür nach Updates gesucht wird (core, plugin oder all)"
+  check:
+    core:
+      title: "Suche nach Updates"
+      description:
+        - "Suche nach Updates für das Yui-Kernframework..."
+        - "Die Ergebnisse folgen in Kürze."
+    all:
+      title: "Suche nach Updates aller Plugins"
+      description:
+        - "Suche nach Updates für alle geladenen Plugins..."
+        - "Die Ergebnisse folgen in Kürze."
+    plugin:
+      title: "Suche nach Plugin-Updates"
+      description:
+        - "Suche nach Updates für das gewählte Plugin..."
+        - "Die Ergebnisse folgen in Kürze."
+    error:
+      title: "Update-Suche fehlgeschlagen"
+      description:
+        - "Bei der Suche nach Updates ist ein Fehler aufgetreten."
+        - "Bitte versuche es später erneut oder sieh in den Logs nach Details."
+  selection:
+    title: "Plugin wählen"
+    description: "Wähle ein Plugin, um nach Updates zu suchen:"
+    placeholder: "Plugin für die Update-Suche wählen"
+    no-plugins:
+      title: "Keine Plugins geladen"
+      description: "Derzeit sind keine Plugins geladen."
+audit:
+  description: "Das gespeicherte Audit-Protokoll durchsuchen"
+  example: "/yui audit member.leave"
+  variables:
+    entry: "Nur Einträge, deren Name dies enthält, etwa member.leave"
+  title: "Audit-Protokoll"
+  empty: "Kein gespeicherter Eintrag passt."
+  disabled: "Das Audit-Protokoll wird nicht gespeichert; schalte store in audit.yml ein."
+  line: "**{posted}** · {category, select, MEMBERS {Mitglieder} MODERATION {Moderation} SYSTEM {System} other {{category}}} · `{entry}`"

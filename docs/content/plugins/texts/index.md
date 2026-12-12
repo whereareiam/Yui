@@ -1,0 +1,149 @@
+---
+title: Texts
+description: Declare a plugin's texts with their English defaults in code, and resolve them in a member's language.
+---
+
+Everything a member reads is a text, declared in code with its English default and translated by the server owner in `plugins/<id>/messages/<locale>/`. A plugin declares its texts as methods of an interface annotated with Semantica's `@Messages`; Yui's Gradle plugin runs Semantica's processor, which checks every default when the plugin compiles and packs the defaults into its jar. Yui finds them through the plugin's main class when the plugin starts, and drops them when it stops.
+
+## Declare them
+
+```java
+@Messages("greeting.commands")
+public interface CommandMessages {
+	Hello hello();
+
+	interface Hello {
+		@Default("Says hello")
+		Message description();
+
+		@Default("/hello")
+		Message example();
+
+		@Default("Hello {mention} {emoji}")
+		Message reply(String mention, String emoji);
+	}
+}
+```
+
+| Declaration | Key |
+| --- | --- |
+| `@Messages("greeting.commands")` | the prefix of every key below it; it starts with the plugin's id |
+| `Hello hello()` | a group: its methods are `greeting.commands.hello.*` |
+| `Message reply(String mention, String emoji)` | `greeting.commands.hello.reply`, with the arguments `{mention}` and `{emoji}` |
+
+Method names become keys in kebab case: `Message userInfo()` is `user-info`. The first segment after the plugin's id is the file a server owner writes, so `greeting.commands.hello.reply` is `hello.reply` in `plugins/greeting/messages/<locale>/commands.yml`.
+
+`@Default` holds the English text as an ICU message; several strings are the lines of one message. The text's arguments are the method's parameters by name: text, numbers, dates, booleans, enum constants, or another `Message`, which is resolved in the same language and keeps its markdown. A `{count, plural, one {# member} other {# members}}` needs a number parameter. The build fails on a default that is no valid message, an argument that is no parameter, or a message without a default.
+
+## Use them
+
+The processor writes `Generated<Interface>` beside each interface, a class with a constructor without parameters. Resolve its messages with Yui's `TextService`, which a plugin's beans get injected like any other of Yui's:
+
+```java
+@Component
+@RequiredArgsConstructor
+public class HelloCommand {
+	private static final CommandMessages MESSAGES = new GeneratedCommandMessages();
+
+	private final TextService texts;
+
+	@Definition("hello")
+	@Command("hello")
+	public void onCommand(Interaction interaction) {
+		Fluctlight member = interaction.getFluctlight();
+		String reply = texts.resolve(MESSAGES.hello().reply(member.getAsMention(), "👋"), member);
+
+		interaction.getReplyCallback().reply(reply).setEphemeral(true).queue();
+	}
+}
+```
+
+| `TextService` | Language |
+| --- | --- |
+| `resolve(message, member)` | the member's primary language |
+| `resolve(message, userId)` | the language of the user with that id, Yui's default locale when Yui does not know them |
+| `resolve(message, locale)` | that Discord locale, such as each locale of an audit entry |
+| `resolve(message)` | Yui's default locale, as the audit trail is written |
+
+A language without the text falls back along the member's languages to English. The result is ready for Discord: what the text writes keeps its markdown, and the values inserted are shown as written, never read as markdown.
+
+## A command's texts
+
+Discord shows a command's description, an example in `/help`, and a description of each argument. Yui finds them by the command's id in `commands.yml` and the argument names of its usage: `<id>.commands.<command>.description`, `.example` and `.variables.<argument>`. Declare them as a group per command whose method names are the command's id and arguments in kebab case:
+
+```java
+@Messages("onboarding.commands")
+public interface CommandMessages {
+	Verify verify();                         // onboarding.commands.verify.*
+
+	interface Verify {
+		@Default("Starts onboarding for a member by hand")
+		Message description();
+
+		@Default("/yui verify @Asuna")
+		Message example();
+
+		Variables variables();
+
+		interface Variables {
+			@Default("The member to verify")
+			Message user();                  // the <user> of "{command} {alias} <user>"
+		}
+	}
+}
+```
+
+The command `update-check` is the group of `UpdateCheck updateCheck()`. A key Yui does not find is shown as written.
+
+## Texts of an open set
+
+When each member of a set nobody lists in code has texts, such as topics a server owner defines, a `@Segment` parameter opens a group under its value:
+
+```java
+@Messages("interests.topics")
+public interface TopicMessages {
+	Topic topic(@Segment String id);         // interests.topics.<id>
+
+	interface Topic {
+		Message name();                      // interests.topics.<id>.name
+		Message description();
+	}
+}
+```
+
+Their texts have no default; the server owner writes them, `<id>: { name: ..., description: ... }`. Ask `texts.has(message)` before showing one that may be missing, and show something else without it, as the topic's id:
+
+```java
+Message name = TOPICS.topic(id).name();
+String shown = texts.has(name) ? texts.resolve(name, member) : id;
+```
+
+## Other languages
+
+The processor writes the defaults of `@Default` in English. A plugin ships its texts in other languages in its jar, as files beside them: `src/main/resources/META-INF/semantica/<locale>/` with the path of the interface's prefix, `ru/greeting/commands.yml` for `@Messages("greeting.commands")`, holding the same keys:
+
+```yaml
+hello:
+  reply: "Привет, {mention}"
+```
+
+A server's `plugins/<id>/messages/<locale>/` replaces any of them, text by text. `me.whereareiam.yui.plugin` checks them on `check` with `verifyTexts`: every language holds every declared text and no other, and inserts no value its default does not have. `build/verify-texts/report.txt` names each mismatch.
+
+## Yui's own texts
+
+Yui's API declares texts plugins share: `Words` (`Cancel`, `Continue`, `Back`, ... and the command categories), `LanguageMessages` (the names of the languages `languages.yml` offers) and `CommandErrorMessages` (what a member reads when a command cannot run). Use them through `new GeneratedWords()` and the others, like a plugin's own.
+
+## Embeds and the audit trail
+
+Inject `Embeds` for an embed in the server's style: each kind (`primary`, `secondary`, `success`, `warning`, `error`, `info`) starts with the colour, author and footer `style/embeds.yml` gives it, as the style stands after the last `/reload`.
+
+Inject `AuditService` to post an entry of the audit trail. `embed` and `text` build the entry in Yui's default locale, and only when `audit.yml` posts or keeps it:
+
+```java
+audit.embed(AuditCategory.MEMBERS, "interests.picked", locale -> embeds.info()
+		.setTitle(texts.resolve(MESSAGES.picked().title(), locale))
+		.setDescription(texts.resolve(MESSAGES.picked().description(member.getAsMention()), locale))
+		.build());
+```
+
+In a plugin's tests, `testFixtures(projects.yuiApi)` holds `KeyTextService` (every text is its key and values), `PlainEmbeds` (every embed starts empty), `RecordingAuditService` (records each entry as `<entry> <text>`), `InMemoryJourneyService`, `InMemoryConversationService` and `InMemoryFluctlightService`, so a test runs the plugin's own classes on them instead of standing in for its classes.

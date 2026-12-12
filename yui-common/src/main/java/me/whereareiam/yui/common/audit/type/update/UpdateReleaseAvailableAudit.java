@@ -1,11 +1,15 @@
 package me.whereareiam.yui.common.audit.type.update;
 
-import me.whereareiam.yui.event.update.UpdateAvailableEvent;
-import me.whereareiam.yui.type.AuditSeverity;
-import me.whereareiam.yui.util.Audit;
-import me.whereareiam.yui.util.style.StyleKit;
-import me.whereareiam.yui.util.translation.Translatable;
-import net.dv8tion.jda.api.EmbedBuilder;
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.Constants;
+import me.whereareiam.yui.api.event.update.UpdateAvailableEvent;
+import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.service.AuditService;
+import me.whereareiam.yui.api.type.AuditCategory;
+import me.whereareiam.yui.common.message.AuditMessages;
+import me.whereareiam.yui.common.message.GeneratedAuditMessages;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -13,38 +17,26 @@ import org.springframework.stereotype.Component;
  * Audit handler for release update notifications.
  */
 @Component
+@RequiredArgsConstructor
 public class UpdateReleaseAvailableAudit {
-    @EventListener
-    public void onUpdateAvailableEvent(UpdateAvailableEvent event) {
-        if (event.isDevBuild()) return;
+	private static final AuditMessages.Release MESSAGES = new GeneratedAuditMessages().update().available().release();
 
-        Audit.log("update_" + event.getComponentId() + "_available")
-                .withSeverity(AuditSeverity.WARNING)
-                .withLocalizedEmbed(locale -> {
-                    String title = Translatable.text("audit.update.available.release.title")
-                            .with("name", event.getComponentName())
-                            .resolve(locale);
-                    String description = Translatable.text("audit.update.available.release.description")
-                            .with("name", event.getComponentName())
-                            .with("current", event.getCurrentVersion())
-                            .with("latest", event.getLatestVersion())
-                            .resolve(locale);
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
+	private final @NotNull AuditService audit;
 
-                    EmbedBuilder embed = StyleKit.embeds().warning();
-                    embed.setTitle(title);
-                    embed.setDescription(description);
-                    embed.addField(
-                            Translatable.text("audit.update.available.release.fields.current").resolve(locale),
-                            event.getCurrentVersion(),
-                            true
-                    );
-                    embed.addField(
-                            Translatable.text("audit.update.available.release.fields.latest").resolve(locale),
-                            event.getLatestVersion(),
-                            true
-                    );
-                    return embed.build();
-                })
-                .send();
-    }
+	@EventListener
+	public void onUpdateAvailableEvent(@NotNull UpdateAvailableEvent event) {
+		if (event.isDevBuild()) return;
+
+		String name = event.getComponentName();
+		String current = event.getCurrentVersion();
+		String latest = event.getLatestVersion();
+		audit.embed(AuditCategory.SYSTEM, Constants.AuditEntries.UPDATE_AVAILABLE, locale -> embeds.warning()
+				.setTitle(texts.resolve(MESSAGES.title(name), locale))
+				.setDescription(texts.resolve(MESSAGES.description(name, current, latest), locale))
+				.addField(texts.resolve(MESSAGES.fields().current(), locale), current, true)
+				.addField(texts.resolve(MESSAGES.fields().latest(), locale), latest, true)
+				.build());
+	}
 }

@@ -1,17 +1,19 @@
 package me.whereareiam.yui.adapter.command.registration;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.annotation.command.Command;
+import me.whereareiam.yui.api.annotation.command.Command;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.context.ApplicationContext;
-import org.springframework.stereotype.Component;
 import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.stereotype.Component;
+import org.springframework.util.ReflectionUtils;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -29,15 +31,19 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class CommandScanner {
-	private final ApplicationContext ctx;
+	private final @NotNull ApplicationContext ctx;
 
-	public Optional<Object> findCommand(@NotNull Class<?> commandClass) {
+	/**
+	 * Finds the command container bean of a class in Yui's context.
+	 *
+	 * @param commandClass the container's class, behind any proxy
+	 * @return the bean, or empty when Yui's context holds no command container of that class
+	 */
+	public @NotNull Optional<Object> findCommand(@NotNull Class<?> commandClass) {
 		Collection<Object> containers = findCommand(ctx);
 		for (Object container : containers) {
 			Class<?> targetClass = AopUtils.getTargetClass(container);
-			if (targetClass.equals(commandClass)) {
-				return Optional.of(container);
-			}
+			if (targetClass.equals(commandClass)) return Optional.of(container);
 		}
 
 		return Optional.empty();
@@ -64,16 +70,20 @@ public class CommandScanner {
 				continue;
 			}
 
-			// Check for methods annotated with @Command
-			for (Method method : targetClass.getDeclaredMethods()) {
-				if (AnnotationUtils.findAnnotation(method, Command.class) != null) {
-					containers.add(bean);
-					break;
-				}
-			}
+			if (declaresCommandMethod(targetClass)) containers.add(bean);
 		}
 
 		return containers;
+	}
+
+	// Whether a method of the class itself carries @Command; Spring hands its methods over.
+	private boolean declaresCommandMethod(Class<?> targetClass) {
+		List<Method> commandMethods = new ArrayList<>();
+		ReflectionUtils.doWithLocalMethods(targetClass, method -> {
+			if (AnnotationUtils.findAnnotation(method, Command.class) != null) commandMethods.add(method);
+		});
+
+		return !commandMethods.isEmpty();
 	}
 }
 

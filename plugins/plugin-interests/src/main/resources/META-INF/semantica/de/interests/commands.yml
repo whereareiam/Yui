@@ -1,0 +1,9 @@
+topics:
+  description: "Ändere die Themen, wegen denen du hier bist"
+  example: "/topics"
+  menu:
+    title: "Deine Themen"
+    description: "Wähle die Themen, wegen denen du hier bist; jedes öffnet dir seine Kanäle."
+  saved:
+    title: "Themen gespeichert"
+    description: "Deine Kanäle richten sich jetzt nach deinen Themen."

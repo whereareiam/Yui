@@ -1,40 +1,58 @@
 package me.whereareiam.yui.adapter.command.executor;
 
-import lombok.AllArgsConstructor;
-import me.whereareiam.yui.annotation.ComponentListener;
-import me.whereareiam.yui.annotation.command.Argument;
-import me.whereareiam.yui.annotation.command.Command;
-import me.whereareiam.yui.annotation.command.Definition;
-import me.whereareiam.yui.fluctlight.FluctlightService;
-import me.whereareiam.yui.model.fluctlight.Fluctlight;
-import me.whereareiam.yui.command.Interaction;
-import me.whereareiam.yui.util.style.StyleKit;
-import me.whereareiam.yui.util.translation.Translatable;
-import me.whereareiam.yui.util.Components;
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.adapter.command.message.CommandMessages;
+import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.api.annotation.ComponentListener;
+import me.whereareiam.yui.api.annotation.command.Argument;
+import me.whereareiam.yui.api.annotation.command.Command;
+import me.whereareiam.yui.api.annotation.command.Definition;
+import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.message.CommandErrorMessages;
+import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.GeneratedCommandErrorMessages;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
+import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.service.FluctlightService;
+import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.components.actionrow.ActionRow;
+import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
-import net.dv8tion.jda.api.interactions.components.buttons.ButtonStyle;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+/**
+ * {@code /clear <user>}: wipes a member's profile and starts it afresh, after the one who asked confirms. A member
+ * cannot clear their own profile; the confirmation's buttons carry the target's id.
+ */
 @Component
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class ClearCommand {
-	private final FluctlightService fluctlightService;
+	private final @NotNull FluctlightService fluctlightService;
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
+	private final @NotNull InteractionService interactions;
 
 	private static final String CONFIRM_LISTENER = "command_clear_confirm";
 	private static final String CANCEL_LISTENER = "command_clear_cancel";
+	private static final CommandMessages.Clear MESSAGES = new GeneratedCommandMessages().clear();
+	private static final CommandErrorMessages ERRORS = new GeneratedCommandErrorMessages();
+	private static final Words WORDS = new GeneratedWords();
 
 	@Definition("clear")
 	@Command("clear <user>")
-	public void onCommand(Interaction interaction, @Argument("user") Fluctlight target) {
-		Fluctlight executor = interaction.fluctlight();
+	public void onCommand(@NotNull Interaction interaction, @Argument("user") @NotNull Fluctlight target) {
+		Fluctlight executor = interaction.getFluctlight();
 
 		// Check if user is trying to clear their own profile
 		if (target.getId() == executor.getId()) {
-			interaction.replyCallback()
-					.replyEmbeds(StyleKit.embeds().error()
-							.setTitle(Translatable.text("commands.error.validation.sameUser").resolve(executor))
+			interaction.getReplyCallback()
+					.replyEmbeds(embeds.error()
+							.setTitle(texts.resolve(ERRORS.validation().sameUser(), executor))
 							.build())
 					.setEphemeral(true)
 					.queue();
@@ -42,37 +60,39 @@ public class ClearCommand {
 		}
 
 		// Create confirmation embed
-		EmbedBuilder embed = StyleKit.embeds().warning();
-		embed.setTitle(Translatable.text("commands.clear.confirmation.title").resolve(executor));
-		embed.setDescription(Translatable.text("commands.clear.confirmation.description").resolve(executor));
+		EmbedBuilder embed = embeds.warning();
+		embed.setTitle(texts.resolve(MESSAGES.confirmation().title(), executor));
+		embed.setDescription(texts.resolve(MESSAGES.confirmation().description(), executor));
 		embed.addField(
-				Translatable.text("commands.clear.confirmation.userInfo").resolve(executor),
+				texts.resolve(MESSAGES.confirmation().userInfo(), executor),
 				String.format("**%s** (`%s`)", target.getAsMention(), target.getId()),
 				false
 		);
 
-		// Create buttons using the proper Components utility with embedded payload
-		var confirmButton = Components.button(ButtonStyle.DANGER, CONFIRM_LISTENER, Translatable.text("vocabulary.confirm").resolve(executor), String.valueOf(target.getId()));
-		var cancelButton = Components.button(ButtonStyle.SECONDARY, CANCEL_LISTENER, Translatable.text("vocabulary.cancel").resolve(executor), String.valueOf(target.getId()));
+		String targetId = String.valueOf(target.getId());
+		String confirm = texts.resolve(WORDS.confirm(), executor);
+		String cancel = texts.resolve(WORDS.cancel(), executor);
+		var confirmButton = interactions.createButton(ButtonStyle.DANGER, CONFIRM_LISTENER, confirm, targetId);
+		var cancelButton = interactions.createButton(ButtonStyle.SECONDARY, CANCEL_LISTENER, cancel, targetId);
 
 		// Send the confirmation message with buttons
-		interaction.replyCallback()
+		interaction.getReplyCallback()
 				.replyEmbeds(embed.build())
 				.setEphemeral(true)
-				.addActionRow(confirmButton.getButton(), cancelButton.getButton())
+				.addComponents(ActionRow.of(confirmButton.getButton(), cancelButton.getButton()))
 				.queue();
 	}
 
 	@ComponentListener(CONFIRM_LISTENER)
-	public void onConfirmButton(Fluctlight fluctlight, ButtonInteractionEvent event) {
+	public void onConfirmButton(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
 		// Defer the edit to avoid timeout
 		event.deferEdit().queue();
 
 		// Get the target user ID from the button payload
-		String payload = Components.payload(event);
+		String payload = interactions.getPayload(event);
 		if (payload == null) {
-			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-							.setTitle(Translatable.text("commands.error.validation.invalidButton").resolve(fluctlight))
+			event.getHook().editOriginalEmbeds(embeds.error()
+							.setTitle(texts.resolve(ERRORS.validation().invalidButton(), fluctlight))
 							.build())
 					.setComponents()
 					.queue();
@@ -81,16 +101,16 @@ public class ClearCommand {
 
 		long targetUserId = Long.parseLong(payload);
 
-		var result = fluctlightService.clear(targetUserId);
+		var result = fluctlightService.get(targetUserId).map(fluctlightService::clear);
 
 		if (result.isPresent()) {
 			Fluctlight target = result.get();
 			// Success embed
-			EmbedBuilder successEmbed = StyleKit.embeds().success();
-			successEmbed.setTitle(Translatable.text("commands.clear.success.title").resolve(fluctlight));
-			successEmbed.setDescription(Translatable.text("commands.clear.success.description").resolve(fluctlight));
+			EmbedBuilder successEmbed = embeds.success();
+			successEmbed.setTitle(texts.resolve(MESSAGES.success().title(), fluctlight));
+			successEmbed.setDescription(texts.resolve(MESSAGES.success().description(), fluctlight));
 			successEmbed.addField(
-					Translatable.text("commands.clear.success.userInfo").resolve(fluctlight),
+					texts.resolve(MESSAGES.success().userInfo(), fluctlight),
 					String.format("**%s** (`%s`)", target.getAsMention(), target.getId()),
 					false
 			);
@@ -100,21 +120,21 @@ public class ClearCommand {
 					.queue();
 		} else {
 			// Use predefined error embed with exception message
-			event.getHook().editOriginalEmbeds(StyleKit.embeds().error()
-					.setTitle(Translatable.text("commands.error.exception").resolve(fluctlight))
+			event.getHook().editOriginalEmbeds(embeds.error()
+					.setTitle(texts.resolve(ERRORS.exception(), fluctlight))
 					.build()).queue();
 		}
 	}
 
 	@ComponentListener(CANCEL_LISTENER)
-	public void onCancelButton(Fluctlight fluctlight, ButtonInteractionEvent event) {
+	public void onCancelButton(@NotNull Fluctlight fluctlight, @NotNull ButtonInteractionEvent event) {
 		// Defer the edit to avoid timeout
 		event.deferEdit().queue();
 
 		// Show cancellation message
-		event.getHook().editOriginalEmbeds(StyleKit.embeds().info()
-						.setTitle(Translatable.text("commands.clear.cancelled.title").resolve(fluctlight))
-						.setDescription(Translatable.text("commands.clear.cancelled.description").resolve(fluctlight))
+		event.getHook().editOriginalEmbeds(embeds.info()
+						.setTitle(texts.resolve(MESSAGES.cancelled().title(), fluctlight))
+						.setDescription(texts.resolve(MESSAGES.cancelled().description(), fluctlight))
 						.build())
 				.setComponents()
 				.queue();
