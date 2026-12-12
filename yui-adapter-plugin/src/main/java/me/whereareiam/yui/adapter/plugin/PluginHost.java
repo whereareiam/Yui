@@ -38,7 +38,9 @@ public class PluginHost implements PluginManager {
 	private static final List<String> EXPORTS = List.of(
 			"me.whereareiam.yui.api", "me.whereareiam.chassis", "me.whereareiam.conditia", "me.whereareiam.semantica",
 			"org.springframework", "net.dv8tion.jda", "org.jetbrains.annotations", "jakarta.persistence",
-			"jakarta.annotation", "com.fasterxml.jackson.annotation", "org.slf4j",
+			"jakarta.annotation", "org.slf4j",
+			// Jackson's annotations, also those of a model read through its builder (Lombok's @Jacksonized).
+			"com.fasterxml.jackson.annotation", "com.fasterxml.jackson.databind.annotation",
 			// Proxies made in a plugin's own loader: Hibernate's of its entities, Spring's (AOP Alliance's interfaces) of
 			// its repositories.
 			"org.hibernate", "org.aopalliance"

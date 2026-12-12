@@ -40,6 +40,19 @@ public class SettingsProvider extends PluginConfigProvider<GreetingSettings> {
 
 The provider is a Spring factory: inject `ObjectProvider<GreetingSettings>` and call `getObject()` where the value is used, so a reload takes effect.
 
+A model with many settings may be read through its builder instead, as Yui's own are: Lombok's `@Builder` with `@Jacksonized`, and `@Builder.Default` on a field that has a default.
+
+```java
+@Getter
+@Builder
+@Jacksonized
+@AllArgsConstructor
+public class GreetingSettings {
+	@Builder.Default
+	private final String emoji = "👋";
+}
+```
+
 A key of two words is written in kebab case in the file and named with Jackson's `@JsonProperty("verified-role")` on the field and on its parameter.
 
 ## A file of named entries

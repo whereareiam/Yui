@@ -1,5 +1,6 @@
 package me.whereareiam.yui.common.message;
 
+import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.issue.Issue;
 import me.whereareiam.yui.api.message.DeclaredTexts;
@@ -108,6 +109,17 @@ class SemanticaTextServiceTest {
 
 		assertFalse(texts.has(GREETING.reply("Asuna")));
 		assertTrue(texts.has(WORDS.cancel()));
+	}
+
+	@Test
+	void aKey_MayBeANumber_AsThePlaceOfAPostsButton() throws IOException {
+		write("plugins/greeting/messages/en-US/posts/server.yml", "guide:\n  buttons:\n    0: \"Open a ticket\"\n");
+		new PluginTextLayers(semantica).add("greeting", GreetingMessages.class, folder.resolve("plugins/greeting/messages"));
+		Message label = Message.of("greeting.posts.server.guide.buttons.0");
+
+		assertTrue(texts.has(label));
+		assertEquals("Open a ticket", texts.resolve(label, DiscordLocale.ENGLISH_US));
+		assertFalse(texts.has(Message.of("greeting.posts.server.guide.buttons.1")));
 	}
 
 	private void write(String path, String content) throws IOException {

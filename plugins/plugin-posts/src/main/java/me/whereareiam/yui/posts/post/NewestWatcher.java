@@ -61,9 +61,9 @@ public class NewestWatcher extends ListenerAdapter {
 
 	private void check() {
 		Instant now = clock.instant();
-		posts.posts().stream()
-				.filter(post -> post.getKind() == PostKind.NEWEST)
-				.filter(post -> due(post, now))
+		posts.kept().stream()
+				.filter(kept -> kept.getPost().getKind() == PostKind.NEWEST)
+				.filter(kept -> due(kept.getPost(), now))
 				.toList()
 				.forEach(this::move);
 	}
@@ -78,10 +78,11 @@ public class NewestWatcher extends ListenerAdapter {
 		return channel.getCount() >= newest.getAfter() && !now.isBefore(quietSince);
 	}
 
-	private void move(Post post) {
+	private void move(KeptPost kept) {
+		Post post = kept.getPost();
 		Activity moved = activity.remove(post.getChannel());
 		log.info("[Posts] Moving {} to the bottom after {} messages", post.getId(), moved == null ? 0 : moved.getCount());
-		publisher.move(post);
+		publisher.move(kept);
 	}
 
 	/**
