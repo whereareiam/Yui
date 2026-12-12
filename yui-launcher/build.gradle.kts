@@ -48,6 +48,7 @@ val testPlugins = configurations.resolvable("testPlugins") {
 dependencies {
     "testPluginJars"(project(":plugins:plugin-onboarding"))
     "testPluginJars"(project(":plugins:plugin-interests"))
+    "testPluginJars"(project(":plugins:plugin-posts"))
 }
 
 // Started without YuiLauncher, Yui makes its own library manager, which reaches into the JDK's class loader.
