@@ -97,24 +97,26 @@ The command `update-check` is the group of `UpdateCheck updateCheck()`. A key Yu
 
 ## Texts of an open set
 
-When each member of a set nobody lists in code has texts, such as topics a server owner defines, a `@Segment` parameter opens a group under its value:
+When each member of a set nobody lists in code has texts, such as badges a server owner defines, a `@Segment` parameter opens a group under its value:
 
 ```java
-@Messages("interests.topics")
-public interface TopicMessages {
-	Topic topic(@Segment String id);         // interests.topics.<id>
+@Messages("badges.badges")
+public interface BadgeMessages {
+	Badge badge(@Segment String id);         // badges.badges.<id>
 
-	interface Topic {
-		Message name();                      // interests.topics.<id>.name
+	interface Badge {
+		Message name();                      // badges.badges.<id>.name
 		Message description();
 	}
 }
 ```
 
-Their texts have no default; the server owner writes them, `<id>: { name: ..., description: ... }`. Ask `texts.has(message)` before showing one that may be missing, and show something else without it, as the topic's id:
+A group below a segment opens no segment of its own. Where the set is nested, as Interests' items inside its groups, name the keys with `Message.of("interests.groups." + group + ".items." + item + ".name")`, which the file `messages/<locale>/groups/<group>.yml` holds as `items: { <item>: { name: ... } }`.
+
+Their texts have no default; the server owner writes them, `<id>: { name: ..., description: ... }`. Ask `texts.has(message)` before showing one that may be missing, and show something else without it, as the badge's id:
 
 ```java
-Message name = TOPICS.topic(id).name();
+Message name = BADGES.badge(id).name();
 String shown = texts.has(name) ? texts.resolve(name, member) : id;
 ```
 

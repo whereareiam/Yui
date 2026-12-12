@@ -5,27 +5,27 @@ description: Add a step to Onboarding's journey, shown on the one message every 
 
 A journey is a sequence of steps one member goes through, such as onboarding. Each step shows something, waits for the member and tells the journey what comes next. A plugin adds a step to another plugin's journey by naming it; the step goes when the plugin stops.
 
-Interests' topics step, shortened:
+A step that asks one question, shortened:
 
 ```java
 @Component
 @RequiredArgsConstructor
-@JourneyStep(journeyId = "onboarding", stepId = "topics", order = 30)
-public class TopicsStep implements JourneyStepDefinition<Object> {
+@JourneyStep(journeyId = "onboarding", stepId = "badges", order = 40)
+public class BadgesStep implements JourneyStepDefinition<Object> {
 	private final OnboardingService onboarding;
 	private final JourneyService journeys;
 	private final InteractionService interactions;
 
 	@Override
 	public @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull JourneyStepContext<Object> context) {
-		return topics.isEmpty() ? JourneyPolicyDecision.skip() : JourneyPolicyDecision.allow();
+		return badges.isEmpty() ? JourneyPolicyDecision.skip() : JourneyPolicyDecision.allow();
 	}
 
 	@Override
 	public @NotNull JourneyInstruction onEnter(@NotNull JourneyStepContext<Object> context) {
 		long member = context.getSession().getParticipantId();
 		ComponentAttributes attributes = JourneyKeys.forSession(context.getSession().getId(), member);
-		Button done = interactions.createButton(ButtonStyle.SUCCESS, "topics-done", label, attributes);
+		Button done = interactions.createButton(ButtonStyle.SUCCESS, "badges-done", label, attributes);
 		onboarding.show(member, embed, List.of(ActionRow.of(menu), ActionRow.of(done)));
 
 		return JourneyInstruction.waitForSignal();
@@ -36,7 +36,7 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 		return signal.getType() == Signal.DONE ? JourneyInstruction.next() : JourneyInstruction.waitForSignal();
 	}
 
-	@ComponentListener("topics-done")
+	@ComponentListener("badges-done")
 	public void onDone(@NotNull ButtonInteractionEvent event) {
 		event.deferEdit().queue();
 		String session = interactions.getAttributes(event).get(JourneyKeys.SESSION_ID).orElse(null);
@@ -50,7 +50,7 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 }
 ```
 
-- `order` places the step: Onboarding's welcome is 10, languages 20, end 999; Interests uses 30, Arcadeya's products 40.
+- `order` places the step: Onboarding's welcome is 10, languages 20, end 999; Interests uses 30.
 - `evaluatePolicy` skips the step when it has nothing to ask.
 - `onEnter` shows the step and returns `waitForSignal()`; a click sends a signal, and `onSignal` answers `next()` to go on.
 - A signal's type is a constant of the plugin's own enum implementing `JourneySignalType`; a step tells the signals it hears apart by comparing with those constants.
@@ -58,3 +58,32 @@ public class TopicsStep implements JourneyStepDefinition<Object> {
 - `JourneyKeys.forSession` gives the step's buttons and menus the session and makes them the member's alone: staff see the conversation too, and a click of theirs is refused before it reaches the listener (see [Buttons, menus and replies](../components/index.md#who-may-use-a-component)).
 
 The plugin needs Onboarding: `dependencies.add("onboarding")` in `yuiPlugin { }`, and `compileOnly` of `me.whereareiam.yui:onboarding-api`. A journey outlives a restart of Yui: Yui keeps where each running journey stands in its database (its step, when it began and when the member last answered), and once every plugin is attached it asks the journey's `@JourneyConfiguration` to rebuild it, then enters it at its step again. A step of your plugin is entered once more, so it shows itself as it does the first time, and keeps in your plugin's own tables whatever a member chose on it. `JourneyService.position` reads where a member's journey stands. A request with the attribute `JourneyKeys.TIMEOUT_SECONDS` gives the member that long to answer, counted from their last answer: a [deadline](../scheduling/index.md) Yui keeps over a restart, after which it cancels the journey and publishes `JourneySessionTimeoutEvent`. A plugin that stops has its journeys put aside, and they resume when it starts again. A journey of your own comes back the same way when its configuration implements `resume`: it returns the request that starts the journey again from the position, its state rebuilt from what your plugin keeps, such as the member's conversation, which your plugin takes up with `ConversationService.resume` as it starts (see [Conversations](../conversations/index.md)). Without `resume`, the journey ends quietly at a restart.
+
+## A step with several pages
+
+A step may show more than one page on the onboarding message before it signals that it is done, as Interests shows a page for each group: keep which page each member is on, show the next one on Next, and signal only on the last. The step is entered again after a restart, so start it on its first page with what the member chose already kept.
+
+## Asking a verified member again
+
+A member who onboarded before your step existed never saw it. `OnboardingService.askOnce` asks your step once of every verified member who was never asked it, as Interests does when its `earlier-members` is `ask-once`:
+
+```java
+if (settings.getEarlierMembers() == EarlierMembers.ASK_ONCE) onboarding.askOnce("badges");
+```
+
+Onboarding records every step a member enters, in their onboarding or asked again, so nobody is asked a step twice, whether they answered or not, and a member who onboards after your step was added counts as asked. `EarlierMembers` is in `onboarding-api`, for your own `earlier-members` setting.
+
+`OnboardingService.ask(member, steps)` asks one member some steps again by hand. Either way the member is asked in the onboarding conversation and stays verified: only the named steps and Onboarding's closing text are taken, they are reminded but never meet the deadline, and nothing is posted to the audit trail. A member who is not verified onboards in full, your step among the others.
+
+## A journey that decides its steps
+
+A journey of your own may skip or redirect any of its steps, including those other plugins add, by implementing `evaluatePolicy(stepId, context)` on its `@JourneyConfiguration`. It is asked before every step, ahead of the step's group and the step itself; Onboarding uses it to take only the asked steps:
+
+```java
+@Override
+public @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull String stepId, @NotNull JourneyStepContext<Object> context) {
+	MyState state = (MyState) context.state();
+
+	return state.asks(stepId) ? JourneyPolicyDecision.allow() : JourneyPolicyDecision.skip();
+}
+```

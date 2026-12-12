@@ -35,7 +35,7 @@ A command without `requires` is open to everyone. A command whose list comes dow
 
 Roles, users and channels are [Atlas](../atlas/index.md) names or ids; a name Atlas does not know stops Yui at startup with its path.
 
-Plugins add conditions of their own, named with the plugin's id as their audiences are: `onboarding:verified: true` from Onboarding, `arcadeya-products:owns: [yui]` from Arcadeya's products. Two plugins may each have a condition of the same name.
+Plugins add conditions of their own, named with the plugin's id as their audiences are: `onboarding:verified: true` from Onboarding, `interests:picked: [development]` from Interests. Two plugins may each have a condition of the same name.
 
 ## Audiences
 

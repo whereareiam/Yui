@@ -13,22 +13,26 @@ import lombok.NoArgsConstructor;
 import java.io.Serializable;
 
 /**
- * A topic a member picked.
+ * An item a member picked, and whether its group is shown to them now: a picked item of a hidden group counts as not
+ * picked until the group is shown again.
  */
 @Getter
 @Entity
-@Table(name = "interests_picks")
-@IdClass(TopicPickEntity.Key.class)
+@Table(name = "interests_item_picks")
+@IdClass(ItemPickEntity.Key.class)
 @NoArgsConstructor
 @AllArgsConstructor
-public class TopicPickEntity {
+public class ItemPickEntity {
 	@Id
 	@Column(name = "user_id")
 	private Long userId;
 
 	@Id
 	@Column(length = 64)
-	private String topic;
+	private String item;
+
+	@Column(nullable = false)
+	private boolean shown;
 
 	@Getter
 	@EqualsAndHashCode
@@ -36,6 +40,6 @@ public class TopicPickEntity {
 	@AllArgsConstructor
 	public static class Key implements Serializable {
 		private Long userId;
-		private String topic;
+		private String item;
 	}
 }

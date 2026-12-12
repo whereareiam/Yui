@@ -37,34 +37,34 @@ class FactRoleKeeperTest {
 	private final List<String> asked = new ArrayList<>();
 	private final RecordingFacts facts = new RecordingFacts();
 	private final Source languages = new Source("language", false, asked);
-	private final Source topics = new Source("interests:topics", false, asked);
+	private final Source picks = new Source("interests:picked", false, asked);
 	private FactRoleKeeper keeper;
 
 	@BeforeEach
 	void setUp() {
-		keeper = new FactRoleKeeper(new FactSources(List.of(languages, topics)), writer(), facts);
+		keeper = new FactRoleKeeper(new FactSources(List.of(languages, picks)), writer(), facts);
 	}
 
 	@Test
 	void aChangedFact_AsksItsSourceAlone() {
-		keeper.onFactChanged(new FactChangedEvent(MEMBER, "interests:topics"));
+		keeper.onFactChanged(new FactChangedEvent(MEMBER, "interests:picked"));
 
-		assertEquals(List.of("roles interests:topics"), asked);
+		assertEquals(List.of("roles interests:picked"), asked);
 	}
 
 	@Test
 	void aJoiningMember_GetsTheRolesOfEverySource() {
 		keeper.restore(MEMBER).join();
 
-		assertEquals(List.of("roles language", "roles interests:topics"), asked);
+		assertEquals(List.of("roles language", "roles interests:picked"), asked);
 	}
 
 	@Test
 	void aClearedProfile_IsForgottenByEverySourceAndEachFactAnnounced() {
 		keeper.onCleared(cleared());
 
-		assertEquals(List.of("forget language", "forget interests:topics"), asked);
-		assertEquals(List.of(new Changed(MEMBER, "language"), new Changed(MEMBER, "interests:topics")), facts.changes());
+		assertEquals(List.of("forget language", "forget interests:picked"), asked);
+		assertEquals(List.of(new Changed(MEMBER, "language"), new Changed(MEMBER, "interests:picked")), facts.changes());
 	}
 
 	@Test

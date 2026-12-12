@@ -96,7 +96,7 @@ class FactRoleWriterTest {
 
 	@Test
 	void aRoleTheGuildDoesNotHave_IsSkipped() {
-		writer.hold(MEMBER, "interests:topics", List.of(new FactRole(RoleRef.of("999"), true, "gaming"))).join();
+		writer.hold(MEMBER, "interests:picked", List.of(new FactRole(RoleRef.of("999"), true, "yui"))).join();
 
 		verify(given, never()).reason(any());
 		assertEquals(List.of(), audit.recorded());

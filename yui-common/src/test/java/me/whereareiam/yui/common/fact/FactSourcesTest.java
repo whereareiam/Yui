@@ -40,7 +40,7 @@ class FactSourcesTest {
 
 	@Test
 	void aFailingSource_AnswersNoRolesAndForgetsNothing() {
-		Source broken = new Source("interests:topics", true);
+		Source broken = new Source("interests:picked", true);
 
 		assertEquals(List.of(), sources.roles(broken, 1L));
 		assertFalse(sources.forget(broken, 1L));

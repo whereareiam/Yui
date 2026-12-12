@@ -3,26 +3,24 @@ package me.whereareiam.yui.interests.message;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
 import me.whereareiam.semantica.declaration.Messages;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code messages/<locale>/journey.yml}: the topics step of onboarding and the menu's placeholder.
+ * {@code messages/<locale>/journey.yml}: what a group's page adds around the group's own texts, in onboarding and in
+ * {@code /interests}.
  */
 @Messages("interests.journey")
 public interface JourneyMessages {
-	Topics topics();
+	Page page();
 
-	interface Topics {
-		@Default("What brings you here?")
-		Message title();
-
-		@Default({
-				"Pick the topics you are here for, as many as you like or none.",
-				"",
-				"Each one opens its channels to you. You can change them later with `/topics`."
-		})
-		Message description();
-
-		@Default("Pick topics…")
+	/**
+	 * A group's page.
+	 */
+	interface Page {
+		@Default("Pick…")
 		Message placeholder();
+
+		@Default("Pick at least {count} to go on.")
+		Message least(@NotNull String count);
 	}
 }

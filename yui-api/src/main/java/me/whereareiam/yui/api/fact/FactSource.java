@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * The owner of a fact about members, such as the languages they speak (Yui), that they are verified (Onboarding) or
- * the topics they picked (Interests). It keeps the fact in its own table and answers which roles a member holds for
+ * the items they picked (Interests). It keeps the fact in its own table and answers which roles a member holds for
  * it; Yui does the rest: it gives a joining member the roles of every source, makes the roles follow once the owner
  * says the fact {@link Facts#changed changed}, and on {@code /clear} has every source forget the member and takes
  * their roles.

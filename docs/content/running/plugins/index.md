@@ -13,7 +13,7 @@ plugins/
     settings.yml
     messages/de/journey.yml
   interests/
-    topics.yml
+    groups/
 plugins.yml           which plugins are switched off
 ```
 
@@ -24,4 +24,4 @@ A plugin cannot reach Yui's own code or another plugin's, only Yui's API and wha
 Plugins kept in Yui's repository:
 
 - [Onboarding](../onboarding/index.md): a new member picks their languages and is verified.
-- [Interests](../interests/index.md): members pick the topics they are here for.
+- [Interests](../interests/index.md): members say what they are here for, in groups asked by conditions.
