@@ -21,6 +21,11 @@ public final class JourneySessionRequest<S> {
 	private final @NotNull Payload<S> payload;
 	private final @NotNull Settings settings;
 
+	/**
+	 * Where the journey stood when Yui stopped, for a journey started again; null for a new one.
+	 */
+	private final @Nullable JourneyPosition resumedFrom;
+
 	private JourneySessionRequest(@NotNull Builder<S> builder) {
 		this.journeyId = builder.journeyId;
 		this.participantId = builder.participantId;
@@ -32,6 +37,22 @@ public final class JourneySessionRequest<S> {
 		this.settings = Settings.builder()
 				.sessionStore(builder.sessionStore)
 				.build();
+		this.resumedFrom = builder.resumedFrom;
+	}
+
+	/**
+	 * The same request, starting the journey again where it stood.
+	 *
+	 * @param position where the journey stood when Yui stopped
+	 * @return a copy of this request that resumes from the position
+	 */
+	public @NotNull JourneySessionRequest<S> resumedFrom(@NotNull JourneyPosition position) {
+		Builder<S> builder = new Builder<>(journeyId, participantId, payload.getStateType(), payload.getState())
+				.attributes(payload.getAttributes())
+				.sessionStore(settings.getSessionStore());
+		builder.resumedFrom = position;
+
+		return builder.build();
 	}
 
 	/**
@@ -66,6 +87,7 @@ public final class JourneySessionRequest<S> {
 		private final @NotNull S state;
 		private @Nullable JourneyAttributes attributes;
 		private @Nullable String sessionStore;
+		private @Nullable JourneyPosition resumedFrom;
 
 		/**
 		 * Sets request attributes.

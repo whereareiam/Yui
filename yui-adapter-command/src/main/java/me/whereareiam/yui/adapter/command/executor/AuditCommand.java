@@ -12,7 +12,7 @@ import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
-import me.whereareiam.yui.api.persistence.AuditPersistence;
+import me.whereareiam.yui.api.persistence.core.AuditPersistence;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.utils.TimeFormat;
 import org.jetbrains.annotations.NotNull;

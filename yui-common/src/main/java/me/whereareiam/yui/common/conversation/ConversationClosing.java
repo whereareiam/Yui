@@ -51,7 +51,7 @@ public class ConversationClosing {
 	 */
 	void watch(OpenConversation conversation) {
 		Duration after = conversation.getSetup().getClose().getAfter();
-		if (after != null) lifetime.put(conversation, schedule(conversation, after));
+		if (after != null) lifetime.put(conversation, schedule(conversation, after, "open for " + after));
 
 		touched(conversation);
 	}
@@ -63,7 +63,7 @@ public class ConversationClosing {
 		Duration wait = conversation.getSetup().getClose().getIdle();
 		if (wait == null) return;
 
-		ScheduledFuture<?> previous = idle.put(conversation, schedule(conversation, wait));
+		ScheduledFuture<?> previous = idle.put(conversation, schedule(conversation, wait, "quiet for " + wait));
 		if (previous != null) previous.cancel(false);
 	}
 
@@ -71,8 +71,9 @@ public class ConversationClosing {
 	 * Closes a conversation now, without a warning.
 	 */
 	CompletableFuture<Void> close(OpenConversation conversation) {
+		log.info("[Conversations] Closed the {} conversation of {}", conversation.getPurpose(), conversation.getMembers());
 		forget(conversation);
-		if (ledger.remove(conversation)) events.publishEvent(new ConversationClosedEvent(conversation));
+		if (ledger.remove(conversation)) closed(conversation);
 
 		return transcript.send(conversation).thenCompose(ignored -> conversation.shut());
 	}
@@ -81,15 +82,22 @@ public class ConversationClosing {
 	 * Forgets a conversation whose channel is gone, without closing anything.
 	 */
 	void lost(OpenConversation conversation) {
+		log.info("[Conversations] The {} conversation of {} lost its channel", conversation.getPurpose(), conversation.getMembers());
 		forget(conversation);
-		if (ledger.remove(conversation)) events.publishEvent(new ConversationClosedEvent(conversation));
+		if (ledger.remove(conversation)) closed(conversation);
 	}
 
-	private ScheduledFuture<?> schedule(OpenConversation conversation, Duration delay) {
-		return scheduler.schedule(() -> closeWarned(conversation), delay.getSeconds(), TimeUnit.SECONDS);
+	private void closed(OpenConversation conversation) {
+		events.publishEvent(new ConversationClosedEvent(conversation));
 	}
 
-	private void closeWarned(OpenConversation conversation) {
+	private ScheduledFuture<?> schedule(OpenConversation conversation, Duration delay, String reason) {
+		return scheduler.schedule(() -> closeWarned(conversation, reason), delay.getSeconds(), TimeUnit.SECONDS);
+	}
+
+	private void closeWarned(OpenConversation conversation, String reason) {
+		log.info("[Conversations] The {} conversation of {} closes: it was {}",
+				conversation.getPurpose(), conversation.getMembers(), reason);
 		forget(conversation);
 		Conversations.Close close = conversation.getSetup().getClose();
 		if (close.getWarn() == null || close.getWarn().getSeconds() <= 0) {

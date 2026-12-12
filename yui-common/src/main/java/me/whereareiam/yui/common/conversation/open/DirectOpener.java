@@ -1,6 +1,7 @@
 package me.whereareiam.yui.common.conversation.open;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.OpenConversation;
@@ -34,6 +35,15 @@ public class DirectOpener implements ConversationOpener {
 				.thenCompose(user -> user.openPrivateChannel().submit())
 				.thenCompose(channel -> greet(channel, setup)
 						.thenApply(ignored -> conversation(purpose, members, setup, channel)));
+	}
+
+	@Override
+	public CompletableFuture<OpenConversation> adopt(ConversationPersistence.Stored stored, ConversationSetup setup) {
+		long member = stored.getMembers().iterator().next();
+
+		return jda.retrieveUserById(member).submit()
+				.thenCompose(user -> user.openPrivateChannel().submit())
+				.thenApply(channel -> conversation(stored.getPurpose(), stored.getMembers(), setup, channel));
 	}
 
 	private static CompletableFuture<?> greet(PrivateChannel channel, ConversationSetup setup) {

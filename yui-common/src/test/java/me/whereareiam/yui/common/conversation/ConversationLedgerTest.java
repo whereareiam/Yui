@@ -24,7 +24,7 @@ class ConversationLedgerTest {
 	private static final long MEMBER = 1L;
 
 	private final MutableClock clock = MutableClock.of(Instant.parse("2026-11-13T12:00:00Z"), ZoneOffset.UTC);
-	private final ConversationLedger ledger = new ConversationLedger(clock);
+	private final ConversationLedger ledger = new ConversationLedger(mock(), clock);
 	private final Conversations.Limit limit = new ConversationsTemplate().supply(new Conversations()).getDefaults().getLimit();
 
 	@Test

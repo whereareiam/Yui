@@ -1,4 +1,4 @@
-package me.whereareiam.yui.api.persistence;
+package me.whereareiam.yui.api.persistence.core;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;

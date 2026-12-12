@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.audit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
-import me.whereareiam.yui.api.persistence.AuditPersistence;
+import me.whereareiam.yui.api.persistence.core.AuditPersistence;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;

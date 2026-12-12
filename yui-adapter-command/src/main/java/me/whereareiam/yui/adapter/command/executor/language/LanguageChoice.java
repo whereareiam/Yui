@@ -8,7 +8,7 @@ import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.persistence.LanguagePersistence;
+import me.whereareiam.yui.api.persistence.core.LanguagePersistence;
 import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;

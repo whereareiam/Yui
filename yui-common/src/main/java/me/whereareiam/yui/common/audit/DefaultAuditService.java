@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
 import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.persistence.AuditPersistence;
+import me.whereareiam.yui.api.persistence.core.AuditPersistence;
 import me.whereareiam.yui.api.service.AuditService;
 import me.whereareiam.yui.api.type.AuditCategory;
 import net.dv8tion.jda.api.JDA;

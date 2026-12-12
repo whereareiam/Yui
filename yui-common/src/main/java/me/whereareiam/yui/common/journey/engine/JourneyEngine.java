@@ -56,6 +56,19 @@ public class JourneyEngine {
 	 * @param <S>        journey state type
 	 * @return the session once it waits for a signal again or ended
 	 */
+	/**
+	 * Starts a journey again at the step it stood on, or from its beginning when the step is gone.
+	 */
+	public <S> @NotNull JourneySession<S> resume(
+			@NotNull JourneySession<S> session,
+			@NotNull JourneyDefinition<Object> definition,
+			@NotNull String stepId
+	) {
+		JourneyInstruction first = definition.findStep(stepId).isPresent() ? JourneyInstruction.goTo(stepId) : JourneyInstruction.next();
+
+		return run.run(session, definition, null, first);
+	}
+
 	public <S> @NotNull JourneySession<S> signal(
 			@NotNull JourneySession<S> session,
 			@NotNull JourneyDefinition<Object> definition,

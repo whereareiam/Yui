@@ -1,4 +1,4 @@
-package me.whereareiam.yui.api.persistence;
+package me.whereareiam.yui.api.persistence.core;
 
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;

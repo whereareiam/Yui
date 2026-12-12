@@ -5,7 +5,7 @@ import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.persistence.LanguagePersistence;
+import me.whereareiam.yui.api.persistence.core.LanguagePersistence;
 import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.BeforeEach;

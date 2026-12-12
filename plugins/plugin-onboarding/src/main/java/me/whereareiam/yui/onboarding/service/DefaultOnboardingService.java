@@ -2,14 +2,20 @@ package me.whereareiam.yui.onboarding.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.onboarding.api.OnboardingService;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
+import me.whereareiam.yui.onboarding.message.GeneratedSettingsMessages;
+import me.whereareiam.yui.onboarding.message.SettingsMessages;
+import me.whereareiam.yui.onboarding.model.OnboardingSettings;
+import me.whereareiam.yui.onboarding.type.DeadlineAction;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.UserSnowflake;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
@@ -20,16 +26,22 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Starts onboarding: a verified member gets the role back, a onboarding one is left alone, anyone else gets a
- * conversation and the journey.
+ * conversation and the journey. Every member it starts for is recorded as asked, and one past the deadline meets its
+ * action.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DefaultOnboardingService implements OnboardingService {
+	private static final SettingsMessages MESSAGES = new GeneratedSettingsMessages();
+
 	private final VerifiedMembers verified;
 	private final OnboardingJourneys journeys;
 	private final OnboardingAudit audit;
+	private final AskedMembers asked;
 	private final ObjectProvider<Settings> settings;
+	private final ObjectProvider<OnboardingSettings> onboarding;
+	private final TextService texts;
 	private final JDA jda;
 
 	@Override
@@ -53,22 +65,52 @@ public class DefaultOnboardingService implements OnboardingService {
 	}
 
 	/**
-	 * Starts onboarding for every member of the guild who is not verified yet.
+	 * Starts onboarding once for each member of the guild who is not verified, was never asked, and has no onboarding
+	 * waiting to resume.
 	 */
-	public void startAll() {
+	public void askEarlierMembers() {
 		Guild guild = guild();
 		if (guild == null) return;
 
 		guild.loadMembers()
-				.onSuccess(members -> members.forEach(member -> start(member, null)))
+				.onSuccess(members -> {
+					List<Member> earlier = members.stream()
+							.filter(member -> !member.getUser().isBot() && !verified.isVerified(member.getIdLong()))
+							.filter(member -> !asked.wasAsked(member.getIdLong()))
+							.filter(member -> journeys.position(member.getIdLong()).isEmpty())
+							.toList();
+					if (!earlier.isEmpty()) log.info("[Onboarding] Asking {} earlier members once, who never finished", earlier.size());
+					earlier.forEach(member -> start(member, null));
+				})
 				.onError(error -> log.warn("[Onboarding] Could not load the members: {}", error.getMessage()));
+	}
+
+	/**
+	 * The member's deadline passed: their onboarding ends, the audit trail hears it, and the deadline's action follows.
+	 *
+	 * @return whether an onboarding ran and ended
+	 */
+	public boolean expire(long member) {
+		if (!journeys.cancel(member)) return false;
+
+		DeadlineAction action = onboarding.getObject().getFollowUp().getDeadline().getAction();
+		log.info("[Onboarding] {} passed the deadline without finishing; {}",
+				member, action == DeadlineAction.KICK ? "kicking them" : "they stay");
+
+		audit.post(OnboardingAudit.Entry.TIMEOUT, member);
+		if (action == DeadlineAction.KICK) kick(member);
+
+		return true;
 	}
 
 	/**
 	 * The member left: their onboarding ends as abandoned.
 	 */
 	public void left(long member) {
-		if (journeys.cancel(member)) audit.post(OnboardingAudit.Entry.ABANDONED, member);
+		if (!journeys.cancel(member)) return;
+
+		log.info("[Onboarding] {} left during onboarding", member);
+		audit.post(OnboardingAudit.Entry.ABANDONED, member);
 	}
 
 	/**
@@ -80,15 +122,12 @@ public class DefaultOnboardingService implements OnboardingService {
 		if (verify) start(member, null);
 	}
 
-	public void cancelAll() {
-		journeys.cancelAll();
-	}
-
 	private CompletableFuture<Start> start(Member member, @Nullable Long initiator) {
 		long id = member.getIdLong();
 		if (member.getUser().isBot()) return CompletableFuture.completedFuture(Start.REFUSED);
 		if (journeys.isRunning(id)) return CompletableFuture.completedFuture(Start.RUNNING);
 		if (verified.isVerified(id)) {
+			log.info("[Onboarding] {} ({}) is verified already and gets the role back", member.getUser().getName(), id);
 			verified.restore(id);
 			return CompletableFuture.completedFuture(Start.VERIFIED);
 		}
@@ -96,9 +135,23 @@ public class DefaultOnboardingService implements OnboardingService {
 		return journeys.start(id, initiator).thenApply(started -> {
 			if (!started) return Start.REFUSED;
 
+			if (initiator == null) log.info("[Onboarding] Started for {} ({})", member.getUser().getName(), id);
+			else log.info("[Onboarding] Started for {} ({}) by {}", member.getUser().getName(), id, initiator);
+			asked.asked(id);
 			audit.post(OnboardingAudit.Entry.STARTED, id, initiator);
 			return Start.STARTED;
 		});
+	}
+
+	private void kick(long member) {
+		Guild guild = guild();
+		if (guild == null) return;
+
+		String reason = texts.resolve(MESSAGES.deadline().kick(), member);
+		guild.kick(UserSnowflake.fromId(member)).reason(reason).queue(
+				done -> log.info("[Onboarding] Kicked {}: {}", member, reason),
+				error -> log.warn("[Onboarding] Could not kick {}: {}", member, error.getMessage())
+		);
 	}
 
 	private @Nullable Guild guild() {
