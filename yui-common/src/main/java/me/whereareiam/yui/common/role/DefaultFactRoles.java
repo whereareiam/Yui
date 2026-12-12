@@ -3,19 +3,16 @@ package me.whereareiam.yui.common.role;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.model.FactRole;
-import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.service.FactRoles;
-import net.dv8tion.jda.api.JDA;
+import me.whereareiam.yui.api.service.HomeGuild;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
@@ -27,17 +24,15 @@ import java.util.concurrent.CompletableFuture;
 @Service
 @RequiredArgsConstructor
 public class DefaultFactRoles implements FactRoles {
-	private final @NotNull JDA jda;
-	private final @NotNull ObjectProvider<Settings> settings;
+	private final @NotNull HomeGuild home;
 	private final @NotNull RoleChangeEntry entry;
 
 	@Override
 	public @NotNull CompletableFuture<Void> hold(long member, @NotNull Collection<FactRole> holds) {
-		Guild guild = jda.getGuildById(settings.getObject().getGuild());
-		if (guild == null || holds.isEmpty()) return CompletableFuture.completedFuture(null);
+		if (holds.isEmpty()) return CompletableFuture.completedFuture(null);
 
-		return guild.retrieveMemberById(member).submit()
-				.thenCompose(found -> apply(guild, found, holds))
+		return home.member(member)
+				.thenCompose(found -> apply(found.getGuild(), found, holds))
 				.exceptionally(error -> {
 					log.warn("[Roles] Could not change the roles of {}: {}", member, error.getMessage());
 					return null;

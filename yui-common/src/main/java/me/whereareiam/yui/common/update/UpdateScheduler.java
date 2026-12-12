@@ -1,12 +1,10 @@
 package me.whereareiam.yui.common.update;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.chassis.model.ExtensionDescriptor;
 import me.whereareiam.chassis.model.InstalledExtension;
 import me.whereareiam.yui.api.BuildConfig;
-import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.model.config.settings.UpdaterSettings;
@@ -46,16 +44,10 @@ public class UpdateScheduler implements Reloadable {
 
 	private final @NotNull ObjectProvider<Settings> settingsProvider;
 	private final @NotNull PluginManager pluginManager;
-	private final @NotNull Registry<Reloadable> reloadableRegistry;
 	private final @NotNull UpdateSourceCheck sourceCheck;
 	private final ThreadPoolTaskScheduler taskScheduler = newTaskScheduler();
 
 	private ScheduledFuture<?> scheduledTask;
-
-	@PostConstruct
-	public void registerSelf() {
-		reloadableRegistry.register(this);
-	}
 
 	/**
 	 * Starts the update scheduler based on settings configuration.

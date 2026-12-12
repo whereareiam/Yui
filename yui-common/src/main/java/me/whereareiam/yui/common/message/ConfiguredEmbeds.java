@@ -1,7 +1,6 @@
 package me.whereareiam.yui.common.message;
 
 import me.whereareiam.semantica.Message;
-import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.message.EmbedMessages;
 import me.whereareiam.yui.api.message.Embeds;
@@ -33,15 +32,13 @@ public class ConfiguredEmbeds implements Embeds, Reloadable {
 	public ConfiguredEmbeds(
 			@NotNull ObjectProvider<Palette> palette,
 			@NotNull ObjectProvider<EmbedStyle> style,
-			@NotNull TextService texts,
-			@NotNull Registry<Reloadable> reloadables
+			@NotNull TextService texts
 	) {
 		this.palette = palette;
 		this.style = style;
 		this.texts = texts;
 
 		reload();
-		reloadables.register(this);
 	}
 
 	@Override

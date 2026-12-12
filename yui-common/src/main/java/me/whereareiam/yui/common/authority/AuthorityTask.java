@@ -1,10 +1,7 @@
 package me.whereareiam.yui.common.authority;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.LifecycleTask;
-import me.whereareiam.yui.api.Registry;
-import me.whereareiam.yui.api.Reloadable;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
@@ -19,14 +16,6 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 class AuthorityTask implements LifecycleTask {
 	private final @NotNull Authority authority;
-	private final @NotNull Registry<LifecycleTask> lifecycle;
-	private final @NotNull Registry<Reloadable> reloadables;
-
-	@PostConstruct
-	void register() {
-		lifecycle.register(this);
-		reloadables.register(authority);
-	}
 
 	@Override
 	public @NotNull String getName() {

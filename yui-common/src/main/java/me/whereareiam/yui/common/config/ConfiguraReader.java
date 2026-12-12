@@ -4,14 +4,20 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.configura.Configura;
+import me.whereareiam.yui.api.config.ConfigId;
 import me.whereareiam.yui.api.config.ConfigReader;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Reads plugins' configuration through Yui's own Configura instance, so their files know Yui's value types.
@@ -37,6 +43,52 @@ public class ConfiguraReader implements ConfigReader {
 				.forEach(entry -> entries.put(entry.getKey(), convert(entry.getKey(), entry.getValue(), value)));
 
 		return entries;
+	}
+
+	@Override
+	public <V> @NotNull Map<String, Map<String, V>> readFolder(
+			@NotNull Path folder,
+			@NotNull Class<V> value,
+			@NotNull Uniqueness uniqueness
+	) {
+		if (!Files.isDirectory(folder)) return Map.of();
+
+		Map<String, Map<String, V>> files = new LinkedHashMap<>();
+		Map<String, String> taken = new HashMap<>();
+		for (String path : paths(folder)) {
+			String where = folder.getFileName() + "/" + path;
+			for (String segment : path.split("/")) id(segment, "The path " + where);
+
+			Map<String, V> entries = readMap(folder.resolve(path), value);
+			for (String name : entries.keySet()) {
+				id(name, "The entry " + name + " of " + where);
+				String other = uniqueness == Uniqueness.ACROSS_FILES ? taken.putIfAbsent(name, where) : null;
+				if (other != null) throw new IllegalArgumentException("The entry " + name + " is in " + other + " and " + where);
+			}
+
+			files.put(path, entries);
+		}
+
+		return files;
+	}
+
+	// Each file's path inside the folder, without extension and with /, sorted.
+	private List<String> paths(Path folder) {
+		String extension = configura.extension();
+		try (Stream<Path> walk = Files.walk(folder)) {
+			return walk.filter(Files::isRegularFile)
+					.map(file -> folder.relativize(file).toString().replace(file.getFileSystem().getSeparator(), "/"))
+					.filter(path -> path.endsWith(extension))
+					.map(path -> path.substring(0, path.length() - extension.length()))
+					.sorted()
+					.toList();
+		} catch (IOException exception) {
+			throw new UncheckedIOException("Cannot list " + folder, exception);
+		}
+	}
+
+	private static void id(String value, String what) {
+		if (!ConfigId.isValid(value)) throw new IllegalArgumentException(what + " is no id: " + ConfigId.RULE);
 	}
 
 	private <V> V convert(String key, JsonNode node, Class<V> value) {

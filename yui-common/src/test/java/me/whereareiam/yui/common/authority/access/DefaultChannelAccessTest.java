@@ -8,7 +8,7 @@ import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.channels.AuthoritySettings;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.authority.AccessChange;
@@ -21,7 +21,6 @@ import me.whereareiam.yui.common.config.template.AuthorityTemplate;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -35,7 +34,6 @@ import net.dv8tion.jda.api.managers.channel.concrete.TextChannelManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
 
 import java.io.IOException;
 import java.util.EnumSet;
@@ -75,9 +73,7 @@ class DefaultChannelAccessTest {
 	private TextChannel channel;
 	private TextChannelManager manager;
 	private Role everyone;
-	private JDA jda;
 	private Conditions conditions;
-	private ObjectProvider<Settings> settings;
 	private DefaultChannelAccess access;
 
 	@BeforeEach
@@ -89,8 +85,6 @@ class DefaultChannelAccessTest {
 		pending = new PendingQueue(event -> {});
 		worker = new AuthorityWorker();
 		fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
-
-		settings = settings();
 
 		guild = mock(Guild.class);
 		everyone = mock(Role.class);
@@ -110,9 +104,6 @@ class DefaultChannelAccessTest {
 		when(channel.getManager()).thenReturn(manager);
 		when(channel.getMemberPermissionOverrides()).thenReturn(List.of());
 		when(guild.getGuildChannelById(CHANNEL)).thenReturn(channel);
-
-		jda = mock(JDA.class);
-		when(jda.getGuildById(Long.toString(GUILD))).thenReturn(guild);
 
 		access = access(new AuthorityTemplate(configura).supply(new AuthoritySettings()));
 	}
@@ -214,22 +205,13 @@ class DefaultChannelAccessTest {
 	private DefaultChannelAccess access(AuthoritySettings file) {
 		KeptChannels kept = new KeptChannels(conditions);
 		AccessWriter writer = new AccessWriter(stored, pending);
-		AccessChecks checks = new AccessChecks(jda, settings, new FixedAuthority(file), fluctlights, kept, writer, worker);
+		AccessChecks checks = new AccessChecks(new FixedHomeGuild(guild), new FixedAuthority(file), fluctlights, kept, writer, worker);
 
 		return new DefaultChannelAccess(kept, checks, writer, worker);
 	}
 
 	private void settle() {
 		worker.call("wait for the checks", () -> null);
-	}
-
-	@SuppressWarnings("unchecked")
-	private ObjectProvider<Settings> settings() {
-		Settings settings = new Settings();
-		settings.setGuild(Long.toString(GUILD));
-		ObjectProvider<Settings> provider = mock(ObjectProvider.class);
-		when(provider.getObject()).thenReturn(settings);
-		return provider;
 	}
 
 	private AccessEntry entry(AccessLevel level, String requires) throws IOException {

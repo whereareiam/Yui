@@ -1,18 +1,14 @@
 package me.whereareiam.yui.common.atlas;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.LifecycleTask;
-import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.atlas.AtlasKind;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.common.atlas.file.AtlasIndex;
 import me.whereareiam.yui.common.atlas.file.AtlasProvider;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -32,14 +28,7 @@ import java.util.concurrent.CompletableFuture;
 class AtlasCheck implements LifecycleTask {
 	private final @NotNull AtlasProvider files;
 	private final @NotNull AtlasKinds kinds;
-	private final @NotNull JDA jda;
-	private final @NotNull ObjectProvider<Settings> settings;
-	private final @NotNull Registry<LifecycleTask> lifecycle;
-
-	@PostConstruct
-	void register() {
-		lifecycle.register(this);
-	}
+	private final @NotNull HomeGuild home;
 
 	@Override
 	public @NotNull String getName() {
@@ -53,8 +42,7 @@ class AtlasCheck implements LifecycleTask {
 
 	@Override
 	public @NotNull CompletableFuture<Void> start() {
-		String id = settings.getObject().getGuild();
-		Guild guild = id == null ? null : jda.getGuildById(id);
+		Guild guild = home.guild();
 		if (guild != null) files.get().getEntries().forEach((name, entry) -> check(guild, name, entry));
 
 		return CompletableFuture.completedFuture(null);

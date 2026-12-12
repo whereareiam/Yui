@@ -72,43 +72,20 @@ public class Greeting implements YuiPlugin {
 
 ## A command
 
-A command has a definition, which the server owner may change in `plugins/greeting/commands.yml`, and a method:
+A command has a definition, which the server owner may change in `plugins/greeting/commands.yml`, and a method. The plugin declares the definition's defaults in a `CommandDefaults` bean; Yui reads `commands.yml` over them, and again on `/yui reload`:
 
 ```java
 @Component
-public class CommandsProvider extends PluginConfigProvider<Commands> implements DefinitionProvider {
+public class CommandsTemplate implements CommandDefaults {
 	@Override
-	protected Commands load() {
-		Commands defaults = new Commands();
-		defaults.getCommands().put("hello", CommandDefinition.builder()
+	public @NotNull Map<String, CommandDefinition> commands() {
+		return Map.of("hello", CommandDefinition.builder()
 				.enabled(true)
 				.aliases(List.of("hello"))
 				.usage("{alias}")
 				.category(CommandCategory.FUN)
 				.cooldown(new CommandCooldown(true, Duration.ofSeconds(5), null))
 				.build());
-
-		return read("commands", defaults);
-	}
-
-	@Override
-	public Class<Commands> getObjectType() {
-		return Commands.class;
-	}
-
-	@Override
-	public @NotNull String id() {
-		return Greeting.ID;
-	}
-
-	@Override
-	public @NotNull Source source() {
-		return Source.EXTERNAL;
-	}
-
-	@Override
-	public @NotNull Map<String, CommandDefinition> definitions() {
-		return get().getCommands();
 	}
 }
 ```

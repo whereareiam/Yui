@@ -1,9 +1,11 @@
 ---
 title: Configuration
-description: Read a plugin's own files from plugins/<id>/, with Yui's value types and reloads.
+description: Read a plugin's own files and folders from plugins/<id>/, with Yui's value types, checked ids and reloads.
 ---
 
-A plugin's files are in `plugins/<id>/`. Extend `PluginConfigProvider` for each: it reads the file the way Yui reads its own, durations, colours, locales, environment variables, enums in camel case, and reads it again on `/yui reload`. The file is never written; what it leaves out takes the defaults.
+A plugin's files are in `plugins/<id>/`. Extend `PluginConfigProvider` for each: it reads the file the way Yui reads its own, durations, colours, locales, environment variables, enums in camel case, and reads it again on `/yui reload` (see [Reloading](#reloading)). The file is never written; what it leaves out takes the defaults.
+
+`commands.yml` is the exception: Yui reads it by itself over the defaults the plugin declares, see [Commands](../commands/index.md).
 
 ```java
 @Getter
@@ -67,3 +69,52 @@ protected Topics load() {
 ```
 
 The entries keep the file's order. A value written in code, such as a default list of requirements, is read with `getReader().parse("- audience: moderator", Requirements.class)`.
+
+## A folder of files
+
+For a folder the server owner fills with files of named entries, such as one file per event, read them all with `readFolder`. Each file's entries come by the file's path inside the folder, without extension; subfolders count:
+
+```java
+@Override
+protected PostFiles load() {
+	// posts/server.yml and posts/events/winter.yml
+	return new PostFiles(readFolder("posts", PostSettings.class, Uniqueness.ACROSS_FILES));
+}
+```
+
+Paths and entry names name texts, so each is an id (see below); one that is not stops the read with the file. `Uniqueness.ACROSS_FILES` also refuses a name taken in two files, for entries known by their name alone; `Uniqueness.PER_FILE`, and `readFolder` without it, lets two files name the same entry.
+
+## Ids
+
+An id the server owner writes, which names texts, buttons or other entries, is a `ConfigId`: lower-case letters, digits and `-`, starting with a letter or digit. A model that holds one, as a field or as a map's key, is checked as the file is read, and a wrong id stops the read with the id and its file:
+
+```java
+@Getter
+public class Topic {
+	private final ConfigId group;
+
+	@JsonCreator
+	public Topic(@JsonProperty("group") ConfigId group) {
+		this.group = group;
+	}
+}
+```
+
+`ConfigId.isValid` checks a value written in code the same way.
+
+## Reloading
+
+`/yui reload` reloads every `Reloadable` bean of the plugin while it runs, its providers among them; nothing registers itself. It goes stage by stage, each `Reloadable` naming its own with `stage()`: first every file (`FILE`, which every provider is), then the names others refer to (`NAME`, such as audiences), then whatever uses them (`USE`, the default). A bean that builds something from a file implements `Reloadable` and is reloaded after the file:
+
+```java
+@Component
+@RequiredArgsConstructor
+public class Greetings implements Reloadable {
+	private final ObjectProvider<GreetingSettings> settings;
+
+	@Override
+	public void reload() {
+		// build again from settings.getObject()
+	}
+}
+```

@@ -10,7 +10,6 @@ import me.whereareiam.yui.api.command.CommandTexts;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
-import me.whereareiam.yui.api.model.config.Commands;
 import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
@@ -62,11 +61,11 @@ class CommandMessagesTest {
 	@Test
 	void everyCoreCommand_HasItsDescriptionExampleAndArguments() {
 		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
-		Commands commands = new CommandsTemplate(configura).supply(new Commands());
-		assertFalse(commands.getCommands().isEmpty());
+		Map<String, CommandDefinition> commands = new CommandsTemplate(configura).commands();
+		assertFalse(commands.isEmpty());
 
 		List<String> missing = new ArrayList<>();
-		for (Map.Entry<String, CommandDefinition> command : commands.getCommands().entrySet()) {
+		for (Map.Entry<String, CommandDefinition> command : commands.entrySet()) {
 			CommandTexts texts = CommandTexts.of(CommandTexts.CORE, command.getKey());
 			List<Message> expected = new ArrayList<>(List.of(texts.description(), texts.example()));
 			for (UsageArgument argument : UsageArgument.parse(command.getValue().getUsage()))

@@ -1,7 +1,5 @@
 package me.whereareiam.yui.common.service;
 
-import me.whereareiam.yui.api.Registry;
-import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.model.config.settings.Settings;
@@ -39,15 +37,12 @@ class LanguageServiceTest {
 	@Mock
 	private Settings settings;
 	
-	@Mock
-	private Registry<Reloadable> reloadableRegistry;
-	
 	private LanguageService languageService;
 	
 	@BeforeEach
 	void setUp() {
 		languageService = new LanguageService(
-				languagesProvider, languagePersistence, settingsProvider, reloadableRegistry
+				languagesProvider, languagePersistence, settingsProvider
 		);
 		
 		when(settingsProvider.getObject()).thenReturn(settings);

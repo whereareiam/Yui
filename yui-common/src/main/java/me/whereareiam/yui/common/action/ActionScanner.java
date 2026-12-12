@@ -3,6 +3,7 @@ package me.whereareiam.yui.common.action;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.action.ActionContext;
 import me.whereareiam.yui.api.annotation.Action;
+import me.whereareiam.yui.api.config.ConfigId;
 import me.whereareiam.yui.common.scanner.BaseContextScanner;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -15,7 +16,6 @@ import org.springframework.stereotype.Component;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * Finds the methods annotated with {@link Action} among the beans of a context, Yui's own or a plugin's, and offers
@@ -24,8 +24,6 @@ import java.util.regex.Pattern;
  */
 @Component
 public class ActionScanner extends BaseContextScanner {
-	private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
-
 	private final @NotNull ActionRegistry registry;
 
 	public ActionScanner(@NotNull ApplicationContext rootCtx, @NotNull ActionRegistry registry) {
@@ -63,8 +61,8 @@ public class ActionScanner extends BaseContextScanner {
 	}
 
 	private static <B> ActionRegistry.Offered<?> offered(@Nullable String owner, String name, B bean, Method method) {
-		if (!NAME.matcher(name).matches())
-			throw new IllegalStateException("An action's name holds only lower-case letters, digits and -: " + name + " of " + method);
+		if (!ConfigId.isValid(name))
+			throw new IllegalStateException("The action " + name + " of " + method + " is no id: " + ConfigId.RULE);
 		if (!Modifier.isPublic(method.getModifiers()))
 			throw new IllegalStateException("A method annotated with @Action must be public: " + method);
 

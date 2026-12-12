@@ -2,7 +2,7 @@ package me.whereareiam.yui.common.authority;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.event.FactChangedEvent;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.common.authority.access.DefaultChannelAccess;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.channel.ChannelDeleteEvent;
@@ -13,7 +13,6 @@ import net.dv8tion.jda.api.events.guild.member.GuildMemberRoleRemoveEvent;
 import net.dv8tion.jda.api.events.guild.override.GenericPermissionOverrideEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -26,7 +25,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 class AuthorityListener extends ListenerAdapter {
 	private final @NotNull DefaultChannelAccess access;
-	private final @NotNull ObjectProvider<Settings> settings;
+	private final @NotNull HomeGuild home;
 
 	@TransactionalEventListener(fallbackExecution = true)
 	public void onFactChanged(@NotNull FactChangedEvent event) {
@@ -70,6 +69,6 @@ class AuthorityListener extends ListenerAdapter {
 	}
 
 	private boolean ours(Guild guild) {
-		return guild.getId().equals(settings.getObject().getGuild());
+		return home.is(guild);
 	}
 }

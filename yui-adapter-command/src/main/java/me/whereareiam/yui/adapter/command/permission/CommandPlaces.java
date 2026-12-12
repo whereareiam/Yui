@@ -1,11 +1,9 @@
 package me.whereareiam.yui.adapter.command.permission;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
-import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.permission.PermissionParts;
@@ -28,13 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CommandPlaces implements Reloadable {
 	private final @NotNull Conditions conditions;
 	private final @NotNull CommandDefinitionRegistry definitions;
-	private final @NotNull Registry<Reloadable> reloadables;
 	private final Map<String, Bound> places = new ConcurrentHashMap<>();
-
-	@PostConstruct
-	void start() {
-		reloadables.register(this);
-	}
 
 	/**
 	 * @param id         the command's id, such as {@code clear}

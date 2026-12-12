@@ -9,6 +9,7 @@ import me.whereareiam.yui.api.model.config.channels.Channels;
 import me.whereareiam.yui.api.model.config.channels.DeclaredCategory;
 import me.whereareiam.yui.api.model.config.channels.DeclaredChannel;
 import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.api.type.authority.AccessLevel;
 import me.whereareiam.yui.common.atlas.AtlasKinds;
@@ -16,7 +17,6 @@ import me.whereareiam.yui.common.atlas.DefaultAtlas;
 import me.whereareiam.yui.common.atlas.FixedAtlasFiles;
 import me.whereareiam.yui.common.atlas.file.AtlasIndex;
 import me.whereareiam.yui.common.authority.StoredAuthority;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.PermissionOverride;
 import net.dv8tion.jda.api.entities.channel.ChannelType;
@@ -71,10 +71,7 @@ class ChannelLayoutTest {
 		when(categories.getCurrentOrder()).thenReturn(List.of());
 		when(guild.modifyCategoryPositions()).thenReturn(categories);
 
-		JDA jda = mock(JDA.class);
-		when(jda.getGuildById(Long.toString(GUILD))).thenReturn(guild);
 		Settings settings = new Settings();
-		settings.setGuild(Long.toString(GUILD));
 		settings.setLocale(DiscordLocale.ENGLISH_US);
 		ObjectProvider<Settings> provider = mock(ObjectProvider.class);
 		when(provider.getObject()).thenReturn(settings);
@@ -82,7 +79,7 @@ class ChannelLayoutTest {
 				"old-lobby", new AtlasIndex.Entry("community.yml", Map.of("channel", Set.of(40L)))
 		))), new AtlasKinds(), List.of());
 
-		layout = new ChannelLayout(jda, provider, stored, new NoTexts(),
+		layout = new ChannelLayout(new FixedHomeGuild(guild), provider, stored, new NoTexts(),
 				new AuthorityAudit(new KeyTextService(), audit, new PlainEmbeds()),
 				new ChannelTakeOver(atlas, stored, new AuthorityAudit(new KeyTextService(), audit, new PlainEmbeds())),
 				new ChannelOrder());

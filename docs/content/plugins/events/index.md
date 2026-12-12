@@ -28,3 +28,11 @@ Changes to what Yui knows about a member publish two events: one before, named i
 | `MemberVerifiedEvent` (Onboarding) | a member finished onboarding |
 
 Discord's own events come through JDA: a `ListenerAdapter` bean is registered with Yui's JDA and removed when the plugin stops.
+
+## Yui's guild
+
+Inject `HomeGuild` for the guild `settings.yml` names: `guild()` gives it, or `null` while Discord does not give it to Yui; `member(id)` retrieves one of its members from Discord and fails when the guild is not there or the user is not in it; `is(guild)` tells whether a guild an event comes from is Yui's.
+
+```java
+home.member(event.getUserId()).thenAccept(member -> member.getGuild().addRoleToMember(member, role).queue());
+```

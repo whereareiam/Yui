@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * One command as {@code commands.yml} declares it: whether it is on, the words that call it, its arguments, its
  * place in {@code /help}, its cooldown and who may use it. Commands written in code take their syntax from it;
- * a plugin offers its commands' defaults through a provider of {@link me.whereareiam.yui.api.model.config.Commands}.
+ * a plugin declares its commands' defaults with {@link me.whereareiam.yui.api.command.CommandDefaults}.
  */
 @Getter
 @Builder

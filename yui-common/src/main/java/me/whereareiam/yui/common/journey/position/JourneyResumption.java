@@ -1,10 +1,8 @@
 package me.whereareiam.yui.common.journey.position;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.LifecycleTask;
-import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.journey.JourneyService;
 import me.whereareiam.yui.api.journey.session.store.JourneySessionStore;
 import me.whereareiam.yui.api.journey.session.store.JourneySessionStoreRegistry;
@@ -39,13 +37,7 @@ public class JourneyResumption implements LifecycleTask {
 	private final @NotNull JourneyService journeys;
 	private final @NotNull JourneySessionStoreRegistry stores;
 	private final @NotNull DefaultConversationService conversations;
-	private final @NotNull Registry<LifecycleTask> lifecycleRegistry;
 	private volatile boolean started;
-
-	@PostConstruct
-	public void registerSelf() {
-		lifecycleRegistry.register(this);
-	}
 
 	@Override
 	public @NotNull String getName() {

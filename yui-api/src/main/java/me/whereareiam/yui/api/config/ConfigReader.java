@@ -13,6 +13,7 @@ import java.util.Map;
  * <pre>{@code
  * Settings settings = reader.read(folder.resolve("settings"), new Settings());
  * Map<String, Topic> topics = reader.readMap(folder.resolve("topics"), Topic.class);
+ * Map<String, Map<String, Post>> posts = reader.readFolder(folder.resolve("posts"), Post.class, Uniqueness.ACROSS_FILES);
  * Requirements requires = reader.parse("- audience: moderator", Requirements.class);
  * }</pre>
  */
@@ -38,6 +39,27 @@ public interface ConfigReader {
 	<V> @NotNull Map<String, V> readMap(@NotNull Path file, @NotNull Class<V> value);
 
 	/**
+	 * Reads every file of a folder, its subfolders included, each one a map like {@link #readMap}'s. Each path inside
+	 * the folder and each entry's name is a {@link ConfigId}, since they name texts; a missing folder has no files.
+	 *
+	 * <pre>{@code
+	 * // posts/server.yml and posts/events/winter.yml
+	 * Map<String, Map<String, Post>> files = reader.readFolder(folder.resolve("posts"), Post.class, Uniqueness.ACROSS_FILES);
+	 * files.get("events/winter").get("advent");
+	 * }</pre>
+	 *
+	 * @param folder     the folder
+	 * @param value      the type of each entry
+	 * @param uniqueness whether an entry's name may be taken again in another file
+	 * @param <V>        the entries' type
+	 * @return each file's entries, by the file's path inside the folder without extension and with {@code /}, sorted
+	 * by that path
+	 * @throws IllegalArgumentException when an entry does not fit the type, a path or name is no id, or a name is
+	 *                                  taken in two files that must not share one
+	 */
+	<V> @NotNull Map<String, Map<String, V>> readFolder(@NotNull Path folder, @NotNull Class<V> value, @NotNull Uniqueness uniqueness);
+
+	/**
 	 * Reads a value written in code, such as a default list of requirements.
 	 *
 	 * @param yaml the value as YAML
@@ -47,4 +69,19 @@ public interface ConfigReader {
 	 * @throws IllegalArgumentException when the YAML does not fit the type
 	 */
 	<T> @NotNull T parse(@NotNull String yaml, @NotNull Class<T> type);
+
+	/**
+	 * Where the names of a folder's entries must differ.
+	 */
+	enum Uniqueness {
+		/**
+		 * Within each file, as a map's keys always do; two files may name the same entry.
+		 */
+		PER_FILE,
+
+		/**
+		 * Across every file of the folder, for entries that are known by their name alone.
+		 */
+		ACROSS_FILES
+	}
 }

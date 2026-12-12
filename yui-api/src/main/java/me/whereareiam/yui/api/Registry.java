@@ -5,12 +5,11 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Collection;
 
 /**
- * A generic registry interface that provides registration functionality for
- * different types of components in the framework.
+ * A registry of one kind of element, such as the {@link Reloadable}s of {@code /yui reload}.
  *
- * <p>This interface allows for type-safe registration of various elements
- * such as commands, events, or integrations. The generic type parameter T
- * represents the type of element that can be registered.</p>
+ * <p>Yui fills its registries by itself with the beans of the element's type, of its own context and of each running
+ * plugin's; a bean never registers itself. {@link #register} and {@link #unregister} are for elements that are no
+ * bean, which Yui adds while a plugin runs.</p>
  *
  * @param <T> the type of element that can be registered in this registry
  */

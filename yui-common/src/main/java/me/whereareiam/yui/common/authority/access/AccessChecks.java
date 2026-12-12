@@ -3,19 +3,17 @@ package me.whereareiam.yui.common.authority.access;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.model.Situation;
 import me.whereareiam.yui.api.authority.AccessEntry;
-import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.permission.Actor;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.service.FluctlightService;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.common.authority.AuthorityProvider;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.PermissionOverride;
 import net.dv8tion.jda.api.entities.channel.attribute.IPermissionContainer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -34,8 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 class AccessChecks {
 	private final Set<Long> queued = ConcurrentHashMap.newKeySet();
-	private final @NotNull JDA jda;
-	private final @NotNull ObjectProvider<Settings> settings;
+	private final @NotNull HomeGuild home;
 	private final @NotNull AuthorityProvider authority;
 	private final @NotNull FluctlightService fluctlights;
 	private final @NotNull KeptChannels kept;
@@ -47,7 +44,7 @@ class AccessChecks {
 	 */
 	void member(long member) {
 		worker.run("check member " + member, () -> {
-			Guild guild = guild();
+			Guild guild = home.guild();
 			Member found = guild == null ? null : guild.getMemberById(member);
 			if (found == null || found.getUser().isBot()) return;
 
@@ -108,7 +105,7 @@ class AccessChecks {
 	}
 
 	private void check(long channel, Set<Long> confirmed) {
-		Guild guild = guild();
+		Guild guild = home.guild();
 		KeptChannels.Kept entry = kept.get(channel).orElse(null);
 		IPermissionContainer container = guild == null ? null : container(guild, channel);
 		if (entry == null || container == null) return;
@@ -148,11 +145,6 @@ class AccessChecks {
 			existing.put(override.getIdLong(), new Overwrite(override.getAllowed(), override.getDenied()));
 
 		return existing;
-	}
-
-	private @Nullable Guild guild() {
-		String id = settings.getObject().getGuild();
-		return id == null ? null : jda.getGuildById(id);
 	}
 
 	private static @Nullable IPermissionContainer container(Guild guild, long channel) {
