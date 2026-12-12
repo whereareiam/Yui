@@ -15,7 +15,7 @@ final class Draft {
 }
 ```
 
-A page shows an embed and asks through a form, a menu, or both:
+A page shows an embed and asks through a form, a menu, a member menu, or several:
 
 ```java
 @Component
@@ -44,6 +44,7 @@ public class TextPage implements DialogPage<Draft> {
 
 - `fields` are the inputs of the page's form, at most five; **Fill in** opens it, filled with the answers so far. Leave it out for a page without a form.
 - `choices` and `chosen` give the page a menu instead, or as well.
+- `people` and `picked` give it a member menu, where the user picks up to that many members of the server, such as others to include; `picked` gets the ids each time the pick changes, an empty list when it is cleared.
 - `complete` decides whether **Next** may be used.
 
 The dialog puts the pages together and says what confirming does:
