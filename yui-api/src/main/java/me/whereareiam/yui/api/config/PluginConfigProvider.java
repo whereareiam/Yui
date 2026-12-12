@@ -61,7 +61,7 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 	 * {@link #readMap(String, Class)}'s, whose entries may share a name across files; see
 	 * {@link ConfigReader#readFolder}.
 	 *
-	 * @param name  the folder's name inside the plugin's folder, such as {@code posts}
+	 * @param name  the folder's name inside the plugin's folder, such as {@code lobbies}
 	 * @param value the type of each entry
 	 * @return each file's entries, by the file's path inside the folder without extension and with {@code /}
 	 */
@@ -74,12 +74,12 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 	 * {@link ConfigReader#readFolder}.
 	 *
 	 * <pre>{@code
-	 * // posts/server.yml and posts/events/winter.yml, each post's name taken once
-	 * Map<String, Map<String, Post>> files = readFolder("posts", Post.class, Uniqueness.ACROSS_FILES);
+	 * // lobbies/server.yml and lobbies/events/winter.yml, each lobby's name taken once
+	 * Map<String, Map<String, Lobby>> files = readFolder("lobbies", Lobby.class, Uniqueness.ACROSS_FILES);
 	 * files.get("events/winter").get("advent");
 	 * }</pre>
 	 *
-	 * @param name       the folder's name inside the plugin's folder, such as {@code posts}
+	 * @param name       the folder's name inside the plugin's folder, such as {@code lobbies}
 	 * @param value      the type of each entry
 	 * @param uniqueness whether an entry's name may be taken again in another file
 	 * @return each file's entries, by the file's path inside the folder without extension and with {@code /}

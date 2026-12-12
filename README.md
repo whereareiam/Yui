@@ -4,8 +4,8 @@
   <tr style="border: none;">
     <td style="border: none;text-align: center;">
       Hi, I'm YUI. I look after one Discord server: I know its members and the languages they speak, talk with them in
-      private when there is something to settle, keep an audit trail of what happens and give roles that follow facts.
-      Plugins teach me the rest.
+      private when there is something to settle, keep an audit trail of what happens, give roles that follow facts and
+      keep messages such as the rules in their channels. Plugins teach me the rest.
     </td>
     <td style="border: none;">
       <img src="https://cdn.discordapp.com/avatars/1210500906534174770/363f848b510cf621941919977cad0ad3.png?size=512" alt="Yui image" style="border-radius: 8px" />

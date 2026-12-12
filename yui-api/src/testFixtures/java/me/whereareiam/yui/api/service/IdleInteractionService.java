@@ -12,6 +12,7 @@ import net.dv8tion.jda.api.events.interaction.component.GenericComponentInteract
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -125,6 +126,20 @@ public final class IdleInteractionService implements InteractionService {
 	@Override
 	public @NotNull StringSelectMenu.Builder createStringSelectMenu(@NotNull String path) {
 		return StringSelectMenu.create(path);
+	}
+
+	@Override
+	public @NotNull StringSelectMenu.Builder createKeyedStringSelectMenu(@NotNull String path, @NotNull String key) {
+		return StringSelectMenu.create(path + "#" + key);
+	}
+
+	@Override
+	public @NotNull EntitySelectMenu.Builder createKeyedEntitySelectMenu(
+			@NotNull String path,
+			@NotNull String key,
+			@NotNull Collection<EntitySelectMenu.SelectTarget> targets
+	) {
+		return EntitySelectMenu.create(path + "#" + key, targets);
 	}
 
 	@Override

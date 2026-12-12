@@ -15,6 +15,8 @@ messages/
     interactions.yml  what a member reads on a button meant for someone else
     languages.yml     the names of languages
     words.yml         buttons and small words: Cancel, Confirm, Back
+    embed.yml         the dialog of /embed
+    panels/           the texts of the panels of panels/, see Panels
 plugins/onboarding/messages/de/
     journey.yml       a plugin's texts, in its own folder
 ```

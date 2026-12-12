@@ -9,7 +9,6 @@ A plugin is a jar in `plugins/`. Yui loads every jar there at startup, after the
 plugins/
   plugin-onboarding.jar
   plugin-interests.jar
-  plugin-posts.jar
   onboarding/
     settings.yml
     messages/de/journey.yml
@@ -26,4 +25,3 @@ Plugins kept in Yui's repository:
 
 - [Onboarding](../onboarding/index.md): a new member picks their languages and is verified.
 - [Interests](../interests/index.md): members pick the topics they are here for.
-- [Posts](../posts/index.md): messages Yui keeps posted from files, such as the rules, and `/embed`.

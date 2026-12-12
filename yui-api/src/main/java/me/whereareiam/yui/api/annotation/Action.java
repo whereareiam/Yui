@@ -7,17 +7,18 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Offers a method of a bean as an action, something a member sets off, for example with a button of a kept post. Yui
+ * Offers a method of a bean as an action, something a member sets off, for example with a button or menu of a panel. Yui
  * finds these methods in its own context and in each plugin's, like {@link ComponentListener} methods, and names a
  * plugin's action with its id: {@code @Action("open")} of the plugin {@code tickets} is {@code tickets:open}. Yui's own
  * actions carry no id.
  *
  * <p>The method is public and takes an {@link me.whereareiam.yui.api.action.ActionContext}, alone or followed by its
- * input: the type a button's {@code with:} is read into, the way configuration files are read, so a field the type
- * does not have is refused when the button is bound. The action answers through the context's interaction; a
- * refusal of its own is an {@link me.whereareiam.yui.api.exception.ActionRefusedException}, which Yui answers in a
- * reply only the member sees. Its label is the text {@code <id>.actions.<name>.label} of its owner's texts
- * ({@code actions.<name>.label} for Yui's own).</p>
+ * input: the type a control's {@code with:} is read into, with a menu's chosen option beside it, the way
+ * configuration files are read, so a field the type does not have is refused when the control is bound. The action
+ * answers through the context's interaction; a refusal of its own is an
+ * {@link me.whereareiam.yui.api.exception.ActionRefusedException}, which Yui answers in a reply only the member sees.
+ * Its label is the text {@code <id>.actions.<name>.label} of its owner's texts ({@code actions.<name>.label} for Yui's
+ * own).</p>
  *
  * <pre>{@code
  * @Action("open")

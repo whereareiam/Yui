@@ -3,6 +3,9 @@ package me.whereareiam.yui.adapter.command.message;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
 import me.whereareiam.semantica.declaration.Messages;
+import me.whereareiam.yui.adapter.command.message.server.AtlasMessages;
+import me.whereareiam.yui.adapter.command.message.server.AuthorityMessages;
+import me.whereareiam.yui.adapter.command.message.server.EmbedMessages;
 import me.whereareiam.yui.api.type.AuditCategory;
 import org.jetbrains.annotations.NotNull;
 
@@ -33,7 +36,9 @@ public interface CommandMessages {
 
 	@NotNull AtlasMessages atlas();
 
-	@NotNull Authority authority();
+	@NotNull AuthorityMessages authority();
+
+	@NotNull EmbedMessages embed();
 
 	interface Main {
 		@Default("The main command for the bot. In most cases, it is used as a prefix for other commands.")
@@ -196,13 +201,5 @@ public interface CommandMessages {
 			@Default("Only entries whose name contains this, such as member.leave")
 			@NotNull Message entry();
 		}
-	}
-
-	interface Authority {
-		@Default("Review the changes to channels that wait for confirmation")
-		@NotNull Message description();
-
-		@Default("/yui authority pending")
-		@NotNull Message example();
 	}
 }

@@ -14,6 +14,7 @@ import net.dv8tion.jda.api.events.interaction.component.GenericComponentInteract
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.function.Consumer;
 
 /**
@@ -127,6 +128,20 @@ public class PluginInteractionService implements InteractionService {
 	@Override
 	public @NotNull StringSelectMenu.Builder createStringSelectMenu(@NotNull String path) {
 		return delegate.createStringSelectMenu(qualify(path));
+	}
+
+	@Override
+	public @NotNull StringSelectMenu.Builder createKeyedStringSelectMenu(@NotNull String path, @NotNull String key) {
+		return delegate.createKeyedStringSelectMenu(qualify(path), key);
+	}
+
+	@Override
+	public @NotNull EntitySelectMenu.Builder createKeyedEntitySelectMenu(
+			@NotNull String path,
+			@NotNull String key,
+			@NotNull Collection<EntitySelectMenu.SelectTarget> targets
+	) {
+		return delegate.createKeyedEntitySelectMenu(qualify(path), key, targets);
 	}
 
 	@Override

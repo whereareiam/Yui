@@ -70,8 +70,6 @@ shipshape {
 
     exemptionKind(SelfRegistrationRule.REGISTERS_ITSELF)
     source(SelfRegistrationRule)
-    exempt(SelfRegistrationRule.REGISTERS_ITSELF, "me.whereareiam.yui.posts.post.FilePosts",
-        "Posts is left as it is until Panels takes it over on feature/panels, which drops this registration")
 
     // Where whatever a plugin's code throws must stay with that plugin, or with its one part, rather than stop Yui.
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.journey.engine.StepHooks",

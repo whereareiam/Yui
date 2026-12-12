@@ -24,7 +24,7 @@ import java.util.Map;
  */
 @Value
 @Builder(toBuilder = true)
-public class ActionButton {
+public class ActionButton implements ActionControl {
 	/**
 	 * The action, {@code <plugin>:<name>} for a plugin's ({@code tickets:open}) and the name alone for Yui's own.
 	 */

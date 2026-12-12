@@ -9,6 +9,8 @@ import me.whereareiam.yui.api.deadline.Deadlines;
 import me.whereareiam.yui.api.deadline.PluginDeadlines;
 import me.whereareiam.yui.api.deadline.PluginPrompts;
 import me.whereareiam.yui.api.deadline.Prompts;
+import me.whereareiam.yui.api.panel.PanelService;
+import me.whereareiam.yui.api.panel.PluginPanelService;
 import me.whereareiam.yui.api.scheduler.Scheduler;
 import me.whereareiam.yui.api.service.InteractionService;
 import org.springframework.context.ApplicationContext;
@@ -60,5 +62,13 @@ public class PluginBeans {
 		Deadlines yui = plugin.getParent().getBean(Deadlines.class);
 
 		return new PluginDeadlines(extension.descriptor().getId(), yui);
+	}
+
+	@Bean
+	@Primary
+	public PanelService pluginPanels(ExtensionContext extension, ApplicationContext plugin) {
+		PanelService yui = plugin.getParent().getBean(PanelService.class);
+
+		return new PluginPanelService(extension.descriptor().getId(), yui);
 	}
 }

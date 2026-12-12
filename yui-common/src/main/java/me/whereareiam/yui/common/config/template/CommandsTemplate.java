@@ -18,14 +18,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The defaults of Yui's commands, as {@code commands.yml} has them unless the file changes them. Server commands need an operator,
- * {@code /clear} a moderator in a text channel or thread of the guild; core's defaults never name a plugin's
- * condition, an installation tightens them in its own file.
+ * The defaults of Yui's commands, as {@code commands.yml} has them unless the file changes them. Server commands need
+ * an operator, {@code /clear} and {@code /embed} a moderator in a text channel or thread of the guild; core's defaults
+ * never name a plugin's condition, an installation tightens them in its own file.
  */
 @Component
 @RequiredArgsConstructor
 public class CommandsTemplate implements CommandDefaults {
 	private static final String OPERATOR = "- audience: operator";
+	private static final String MODERATOR = """
+			- audience: moderator
+			- scope: guild
+			- channel-type: [text, thread]
+			""";
 
 	private final @NotNull Configura configura;
 
@@ -36,11 +41,7 @@ public class CommandsTemplate implements CommandDefaults {
 		command("help", List.of("help"), "{alias} [category]", CommandCategory.UTILITY, 5).into(commands);
 
 		command("clear", List.of("clear"), "{command} {alias} <user>", CommandCategory.ADMINISTRATION, 10)
-				.requires("""
-						- audience: moderator
-						- scope: guild
-						- channel-type: [text, thread]
-						""")
+				.requires(MODERATOR)
 				.into(commands);
 
 		command("reload", List.of("reload"), "{command} {alias}", CommandCategory.ADMINISTRATION, 30).requires(OPERATOR).into(commands);
@@ -59,6 +60,8 @@ public class CommandsTemplate implements CommandDefaults {
 		command("authority", List.of("authority"), "{command} {alias} pending", CommandCategory.ADMINISTRATION, 5)
 				.requires(OPERATOR)
 				.into(commands);
+
+		command("embed", List.of("embed"), "{alias} [message]", CommandCategory.MODERATION, 5).requires(MODERATOR).into(commands);
 
 		command("update-check", List.of("update", "check-update"), "{command} {alias} <target>", CommandCategory.ADMINISTRATION, 10)
 				.requires(OPERATOR)

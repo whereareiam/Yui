@@ -1,8 +1,8 @@
 package me.whereareiam.yui.adapter.command.executor.server;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.adapter.command.message.AtlasMessages;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
+import me.whereareiam.yui.adapter.command.message.server.AtlasMessages;
 import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
