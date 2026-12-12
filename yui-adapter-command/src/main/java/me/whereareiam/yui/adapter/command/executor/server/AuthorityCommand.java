@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * {@code /yui authority pending}: the changes to channels that wait for confirmation, one by one, to confirm, decline or
- * leave for later. Who may decide is {@code channels.yml}'s {@code confirmers}.
+ * leave for later. Who may decide is {@code authority.yml}'s {@code confirmers}.
  */
 @Component
 @RequiredArgsConstructor

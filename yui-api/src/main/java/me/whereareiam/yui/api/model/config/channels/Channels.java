@@ -1,84 +1,53 @@
 package me.whereareiam.yui.api.model.config.channels;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
-import me.whereareiam.conditia.model.Requirements;
-import me.whereareiam.yui.api.model.type.Duration;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * {@code channels.yml}: the categories and channels Yui makes and keeps, who may see each, and how changes that destroy
- * something are confirmed. Without the file Yui keeps no channel.
+ * A file of {@code channels/}, or all of them read together: the categories and channels Yui makes and keeps, and who
+ * may see each. Every file of the folder, in any folders, has this shape; without the folder Yui keeps no channel.
  *
  * <pre>{@code
- * confirmations: yui-confirmations
+ * # channels/software/socialismus.yml
  * categories:
- *   staff:
- *     access:
- *       - level: moderate
- *         requires: [ { audience: moderator } ]
- *     channels:
- *       yui-confirmations: {}
  *   socialismus:
+ *     order: 30
  *     access:
  *       - level: read
- *         requires: [ { arcadeya-products:owns: [socialismus] } ]
+ *         requires: [ { interests:picked: [socialismus] } ]
  *     channels:
- *       s-news:
- *         type: announcement
+ *       s-chat: {}
  *       s-help-ru:
  *         access:
  *           - level: write
  *             requires:
  *               - language: ru
- *               - arcadeya-products:owns: [socialismus]
+ *               - interests:picked: [socialismus]
  * channels:
- *   rules: {}
+ *   rules:
+ *     id: rules
+ *     access: []
  * }</pre>
  *
- * <p>Keys are lower case letters, digits and {@code -}, and a channel's key is unique in the file: it is how Yui knows the
- * channel when it moves to another category. A channel's name and topic are texts of {@code messages/<locale>/channels.yml};
+ * <p>Keys are lower case letters, digits and {@code -}; a category's key is unique among categories and a channel's
+ * among channels, in all files: it is how Yui knows the channel when it moves to another category or file, and it is an
+ * Atlas name of a category or channel. A channel's name and topic are texts of {@code messages/<locale>/channels.yml};
  * without a name the key is the name.</p>
  */
 @Getter
 @Setter
 public class Channels {
 	/**
-	 * Where changes that wait for confirmation are announced: a channel's id, or the key of a channel of this file.
-	 * Without one, they are only listed by {@code /yui authority pending}.
+	 * The categories, shown by their {@code order}, then by file and place in it.
 	 */
-	private @Nullable String confirmations;
+	private @NotNull Map<String, DeclaredCategory> categories = new LinkedHashMap<>();
 
 	/**
-	 * Who may confirm or decline a waiting change; operators unless the file says otherwise.
+	 * The channels outside any category.
 	 */
-	private @NotNull Requirements confirmers;
-
-	/**
-	 * How many members may lose access to one channel in one check before the change waits for confirmation, such as
-	 * when a plugin whose condition a channel names has stopped; 10 unless the file says otherwise.
-	 */
-	@JsonProperty("mass-take")
-	private int massTake;
-
-	/**
-	 * How often every member is checked again, for conditions that change with time, such as {@code joined: 7d}; every hour unless the
-	 * file says otherwise.
-	 */
-	@JsonProperty("check-every")
-	private @NotNull Duration checkEvery;
-
-	/**
-	 * The categories, in the order they are shown.
-	 */
-	private @NotNull Map<String, DeclaredCategory> categories;
-
-	/**
-	 * The channels outside any category, in the order they are shown.
-	 */
-	private @NotNull Map<String, DeclaredChannel> channels;
+	private @NotNull Map<String, DeclaredChannel> channels = new LinkedHashMap<>();
 }

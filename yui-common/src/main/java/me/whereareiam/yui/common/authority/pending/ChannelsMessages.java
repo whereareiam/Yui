@@ -6,7 +6,7 @@ import me.whereareiam.semantica.declaration.Messages;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code messages/<locale>/channels.yml}: the names and topics of the channels of {@code channels.yml}, under
+ * {@code messages/<locale>/channels.yml}: the names and topics of the channels of {@code channels/}, under
  * {@code categories.<key>} and {@code channels.<key>}, and how Yui asks to confirm the changes that wait.
  */
 @Messages("channels")
@@ -19,7 +19,7 @@ public interface ChannelsMessages {
 		@Default("Nothing waits for confirmation.")
 		@NotNull Message none();
 
-		@Default("Only those channels.yml lets confirm may decide on waiting changes.")
+		@Default("Only those authority.yml lets confirm may decide on waiting changes.")
 		@NotNull Message denied();
 
 		@NotNull Deletion deletion();
@@ -53,7 +53,7 @@ public interface ChannelsMessages {
 		@Default("Delete {name}?")
 		@NotNull Message title(@NotNull String name);
 
-		@Default("It left channels.yml. Confirming deletes it with everything in it; "
+		@Default("It left channels/. Confirming deletes it with everything in it; "
 				+ "declining keeps it as it is, and Yui stops keeping it.")
 		@NotNull Message description();
 

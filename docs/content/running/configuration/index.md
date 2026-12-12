@@ -14,7 +14,8 @@ audiences.yml         named lists of conditions, see Permissions
 audit.yml             where the audit trail is posted and how long it is kept
 commands.yml          which commands are on and who may use them
 conversations.yml     how Yui talks to members in private
-channels.yml          the categories and channels Yui makes and who may see each, see Channels
+authority.yml         how Yui keeps the channels of channels/, see Channels
+channels/             the categories and channels Yui makes or takes over and who may see each
 style/
   palette.yml         named colours
   embeds.yml          how each kind of embed looks

@@ -2,17 +2,17 @@ package me.whereareiam.yui.common.authority.review;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.atlas.Atlas;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.persistence.core.AuthorityPersistence;
 import me.whereareiam.yui.api.service.InteractionService;
-import me.whereareiam.yui.common.authority.layout.DeclaredKey;
+import me.whereareiam.yui.common.authority.AuthorityProvider;
 import me.whereareiam.yui.common.authority.pending.ChannelsMessages;
 import me.whereareiam.yui.common.authority.pending.GeneratedChannelsMessages;
 import me.whereareiam.yui.common.authority.pending.PendingLines;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
-import me.whereareiam.yui.common.config.provider.ChannelsProvider;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
@@ -25,10 +25,11 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Announces changes that start waiting in {@code channels.yml}'s {@code confirmations} channel, with a Review button
+ * Announces changes that start waiting in {@code authority.yml}'s {@code confirmations} channel, with a Review button
  * that opens the same review as {@code /yui authority pending}.
  */
 @Slf4j
@@ -37,8 +38,8 @@ import java.util.stream.Collectors;
 class ConfirmationsNotice {
 	private static final ChannelsMessages.Pending MESSAGES = new GeneratedChannelsMessages().pending();
 
-	private final @NotNull ChannelsProvider channels;
-	private final @NotNull AuthorityPersistence persistence;
+	private final @NotNull AuthorityProvider authority;
+	private final @NotNull Atlas atlas;
 	private final @NotNull PendingLines lines;
 	private final @NotNull InteractionService interactions;
 	private final @NotNull TextService texts;
@@ -67,16 +68,15 @@ class ConfirmationsNotice {
 						error.getMessage()));
 	}
 
-	// The confirmations channel: an id, or the key of a channel of the file Yui made.
+	// The confirmations channel: an Atlas name, such as a channel of channels/, or an id; none before Yui made it.
 	private @Nullable GuildMessageChannel channel() {
-		String confirmations = channels.get().getConfirmations();
+		ChannelRef confirmations = authority.get().getConfirmations();
 		if (confirmations == null) return null;
 
-		Long id = confirmations.chars().allMatch(Character::isDigit)
-				? Long.valueOf(confirmations)
-				: persistence.madeChannels().get(DeclaredKey.channel(confirmations).stored());
-		if (id == null) return null;
-
-		return jda.getChannelById(GuildMessageChannel.class, id);
+		return atlas.ids(confirmations).stream()
+				.map(id -> jda.getChannelById(GuildMessageChannel.class, id))
+				.filter(Objects::nonNull)
+				.findFirst()
+				.orElse(null);
 	}
 }

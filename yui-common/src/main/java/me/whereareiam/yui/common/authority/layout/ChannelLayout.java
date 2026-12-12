@@ -17,7 +17,6 @@ import net.dv8tion.jda.api.entities.channel.concrete.ForumChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.StandardGuildMessageChannel;
 import net.dv8tion.jda.api.requests.restaction.ChannelAction;
-import net.dv8tion.jda.api.requests.restaction.order.OrderAction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
@@ -34,7 +33,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * Makes Discord's channels what {@code channels.yml} declares: makes each missing category and channel, keeps its name,
+ * Makes Discord's channels what {@code channels/} declares: makes each missing category and channel, keeps its name,
  * topic, category and order, and replaces a channel whose type changed. What Yui made that left the file is found, for
  * an operator to confirm deleting; channels Yui did not make are never touched. Runs on Authority's thread.
  */
@@ -47,6 +46,8 @@ public class ChannelLayout {
 	private final @NotNull AuthorityPersistence persistence;
 	private final @NotNull TextService texts;
 	private final @NotNull AuthorityAudit audit;
+	private final @NotNull ChannelTakeOver takeOver;
+	private final @NotNull ChannelOrder order;
 
 	/**
 	 * Brings Discord in line with the layout.
@@ -62,7 +63,9 @@ public class ChannelLayout {
 		Map<DeclaredKey, Category> categories = new LinkedHashMap<>();
 
 		for (DeclaredLayout.Item item : layout.categories()) {
-			Category category = Optional.ofNullable(made.get(item.getKey())).map(guild::getCategoryById).orElse(null);
+			Category category = Optional.ofNullable(made.get(item.getKey())).map(guild::getCategoryById)
+					.or(() -> takeOver.take(guild, item).map(Category.class::cast))
+					.orElse(null);
 			if (category == null) category = create(item, guild.createCategory(name(item)));
 			else rename(item, category);
 
@@ -72,7 +75,9 @@ public class ChannelLayout {
 
 		for (DeclaredLayout.Item item : layout.channels()) {
 			Category parent = item.getCategory() == null ? null : categories.get(item.getCategory());
-			GuildChannel channel = Optional.ofNullable(made.get(item.getKey())).map(guild::getGuildChannelById).orElse(null);
+			GuildChannel channel = Optional.ofNullable(made.get(item.getKey())).map(guild::getGuildChannelById)
+					.or(() -> takeOver.take(guild, item))
+					.orElse(null);
 			if (channel != null && channel.getType() != type(item.getType())) {
 				log.info("[Authority] {} became a {}; its old channel waits to be deleted", item.getKey().getName(), item.getType());
 				persistence.forgetChannel(item.getKey().stored());
@@ -85,7 +90,7 @@ public class ChannelLayout {
 			ids.put(item.getKey(), channel.getIdLong());
 		}
 
-		order(guild, layout, categories, ids);
+		order.apply(guild, layout, categories, ids);
 
 		return ids;
 	}
@@ -96,7 +101,7 @@ public class ChannelLayout {
 	public void delete(@NotNull Leftover leftover, @NotNull String confirmer) {
 		Guild guild = guild();
 		GuildChannel channel = guild == null ? null : guild.getGuildChannelById(leftover.getChannel());
-		if (channel != null) channel.delete().reason("Left channels.yml; " + confirmer + " confirmed").complete();
+		if (channel != null) channel.delete().reason("Left channels/; " + confirmer + " confirmed").complete();
 
 		forget(leftover);
 		audit.deleted(leftover.getName(), confirmer);
@@ -138,7 +143,7 @@ public class ChannelLayout {
 	}
 
 	private <T extends GuildChannel> T create(DeclaredLayout.Item item, ChannelAction<T> action) {
-		T channel = action.reason("Declared in channels.yml as " + item.getKey().getName()).complete();
+		T channel = action.reason("Declared in channels/ as " + item.getKey().getName()).complete();
 		persistence.madeChannel(item.getKey().stored(), channel.getIdLong());
 		audit.created(channel, item.getKey().getName());
 		log.info("[Authority] Made {} for {}", channel.getName(), item.getKey().getName());
@@ -165,7 +170,7 @@ public class ChannelLayout {
 		String name = name(item);
 		if (sameName(item.getType(), name, channel.getName())) return;
 
-		channel.getManager().setName(name).reason("Named in channels.yml").complete();
+		channel.getManager().setName(name).reason("Named in channels/").complete();
 	}
 
 	// Its name, topic and category, each changed only when it differs.
@@ -174,49 +179,13 @@ public class ChannelLayout {
 
 		String topic = Objects.requireNonNullElse(topic(item), "");
 		if (channel instanceof StandardGuildMessageChannel message && !topic.equals(Objects.toString(message.getTopic(), "")))
-			message.getManager().setTopic(topic).reason("Topic in channels.yml").complete();
+			message.getManager().setTopic(topic).reason("Topic in channels/").complete();
 		if (channel instanceof ForumChannel forum && !topic.equals(Objects.toString(forum.getTopic(), "")))
-			forum.getManager().setTopic(topic).reason("Topic in channels.yml").complete();
+			forum.getManager().setTopic(topic).reason("Topic in channels/").complete();
 
 		long parentId = parent == null ? 0 : parent.getIdLong();
 		if (channel instanceof ICategorizableChannel placed && placed.getParentCategoryIdLong() != parentId)
-			placed.getManager().setParent(parent).reason("Category in channels.yml").complete();
-	}
-
-	// Categories in the file's order, and Yui's channels in the file's order within each category, in the places they hold.
-	private void order(Guild guild, DeclaredLayout layout, Map<DeclaredKey, Category> categories, Map<DeclaredKey, Long> ids) {
-		List<GuildChannel> declaredCategories = new ArrayList<>(categories.values());
-		sort(guild.modifyCategoryPositions(), declaredCategories);
-
-		for (Map.Entry<DeclaredKey, Category> category : categories.entrySet()) {
-			List<GuildChannel> inside = layout.channels().stream()
-					.filter(item -> category.getKey().equals(item.getCategory()))
-					.map(item -> guild.getGuildChannelById(ids.get(item.getKey())))
-					.filter(Objects::nonNull)
-					.toList();
-			sort(category.getValue().modifyTextChannelPositions(), inside);
-			sort(category.getValue().modifyVoiceChannelPositions(), inside);
-		}
-	}
-
-	private static void sort(OrderAction<GuildChannel, ?> action, List<? extends GuildChannel> wanted) {
-		List<GuildChannel> current = new ArrayList<>(action.getCurrentOrder());
-		List<Integer> slots = new ArrayList<>();
-		List<GuildChannel> ours = new ArrayList<>();
-		for (GuildChannel channel : wanted) {
-			int slot = current.indexOf(channel);
-			if (slot < 0) continue;
-			slots.add(slot);
-			ours.add(channel);
-		}
-		slots.sort(Integer::compare);
-
-		List<GuildChannel> target = new ArrayList<>(current);
-		for (int index = 0; index < slots.size(); index++) target.set(slots.get(index), ours.get(index));
-		if (target.equals(current)) return;
-
-		for (int index = 0; index < target.size(); index++) action.selectPosition(target.get(index)).moveTo(index);
-		action.complete();
+			placed.getManager().setParent(parent).reason("Category in channels/").complete();
 	}
 
 	private Map<DeclaredKey, Long> made() {
@@ -245,7 +214,7 @@ public class ChannelLayout {
 		return id == null ? null : jda.getGuildById(id);
 	}
 
-	private static ChannelType type(@Nullable DeclaredChannelType type) {
+	static ChannelType type(@Nullable DeclaredChannelType type) {
 		if (type == null) return ChannelType.CATEGORY;
 
 		return switch (type) {

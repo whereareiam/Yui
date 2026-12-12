@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Keeps channels open to the members their access entries let in, the way Yui keeps the channels of
- * {@code channels.yml}: each member an entry lets in gets a permission overwrite of their own on the channel, nobody
+ * {@code channels/}: each member an entry lets in gets a permission overwrite of their own on the channel, nobody
  * else sees it, and Yui checks again whenever a member's facts or roles change, when they join, and every hour. Nothing
  * shows on members' profiles; no role is made. An entry with no {@code requires:} is for everyone and becomes the
  * channel's {@code @everyone} overwrite instead.
@@ -25,7 +25,7 @@ public interface ChannelAccess {
 	/**
 	 * Keeps a channel open to the entries, in place of what it was kept with before. Members already let in by Yui who no
 	 * longer pass lose their overwrite; a {@link AccessChange#CHECKED} change that takes access from more members at once
-	 * than {@code channels.yml} allows waits for an operator's confirmation, a {@link AccessChange#CHOSEN} one never does.
+	 * than {@code authority.yml} allows waits for an operator's confirmation, a {@link AccessChange#CHOSEN} one never does.
 	 *
 	 * <pre>{@code
 	 * channelAccess.keep(room.getIdLong(), "rooms." + room.getId() + ".access", invitedOnly, AccessChange.CHOSEN);

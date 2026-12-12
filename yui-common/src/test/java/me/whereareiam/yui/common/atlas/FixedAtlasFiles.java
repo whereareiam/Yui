@@ -1,14 +1,16 @@
 package me.whereareiam.yui.common.atlas;
 
+import me.whereareiam.yui.common.atlas.file.AtlasIndex;
+import me.whereareiam.yui.common.atlas.file.AtlasProvider;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * An {@link AtlasProvider} that gives fixed names, without files.
  */
-final class FixedAtlasFiles extends AtlasProvider {
+public final class FixedAtlasFiles extends AtlasProvider {
 	private final @NotNull AtlasIndex index;
 
-	FixedAtlasFiles(@NotNull AtlasIndex index) {
+	public FixedAtlasFiles(@NotNull AtlasIndex index) {
 		this.index = index;
 	}
 

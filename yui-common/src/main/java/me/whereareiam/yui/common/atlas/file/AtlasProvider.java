@@ -1,4 +1,4 @@
-package me.whereareiam.yui.common.atlas;
+package me.whereareiam.yui.common.atlas.file;
 
 import me.whereareiam.yui.common.config.provider.DefaultConfigProvider;
 import org.jetbrains.annotations.NotNull;

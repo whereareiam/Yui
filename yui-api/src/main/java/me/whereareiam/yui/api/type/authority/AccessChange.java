@@ -6,7 +6,7 @@ package me.whereareiam.yui.api.type.authority;
 public enum AccessChange {
 	/**
 	 * The entries came from a file or from something that may have gone wrong, such as a plugin whose condition stopped:
-	 * more members losing access at once than {@code channels.yml}'s {@code mass-take} wait for confirmation.
+	 * more members losing access at once than {@code authority.yml}'s {@code mass-take} wait for confirmation.
 	 */
 	CHECKED,
 

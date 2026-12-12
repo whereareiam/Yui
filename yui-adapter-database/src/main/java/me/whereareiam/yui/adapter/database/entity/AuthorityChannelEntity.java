@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A row of {@code yui_authority_channels}: a category or channel Yui made for a key of {@code channels.yml}.
+ * A row of {@code yui_authority_channels}: a category or channel Yui made for a key of {@code channels/}.
  */
 @Getter
 @Entity

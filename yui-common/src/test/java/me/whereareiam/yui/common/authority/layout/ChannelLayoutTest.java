@@ -1,5 +1,7 @@
 package me.whereareiam.yui.common.authority.layout;
 
+import me.whereareiam.conditia.model.Requirements;
+import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.config.channels.Channels;
@@ -7,15 +9,22 @@ import me.whereareiam.yui.api.model.config.channels.DeclaredCategory;
 import me.whereareiam.yui.api.model.config.channels.DeclaredChannel;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.service.RecordingAuditService;
+import me.whereareiam.yui.api.type.authority.AccessLevel;
+import me.whereareiam.yui.common.atlas.AtlasKinds;
+import me.whereareiam.yui.common.atlas.DefaultAtlas;
+import me.whereareiam.yui.common.atlas.FixedAtlasFiles;
+import me.whereareiam.yui.common.atlas.file.AtlasIndex;
 import me.whereareiam.yui.common.authority.StoredAuthority;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.PermissionOverride;
 import net.dv8tion.jda.api.entities.channel.ChannelType;
 import net.dv8tion.jda.api.entities.channel.concrete.Category;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.concrete.VoiceChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
+import net.dv8tion.jda.api.managers.channel.concrete.TextChannelManager;
 import net.dv8tion.jda.api.requests.restaction.ChannelAction;
 import net.dv8tion.jda.api.requests.restaction.order.CategoryOrderAction;
 import net.dv8tion.jda.api.requests.restaction.order.ChannelOrderAction;
@@ -30,6 +39,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_SELF;
@@ -67,8 +77,14 @@ class ChannelLayoutTest {
 		settings.setLocale(DiscordLocale.ENGLISH_US);
 		ObjectProvider<Settings> provider = mock(ObjectProvider.class);
 		when(provider.getObject()).thenReturn(settings);
+		DefaultAtlas atlas = new DefaultAtlas(new FixedAtlasFiles(new AtlasIndex(Map.of(
+				"old-lobby", new AtlasIndex.Entry("community.yml", Map.of("channel", Set.of(40L)))
+		))), new AtlasKinds(), List.of());
+
 		layout = new ChannelLayout(jda, provider, stored, new NoTexts(),
-				new AuthorityAudit(new KeyTextService(), audit, new PlainEmbeds()));
+				new AuthorityAudit(new KeyTextService(), audit, new PlainEmbeds()),
+				new ChannelTakeOver(atlas, stored, new AuthorityAudit(new KeyTextService(), audit, new PlainEmbeds())),
+				new ChannelOrder());
 	}
 
 	@Test
@@ -134,6 +150,46 @@ class ChannelLayoutTest {
 	}
 
 	@Test
+	void anExistingChannel_IsTakenOverAndItsRoleOverwritesGiveWay() {
+		Category category = category(20L);
+		when(guild.getCategoryById(20L)).thenReturn(category);
+		stored.madeChannel("category/socialismus", 20L);
+		TextChannel existing = channel(TextChannel.class, 40L, ChannelType.TEXT);
+		when(existing.getName()).thenReturn("s-help-ru");
+		when(existing.getAsMention()).thenReturn("<#40>");
+		when(existing.getParentCategoryIdLong()).thenReturn(20L);
+		when(existing.getGuild()).thenReturn(guild);
+		when(guild.getIdLong()).thenReturn(GUILD);
+		PermissionOverride everyone = override(GUILD);
+		PermissionOverride product = override(7L);
+		when(existing.getRolePermissionOverrides()).thenReturn(List.of(everyone, product));
+		TextChannelManager manager = mock(TextChannelManager.class, RETURNS_SELF);
+		when(existing.getManager()).thenReturn(manager);
+		when(guild.getGuildChannelById(40L)).thenReturn(existing);
+
+		DeclaredChannel taken = new DeclaredChannel();
+		taken.setId("old-lobby");
+		taken.setAccess(List.of(new AccessEntry(AccessLevel.READ, Requirements.none(), null, null)));
+		layout.apply(DeclaredLayout.of(channels(taken)));
+
+		assertEquals(40L, stored.madeChannels().get("channel/s-help-ru"));
+		verify(manager).removePermissionOverride(7L);
+		verify(manager, never()).removePermissionOverride(GUILD);
+		verify(category, never()).createTextChannel(anyString());
+	}
+
+	@Test
+	void aTakeOverOfNothing_StopsYui() {
+		Category category = category(20L);
+		when(guild.getCategoryById(20L)).thenReturn(category);
+		stored.madeChannel("category/socialismus", 20L);
+		DeclaredChannel taken = new DeclaredChannel();
+		taken.setId("nowhere");
+
+		assertThrows(RuntimeException.class, () -> layout.apply(DeclaredLayout.of(channels(taken))));
+	}
+
+	@Test
 	void letGo_ForgetsTheChannelAndLeavesItAsItIs() {
 		stored.madeChannel("channel/old-lobby", 22L);
 		stored.wroteOverwrites(22L, Set.of(7L));
@@ -145,8 +201,12 @@ class ChannelLayoutTest {
 	}
 
 	private static Channels channels() {
+		return channels(new DeclaredChannel());
+	}
+
+	private static Channels channels(DeclaredChannel help) {
 		DeclaredCategory socialismus = new DeclaredCategory();
-		socialismus.setChannels(new LinkedHashMap<>(Map.of("s-help-ru", new DeclaredChannel())));
+		socialismus.setChannels(new LinkedHashMap<>(Map.of("s-help-ru", help)));
 		Channels channels = new Channels();
 		channels.setCategories(new LinkedHashMap<>(Map.of("socialismus", socialismus)));
 		channels.setChannels(new LinkedHashMap<>());
@@ -179,5 +239,12 @@ class ChannelLayoutTest {
 		String mention = "<#" + made.getIdLong() + ">";
 		when(made.getAsMention()).thenReturn(mention);
 		return action;
+	}
+
+	private static PermissionOverride override(long role) {
+		PermissionOverride override = mock(PermissionOverride.class);
+		when(override.getIdLong()).thenReturn(role);
+
+		return override;
 	}
 }

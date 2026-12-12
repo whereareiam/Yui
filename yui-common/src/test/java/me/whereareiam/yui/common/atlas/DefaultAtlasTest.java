@@ -5,8 +5,10 @@ import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.exception.AtlasException;
 import me.whereareiam.yui.api.type.DiscordKind;
+import me.whereareiam.yui.common.atlas.file.AtlasIndex;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -21,7 +23,7 @@ class DefaultAtlasTest {
 	private final DefaultAtlas atlas = new DefaultAtlas(new FixedAtlasFiles(new AtlasIndex(Map.of(
 			"socialismus", new AtlasIndex.Entry("software.yml", Map.of("role", Set.of(1L), "category", Set.of(2L))),
 			"staff", new AtlasIndex.Entry("staff.yml", Map.of("roles", Set.of(3L, 4L)))
-	))), new AtlasKinds());
+	))), new AtlasKinds(), List.of());
 
 	@Test
 	void anId_StandsForItself() {

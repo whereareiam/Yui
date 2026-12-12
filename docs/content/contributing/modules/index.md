@@ -6,7 +6,7 @@ description: What each module of Yui owns and which way they depend on each othe
 ```text
 yui-api/                 what plugins compile against: contracts, models, events, the plugin annotations
 yui-common/              the standard implementation: configuration, texts, permissions, conversations, journeys,
-                         the audit trail, fact roles, Atlas, Authority (channels.yml and channel access), the plugin
+                         the audit trail, fact roles, Atlas, Authority (channels/ and channel access), the plugin
                          parts that register a plugin's beans
 yui-adapter-command/     commands on Incendo Cloud and JDA
 yui-adapter-database/    Flyway, Hibernate and the persistence of Yui and of plugins' tables

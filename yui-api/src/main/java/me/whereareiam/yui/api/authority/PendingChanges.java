@@ -6,7 +6,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * The changes to Discord that wait for an operator: deleting a channel or category Yui made that left
- * {@code channels.yml}, and taking access from more members of a channel at once than the file allows. Each is confirmed,
+ * {@code channels/}, and taking access from more members of a channel at once than the file allows. Each is confirmed,
  * declined (Yui leaves it as it is and no longer keeps it), or left for later.
  */
 public interface PendingChanges {

@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Keeps what Yui made and wrote for {@code channels.yml} and the channels plugins keep: which Discord channel each
+ * Keeps what Yui made and wrote for {@code channels/} and the channels plugins keep: which Discord channel each
  * declared key is, so Yui deletes only channels it made and finds a channel again after a restart, and which members'
  * permission overwrites it wrote, so it takes back only its own.
  */

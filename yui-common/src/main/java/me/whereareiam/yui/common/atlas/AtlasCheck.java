@@ -7,6 +7,8 @@ import me.whereareiam.yui.api.LifecycleTask;
 import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.atlas.AtlasKind;
 import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.common.atlas.file.AtlasIndex;
+import me.whereareiam.yui.common.atlas.file.AtlasProvider;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import org.jetbrains.annotations.NotNull;

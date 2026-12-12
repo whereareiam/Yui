@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Keeps channels open to the members their entries let in, for {@code channels.yml} and for plugins: each member who
+ * Keeps channels open to the members their entries let in, for {@code channels/} and for plugins: each member who
  * passes gets an overwrite of their own, and {@code @everyone} gets the entries for everyone or cannot see the channel.
  * A check of a whole channel changes all its overwrites in one request; takes that would leave more members without
  * access at once than the file allows wait for confirmation, unless a member chose the change.
@@ -40,14 +40,14 @@ public class DefaultChannelAccess implements ChannelAccess {
 	/**
 	 * Stops keeping every channel of an owner, as when a plugin stops.
 	 *
-	 * @param owner a plugin's id, or {@code null} for the channels of {@code channels.yml}
+	 * @param owner a plugin's id, or {@code null} for the channels of {@code channels/}
 	 */
 	public void releaseAll(@Nullable String owner) {
 		kept.of(owner).forEach(kept::release);
 	}
 
 	/**
-	 * @return the channels kept for {@code channels.yml}
+	 * @return the channels kept for {@code channels/}
 	 */
 	public @NotNull Set<Long> declared() {
 		return kept.of(null);

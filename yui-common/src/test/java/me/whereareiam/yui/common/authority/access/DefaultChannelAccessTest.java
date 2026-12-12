@@ -7,7 +7,7 @@ import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.channels.Channels;
+import me.whereareiam.yui.api.model.config.channels.AuthoritySettings;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
@@ -17,7 +17,7 @@ import me.whereareiam.yui.common.authority.StoredAuthority;
 import me.whereareiam.yui.common.authority.pending.Pending;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
-import me.whereareiam.yui.common.config.template.ChannelsTemplate;
+import me.whereareiam.yui.common.config.template.AuthorityTemplate;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
@@ -114,7 +114,7 @@ class DefaultChannelAccessTest {
 		jda = mock(JDA.class);
 		when(jda.getGuildById(Long.toString(GUILD))).thenReturn(guild);
 
-		access = access(new ChannelsTemplate(configura).supply(new Channels()));
+		access = access(new AuthorityTemplate(configura).supply(new AuthoritySettings()));
 	}
 
 	@AfterEach
@@ -149,7 +149,7 @@ class DefaultChannelAccessTest {
 
 	@Test
 	void tooManyLosingAccessAtOnce_Waits() throws IOException {
-		Channels strict = new ChannelsTemplate(configura).supply(new Channels());
+		AuthoritySettings strict = new AuthorityTemplate(configura).supply(new AuthoritySettings());
 		strict.setMassTake(0);
 		stored.wroteOverwrites(CHANNEL, Set.of(BORIS));
 		PermissionOverride boris = override(BORIS, AccessLevel.WRITE.getPermissions());
@@ -178,7 +178,7 @@ class DefaultChannelAccessTest {
 
 	@Test
 	void aChosenChange_TakesAtOnce() throws IOException {
-		Channels strict = new ChannelsTemplate(configura).supply(new Channels());
+		AuthoritySettings strict = new AuthorityTemplate(configura).supply(new AuthoritySettings());
 		strict.setMassTake(0);
 		stored.wroteOverwrites(CHANNEL, Set.of(BORIS));
 		PermissionOverride boris = override(BORIS, AccessLevel.WRITE.getPermissions());
@@ -211,10 +211,10 @@ class DefaultChannelAccessTest {
 		assertEquals(Set.of(CHANNEL), access.declared());
 	}
 
-	private DefaultChannelAccess access(Channels file) {
+	private DefaultChannelAccess access(AuthoritySettings file) {
 		KeptChannels kept = new KeptChannels(conditions);
 		AccessWriter writer = new AccessWriter(stored, pending);
-		AccessChecks checks = new AccessChecks(jda, settings, new FixedChannels(file), fluctlights, kept, writer, worker);
+		AccessChecks checks = new AccessChecks(jda, settings, new FixedAuthority(file), fluctlights, kept, writer, worker);
 
 		return new DefaultChannelAccess(kept, checks, writer, worker);
 	}

@@ -1,4 +1,4 @@
-package me.whereareiam.yui.common.atlas;
+package me.whereareiam.yui.common.atlas.file;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.AccessLevel;
@@ -26,7 +26,7 @@ import java.util.stream.Stream;
  * each name says what it is per kind, as one id or a list of ids.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class AtlasFiles {
+public final class AtlasFiles {
 	/**
 	 * @param root      the folder; without it Atlas has no names
 	 * @param reader    reads one file as a tree
@@ -34,7 +34,7 @@ final class AtlasFiles {
 	 * @return the names
 	 * @throws IllegalStateException when a name is written in two files, is no key, or a value is no id, naming the file
 	 */
-	static @NotNull AtlasIndex read(@NotNull Path root, @NotNull Function<Path, JsonNode> reader, @NotNull String extension) {
+	public static @NotNull AtlasIndex read(@NotNull Path root, @NotNull Function<Path, JsonNode> reader, @NotNull String extension) {
 		if (!Files.isDirectory(root)) return new AtlasIndex(Map.of());
 
 		Map<String, AtlasIndex.Entry> entries = new TreeMap<>();

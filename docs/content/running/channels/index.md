@@ -1,24 +1,19 @@
 ---
 title: Channels
-description: Declare your categories and channels in channels.yml, and let Yui make them and keep who may see each.
+description: Declare your categories and channels in channels/, and let Yui make them, take over the ones you have and keep who may see each.
 ---
 
-Discord decides who sees a channel by role, and any one role is enough. "Speaks Russian **and** uses Socialismus" is two roles, so in Discord alone it cannot open a channel. In `channels.yml` you declare your categories and channels, and for each the `requires:` lists that let members in, the same lists [Permissions](../permissions/index.md) uses for commands. Yui makes the channels, gives each member who passes a permission overwrite of their own, and checks again whenever something about a member changes.
+Discord decides who sees a channel by role, and any one role is enough. "Speaks Russian **and** uses Socialismus" is two roles, so in Discord alone it cannot open a channel. In `channels/` you declare your categories and channels, and for each the `requires:` lists that let members in, the same lists [Permissions](../permissions/index.md) uses for commands. Yui makes the channels, or takes over the ones you already have, gives each member who passes a permission overwrite of their own, and checks again whenever something about a member changes.
 
 ```yaml
-# channels.yml
-confirmations: yui-confirmations
+# channels/software/socialismus.yml
 categories:
-  staff:
-    access:
-      - level: moderate
-        requires: [ { audience: moderator } ]
-    channels:
-      yui-confirmations: {}
   socialismus:
+    order: 30
+    id: socialismus                 # take over the existing category, a name of atlas/
     access:
       - level: read
-        requires: [ { arcadeya-products:owns: [socialismus] } ]
+        requires: [ { interests:picked: [socialismus] } ]
     channels:
       s-news:
         type: announcement
@@ -27,22 +22,44 @@ categories:
           - level: write
             requires:
               - language: ru
-              - arcadeya-products:owns: [socialismus]
+              - interests:picked: [socialismus]
           - level: read
             requires: [ { audience: moderator } ]
             allow: [MESSAGE_MANAGE]
       s-voice:
         type: voice
+
+# channels/staff.yml
+categories:
+  staff:
+    order: 90
+    access:
+      - level: moderate
+        requires: [ { audience: moderator } ]
+    channels:
+      yui-confirmations: {}
 channels:
   rules:
+    id: "1208892091506237502"
     access: []
 ```
 
-Without the file, Yui keeps no channel.
+```yaml
+# authority.yml
+confirmations: yui-confirmations
+```
+
+Without the folder, Yui keeps no channel.
 
 ## Categories and channels
 
-`categories:` lists the categories in the order Discord shows them, each with its `channels:`; `channels:` at the top lists channels outside any category. A key is lower case letters, digits and `-`, and a channel's key is unique in the whole file. Yui knows a channel by its key, so moving it to another category in the file moves it in Discord.
+Every file under `channels/` is read, in any folders: group them as you like. Each file has `categories:`, each with its `channels:`, and `channels:` for channels outside any category. Categories are shown by their `order`, smallest first; categories of one order follow their files and their place in them. A key is lower case letters, digits and `-`; a category's key is unique among the categories and a channel's among the channels, in all files, and a key twice stops Yui naming both files. Yui knows a channel by its key, so moving it to another category or file moves it in Discord.
+
+Every key is also an [Atlas](../atlas/index.md) name: a category's of a category, a channel's of a channel. `audit.yml` can say `channel: audit` for a channel Yui keeps, and `confirmations` names `yui-confirmations` above.
+
+### Taking over a channel you have
+
+`id:` names an existing category or channel, by id or by a name of `atlas/`, for Yui to take over instead of making a new one. From then on Yui keeps it as declared: its name, topic, category and order. Where the channel has `access`, its role overwrites give way: Yui removes every role's overwrite but `@everyone`'s, and from then on only its access decides who sees it. Overwrites for single members stay. `id:` is read until Yui keeps the channel; afterwards Yui knows it by its key.
 
 A channel's `type` is `text` (the default), `announcement`, `forum`, `voice` or `stage`. Discord cannot change a channel's type: a new type makes a new channel, and the old one waits for confirmation to be deleted.
 
@@ -59,7 +76,7 @@ channels:
     topic: "Вопросы о Socialismus на русском"
 ```
 
-Yui keeps each channel's name, topic and category as declared, the categories in the file's order, and its channels in the file's order within each category. Categories and channels Yui did not make are never touched.
+Yui keeps each channel's name, topic and category as declared, the categories in their order, and its channels in their declared order within each category. Categories and channels Yui neither made nor took over are never touched.
 
 ## Access
 
@@ -78,7 +95,7 @@ An entry without `requires:` is for everyone: it becomes the channel's `@everyon
 
 A channel without `access` is kept with its category's entries. `access: []` leaves the channel's permissions to Discord, as does a category without entries. Where Yui keeps access and no entry is for everyone, `@everyone` cannot see the channel and only members who pass get an overwrite. No role is made, so nothing shows on members' profiles. Roles that follow facts, such as a language's role from `languages.yml`, stay as they are.
 
-A `requires:` list may name any condition about the member, Yui's and plugins': `language`, `role`, `permission`, `joined`, `onboarding:verified`, `arcadeya-products:owns` and the rest. Conditions about where a command runs (`scope`, `channels`, `channel-type`) mean nothing here and stop Yui at startup, as an unknown condition does, naming the path.
+A `requires:` list may name any condition about the member, Yui's and plugins': `language`, `role`, `permission`, `joined`, `onboarding:verified`, `interests:picked` and the rest. Conditions about where a command runs (`scope`, `channels`, `channel-type`) mean nothing here and stop Yui at startup, as an unknown condition does, naming the path.
 
 ## When Yui checks again
 
@@ -88,19 +105,19 @@ Yui checks a member again when one of their facts changes (a language, being ver
 
 Two kinds of change wait for an operator instead of happening at once:
 
-- deleting a category or channel Yui made that left the file;
+- deleting a category or channel Yui made or took over that left the files;
 - taking access from more members of one channel in one check than `mass-take` allows (default `10`). This guards against a file read wrong, or a plugin whose condition a channel names that has stopped: until it starts again, its condition lets nobody in.
 
-When changes start waiting, Yui posts them in the `confirmations` channel, a channel's id or a key of the file, with a **Review** button. `/yui authority pending` opens the same review. It shows one change at a time: **Confirm** does it, **Decline** leaves it as it is and Yui stops keeping it, **Decide later** keeps it waiting. Who may decide is `confirmers`, a `requires:` list that defaults to operators. A change that is no longer wanted, such as a channel back in the file or a plugin started again, stops waiting by itself.
+When changes start waiting, Yui posts them in `authority.yml`'s `confirmations` channel, an Atlas name or an id, with a **Review** button. `/yui authority pending` opens the same review. It shows one change at a time: **Confirm** does it, **Decline** leaves it as it is and Yui stops keeping it, **Decide later** keeps it waiting. Who may decide is `confirmers`, a `requires:` list that defaults to operators. A change that is no longer wanted, such as a channel back in the files or a plugin started again, stops waiting by itself.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `confirmations` | none | Where waiting changes are posted; without it, only `/yui authority pending` lists them. |
+| `confirmations` | none | Where waiting changes are posted, an Atlas name or an id; without it, only `/yui authority pending` lists them. |
 | `confirmers` | `- audience: operator` | Who may confirm or decline. |
 | `mass-take` | `10` | How many members may lose access to one channel in one check before it waits. |
 | `check-every` | `1h` | How often every member is checked again. |
 
-The audit trail's `system` category gets `authority.channel-created`, `authority.channel-deleted` and `authority.declined`.
+The settings are in `authority.yml`. The audit trail's `system` category gets `authority.channel-created`, `authority.channel-taken`, `authority.channel-deleted` and `authority.declined`.
 
 ## What Yui needs in Discord
 

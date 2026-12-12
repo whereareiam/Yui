@@ -24,6 +24,7 @@ public final class Constants {
 		public static final String MEMBER_ROLE = "member.role";
 		public static final String UPDATE_AVAILABLE = "update.available";
 		public static final String AUTHORITY_CHANNEL_CREATED = "authority.channel-created";
+		public static final String AUTHORITY_CHANNEL_TAKEN = "authority.channel-taken";
 		public static final String AUTHORITY_CHANNEL_DELETED = "authority.channel-deleted";
 		public static final String AUTHORITY_DECLINED = "authority.declined";
 	}

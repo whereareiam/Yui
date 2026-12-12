@@ -44,10 +44,13 @@ update:
 authority:
   channel-created:
     title: "🏗️ Kanal erstellt"
-    description: "{channel} wurde für {key} aus channels.yml erstellt"
+    description: "{channel} wurde für {key} aus channels/ erstellt"
+  channel-taken:
+    title: "🤝 Kanal übernommen"
+    description: "{channel} wird jetzt für {key} aus channels/ gepflegt; seine Rollen-Überschreibungen wichen seinem Zugang"
   channel-deleted:
     title: "🗑️ Kanal gelöscht"
-    description: "{name} stand nicht mehr in channels.yml und wurde gelöscht, wie {confirmer} bestätigt hat"
+    description: "{name} stand nicht mehr in channels/ und wurde gelöscht, wie {confirmer} bestätigt hat"
   declined:
     title: "⚖️ Änderung abgelehnt"
     description: "{confirmer} hat abgelehnt: {change}. Yui ließ es, wie es ist, und pflegt es nicht mehr."

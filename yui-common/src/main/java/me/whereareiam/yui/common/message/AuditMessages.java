@@ -161,10 +161,12 @@ public interface AuditMessages {
 
 
 	/**
-	 * What Yui did to the channels of {@code channels.yml}, and what an operator decided.
+	 * What Yui did to the channels of {@code channels/}, and what an operator decided.
 	 */
 	interface Authority {
 		@NotNull ChannelCreated channelCreated();
+
+		@NotNull ChannelTaken channelTaken();
 
 		@NotNull ChannelDeleted channelDeleted();
 
@@ -175,7 +177,15 @@ public interface AuditMessages {
 		@Default("🏗️ Channel Made")
 		@NotNull Message title();
 
-		@Default("{channel} was made for {key} of channels.yml")
+		@Default("{channel} was made for {key} of channels/")
+		@NotNull Message description(@NotNull String channel, @NotNull String key);
+	}
+
+	interface ChannelTaken {
+		@Default("🤝 Channel Taken Over")
+		@NotNull Message title();
+
+		@Default("{channel} is kept for {key} of channels/ now; its role overwrites gave way to its access")
 		@NotNull Message description(@NotNull String channel, @NotNull String key);
 	}
 
@@ -183,7 +193,7 @@ public interface AuditMessages {
 		@Default("🗑️ Channel Deleted")
 		@NotNull Message title();
 
-		@Default("{name} left channels.yml and was deleted, as {confirmer} confirmed")
+		@Default("{name} left channels/ and was deleted, as {confirmer} confirmed")
 		@NotNull Message description(@NotNull String name, @NotNull String confirmer);
 	}
 

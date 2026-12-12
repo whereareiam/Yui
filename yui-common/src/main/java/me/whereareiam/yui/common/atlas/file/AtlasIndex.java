@@ -1,4 +1,4 @@
-package me.whereareiam.yui.common.atlas;
+package me.whereareiam.yui.common.atlas.file;
 
 import lombok.Value;
 import org.jetbrains.annotations.NotNull;
