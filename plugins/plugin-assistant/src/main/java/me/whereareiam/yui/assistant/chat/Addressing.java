@@ -9,6 +9,7 @@ import me.whereareiam.conditia.result.Verdict;
 import me.whereareiam.parley.feature.trigger.conditia.TriggerParts;
 import me.whereareiam.parley.feature.trigger.model.Heard;
 import me.whereareiam.parley.model.chat.ChatScope;
+import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.permission.Actor;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.service.FluctlightService;
@@ -28,7 +29,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * Decides which agent, if any, answers a message, and in which scope. A help agent answers every new post or
@@ -45,6 +48,7 @@ public class Addressing {
 
 	private final @NotNull Clock clock;
 	private final @NotNull FluctlightService fluctlights;
+	private final @NotNull Atlas atlas;
 
 	/**
 	 * Notes a message in a channel and says how quiet the channel was before it. It runs on Discord's thread, in the
@@ -79,10 +83,10 @@ public class Addressing {
 
 	private Optional<Address> help(Message message, RunningAgent agent) {
 		MessageChannel channel = message.getChannel();
-		List<String> channels = agent.getEntry().getChannels();
+		Set<Long> channels = channels(agent.getEntry());
 		boolean answered = channel instanceof ThreadChannel thread
-				? channels.contains(thread.getParentChannel().getId()) && asker(message, thread)
-				: channels.contains(channel.getId());
+				? channels.contains(thread.getParentChannel().getIdLong()) && asker(message, thread)
+				: channels.contains(channel.getIdLong());
 
 		return answered ? Optional.of(new Address(agent, scope(agent.getEntry(), message), false)) : Optional.empty();
 	}
@@ -94,9 +98,9 @@ public class Addressing {
 
 	private Optional<Address> chat(Message message, RunningAgent agent, Duration quiet) {
 		MessageChannel channel = message.getChannel();
-		String home = channel instanceof ThreadChannel thread ? thread.getParentChannel().getId() : channel.getId();
-		List<String> channels = agent.getEntry().getChannels();
-		if (agent.getTriggers() == null || !channels.contains(home) && !channels.contains(channel.getId())) return Optional.empty();
+		long home = channel instanceof ThreadChannel thread ? thread.getParentChannel().getIdLong() : channel.getIdLong();
+		Set<Long> channels = channels(agent.getEntry());
+		if (agent.getTriggers() == null || !channels.contains(home) && !channels.contains(channel.getIdLong())) return Optional.empty();
 
 		String key = agent.getName() + ":" + channel.getId();
 		Instant now = clock.instant();
@@ -109,6 +113,11 @@ public class Addressing {
 		if (until == null || !now.isBefore(until)) return Optional.empty();
 
 		return Optional.of(new Address(agent, scope(agent.getEntry(), message), true));
+	}
+
+	// The agent's channels by id; Atlas names are read at every message, so a renamed or reloaded name takes at once.
+	private Set<Long> channels(AgentEntry entry) {
+		return entry.getChannels().stream().flatMap(channel -> atlas.ids(channel).stream()).collect(Collectors.toSet());
 	}
 
 	private boolean triggered(Place triggers, Message message, Duration quiet) {

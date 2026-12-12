@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.parley.type.ScopeKind;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.standing.StandingEntry;
@@ -23,7 +24,7 @@ import java.util.List;
  * <pre>{@code
  * helper:
  *   mode: help
- *   channels: ["123456789012345680"]
+ *   channels: [help]
  *   chain: smart
  *   instructions: |
  *     You are Yui, the helper of this server. Answer questions about Yui from your knowledge.
@@ -35,9 +36,9 @@ public class AgentEntry {
 	private @NotNull AgentMode mode = AgentMode.CHAT;
 
 	/**
-	 * The channels it speaks in, by id: text channels, or forums whose posts it answers.
+	 * The channels it speaks in, as Atlas names or ids: text channels, or forums whose posts it answers.
 	 */
-	private @NotNull List<String> channels = new ArrayList<>();
+	private @NotNull List<ChannelRef> channels = new ArrayList<>();
 
 	private @NotNull String chain = "";
 

@@ -2,6 +2,7 @@ package me.whereareiam.yui.assistant.model.config.agent;
 
 import lombok.Getter;
 import lombok.Setter;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -12,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
 @Setter
 public class StaffEntry {
 	/**
-	 * The role called, by id.
+	 * The role called, as an Atlas name or an id.
 	 */
-	private @NotNull String role = "";
+	private @NotNull RoleRef role = RoleRef.of("");
 }

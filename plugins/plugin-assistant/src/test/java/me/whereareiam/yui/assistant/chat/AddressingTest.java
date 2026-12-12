@@ -11,6 +11,8 @@ import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.testing.MemoryTranscript;
+import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.assistant.agent.AgentParts;
@@ -61,7 +63,7 @@ class AddressingTest {
 	void setUp() {
 		clock = MutableClock.of(Instant.parse("2026-12-12T12:00:00Z"), ZoneOffset.UTC);
 		fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
-		addressing = new Addressing(clock, fluctlights);
+		addressing = new Addressing(clock, fluctlights, MappedAtlas.empty());
 	}
 
 	@Test
@@ -119,7 +121,7 @@ class AddressingTest {
 	private RunningAgent agent(AgentMode mode, Predicate<Heard> triggers) {
 		AgentEntry entry = new AgentEntry();
 		entry.setMode(mode);
-		entry.setChannels(List.of("100"));
+		entry.setChannels(List.of(ChannelRef.of("100")));
 		entry.setChain("smart");
 		Place place = mock(Place.class);
 		when(place.check(any())).thenAnswer(call -> triggers.test(call.<Situation>getArgument(0).get(TriggerParts.HEARD))
@@ -137,6 +139,7 @@ class AddressingTest {
 	private static MessageChannelUnion text(String id) {
 		MessageChannelUnion channel = mock(MessageChannelUnion.class);
 		when(channel.getId()).thenReturn(id);
+		when(channel.getIdLong()).thenReturn(Long.parseLong(id));
 
 		return channel;
 	}
@@ -144,9 +147,11 @@ class AddressingTest {
 	private static MessageChannelUnion thread(long id, String parent, long owner) {
 		IThreadContainerUnion forum = mock(IThreadContainerUnion.class);
 		when(forum.getId()).thenReturn(parent);
+		when(forum.getIdLong()).thenReturn(Long.parseLong(parent));
 		MessageChannelUnion channel = mock(MessageChannelUnion.class, withSettings().extraInterfaces(ThreadChannel.class));
 		ThreadChannel thread = (ThreadChannel) channel;
 		when(channel.getId()).thenReturn(String.valueOf(id));
+		when(channel.getIdLong()).thenReturn(id);
 		when(thread.getIdLong()).thenReturn(id);
 		when(thread.getOwnerIdLong()).thenReturn(owner);
 		when(thread.getParentChannel()).thenReturn(forum);
