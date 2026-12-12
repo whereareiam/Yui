@@ -1,9 +1,7 @@
 package me.whereareiam.yui.common.initialization;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.LifecycleTask;
-import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.common.scanner.ComponentListenerScanner;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
@@ -21,12 +19,6 @@ import java.util.concurrent.CompletableFuture;
 public class ScanComponentListenersTask implements LifecycleTask {
 	private final @NotNull ComponentListenerScanner scanner;
 	private final @NotNull ApplicationContext ctx;
-	private final @NotNull Registry<LifecycleTask> lifecycleRegistry;
-
-	@PostConstruct
-	public void registerSelf() {
-		lifecycleRegistry.register(this);
-	}
 
 	@Override
 	public String getName() {

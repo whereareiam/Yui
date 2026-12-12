@@ -19,9 +19,9 @@ import org.springframework.stereotype.Component;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * {@code /reload}: once the one who asked confirms, reloads every {@link Reloadable} in the order it registered,
- * away from Discord's thread: the configuration files, the texts, the commands and the plugins' own. One that fails
- * is logged, and the others still reload.
+ * {@code /yui reload}: once the one who asked confirms, reloads every {@link Reloadable} of Yui and its running
+ * plugins away from Discord's thread, in the order of their {@link Reloadable.Stage}: the files first, then the names
+ * others refer to, then what uses them. One that fails is logged and the others still reload.
  */
 @Slf4j
 @Component

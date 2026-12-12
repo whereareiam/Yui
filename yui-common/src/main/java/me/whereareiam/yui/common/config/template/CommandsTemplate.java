@@ -5,31 +5,33 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
-import me.whereareiam.configura.merge.defaults.DefaultsProvider;
+import me.whereareiam.yui.api.command.CommandDefaults;
 import me.whereareiam.yui.api.model.command.CommandCooldown;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
-import me.whereareiam.yui.api.model.config.Commands;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.CommandCategory;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Yui's commands as {@code commands.yml} has them unless the file changes them. Server commands need an operator,
+ * The defaults of Yui's commands, as {@code commands.yml} has them unless the file changes them. Server commands need an operator,
  * {@code /clear} a moderator in a text channel or thread of the guild; core's defaults never name a plugin's
  * condition, an installation tightens them in its own file.
  */
 @Component
 @RequiredArgsConstructor
-public class CommandsTemplate implements DefaultsProvider<Commands> {
+public class CommandsTemplate implements CommandDefaults {
 	private static final String OPERATOR = "- audience: operator";
 
 	private final @NotNull Configura configura;
 
 	@Override
-	public Commands supply(Commands commands) {
+	public @NotNull Map<String, CommandDefinition> commands() {
+		Map<String, CommandDefinition> commands = new LinkedHashMap<>();
 		command("main", List.of("yui"), "{alias}", CommandCategory.NONE, 5).into(commands);
 		command("help", List.of("help"), "{alias} [category]", CommandCategory.UTILITY, 5).into(commands);
 
@@ -89,8 +91,8 @@ public class CommandsTemplate implements DefaultsProvider<Commands> {
 			return this;
 		}
 
-		void into(Commands commands) {
-			commands.getCommands().put(id, CommandDefinition.builder()
+		void into(Map<String, CommandDefinition> commands) {
+			commands.put(id, CommandDefinition.builder()
 					.enabled(true)
 					.aliases(aliases)
 					.usage(usage)

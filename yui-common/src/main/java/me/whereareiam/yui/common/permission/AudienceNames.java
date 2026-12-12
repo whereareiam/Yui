@@ -3,7 +3,6 @@ package me.whereareiam.yui.common.permission;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.Conditions;
-import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.config.Audiences;
 import org.jetbrains.annotations.NotNull;
@@ -25,12 +24,10 @@ import java.util.Set;
 public class AudienceNames implements Reloadable {
 	private final @NotNull Conditions conditions;
 	private final @NotNull ObjectProvider<Audiences> audiences;
-	private final @NotNull Registry<Reloadable> reloadables;
 	private final Set<String> named = new HashSet<>();
 
 	@PostConstruct
 	void start() {
-		reloadables.register(this);
 		reload();
 	}
 
@@ -44,5 +41,10 @@ public class AudienceNames implements Reloadable {
 			conditions.name(name, requires);
 			named.add(name);
 		});
+	}
+
+	@Override
+	public @NotNull Stage stage() {
+		return Stage.NAME;
 	}
 }

@@ -7,15 +7,15 @@ import me.whereareiam.yui.api.journey.InMemoryJourneyService;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.HeldFactRoles;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.repository.InMemoryAskedMemberRepository;
 import me.whereareiam.yui.onboarding.repository.InMemoryVerifiedMemberRepository;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
@@ -56,18 +56,15 @@ public final class OnboardingTestbed {
 	 */
 	public OnboardingTestbed(OnboardingSettings onboarding, MessageChannel channel) {
 		VerifiedMembers verified = new VerifiedMembers(members, roles, provider(onboarding), event -> {}, MappedAtlas.empty());
-		Settings settings = new Settings();
-		settings.setGuild("1");
-
-		JDA jda = jda();
+		HomeGuild home = home();
 		InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
 		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());
 		conversations = new InMemoryConversationService(channel);
 		journeys = new OnboardingJourneys(journeyService, conversations, fluctlights, provider(onboarding), new KeyTextService());
 
 		OnboardingAudit onboardingAudit = new OnboardingAudit(new KeyTextService(), new PlainEmbeds(), audit);
-		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, asked, provider(settings), provider(onboarding),
-				new KeyTextService(), jda);
+		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, asked, provider(onboarding),
+				new KeyTextService(), home);
 	}
 
 	/**
@@ -82,7 +79,7 @@ public final class OnboardingTestbed {
 	}
 
 	@SuppressWarnings("unchecked")
-	private JDA jda() {
+	private HomeGuild home() {
 		when(user.getIdLong()).thenReturn(MEMBER);
 		when(user.getName()).thenReturn("member");
 		when(user.getAsMention()).thenReturn("<@" + MEMBER + ">");
@@ -94,9 +91,7 @@ public final class OnboardingTestbed {
 		when(retrieval.submit()).thenReturn(CompletableFuture.completedFuture(member));
 		Guild guild = mock(Guild.class);
 		when(guild.retrieveMemberById(MEMBER)).thenReturn(retrieval);
-		JDA jda = mock(JDA.class);
-		when(jda.getGuildById("1")).thenReturn(guild);
 
-		return jda;
+		return new FixedHomeGuild(guild);
 	}
 }

@@ -3,14 +3,13 @@ package me.whereareiam.yui.onboarding.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.onboarding.api.OnboardingService;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.message.GeneratedSettingsMessages;
 import me.whereareiam.yui.onboarding.message.SettingsMessages;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -39,10 +38,9 @@ public class DefaultOnboardingService implements OnboardingService {
 	private final OnboardingJourneys journeys;
 	private final OnboardingAudit audit;
 	private final AskedMembers asked;
-	private final ObjectProvider<Settings> settings;
 	private final ObjectProvider<OnboardingSettings> onboarding;
 	private final TextService texts;
-	private final JDA jda;
+	private final HomeGuild home;
 
 	@Override
 	public boolean isVerified(long member) {
@@ -51,10 +49,7 @@ public class DefaultOnboardingService implements OnboardingService {
 
 	@Override
 	public @NotNull CompletableFuture<Start> start(long member, @Nullable Long initiator) {
-		Guild guild = guild();
-		if (guild == null) return CompletableFuture.completedFuture(Start.REFUSED);
-
-		return guild.retrieveMemberById(member).submit()
+		return home.member(member)
 				.thenCompose(found -> start(found, initiator))
 				.exceptionally(error -> Start.REFUSED);
 	}
@@ -69,7 +64,7 @@ public class DefaultOnboardingService implements OnboardingService {
 	 * waiting to resume.
 	 */
 	public void askEarlierMembers() {
-		Guild guild = guild();
+		Guild guild = home.guild();
 		if (guild == null) return;
 
 		guild.loadMembers()
@@ -144,7 +139,7 @@ public class DefaultOnboardingService implements OnboardingService {
 	}
 
 	private void kick(long member) {
-		Guild guild = guild();
+		Guild guild = home.guild();
 		if (guild == null) return;
 
 		String reason = texts.resolve(MESSAGES.deadline().kick(), member);
@@ -152,9 +147,5 @@ public class DefaultOnboardingService implements OnboardingService {
 				done -> log.info("[Onboarding] Kicked {}: {}", member, reason),
 				error -> log.warn("[Onboarding] Could not kick {}: {}", member, error.getMessage())
 		);
-	}
-
-	private @Nullable Guild guild() {
-		return jda.getGuildById(settings.getObject().getGuild());
 	}
 }

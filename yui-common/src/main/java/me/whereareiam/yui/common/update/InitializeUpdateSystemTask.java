@@ -1,6 +1,5 @@
 package me.whereareiam.yui.common.update;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.LifecycleTask;
@@ -20,15 +19,9 @@ import java.util.concurrent.CompletableFuture;
 @Component
 @RequiredArgsConstructor
 public class InitializeUpdateSystemTask implements LifecycleTask {
-	private final @NotNull Registry<LifecycleTask> lifecycleRegistry;
 	private final @NotNull UpdateProviderRegistry providerRegistry;
 	private final @NotNull GitHubProvider gitHubProvider;
 	private final @NotNull UpdateScheduler updateScheduler;
-
-	@PostConstruct
-	public void registerSelf() {
-		lifecycleRegistry.register(this);
-	}
 
 	@Override
 	public String getName() {

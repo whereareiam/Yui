@@ -1,10 +1,8 @@
 package me.whereareiam.yui.adapter.plugin;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.adapter.plugin.PluginHost;
 import me.whereareiam.yui.api.LifecycleTask;
-import me.whereareiam.yui.api.Registry;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
@@ -19,12 +17,6 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class InitializePluginsTask implements LifecycleTask {
 	private final @NotNull PluginHost plugins;
-	private final @NotNull Registry<LifecycleTask> lifecycleRegistry;
-
-	@PostConstruct
-	public void registerSelf() {
-		lifecycleRegistry.register(this);
-	}
 
 	@Override
 	public String getName() {
@@ -42,5 +34,3 @@ public class InitializePluginsTask implements LifecycleTask {
 		return CompletableFuture.completedFuture(null);
 	}
 }
-
-

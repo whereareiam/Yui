@@ -1,6 +1,5 @@
 package me.whereareiam.yui.adapter.command;
 
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.adapter.command.exception.DefaultExceptionFormatter;
@@ -34,17 +33,11 @@ import java.util.concurrent.CompletableFuture;
 @Component
 @RequiredArgsConstructor
 public class InitializeCommandsTask implements LifecycleTask {
-	private final @NotNull Registry<LifecycleTask> lifecycleRegistry;
 	private final @NotNull CommandService commandService;
 	private final @NotNull ApplicationContext ctx;
 	private final @NotNull JDA6CommandManager<Interaction> commandManager;
 	private final @NotNull DefaultExceptionHandlerRegistry exceptionHandlerRegistry;
 	private final @NotNull DefaultExceptionFormatter formatter;
-
-	@PostConstruct
-	public void registerSelf() {
-		lifecycleRegistry.register(this);
-	}
 
 	@Override
 	public String getName() {

@@ -14,8 +14,9 @@ import java.util.function.Function;
 /**
  * Registers Yui's and its plugins' commands with Discord and removes them again: the command containers of a Spring
  * context (beans whose methods carry {@code @Command}), the definitions of {@code commands.yml} that name and guard
- * them, supplied by {@link DefinitionProvider}s, and the handlers that answer a {@link CommandException}. Yui
- * registers a plugin's context when the plugin starts and unregisters it when the plugin stops.
+ * them, read over the {@link CommandDefaults} of each context and supplied as {@link DefinitionProvider}s, and the
+ * handlers that answer a {@link CommandException}. Yui registers a plugin's context when the plugin starts and
+ * unregisters it when the plugin stops.
  */
 @SuppressWarnings("unused")
 public interface CommandService {
@@ -35,7 +36,8 @@ public interface CommandService {
 	void register(@NotNull Class<?> commandClass);
 
 	/**
-	 * Register definitions via an external provider (plugins or API users).
+	 * Registers the definitions of a plugin's source; Yui registers each running plugin's {@code commands.yml}, read
+	 * over its {@link CommandDefaults}, as the plugin starts.
 	 */
 	void registerProvider(@NotNull DefinitionProvider provider);
 

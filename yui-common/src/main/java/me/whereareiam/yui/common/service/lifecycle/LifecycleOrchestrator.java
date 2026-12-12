@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.LifecycleTask;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.ContextClosedEvent;
@@ -25,16 +26,17 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Runs Yui's lifecycle tasks: at startup, once the application is ready, in the order of their dependencies, and at
- * shutdown in the reverse order. Tasks that do not depend on each other run together in one wave; a task that fails
- * is logged and does not stop the others or the start of Yui. Once they all ran it publishes
+ * Runs Yui's lifecycle tasks, every {@link LifecycleTask} bean of Yui's context: at startup, once the application is
+ * ready, in the order of their dependencies, and at shutdown in the reverse order; two tasks of one name stop the
+ * start. Tasks that do not depend on each other run together in one wave; a task that fails is logged and does not
+ * stop the others or the start of Yui. Once they all ran it publishes
  * {@link StartupFinishedEvent}, whose listeners check what can only be checked then and may stop the start.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class LifecycleOrchestrator {
-	private final @NotNull LifecycleTaskRegistry registry;
+	private final @NotNull ObjectProvider<LifecycleTask> lifecycleTasks;
 	private final @NotNull ApplicationEventPublisher events;
 
 	@EventListener(ApplicationReadyEvent.class)
@@ -49,13 +51,23 @@ public class LifecycleOrchestrator {
 	}
 
 	private CompletableFuture<Void> run(boolean startup) {
-		Map<String, LifecycleTask> tasks = registry.getAllByName();
+		Map<String, LifecycleTask> tasks = byName();
 		if (tasks.isEmpty()) return CompletableFuture.completedFuture(null);
 
 		List<String> order = topoSort(tasks);
 		if (!startup) Collections.reverse(order); // shutdown in reverse dependency order
 
 		return runInWaves(order, tasks, startup);
+	}
+
+	private Map<String, LifecycleTask> byName() {
+		Map<String, LifecycleTask> tasks = new LinkedHashMap<>();
+		lifecycleTasks.orderedStream().forEach(task -> {
+			LifecycleTask other = tasks.putIfAbsent(task.getName(), task);
+			if (other != null) throw new IllegalStateException("Two lifecycle tasks are named " + task.getName());
+		});
+
+		return tasks;
 	}
 
 	private List<String> topoSort(Map<String, LifecycleTask> tasks) {

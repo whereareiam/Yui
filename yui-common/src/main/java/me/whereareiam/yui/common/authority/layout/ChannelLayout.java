@@ -7,8 +7,8 @@ import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.persistence.core.AuthorityPersistence;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.type.authority.DeclaredChannelType;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.ChannelType;
 import net.dv8tion.jda.api.entities.channel.attribute.ICategorizableChannel;
@@ -41,7 +41,7 @@ import java.util.function.Function;
 @Component
 @RequiredArgsConstructor
 public class ChannelLayout {
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 	private final @NotNull ObjectProvider<Settings> settings;
 	private final @NotNull AuthorityPersistence persistence;
 	private final @NotNull TextService texts;
@@ -55,7 +55,7 @@ public class ChannelLayout {
 	 * @return the Discord id of every category and channel of the layout, by key
 	 */
 	public @NotNull Map<DeclaredKey, Long> apply(@NotNull DeclaredLayout layout) {
-		Guild guild = guild();
+		Guild guild = home.guild();
 		if (guild == null) return Map.of();
 
 		Map<DeclaredKey, Long> made = made();
@@ -99,7 +99,7 @@ public class ChannelLayout {
 	 * Deletes a category or channel Yui made, as an operator confirmed.
 	 */
 	public void delete(@NotNull Leftover leftover, @NotNull String confirmer) {
-		Guild guild = guild();
+		Guild guild = home.guild();
 		GuildChannel channel = guild == null ? null : guild.getGuildChannelById(leftover.getChannel());
 		if (channel != null) channel.delete().reason("Left channels/; " + confirmer + " confirmed").complete();
 
@@ -122,7 +122,7 @@ public class ChannelLayout {
 	 * @return the leftovers, which wait for an operator
 	 */
 	public @NotNull List<Leftover> leftovers(@NotNull DeclaredLayout layout) {
-		Guild guild = guild();
+		Guild guild = home.guild();
 		if (guild == null) return List.of();
 
 		List<Leftover> leftovers = new ArrayList<>();
@@ -207,11 +207,6 @@ public class ChannelLayout {
 		String section = item.isCategory() ? "categories" : "channels";
 		Message message = Message.of("channels." + section + "." + item.getKey().getName() + "." + field);
 		return texts.has(message) ? Optional.of(texts.resolve(message, settings.getObject().getLocale())) : Optional.empty();
-	}
-
-	private @Nullable Guild guild() {
-		String id = settings.getObject().getGuild();
-		return id == null ? null : jda.getGuildById(id);
 	}
 
 	static ChannelType type(@Nullable DeclaredChannelType type) {

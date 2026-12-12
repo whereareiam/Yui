@@ -1,9 +1,13 @@
 package me.whereareiam.yui;
 
 import me.whereareiam.chassis.type.ExtensionState;
+import me.whereareiam.yui.api.Registry;
+import me.whereareiam.yui.api.Reloadable;
+import me.whereareiam.yui.api.command.CommandTexts;
 import me.whereareiam.yui.api.persistence.PluginTables;
 import me.whereareiam.yui.api.plugin.PluginBeans;
 import me.whereareiam.yui.api.plugin.PluginManager;
+import me.whereareiam.yui.common.config.provider.command.CommandFile;
 import net.dv8tion.jda.api.JDA;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -20,6 +24,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,6 +53,9 @@ class YuiApplicationTest {
 	@Autowired
 	PluginManager plugins;
 
+	@Autowired
+	Registry<Reloadable> reloadables;
+
 	@Test
 	void yuisContext_StartsWithEveryModule() {
 		assertTrue(context.containsBean("commandManager"));
@@ -61,6 +70,17 @@ class YuiApplicationTest {
 
 		assertEquals(List.of(), notEnabled);
 		assertEquals(PLUGINS.size(), plugins.plugins().size());
+	}
+
+	@Test
+	void everyCommandsFile_IsReadByYui_AndReloadsBeforeWhatUsesIt() {
+		List<Reloadable> all = List.copyOf(reloadables.getAll());
+		Set<String> commandFiles = all.stream()
+				.flatMap(reloadable -> reloadable instanceof CommandFile file ? Stream.of(file.id()) : Stream.empty())
+				.collect(Collectors.toSet());
+
+		assertEquals(Set.of(CommandTexts.CORE, "onboarding", "interests"), commandFiles);
+		assertEquals(all.stream().sorted(Comparator.comparing(Reloadable::stage)).toList(), all);
 	}
 
 	@Test

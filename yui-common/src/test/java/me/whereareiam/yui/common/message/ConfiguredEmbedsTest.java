@@ -1,13 +1,11 @@
 package me.whereareiam.yui.common.message;
 
-import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.StyleColor;
 import me.whereareiam.yui.api.model.config.style.embed.EmbedStyle;
 import me.whereareiam.yui.common.config.template.style.EmbedsTemplate;
 import me.whereareiam.yui.common.config.template.style.PaletteTemplate;
-import me.whereareiam.yui.common.service.lifecycle.ReloadableProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
@@ -19,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ConfiguredEmbedsTest {
 	private final StaticListableBeanFactory beans = new StaticListableBeanFactory();
-	private final ReloadableProvider reloadables = new ReloadableProvider();
 
 	@Test
 	void anEmbed_TakesTheColourItsKindNamesInThePalette() {
@@ -48,7 +45,7 @@ class ConfiguredEmbedsTest {
 		ConfiguredEmbeds embeds = embeds(palette, style);
 
 		style.getInfo().setColor(StyleColor.hex("#8A5CF6"));
-		reloadables.getAll().forEach(Reloadable::reload);
+		embeds.reload();
 
 		assertEquals(new Color(0x8A5CF6), embeds.info().build().getColor());
 	}
@@ -59,6 +56,6 @@ class ConfiguredEmbedsTest {
 		ObjectProvider<Palette> palettes = beans.getBeanProvider(Palette.class);
 		ObjectProvider<EmbedStyle> styles = beans.getBeanProvider(EmbedStyle.class);
 
-		return new ConfiguredEmbeds(palettes, styles, new KeyTextService(), reloadables);
+		return new ConfiguredEmbeds(palettes, styles, new KeyTextService());
 	}
 }

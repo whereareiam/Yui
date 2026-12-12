@@ -6,7 +6,8 @@ import org.springframework.beans.factory.FactoryBean;
 
 /**
  * Reusable base for configuration providers.
- * Provides lazy get(), reload(), template registration, and post-load hooks.
+ * Provides lazy get(), reload(), template registration, and post-load hooks. Being a {@link Reloadable} bean, it is
+ * read again on {@code /yui reload}, before whatever builds on it.
  * <p>
  * API consumers can extend this and implement {@link #load()}.
  */
@@ -27,6 +28,11 @@ public abstract class ConfigProvider<T> implements Reloadable, FactoryBean<T> {
 	public void reload() {
 		ensureTemplatesRegistered();
 		value = load();
+	}
+
+	@Override
+	public @NotNull Stage stage() {
+		return Stage.FILE;
 	}
 
 	private void ensureTemplatesRegistered() {

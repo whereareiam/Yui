@@ -2,10 +2,7 @@ package me.whereareiam.yui.common.config.provider;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.MissingNode;
-import jakarta.annotation.PostConstruct;
 import me.whereareiam.configura.Configura;
-import me.whereareiam.yui.api.Registry;
-import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.config.ConfigProvider;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,8 +12,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Base of Yui's own configuration providers: registers each for reloads and reads its file through Yui's
- * Configura instance, never writing it.
+ * Base of Yui's own configuration providers: reads its file through Yui's Configura instance, never writing it, and
+ * again on each reload.
  *
  * <p>Files are in the data folder unless a provider names another (styles use their own folder).</p>
  */
@@ -26,15 +23,7 @@ public abstract class DefaultConfigProvider<T> extends ConfigProvider<T> {
 	private Path dataPath;
 
 	@Autowired
-	private Registry<Reloadable> reloadables;
-
-	@Autowired
 	private Configura configura;
-
-	@PostConstruct
-	private void register() {
-		reloadables.register(this);
-	}
 
 	/**
 	 * The folder this provider's file is in: the data folder, unless a provider keeps its file elsewhere.

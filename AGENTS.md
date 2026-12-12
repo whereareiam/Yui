@@ -29,6 +29,8 @@ assembles them; Yui's own plugins live in `plugins/plugin-<name>/`, each with it
 - Whatever a plugin needs from Yui belongs in `yui-api`; plugins cannot see `yui-common`.
 - A plugin's tables start with its id; its migrations cover H2, PostgreSQL and MariaDB, and a shipped migration is
   never changed.
+- A bean never registers itself: Yui collects lifecycle tasks, `Reloadable`s and `CommandDefaults` by their type, in its
+  own context and, through a plugin part, in each plugin's.
 
 ### Documentation
 
