@@ -1,6 +1,5 @@
 package me.whereareiam.yui.adapter.command.permission;
 
-import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
 import me.whereareiam.yui.api.exception.command.CooldownActiveException;
 import me.whereareiam.yui.api.model.command.CommandCooldown;
 import me.whereareiam.yui.api.model.type.Duration;
@@ -17,9 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class CommandCooldownPostprocessorTest {
+class CommandCooldownsTest {
 	private final MutableClock clock = MutableClock.of(Instant.parse("2026-11-13T12:00:00Z"), ZoneOffset.UTC);
-	private final CommandCooldownPostprocessor cooldowns = new CommandCooldownPostprocessor(new CommandDefinitionRegistry(),
+	private final CommandCooldowns cooldowns = new CommandCooldowns(
 			new DefaultLimits(new StaticListableBeanFactory().getBeanProvider(LimitPersistence.class), clock), clock);
 	private final CommandCooldown tenSeconds = new CommandCooldown(true, Duration.ofSeconds(10), null);
 
@@ -47,5 +46,13 @@ class CommandCooldownPostprocessorTest {
 
 		assertThrows(CooldownActiveException.class, () -> cooldowns.start(1L, "ban", grouped));
 		assertDoesNotThrow(() -> cooldowns.start(2L, "ban", grouped));
+	}
+
+	@Test
+	void aDisabledCooldown_NeverHoldsBack() {
+		CommandCooldown disabled = new CommandCooldown(false, Duration.ofSeconds(10), null);
+		cooldowns.start(1L, "clear", disabled);
+
+		assertDoesNotThrow(() -> cooldowns.start(1L, "clear", disabled));
 	}
 }

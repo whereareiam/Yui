@@ -63,3 +63,19 @@ public class OnboardingAudiences implements AudienceDefaults {
 ```
 
 `audience: onboarding:verified` then works in any `requires:`. The plugin's conditions and audiences are removed when it stops.
+
+## Checking requirements in code
+
+A plugin that checks a `requires:` list of its own binds it once, with the parts its place supplies, and checks it through `RequirementChecks`, which builds the actor the same way for every caller: the user, their membership of Yui's guild (also in a direct message or another server) and what Yui knows of them.
+
+```java
+DeferredPlace place = conditions.deferredPlace("tickets.open.requires", settings.getRequires(),
+		PermissionParts.ACTOR, PermissionParts.INTERACTION);
+
+checks.check(place, event).thenAccept(verdict -> {
+	if (verdict.passed()) open(event);
+	else replies.warning(event, RequirementFailedException.reason(verdict, texts).orElse(MESSAGES.denied()));
+});
+```
+
+`check` takes a member (the actor alone), a message (its author) or an interaction (the actor and the interaction), and completes once the conditions answered, without waiting on Discord; never `join()` it on a thread of JDA's.

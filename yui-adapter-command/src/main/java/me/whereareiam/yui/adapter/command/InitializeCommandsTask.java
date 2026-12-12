@@ -11,11 +11,13 @@ import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.exception.command.CommandException;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.incendo.cloud.exception.ArgumentParseException;
+import org.incendo.cloud.exception.CommandExecutionException;
 import org.incendo.cloud.exception.InvalidCommandSenderException;
 import org.incendo.cloud.exception.InvalidSyntaxException;
 import org.incendo.cloud.exception.NoPermissionException;
 import org.incendo.cloud.exception.NoSuchCommandException;
 import org.incendo.cloud.exception.handling.ExceptionController;
+import org.incendo.cloud.exception.handling.ExceptionHandler;
 import org.incendo.cloud.services.PipelineException;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
@@ -73,10 +75,12 @@ public class InitializeCommandsTask implements LifecycleTask {
 		controller.registerHandler(NoPermissionException.class, formatter.noPermissionHandler());
 		controller.registerHandler(InvalidCommandSenderException.class, formatter.invalidSenderHandler());
 
-		// Custom CommandException types, then PipelineException to unwrap a CommandException from it; both before the
-		// catch-all, which is registered last and only used if no specific handler matches
+		// Custom CommandException types, then PipelineException and CommandExecutionException (a command's admission
+		// refusing it, or its handler throwing) to unwrap a CommandException from them; all before the catch-all,
+		// which is registered last and only used if no specific handler matches
 		controller.registerHandler(CommandException.class, exceptionHandlerRegistry.createCloudHandler());
 		controller.registerHandler(PipelineException.class, formatter.pipelineExceptionHandler());
+		controller.registerHandler(CommandExecutionException.class, ExceptionHandler.unwrappingHandler(CommandException.class));
 		controller.registerHandler(Throwable.class, formatter.catchAllHandler());
 
 		log.debug("Exception handlers initialized");

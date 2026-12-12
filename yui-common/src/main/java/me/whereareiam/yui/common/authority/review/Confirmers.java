@@ -4,14 +4,15 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.conditia.model.Requirements;
-import me.whereareiam.conditia.model.Situation;
-import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.permission.Actor;
+import me.whereareiam.conditia.result.Verdict;
 import me.whereareiam.yui.api.permission.PermissionParts;
-import net.dv8tion.jda.api.entities.Member;
+import me.whereareiam.yui.api.permission.RequirementChecks;
+import net.dv8tion.jda.api.interactions.Interaction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
+
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Who may confirm or decline a waiting change: {@code authority.yml}'s {@code confirmers}, bound when the file is read.
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class Confirmers {
 	private final @NotNull Conditions conditions;
+	private final @NotNull RequirementChecks checks;
 	private volatile @Nullable DeferredPlace place;
 
 	/**
@@ -36,16 +38,13 @@ public class Confirmers {
 	}
 
 	/**
-	 * @param member the member who asks, in Yui's guild; {@code null} outside it
-	 * @param user   who asks
-	 * @return whether they may decide
+	 * @param interaction what the member who asks used
+	 * @return whether they may decide; not before the list is bound
 	 */
-	boolean allow(@Nullable Member member, @NotNull Fluctlight user) {
+	@NotNull CompletableFuture<Boolean> allow(@NotNull Interaction interaction) {
 		DeferredPlace bound = place;
-		if (bound == null || member == null) return false;
+		if (bound == null) return CompletableFuture.completedFuture(false);
 
-		Actor actor = new Actor(user.getUser(), member, user);
-
-		return bound.check(Situation.of(PermissionParts.ACTOR, actor)).toCompletableFuture().join().passed();
+		return checks.check(bound, interaction).thenApply(Verdict::passed);
 	}
 }

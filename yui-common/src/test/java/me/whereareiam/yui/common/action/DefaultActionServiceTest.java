@@ -21,9 +21,13 @@ import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.Audiences;
+import me.whereareiam.yui.api.permission.RequirementChecks;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
+import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.config.template.AudiencesTemplate;
+import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.interaction.ChannelTypeCondition;
 import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
@@ -33,6 +37,7 @@ import me.whereareiam.yui.common.permission.type.member.RoleCondition;
 import me.whereareiam.yui.common.service.interaction.DefaultReplies;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.IMentionable;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -72,6 +77,7 @@ import static org.mockito.Mockito.when;
  */
 class DefaultActionServiceTest {
 	private static final String PLACE = "panels/server: guide.buttons[0]";
+	private static final Guild GUILD = mock(Guild.class);
 
 	private final Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
 	private final ActionRegistry registry = new ActionRegistry();
@@ -90,7 +96,7 @@ class DefaultActionServiceTest {
 
 		ActionInputs inputs = new ActionInputs(configura);
 		TextService texts = new WrittenTexts(written);
-		ActionRunner runner = new ActionRunner(registry, inputs, texts, new DefaultReplies(texts, new PlainEmbeds()));
+		ActionRunner runner = new ActionRunner(registry, inputs, texts, new DefaultReplies(texts, new PlainEmbeds()), checks());
 		actions = new DefaultActionService(registry, inputs, runner, conditions);
 
 		GenericApplicationContext plugin = new GenericApplicationContext();
@@ -331,6 +337,11 @@ class DefaultActionServiceTest {
 		}
 	}
 
+	// Requirement checks of Yui's guild, 1, whose members the presses come from.
+	private static RequirementChecks checks() {
+		return new DefaultRequirementChecks(new FixedHomeGuild(GUILD), new InMemoryFluctlightService(DiscordLocale.ENGLISH_US));
+	}
+
 	private static ActionContext context(Member member) {
 		return context(member, new Reply());
 	}
@@ -351,6 +362,7 @@ class DefaultActionServiceTest {
 
 	private static Member member(Permission... permissions) {
 		Member member = mock(Member.class);
+		when(member.getGuild()).thenReturn(GUILD);
 		Set<Permission> held = Set.of(permissions);
 		when(member.hasPermission(anyCollection())).thenAnswer(call -> held.containsAll(call.<Collection<Permission>>getArgument(0)));
 
