@@ -12,14 +12,15 @@ import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * Checks one component, Yui or a plugin, by the kind of build it runs: a release against its release source, a
- * pre-release, development builds among them, against its dev source, each through {@link VersionCheck} and the
- * provider registered for the source. A source without a provider, or a version that is not semantic, is not checked.
+ * Checks one component, Yui or a plugin, against the update source of the kind of build it runs: a release against
+ * its release source, a pre-release, development builds among them, against its dev source, each through
+ * {@link VersionCheck} and the provider registered for the source. A source without a provider, or a version that is not
+ * semantic, is not checked.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ComponentCheck {
+public class UpdateSourceCheck {
 	private final @NotNull UpdateProviderRegistry providerRegistry;
 	private final @NotNull VersionCheck versionCheck;
 

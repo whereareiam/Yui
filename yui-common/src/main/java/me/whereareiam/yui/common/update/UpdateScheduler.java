@@ -15,7 +15,7 @@ import me.whereareiam.yui.api.model.update.UpdateSource;
 import me.whereareiam.yui.api.plugin.PluginManager;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.common.update.check.CheckedComponent;
-import me.whereareiam.yui.common.update.check.ComponentCheck;
+import me.whereareiam.yui.common.update.check.UpdateSourceCheck;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
@@ -28,7 +28,7 @@ import java.util.concurrent.ScheduledFuture;
 
 /**
  * Scheduler for checking updates to the core framework and plugins.
- * Implements Reloadable to reschedule when settings change. Each component is checked by {@link ComponentCheck}.
+ * Implements Reloadable to reschedule when settings change. Each component is checked by {@link UpdateSourceCheck}.
  */
 @Slf4j
 @Component
@@ -47,7 +47,7 @@ public class UpdateScheduler implements Reloadable {
 	private final @NotNull ObjectProvider<Settings> settingsProvider;
 	private final @NotNull PluginManager pluginManager;
 	private final @NotNull Registry<Reloadable> reloadableRegistry;
-	private final @NotNull ComponentCheck componentCheck;
+	private final @NotNull UpdateSourceCheck sourceCheck;
 	private final ThreadPoolTaskScheduler taskScheduler = newTaskScheduler();
 
 	private ScheduledFuture<?> scheduledTask;
@@ -126,7 +126,7 @@ public class UpdateScheduler implements Reloadable {
 		UpdaterSettings cfg = settings.getUpdater();
 		if (cfg == null) return;
 
-		componentCheck.check(new CheckedComponent(CORE_COMPONENT_ID, "Yui", BuildConfig.VERSION), CORE_SPEC, cfg);
+		sourceCheck.check(new CheckedComponent(CORE_COMPONENT_ID, "Yui", BuildConfig.VERSION), CORE_SPEC, cfg);
 	}
 
 	/**
@@ -154,7 +154,7 @@ public class UpdateScheduler implements Reloadable {
 		}
 
 		CheckedComponent plugin = new CheckedComponent("plugin_" + pluginId, descriptor.getName(), descriptor.getVersion().toString());
-		componentCheck.check(plugin, updateConfig, cfg);
+		sourceCheck.check(plugin, updateConfig, cfg);
 	}
 
 	/**
