@@ -674,8 +674,10 @@ Yui and its own PostgreSQL run under Docker Compose on node-worker-1 in `/data/a
 
 - The live schema of `yui-postgres` was read on 7 November 2026: 283 users, 90 additional languages, 771 role
   assignments, 3 languages, 8 roles.
-- Cutover: stop the Compose bot, copy its rows into a freshly migrated H2 database, start the cluster
-  deployment. Two bots on one token push each other off the gateway, so never both at once.
+- Cutover: merge `arcadeya/yui-deploy#1` (nothing starts: Argo CD does not follow yet), stop the Compose bot, copy
+  its rows into a freshly migrated H2 database on the volume `yui-data`, then take `"followed": false` out of
+  `applications/arcadeya/yui.json`, write the set with `delivery cluster arcadeya` and apply it on node-1. Two
+  bots on one token push each other off the gateway, so never both at once.
 - Way back: scale the deployment to 0, start the Compose bot again.
 - Before the cutover, **remind the owner** that conversations can now use private threads: pick the parent
   channel (the one unverified members already see), give staff Manage Threads on it, and decide whether
@@ -771,17 +773,17 @@ Yui and its own PostgreSQL run under Docker Compose on node-worker-1 in `/data/a
     writes `yui-plugin.yml` for every plugin. Left for step 12: the Dockerfile and `Deliver`.
 
 12. `arcadeya/yui-deploy`, namespace policy in `arcadeya-cluster`, OpenBao paths, Argo CD following it.
-    Built on 12 December 2026, up to what needs the owner's word: Yui publishes `Yui.jar`
-    (`me.whereareiam.yui:yui`), `common`, `onboarding-api`, the jars of Onboarding and Interests and the Gradle
-    plugin (a development build of `dev`; the registry admits no other branch), and `--fetch-libraries` downloads
-    every library while an image is built. `arcadeya/delivery` holds `applications/arcadeya/yui.json`;
-    `arcadeya/yui-deploy` holds the overlay, the configuration files and its `check`, with its rule on `main` and
-    the robot `arcadeya_yui_npa`; the namespace `yui` (the old one, taken over with its unused `postgres-yui`) has
-    its policy from `arcadeya/cluster` `namespaces/yui` through `base-yui`. `arcadeya/yui` has the Dockerfile and
-    `Deliver` on the branch `feat/image`, waiting for Yui's first published build to name in its catalog.
-    Left: the registry's rules (the release rule of `arcadeya/yui`, the pull mapping of
-    `system:serviceaccount:yui:yui`), OpenBao (the role `arcadeya-prod-yui`, `platform/yui/discord`, the robot's
-    token as `DEPLOY_PROMOTER_TOKEN`), the first version tag of `arcadeya/yui`, and then Argo CD's project
-    `arcadeya-prod-yui` with the element `yui` of the set `arcadeya-prod`. The pull request that records the first
-    version in `arcadeya/yui-deploy` is the cutover: merging it starts Yui with the live token.
+    Built on 12 December 2026. Yui publishes `Yui.jar` (`me.whereareiam.yui:yui`), `common`, `onboarding-api`, the
+    jars of Onboarding and Interests and the Gradle plugin (the workflow Development build; the registry's rule
+    `whereareiam-yui-github`), and `--fetch-libraries` downloads every library while an image is built.
+    `arcadeya/yui` builds the image from its Dockerfile at a version tag, which must be a commit of its `dev` (the
+    shared delivery steps take no other; `dev` and `main` are kept at one commit), and `Deliver` records it in
+    `arcadeya/yui-deploy`, which holds the overlay, the configuration files and its `check`. The namespace `yui`
+    (the old one, taken over with its unused `postgres-yui`) has its policy from `arcadeya/cluster`
+    `namespaces/yui` through `base-yui`; OpenBao holds `platform/yui/discord` and the role `arcadeya-prod-yui`;
+    the registry lets the tag's job push (`arcadeya-forgejo-yui-release`) and the pod pull
+    (`yui-yui-kubelet-puller`). The shared check could not read a ConfigMap's file with an emoji; release 74 of
+    `arcadeya/devops` reads it. `v0.1.1` is built and recorded by the pull request `arcadeya/yui-deploy#1`.
+    Argo CD has the project `arcadeya-prod-yui` and no element for `yui` yet (`"followed": false` in
+    `applications/arcadeya/yui.json` of `arcadeya/delivery`), so nothing starts while the old bot runs.
 13. Cutover into the cluster with a way back.
