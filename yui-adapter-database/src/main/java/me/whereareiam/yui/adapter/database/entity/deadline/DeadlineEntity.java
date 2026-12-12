@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import me.whereareiam.yui.api.deadline.Deadline;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.time.Instant;
 
@@ -33,6 +34,9 @@ public class DeadlineEntity {
 	@Column(name = "due_at", nullable = false)
 	private @NotNull Instant dueAt;
 
+	@Column
+	private @Nullable Long answerer;
+
 	/**
 	 * @param deadline the deadline the row keeps
 	 */
@@ -41,12 +45,13 @@ public class DeadlineEntity {
 		this.action = deadline.getAction();
 		this.subject = deadline.getSubject();
 		this.dueAt = deadline.getDueAt();
+		this.answerer = deadline.getAnswerer();
 	}
 
 	/**
 	 * @return the deadline the row keeps
 	 */
 	public @NotNull Deadline toDeadline() {
-		return new Deadline(key, action, subject, dueAt);
+		return new Deadline(key, action, subject, dueAt, answerer);
 	}
 }

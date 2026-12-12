@@ -2,7 +2,7 @@ package me.whereareiam.yui.api.persistence.core.deadline;
 
 import lombok.Value;
 import lombok.With;
-import me.whereareiam.yui.api.deadline.Prompt;
+import me.whereareiam.yui.api.deadline.prompt.Prompt;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

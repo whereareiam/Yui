@@ -5,7 +5,7 @@ import jakarta.persistence.Embeddable;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import me.whereareiam.yui.api.deadline.Prompt;
+import me.whereareiam.yui.api.deadline.prompt.Prompt;
 import org.jetbrains.annotations.NotNull;
 
 /**

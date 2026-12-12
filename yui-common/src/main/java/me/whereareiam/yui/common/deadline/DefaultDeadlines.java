@@ -34,7 +34,10 @@ import java.util.regex.Pattern;
 @Component
 @RequiredArgsConstructor
 public class DefaultDeadlines implements Deadlines, LifecycleTask {
-	private static final Pattern ID = Pattern.compile("[a-z0-9.-]+(:[a-z0-9.-]+)?");
+	/**
+	 * What the id of an action or an answerer check is: its own, qualified with its plugin's for a plugin's.
+	 */
+	static final Pattern ID = Pattern.compile("[a-z0-9.-]+(:[a-z0-9.-]+)?");
 
 	private final @NotNull ObjectProvider<DeadlinePersistence> persistence;
 	private final @NotNull ObjectProvider<DeadlineAction> yuiActions;

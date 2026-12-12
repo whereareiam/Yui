@@ -39,7 +39,7 @@ conversation.partOf(kai);      // Optional.of(OPENER)
 
 ## Closing
 
-A conversation closes when your code calls `ConversationService.close`, and on its own as its options say: after nobody wrote or clicked in it for `idle`, or after it was open for `after`, with a warning `warn` before that carries **Keep open**, and a reminder after each quiet time of `remind`. A message, a click on one of its components, or Keep open calls the close off. These are [prompts and deadlines](../scheduling/index.md) of its channel, so a restart neither resets nor loses them.
+A conversation closes when your code calls `ConversationService.close`, and on its own as its options say: after nobody wrote or clicked in it for `idle`, or after it was open for `after`, with a warning `warn` before that carries **Keep open**, and a reminder after each quiet time of `remind`. A message, a click on one of its components, or Keep open calls the close off. Only the people in the conversation when they press may use Keep open; anyone else reads Yui's refusal. These are [prompts and deadlines](../scheduling/index.md) of its channel, so a restart neither resets nor loses them.
 
 What its people read then is your purpose's when you bring it: the third of `ConversationOptions.Texts` is a `ClosingTexts` with the reminder (with when it closes, and whether it is the last), the warning and the label of Keep open, each resolved for the reader it is given. A text it leaves out, returning `null`, is Yui's own of `conversations.yml`. Give the same texts to `resume`, so a conversation taken up after a restart reads the same.
 

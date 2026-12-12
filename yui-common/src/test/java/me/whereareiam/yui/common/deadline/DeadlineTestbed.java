@@ -3,6 +3,7 @@ package me.whereareiam.yui.common.deadline;
 import lombok.Getter;
 import me.whereareiam.yui.api.deadline.Deadline;
 import me.whereareiam.yui.api.deadline.DeadlineAction;
+import me.whereareiam.yui.api.deadline.prompt.AnswererCheck;
 import me.whereareiam.yui.api.persistence.core.deadline.DeadlinePersistence;
 import me.whereareiam.yui.api.persistence.core.deadline.PromptPersistence;
 import me.whereareiam.yui.api.scheduler.ManualScheduler;
@@ -13,14 +14,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Yui's deadlines and prompts put together without threads, Discord or a database: a clock the test moves, a
- * scheduler that runs what is due when asked, Discord as notes, the database as maps that outlive a restart of the testbed, and an
- * action that notes what it ran.
+ * scheduler that runs what is due when asked, Discord as notes, the database as maps that outlive a restart of the
+ * testbed, an action that notes what it ran, and the answerer check {@code guests} of the members in {@link #guests}.
  */
 @Getter
 final class DeadlineTestbed {
@@ -31,6 +34,7 @@ final class DeadlineTestbed {
 	private final KeptDeadlines keptDeadlines;
 	private final KeptPrompts keptPrompts;
 	private final List<Deadline> ran = new ArrayList<>();
+	private final Set<Long> guests = new HashSet<>();
 	private final DefaultDeadlines deadlines;
 	private final RecordingPromptPosts posts = new RecordingPromptPosts();
 	private final DefaultPrompts prompts;
@@ -50,7 +54,9 @@ final class DeadlineTestbed {
 		beans.addBean("prompts", keptPrompts);
 		deadlines = new DefaultDeadlines(beans.getBeanProvider(DeadlinePersistence.class), beans.getBeanProvider(DeadlineAction.class),
 				scheduler);
-		prompts = new DefaultPrompts(beans.getBeanProvider(PromptPersistence.class), deadlines, posts, clock);
+		PromptAnswerers answerers = new PromptAnswerers(beans.getBeanProvider(AnswererCheck.class));
+		prompts = new DefaultPrompts(beans.getBeanProvider(PromptPersistence.class), deadlines, posts, answerers, clock);
+		beans.addBean("guests", AnswererCheck.of("guests", (prompt, member) -> guests.contains(member)));
 		beans.addBean("prompt", prompts);
 		beans.addBean("noted", DeadlineAction.of("noted", ran::add));
 		beans.addBean("answered", DeadlineAction.of("answered", ran::add));

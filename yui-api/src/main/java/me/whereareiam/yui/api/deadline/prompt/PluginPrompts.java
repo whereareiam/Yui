@@ -1,12 +1,15 @@
-package me.whereareiam.yui.api.deadline;
+package me.whereareiam.yui.api.deadline.prompt;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.deadline.PluginDeadlines;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
- * A plugin's {@link Prompts}: every key and action it names without an id is qualified with the plugin's
- * ({@code tickets:close}), as its {@link PluginDeadlines} does.
+ * A plugin's {@link Prompts}: every key, action and {@link AnswererCheck} it names without an id is qualified with the
+ * plugin's ({@code tickets:close}), as its {@link PluginDeadlines} does.
  */
 @RequiredArgsConstructor
 public class PluginPrompts implements Prompts {
@@ -37,8 +40,17 @@ public class PluginPrompts implements Prompts {
 	private Prompt.@Nullable Question question(Prompt.@Nullable Question question) {
 		if (question == null) return null;
 
-		return new Prompt.Question(question.getTitle(), question.getDescription(), question.getAnswers().stream()
+		List<Prompt.Answer> answers = question.getAnswers().stream()
 				.map(answer -> new Prompt.Answer(answer.getLabel(), ids.qualify(answer.getAction())))
-				.toList(), question.getAsksAt());
+				.toList();
+
+		return new Prompt.Question(question.getTitle(), question.getDescription(), answers, answerers(question.getAnswerers()),
+				question.getAsksAt());
+	}
+
+	private @NotNull Answerers answerers(@NotNull Answerers answerers) {
+		if (answerers instanceof Answerers.Checked checked) return Answerers.check(ids.qualify(checked.getCheck()));
+
+		return answerers;
 	}
 }

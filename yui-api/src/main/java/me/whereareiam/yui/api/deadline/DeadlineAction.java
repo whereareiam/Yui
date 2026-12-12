@@ -34,7 +34,8 @@ public interface DeadlineAction {
 	@NotNull String getId();
 
 	/**
-	 * Runs once the deadline passed; what it throws is logged.
+	 * Runs once the deadline passed; what it throws is logged. One set off by an answer to a prompt names who answered
+	 * ({@link Deadline#getAnswerer()}).
 	 *
 	 * @param deadline the deadline, gone from the store already
 	 */

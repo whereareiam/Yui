@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.deadline;
 
 import lombok.Getter;
-import me.whereareiam.yui.api.deadline.Prompt;
+import me.whereareiam.yui.api.deadline.prompt.Prompt;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.service.IdleInteractionService;
 import net.dv8tion.jda.api.JDA;

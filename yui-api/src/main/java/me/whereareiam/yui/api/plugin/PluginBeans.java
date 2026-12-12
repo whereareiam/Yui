@@ -7,8 +7,8 @@ import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.component.PluginLanguagePicker;
 import me.whereareiam.yui.api.deadline.Deadlines;
 import me.whereareiam.yui.api.deadline.PluginDeadlines;
-import me.whereareiam.yui.api.deadline.PluginPrompts;
-import me.whereareiam.yui.api.deadline.Prompts;
+import me.whereareiam.yui.api.deadline.prompt.PluginPrompts;
+import me.whereareiam.yui.api.deadline.prompt.Prompts;
 import me.whereareiam.yui.api.panel.PanelService;
 import me.whereareiam.yui.api.panel.PluginPanelService;
 import me.whereareiam.yui.api.scheduler.Scheduler;
@@ -62,6 +62,14 @@ public class PluginBeans {
 		Deadlines yui = plugin.getParent().getBean(Deadlines.class);
 
 		return new PluginDeadlines(extension.descriptor().getId(), yui);
+	}
+
+	@Bean
+	@Primary
+	public Prompts pluginPrompts(PluginDeadlines deadlines, ApplicationContext plugin) {
+		Prompts yui = plugin.getParent().getBean(Prompts.class);
+
+		return new PluginPrompts(deadlines, yui);
 	}
 
 	@Bean

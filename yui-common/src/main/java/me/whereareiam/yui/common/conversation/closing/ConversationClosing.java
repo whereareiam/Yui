@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.deadline.Deadline;
 import me.whereareiam.yui.api.deadline.Deadlines;
-import me.whereareiam.yui.api.deadline.Prompt;
-import me.whereareiam.yui.api.deadline.Prompts;
+import me.whereareiam.yui.api.deadline.prompt.Prompt;
+import me.whereareiam.yui.api.deadline.prompt.Prompts;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.common.conversation.ConversationLedger;
@@ -25,7 +25,8 @@ import java.util.concurrent.CompletableFuture;
  * asked to close one that stays quiet. Each of these is a stored {@link Prompt} or {@link Deadline} of the
  * conversation's channel, so it outlives a restart. A message or a click, or Keep open on the warning, calls off a
  * close that waits. A conversation whose closing is paused only closes when code asks. A closing conversation's
- * transcript is made first, while its messages are still there.
+ * transcript is made first, while its messages are still there. Only the people in a conversation may press Keep
+ * open.
  */
 @Slf4j
 @Component
@@ -50,6 +51,11 @@ public class ConversationClosing {
 	 * The action of Keep open on the warning.
 	 */
 	static final String KEEP_OPEN = "conversation.keep-open";
+
+	/**
+	 * The answerer check of its prompts: who is in the conversation when they press.
+	 */
+	static final String MEMBERS = "conversation.members";
 
 	private final @NotNull ConversationLedger ledger;
 	private final @NotNull ConversationTranscript transcript;
@@ -156,6 +162,15 @@ public class ConversationClosing {
 	 */
 	void keptOpen(@NotNull Deadline deadline) {
 		ledger.byChannel(Long.parseLong(deadline.getSubject())).ifPresent(this::touched);
+	}
+
+	/**
+	 * @param prompt a prompt of a conversation's channel
+	 * @param member who pressed one of its answers
+	 * @return whether they are in the conversation now, whatever their part
+	 */
+	boolean isIn(@NotNull Prompt prompt, long member) {
+		return ledger.byChannel(prompt.getChannel()).flatMap(conversation -> conversation.partOf(member)).isPresent();
 	}
 
 	/**

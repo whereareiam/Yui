@@ -1,4 +1,4 @@
-package me.whereareiam.yui.api.deadline;
+package me.whereareiam.yui.api.deadline.prompt;
 
 import org.jetbrains.annotations.NotNull;
 

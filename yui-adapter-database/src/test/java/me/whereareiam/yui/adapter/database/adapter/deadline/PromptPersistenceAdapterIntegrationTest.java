@@ -3,7 +3,8 @@ package me.whereareiam.yui.adapter.database.adapter.deadline;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import me.whereareiam.yui.adapter.database.TestDatabaseConfiguration;
-import me.whereareiam.yui.api.deadline.Prompt;
+import me.whereareiam.yui.api.deadline.prompt.Answerers;
+import me.whereareiam.yui.api.deadline.prompt.Prompt;
 import me.whereareiam.yui.api.persistence.core.deadline.PromptPersistence;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -20,6 +21,7 @@ import org.testcontainers.mariadb.MariaDBContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -93,7 +95,8 @@ class PromptPersistenceAdapterIntegrationTest {
 					.dueAt(NOON.plusSeconds(900))
 					.defaultAction("conversation.idle")
 					.question(new Prompt.Question("Closing", "In 30 seconds",
-							List.of(new Prompt.Answer("Keep open", "conversation.keep-open")), NOON.plusSeconds(870)))
+							List.of(new Prompt.Answer("Keep open", "conversation.keep-open")), Answerers.check("conversation.members"),
+							NOON.plusSeconds(870)))
 					.reminder(new Prompt.Reminder(NOON.plusSeconds(300), "Still there?", "First"))
 					.reminder(new Prompt.Reminder(NOON.plusSeconds(600), "Still there?", "Second"))
 					.build();
@@ -101,6 +104,19 @@ class PromptPersistenceAdapterIntegrationTest {
 			reread();
 
 			assertEquals(List.of(new PromptPersistence.Stored(prompt, true, 7L, 1)), adapter.all());
+		}
+
+		@Test
+		void save_AQuestionForAFixedSetOrAnyone_ReadsBackWhoMayAnswer() {
+			Prompt members = question("tickets:close.3", Answerers.members(List.of(7L, 8L)));
+			Prompt anyone = question("tickets:close.4", Answerers.anyone());
+			adapter.save(new PromptPersistence.Stored(members, false, null, 0));
+			adapter.save(new PromptPersistence.Stored(anyone, false, null, 0));
+			reread();
+
+			List<PromptPersistence.Stored> expected = List.of(new PromptPersistence.Stored(members, false, null, 0),
+					new PromptPersistence.Stored(anyone, false, null, 0));
+			assertEquals(expected, adapter.all().stream().sorted(Comparator.comparing(stored -> stored.getPrompt().getKey())).toList());
 		}
 
 		@Test
@@ -116,6 +132,17 @@ class PromptPersistenceAdapterIntegrationTest {
 			adapter.remove("onboarding:follow-up.2");
 			reread();
 			assertEquals(List.of(), adapter.all());
+		}
+
+		private static Prompt question(String key, Answerers answerers) {
+			return Prompt.builder()
+					.key(key)
+					.channel(3L)
+					.subject("3")
+					.dueAt(NOON)
+					.question(new Prompt.Question("Close?", "Close the ticket", List.of(new Prompt.Answer("Yes, close", "tickets:close")),
+							answerers, null))
+					.build();
 		}
 
 		// Writes what is pending and forgets loaded entities, so the next search reads the table.

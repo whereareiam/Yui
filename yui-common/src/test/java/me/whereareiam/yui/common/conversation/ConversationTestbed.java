@@ -2,7 +2,7 @@ package me.whereareiam.yui.common.conversation;
 
 import lombok.Getter;
 import me.whereareiam.yui.api.deadline.InMemoryDeadlines;
-import me.whereareiam.yui.api.deadline.InMemoryPrompts;
+import me.whereareiam.yui.api.deadline.prompt.InMemoryPrompts;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
@@ -36,6 +36,7 @@ final class ConversationTestbed {
 	private final InMemoryDeadlines deadlines = new InMemoryDeadlines();
 	private final ConversationLedger ledger;
 	private final ConversationMaker maker;
+	private final ConversationClosing closing;
 	private final DefaultConversationService conversations;
 
 	ConversationTestbed(Clock clock, ConversationOpener... openers) {
@@ -49,7 +50,7 @@ final class ConversationTestbed {
 		events.refresh();
 		ConversationTranscript transcript = new ConversationTranscript(new RecordingAuditService(), mock(JDA.class), new KeyTextService());
 		ConversationWarning warning = new ConversationWarning(new DefaultClosingTexts(new KeyTextService()));
-		ConversationClosing closing = new ConversationClosing(ledger, transcript, warning, prompts, deadlines, events, clock);
+		closing = new ConversationClosing(ledger, transcript, warning, prompts, deadlines, events, clock);
 		ConversationUpkeep upkeep = new ConversationUpkeep(ledger, closing);
 		maker = new ConversationMaker(beans.getBeanProvider(Conversations.class), upkeep, clock);
 		conversations = new DefaultConversationService(new ConversationOpeners(List.of(openers)), maker, ledger, closing, events);

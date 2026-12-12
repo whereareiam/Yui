@@ -98,6 +98,15 @@ class DeadlinePersistenceAdapterIntegrationTest {
 		}
 
 		@Test
+		void save_ADeadlineAnAnswerSetOff_ReadsBackWhoAnswered() {
+			Deadline answered = new Deadline("tickets:close.3", "tickets:close", "3", NOON, 7L);
+			adapter.save(answered);
+			reread();
+
+			assertEquals(List.of(answered), adapter.all());
+		}
+
+		@Test
 		void remove_TakesOnlyThatDeadline() {
 			adapter.save(new Deadline("conversation.quiet:1", "conversation.quiet", "1", NOON));
 			adapter.save(new Deadline("conversation.quiet:2", "conversation.quiet", "2", NOON));
