@@ -76,13 +76,13 @@ For a folder the server owner fills with files of named entries, such as one fil
 
 ```java
 @Override
-protected PostFiles load() {
-	// posts/server.yml and posts/events/winter.yml
-	return new PostFiles(readFolder("posts", PostSettings.class, Uniqueness.ACROSS_FILES));
+protected Lobbies load() {
+	// lobbies/server.yml and lobbies/events/winter.yml
+	return new Lobbies(readFolder("lobbies", LobbySettings.class, Uniqueness.ACROSS_FILES));
 }
 ```
 
-Paths and entry names name texts, so each is an id (see below); one that is not stops the read with the file. `Uniqueness.ACROSS_FILES` also refuses a name taken in two files, for entries known by their name alone; `Uniqueness.PER_FILE`, and `readFolder` without it, lets two files name the same entry.
+Paths and entry names name texts, so each is an id (see below); one that is not, or an entry that does not fit, stops the read with the file. `Uniqueness.ACROSS_FILES` also refuses a name taken in two files, for entries known by their name alone; `Uniqueness.PER_FILE`, and `readFolder` without it, lets two files name the same entry.
 
 ## Ids
 

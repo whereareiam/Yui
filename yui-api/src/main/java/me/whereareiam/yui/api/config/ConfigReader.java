@@ -13,7 +13,7 @@ import java.util.Map;
  * <pre>{@code
  * Settings settings = reader.read(folder.resolve("settings"), new Settings());
  * Map<String, Topic> topics = reader.readMap(folder.resolve("topics"), Topic.class);
- * Map<String, Map<String, Post>> posts = reader.readFolder(folder.resolve("posts"), Post.class, Uniqueness.ACROSS_FILES);
+ * Map<String, Map<String, Lobby>> lobbies = reader.readFolder(folder.resolve("lobbies"), Lobby.class, Uniqueness.ACROSS_FILES);
  * Requirements requires = reader.parse("- audience: moderator", Requirements.class);
  * }</pre>
  */
@@ -43,8 +43,8 @@ public interface ConfigReader {
 	 * the folder and each entry's name is a {@link ConfigId}, since they name texts; a missing folder has no files.
 	 *
 	 * <pre>{@code
-	 * // posts/server.yml and posts/events/winter.yml
-	 * Map<String, Map<String, Post>> files = reader.readFolder(folder.resolve("posts"), Post.class, Uniqueness.ACROSS_FILES);
+	 * // lobbies/server.yml and lobbies/events/winter.yml
+	 * Map<String, Map<String, Lobby>> files = reader.readFolder(folder.resolve("lobbies"), Lobby.class, Uniqueness.ACROSS_FILES);
 	 * files.get("events/winter").get("advent");
 	 * }</pre>
 	 *
@@ -54,8 +54,8 @@ public interface ConfigReader {
 	 * @param <V>        the entries' type
 	 * @return each file's entries, by the file's path inside the folder without extension and with {@code /}, sorted
 	 * by that path
-	 * @throws IllegalArgumentException when an entry does not fit the type, a path or name is no id, or a name is
-	 *                                  taken in two files that must not share one
+	 * @throws IllegalArgumentException when an entry does not fit the type, named by its file, a path or name is no
+	 *                                  id, or a name is taken in two files that must not share one
 	 */
 	<V> @NotNull Map<String, Map<String, V>> readFolder(@NotNull Path folder, @NotNull Class<V> value, @NotNull Uniqueness uniqueness);
 
