@@ -1,10 +1,12 @@
 package me.whereareiam.yui.common.conversation;
 
+import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.config.template.ConversationsTemplate;
+import me.whereareiam.yui.common.conversation.open.ConversationVenue;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import org.junit.jupiter.api.Test;
 import org.threeten.extra.MutableClock;
@@ -13,8 +15,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,7 +26,8 @@ class ConversationLedgerTest {
 	private static final long MEMBER = 1L;
 
 	private final MutableClock clock = MutableClock.of(Instant.parse("2026-11-13T12:00:00Z"), ZoneOffset.UTC);
-	private final ConversationLedger ledger = new ConversationLedger(mock(), clock);
+	private final ConversationTestbed testbed = new ConversationTestbed(clock);
+	private final ConversationLedger ledger = testbed.getLedger();
 	private final Conversations.Limit limit = new ConversationsTemplate().supply(new Conversations()).getDefaults().getLimit();
 
 	@Test
@@ -57,10 +60,11 @@ class ConversationLedgerTest {
 	}
 
 	private OpenConversation conversation(String purpose) {
-		Conversations config = new ConversationsTemplate().supply(new Conversations());
-		ConversationSetup setup = ConversationSetup.of(config, ConversationOptions.none(), 1);
-		OpenConversation.Kind kind = new OpenConversation.Kind(ConversationType.DIRECT, () -> CompletableFuture.completedFuture(null));
+		ConversationSetup setup = ConversationSetup.of(testbed.getSettings(), ConversationOptions.none(), 1);
+		ConversationVenue venue = new ConversationVenue(mock(MessageChannel.class), ConversationType.DIRECT,
+				user -> CompletableFuture.completedFuture(null), user -> CompletableFuture.completedFuture(null),
+				() -> CompletableFuture.completedFuture(null));
 
-		return new OpenConversation(purpose, Set.of(MEMBER), mock(MessageChannel.class), setup, kind);
+		return testbed.getMaker().fresh(purpose, Map.of(MEMBER, ConversationPart.MEMBER), venue, setup);
 	}
 }

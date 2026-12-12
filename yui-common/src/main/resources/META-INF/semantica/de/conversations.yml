@@ -1,4 +1,5 @@
 close:
   title: "Unterhaltung wird geschlossen"
-  description: "Diese Unterhaltung wird in *{seconds}* Sekunden geschlossen."
+  description: "Diese Unterhaltung wird in *{seconds}* Sekunden geschlossen. Schreib hier oder drück auf Offen lassen, um sie zu behalten."
+  keep-open: "Offen lassen"
 transcript: "Protokoll der Unterhaltung: {purpose}"

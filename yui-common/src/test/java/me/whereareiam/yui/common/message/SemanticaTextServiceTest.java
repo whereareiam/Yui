@@ -84,7 +84,7 @@ class SemanticaTextServiceTest {
 	void values_AreInsertedWhileTheTextKeepsItsMarkdown() {
 		String closing = texts.resolve(new GeneratedConversationMessages().close().description(30), DiscordLocale.ENGLISH_US);
 
-		assertEquals("This conversation will be closed in *30* seconds.", closing);
+		assertEquals("This conversation will be closed in *30* seconds. Write here or press Keep open to keep it.", closing);
 	}
 
 	@Test

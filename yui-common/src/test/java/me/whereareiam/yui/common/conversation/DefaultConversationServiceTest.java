@@ -1,158 +1,214 @@
 package me.whereareiam.yui.common.conversation;
 
 import me.whereareiam.yui.api.conversation.Conversation;
+import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
-import me.whereareiam.yui.api.message.KeyTextService;
-import me.whereareiam.yui.api.message.PlainEmbeds;
-import me.whereareiam.yui.api.model.config.Conversations;
-import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
+import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence.Stored;
-import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.api.type.ConversationType;
-import me.whereareiam.yui.common.config.template.ConversationsTemplate;
 import me.whereareiam.yui.common.conversation.open.ConversationOpener;
-import net.dv8tion.jda.api.JDA;
+import me.whereareiam.yui.common.conversation.open.ConversationVenue;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Conversations over a restart: a kept one is taken up by the first open of its member and purpose, without opening a
- * second; one whose channel is gone is forgotten and a new one opens; and those nobody takes up are closed.
+ * Conversations with parts and over a restart: each open opens a new one within the limits, counted people are held to
+ * them, people come and go and the conversation closes once nobody it is for is left; a purpose takes up what it kept,
+ * one whose channel is gone is forgotten, and those nobody takes up are closed.
  */
 class DefaultConversationServiceTest {
-	private static final long MEMBER = 7L;
+	private static final long MARA = 7L;
+	private static final long KAI = 8L;
+	private static final long INNA = 9L;
 	private static final Instant NOON = Instant.parse("2026-12-12T12:00:00Z");
+	private static final ConversationPart OPENER = ConversationPart.builder("opener").counted(true).transcript(true).build();
+	private static final ConversationPart HELPER = ConversationPart.builder("helper").build();
 
 	private final Opener opener = new Opener();
-	private final Kept kept = new Kept();
-	private ConversationLedger ledger;
+	private ConversationTestbed testbed;
+	private ConversationTestbed.Kept kept;
 	private DefaultConversationService conversations;
 
 	@BeforeEach
-	@SuppressWarnings("unchecked")
 	void setUp() {
-		Conversations settings = new ConversationsTemplate().supply(new Conversations());
-		settings.getDefaults().getTranscript().setAudit(false);
-		ObjectProvider<Conversations> config = mock(ObjectProvider.class);
-		when(config.getObject()).thenReturn(settings);
-		ObjectProvider<ConversationPersistence> persistence = mock(ObjectProvider.class);
-		when(persistence.getIfAvailable()).thenReturn(kept);
-
-		ledger = new ConversationLedger(persistence, Clock.fixed(NOON, ZoneOffset.UTC));
-		ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-		ConversationTranscript transcript = new ConversationTranscript(new RecordingAuditService(), mock(JDA.class), new KeyTextService());
-		ConversationClosing closing = new ConversationClosing(ledger, transcript, events, new KeyTextService(), new PlainEmbeds());
-		conversations = new DefaultConversationService(config, ledger, closing, events, List.of(opener));
+		testbed = new ConversationTestbed(Clock.fixed(NOON, ZoneOffset.UTC), opener);
+		testbed.getSettings().getDefaults().getLimit().setOpen(2);
+		testbed.getSettings().getDefaults().getLimit().setCooldown(null);
+		testbed.getSettings().getDefaults().setVia(List.of(ConversationType.THREAD));
+		kept = testbed.getKept();
+		conversations = testbed.getConversations();
 	}
 
 	@Test
-	void aKeptConversationIsTakenUpWithoutOpeningASecond() {
-		kept.stored.add(new Stored(100L, "onboarding", ConversationType.DIRECT, Set.of(MEMBER), NOON));
-		ledger.load();
+	void everyOpenOpensANewConversationUntilTheLimit() {
+		Conversation first = open(Map.of(MARA, OPENER));
+		Conversation second = open(Map.of(MARA, OPENER));
 
-		Conversation opened = conversations.open("onboarding", List.of(MEMBER), ConversationOptions.none()).join();
+		assertFalse(first == second);
+		assertEquals(2, opener.opened);
+		CompletionException refused = assertThrows(CompletionException.class, () -> open(Map.of(MARA, OPENER)));
+		assertEquals(ConversationRefusedException.Reason.LIMIT,
+				assertInstanceOf(ConversationRefusedException.class, refused.getCause()).getReason());
+	}
 
-		assertSame(opener.adopted, opened);
+	@Test
+	void onlyCountedPeopleAreHeldToTheLimitAndFound() {
+		open(Map.of(MARA, OPENER, INNA, HELPER));
+		open(Map.of(KAI, OPENER, INNA, HELPER));
+
+		assertTrue(open(Map.of(MARA, OPENER, INNA, HELPER)).isOpen());
+		assertTrue(conversations.find(INNA, "tickets").isEmpty());
+		assertTrue(conversations.find(MARA, "tickets").isPresent());
+	}
+
+	@Test
+	void aConversationNeedsSomeoneItIsFor() {
+		CompletionException failed = assertThrows(CompletionException.class, () -> open(Map.of(INNA, HELPER)));
+
+		assertInstanceOf(IllegalArgumentException.class, failed.getCause());
+	}
+
+	@Test
+	void peopleAddedAndRemovedAreKeptAndTheLastCountedOneLeavingClosesIt() {
+		Conversation ticket = open(Map.of(MARA, OPENER));
+
+		ticket.add(KAI, OPENER).join();
+		ticket.add(INNA, HELPER).join();
+		assertEquals(Map.of(MARA, OPENER, KAI, OPENER, INNA, HELPER), ticket.getPeople());
+		assertEquals(List.of(KAI, INNA), opener.admitted);
+		assertEquals(Map.of(MARA, OPENER, KAI, OPENER, INNA, HELPER), kept.last().getPeople());
+
+		ticket.remove(MARA).join();
+		ticket.remove(KAI).join();
+
+		assertFalse(ticket.isOpen());
+		assertTrue(opener.closed);
+	}
+
+	@Test
+	void addingACountedPersonHoldsThemToTheLimit() {
+		open(Map.of(KAI, OPENER));
+		open(Map.of(KAI, OPENER));
+		Conversation ticket = open(Map.of(MARA, OPENER));
+
+		CompletionException refused = assertThrows(CompletionException.class, () -> ticket.add(KAI, OPENER).join());
+
+		assertInstanceOf(ConversationRefusedException.class, refused.getCause());
+		ticket.add(KAI, HELPER).join();
+		assertEquals(HELPER, ticket.partOf(KAI).orElseThrow());
+	}
+
+	@Test
+	void aPausedClosingIsKept() {
+		Conversation ticket = open(Map.of(MARA, OPENER));
+
+		ticket.pauseClosing();
+
+		assertTrue(ticket.isClosingPaused());
+		assertTrue(kept.last().isClosingPaused());
+		ticket.resumeClosing();
+		assertFalse(kept.last().isClosingPaused());
+	}
+
+	@Test
+	void aPurposeTakesUpWhatItKeptWithTheirParts() {
+		kept.getStored().add(new Stored(100L, "tickets", ConversationType.THREAD, Map.of(MARA, OPENER, INNA, HELPER), true, NOON));
+		kept.getStored().add(new Stored(101L, "onboarding", ConversationType.THREAD, Map.of(KAI, ConversationPart.MEMBER), false, NOON));
+		testbed.getLedger().load();
+
+		List<Conversation> taken = conversations.resume("tickets", stored -> ConversationOptions.none()).join();
+
+		assertEquals(1, taken.size());
+		assertEquals(Map.of(MARA, OPENER, INNA, HELPER), taken.getFirst().getPeople());
+		assertTrue(taken.getFirst().isClosingPaused());
 		assertEquals(0, opener.opened);
+		assertTrue(conversations.findByChannel(100L).isPresent());
 	}
 
 	@Test
-	void aKeptConversationWhoseChannelIsGoneIsForgottenAndANewOneOpens() {
-		kept.stored.add(new Stored(100L, "onboarding", ConversationType.DIRECT, Set.of(MEMBER), NOON));
+	void aKeptConversationWhoseChannelIsGoneIsForgotten() {
+		kept.getStored().add(new Stored(100L, "tickets", ConversationType.THREAD, Map.of(MARA, OPENER), false, NOON));
 		opener.gone = true;
-		ledger.load();
+		testbed.getLedger().load();
 
-		conversations.open("onboarding", List.of(MEMBER), ConversationOptions.none()).join();
-
-		assertEquals(1, opener.opened);
-		assertEquals(List.of(100L), kept.removed);
+		assertTrue(conversations.resume("tickets", stored -> ConversationOptions.none()).join().isEmpty());
+		assertEquals(List.of(100L), kept.getRemoved());
 	}
 
 	@Test
 	void theKeptConversationsNobodyTookUpAreClosed() {
-		kept.stored.add(new Stored(100L, "onboarding", ConversationType.DIRECT, Set.of(MEMBER), NOON));
-		ledger.load();
+		kept.getStored().add(new Stored(100L, "onboarding", ConversationType.THREAD, Map.of(MARA, ConversationPart.MEMBER), false, NOON));
+		testbed.getLedger().load();
 
 		conversations.closeUnclaimed().join();
 
 		assertTrue(opener.closed);
-		assertEquals(List.of(100L), kept.removed);
+		assertEquals(List.of(100L), kept.getRemoved());
 	}
 
-	// Opens and takes up direct conversations without Discord; a kept one is gone when the test says so.
+	private Conversation open(Map<Long, ConversationPart> people) {
+		return conversations.open("tickets", people, ConversationOptions.none()).join();
+	}
+
+	// Opens and takes up threads without Discord; a kept one is gone when the test says so.
 	private static final class Opener implements ConversationOpener {
-		private OpenConversation adopted;
+		private final List<Long> admitted = new ArrayList<>();
 		private boolean gone;
 		private boolean closed;
 		private int opened;
+		private long channels = 100L;
 
 		@Override
 		public ConversationType type() {
-			return ConversationType.DIRECT;
+			return ConversationType.THREAD;
 		}
 
 		@Override
-		public CompletableFuture<OpenConversation> open(String purpose, Set<Long> members, ConversationSetup setup) {
+		public CompletableFuture<ConversationVenue> open(String purpose, Map<Long, ConversationPart> people, ConversationSetup setup) {
 			opened++;
 
-			return CompletableFuture.completedFuture(conversation(setup, () -> closed = true));
+			return CompletableFuture.completedFuture(venue(channels++));
 		}
 
 		@Override
-		public CompletableFuture<OpenConversation> adopt(Stored stored, ConversationSetup setup) {
+		public CompletableFuture<ConversationVenue> adopt(Stored stored, ConversationSetup setup) {
 			if (gone) return CompletableFuture.failedFuture(new IllegalStateException("gone"));
 
-			adopted = conversation(setup, () -> closed = true);
-			return CompletableFuture.completedFuture(adopted);
-		}
-	}
-
-	private static OpenConversation conversation(ConversationSetup setup, Runnable onClose) {
-		OpenConversation.Kind kind = new OpenConversation.Kind(ConversationType.DIRECT, () -> {
-			onClose.run();
-			return CompletableFuture.completedFuture(null);
-		});
-		MessageChannel channel = mock(MessageChannel.class);
-		when(channel.getIdLong()).thenReturn(100L);
-
-		return new OpenConversation("onboarding", Set.of(MEMBER), channel, setup, kind);
-	}
-
-	// The database, as lists.
-	private static final class Kept implements ConversationPersistence {
-		private final List<Stored> stored = new ArrayList<>();
-		private final List<Long> removed = new ArrayList<>();
-
-		@Override
-		public void save(Stored conversation) {
-			stored.add(conversation);
+			return CompletableFuture.completedFuture(venue(stored.getChannel()));
 		}
 
-		@Override
-		public void remove(long channel) {
-			removed.add(channel);
-		}
+		private ConversationVenue venue(long id) {
+			MessageChannel channel = mock(MessageChannel.class);
+			when(channel.getIdLong()).thenReturn(id);
 
-		@Override
-		public List<Stored> all() {
-			return stored;
+			return new ConversationVenue(channel, ConversationType.THREAD,
+					user -> {
+						admitted.add(user);
+						return CompletableFuture.completedFuture(null);
+					},
+					user -> CompletableFuture.completedFuture(null),
+					() -> {
+						closed = true;
+						return CompletableFuture.completedFuture(null);
+					});
 		}
 	}
 }

@@ -6,6 +6,7 @@ import me.whereareiam.yui.api.persistence.Tables;
 import me.whereareiam.yui.api.plugin.Plugin;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
 import me.whereareiam.yui.onboarding.journey.JourneyFollowUp;
+import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.service.DefaultOnboardingService;
 import me.whereareiam.yui.onboarding.type.EarlierMembers;
@@ -29,9 +30,11 @@ public class Onboarding implements YuiPlugin {
 	private final ObjectProvider<OnboardingSettings> settings;
 	private final ObjectProvider<DefaultOnboardingService> onboarding;
 	private final ObjectProvider<JourneyFollowUp> followUp;
+	private final ObjectProvider<OnboardingJourneys> journeys;
 
 	@Override
 	public void enable(ExtensionContext context) {
+		journeys.getObject().takeUp();
 		if (settings.getObject().getEarlierMembers() == EarlierMembers.ASK_ONCE) onboarding.getObject().askEarlierMembers();
 		followUp.getObject().start();
 	}

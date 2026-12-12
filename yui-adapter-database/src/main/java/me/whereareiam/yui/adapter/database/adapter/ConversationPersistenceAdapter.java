@@ -1,7 +1,7 @@
 package me.whereareiam.yui.adapter.database.adapter;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.adapter.database.entity.ConversationEntity;
+import me.whereareiam.yui.adapter.database.entity.conversation.ConversationEntity;
 import me.whereareiam.yui.adapter.database.repository.ConversationRepository;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import org.jetbrains.annotations.NotNull;
@@ -11,8 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * Keeps the conversations Yui has open in {@code yui_conversations} and their members in
- * {@code yui_conversation_members}.
+ * Keeps the conversations Yui has open in {@code yui_conversations} and everyone in them, with their part, in
+ * {@code yui_conversation_people}.
  */
 @Service
 @Transactional

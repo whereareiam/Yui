@@ -12,6 +12,7 @@ dependencies {
     attache(libs.chassis.spring)
 
     testImplementation(projects.yuiApi)
+    testImplementation(testFixtures(projects.yuiApi))
     testImplementation(libs.attache.launcher)
     testImplementation(libs.chassis.attache)
     testImplementation(libs.chassis.common)

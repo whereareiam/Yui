@@ -1,10 +1,11 @@
-package me.whereareiam.yui.common.conversation;
+package me.whereareiam.yui.common.conversation.closing;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.service.AuditService;
 import me.whereareiam.yui.api.type.AuditCategory;
+import me.whereareiam.yui.common.conversation.OpenConversation;
 import me.whereareiam.yui.common.message.ConversationMessages;
 import me.whereareiam.yui.common.message.GeneratedConversationMessages;
 import net.dv8tion.jda.api.JDA;
@@ -18,11 +19,12 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
  * Writes a closing conversation's messages into a text file, posted as the audit entry
- * {@code conversation.transcript} (category moderation) and sent to its members, as its setup says. A transcript
+ * {@code conversation.transcript} (category moderation) and sent to the people whose part gets it, as its setup says. A transcript
  * that cannot be made or sent is logged; the conversation still closes.
  */
 @Slf4j
@@ -38,7 +40,7 @@ public class ConversationTranscript {
 	private final @NotNull JDA jda;
 	private final @NotNull TextService texts;
 
-	CompletableFuture<Void> send(OpenConversation conversation) {
+	@NotNull CompletableFuture<Void> send(@NotNull OpenConversation conversation) {
 		boolean toAudit = conversation.getSetup().getTranscript().isAudit() && audit.isPosted(AuditCategory.MODERATION, ENTRY);
 		boolean toMembers = conversation.getSetup().getTranscript().isMember();
 		if (!toAudit && !toMembers) return CompletableFuture.completedFuture(null);
@@ -53,14 +55,14 @@ public class ConversationTranscript {
 					return toMembers ? audited.thenCompose(ignored -> members(conversation, text)) : audited;
 				})
 				.exceptionally(error -> {
-					log.warn("[Conversations] No transcript of the {} conversation of {}",
-							conversation.getPurpose(), conversation.getMembers(), error);
+					log.warn("[Conversations] No transcript of the {} conversation in {}",
+							conversation.getPurpose(), conversation.getChannel().getIdLong(), error);
 					return null;
 				});
 	}
 
 	private CompletableFuture<Void> members(OpenConversation conversation, byte[] text) {
-		return CompletableFuture.allOf(conversation.getMembers().stream()
+		return CompletableFuture.allOf(readers(conversation).stream()
 				.map(member -> jda.retrieveUserById(member).submit()
 						.thenCompose(user -> user.openPrivateChannel().submit())
 						.thenCompose(channel -> channel.sendMessage(message(conversation, text)).submit())
@@ -71,9 +73,16 @@ public class ConversationTranscript {
 	private MessageCreateData message(OpenConversation conversation, byte[] text) {
 		return new MessageCreateBuilder()
 				.setContent(texts.resolve(TEXTS.transcript(conversation.getPurpose()))
-						+ " " + String.join(" ", conversation.getMembers().stream().map(member -> "<@" + member + ">").toList()))
+						+ " " + String.join(" ", readers(conversation).stream().map(member -> "<@" + member + ">").toList()))
 				.addFiles(FileUpload.fromData(text, conversation.getPurpose() + "-transcript.txt"))
 				.build();
+	}
+
+	private static List<Long> readers(OpenConversation conversation) {
+		return conversation.getPeople().entrySet().stream()
+				.filter(person -> person.getValue().isTranscript())
+				.map(Map.Entry::getKey)
+				.toList();
 	}
 
 	private static byte[] text(OpenConversation conversation, List<Message> newestFirst) {

@@ -3,6 +3,7 @@ package me.whereareiam.yui.adapter.database.adapter;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import me.whereareiam.yui.adapter.database.TestDatabaseConfiguration;
+import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence.Stored;
 import me.whereareiam.yui.api.type.ConversationType;
 import org.junit.jupiter.api.Nested;
@@ -21,7 +22,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -78,6 +79,8 @@ class ConversationPersistenceAdapterIntegrationTest {
 	@SpringBootTest(classes = TestDatabaseConfiguration.class)
 	abstract static class Checks {
 		private static final Instant NOON = Instant.parse("2026-12-12T12:00:00Z");
+		private static final ConversationPart OPENER = ConversationPart.builder("opener").counted(true).transcript(true).build();
+		private static final ConversationPart HELPER = ConversationPart.builder("helper").build();
 
 		@PersistenceContext
 		private EntityManager entityManager;
@@ -86,17 +89,18 @@ class ConversationPersistenceAdapterIntegrationTest {
 		private ConversationPersistenceAdapter adapter;
 
 		@Test
-		void save_KeepsTheConversationWithItsMembers() {
-			adapter.save(new Stored(100L, "onboarding", ConversationType.THREAD, Set.of(7L, 8L), NOON));
+		void save_KeepsTheConversationWithItsPeopleAndTheirParts() {
+			Stored ticket = new Stored(100L, "tickets", ConversationType.THREAD, Map.of(7L, OPENER, 8L, HELPER), true, NOON);
+			adapter.save(ticket);
 			reread();
 
-			assertEquals(List.of(new Stored(100L, "onboarding", ConversationType.THREAD, Set.of(7L, 8L), NOON)), adapter.all());
+			assertEquals(List.of(ticket), adapter.all());
 		}
 
 		@Test
-		void remove_TakesTheConversationAndItsMembers() {
-			adapter.save(new Stored(100L, "onboarding", ConversationType.DIRECT, Set.of(7L), NOON));
-			adapter.save(new Stored(101L, "onboarding", ConversationType.CHANNEL, Set.of(8L), NOON));
+		void remove_TakesTheConversationAndItsPeople() {
+			adapter.save(new Stored(100L, "onboarding", ConversationType.DIRECT, Map.of(7L, ConversationPart.MEMBER), false, NOON));
+			adapter.save(new Stored(101L, "onboarding", ConversationType.CHANNEL, Map.of(8L, ConversationPart.MEMBER), false, NOON));
 			reread();
 
 			adapter.remove(100L);

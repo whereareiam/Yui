@@ -16,7 +16,7 @@ import java.util.Objects;
 
 /**
  * How one conversation is opened and behaves: the {@code defaults} of {@code conversations.yml} with what its
- * options change, the types this server does not allow left out, and no direct message for several members.
+ * options change, the types this server does not allow left out, and no direct message for several people.
  */
 @Value
 @Builder(access = AccessLevel.PRIVATE)
@@ -42,11 +42,11 @@ public class ConversationSetup {
 	 */
 	ConversationOptions.@NotNull Texts texts;
 
-	static @NotNull ConversationSetup of(@NotNull Conversations config, @NotNull ConversationOptions options, int members) {
+	static @NotNull ConversationSetup of(@NotNull Conversations config, @NotNull ConversationOptions options, int people) {
 		Conversations.Defaults defaults = config.getDefaults();
 		List<ConversationType> via = Objects.requireNonNullElse(options.getVia(), defaults.getVia()).stream()
 				.filter(type -> allowed(config.getTypes(), type))
-				.filter(type -> type != ConversationType.DIRECT || members == 1)
+				.filter(type -> type != ConversationType.DIRECT || people == 1)
 				.distinct()
 				.toList();
 
