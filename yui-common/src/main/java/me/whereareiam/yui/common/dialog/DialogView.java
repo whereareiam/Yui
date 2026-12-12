@@ -1,0 +1,144 @@
+package me.whereareiam.yui.common.dialog;
+
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.dialog.DialogPage;
+import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.GeneratedWords;
+import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.Words;
+import me.whereareiam.yui.api.model.ComponentAttributes;
+import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.service.InteractionService;
+import net.dv8tion.jda.api.components.actionrow.ActionRow;
+import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.components.buttons.ButtonStyle;
+import net.dv8tion.jda.api.components.selections.SelectOption;
+import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
+import net.dv8tion.jda.api.utils.messages.MessageCreateData;
+import net.dv8tion.jda.api.utils.messages.MessageEditBuilder;
+import net.dv8tion.jda.api.utils.messages.MessageEditData;
+import org.jetbrains.annotations.NotNull;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Draws a dialog as it stands: the page with its menu and the buttons Yui adds (Fill in, Back, Next, Cancel), or the
+ * preview with Back, the dialog's own confirm button and Cancel; and what is left of it once it is over.
+ */
+@Component
+@RequiredArgsConstructor
+public class DialogView {
+	static final String BACK = "dialog.back";
+	static final String NEXT = "dialog.next";
+	static final String CANCEL = "dialog.cancel";
+	static final String CONFIRM = "dialog.confirm";
+	static final String CHOOSE = "dialog.choose";
+	static final String FILL = "dialog.fill";
+
+	private static final Words WORDS = new GeneratedWords();
+	private static final DialogMessages MESSAGES = new GeneratedDialogMessages();
+	private static final int LABEL = 80;
+
+	private final @NotNull InteractionService interactions;
+	private final @NotNull DialogSessions sessions;
+	private final @NotNull TextService texts;
+	private final @NotNull Embeds embeds;
+
+	<S> @NotNull MessageCreateData render(@NotNull RunningDialog<S> running) {
+		ComponentAttributes attributes = sessions.attributes(running);
+
+		return running.current()
+				.map(page -> page(running, page, attributes))
+				.orElseGet(() -> preview(running, attributes));
+	}
+
+	/**
+	 * @param running a dialog whose confirm failed
+	 * @param reason  what went wrong
+	 * @return its preview again, with the reason above it, so the user can retry or go back
+	 */
+	<S> @NotNull MessageEditData failed(@NotNull RunningDialog<S> running, @NotNull String reason) {
+		Fluctlight user = running.getUser();
+		String title = texts.resolve(MESSAGES.failed().title(), user);
+		String description = texts.resolve(MESSAGES.failed().description(reason), user);
+
+		return MessageEditData.fromCreateData(new MessageCreateBuilder()
+				.applyData(render(running))
+				.setContent("**" + title + "**\n" + description)
+				.build());
+	}
+
+	@NotNull MessageEditData ended(long user) {
+		return over(embeds.warning()
+				.setTitle(texts.resolve(MESSAGES.ended().title(), user))
+				.setDescription(texts.resolve(MESSAGES.ended().description(), user))
+				.build());
+	}
+
+	@NotNull MessageEditData cancelled(@NotNull Fluctlight user) {
+		return over(embeds.info().setTitle(texts.resolve(MESSAGES.cancelled(), user)).build());
+	}
+
+	@NotNull MessageEditData done(@NotNull String text) {
+		return over(embeds.success().setDescription(text).build());
+	}
+
+	private static MessageEditData over(MessageEmbed embed) {
+		return new MessageEditBuilder().setContent("").setEmbeds(embed).setComponents(List.of()).build();
+	}
+
+	private <S> MessageCreateData page(RunningDialog<S> running, DialogPage<S> page, ComponentAttributes attributes) {
+		Fluctlight user = running.getUser();
+		List<ActionRow> rows = new ArrayList<>();
+		List<SelectOption> choices = page.choices(running.getState(), user);
+		if (!choices.isEmpty())
+			rows.add(ActionRow.of(interactions.createStringSelectMenu(CHOOSE, attributes).addOptions(choices).build()));
+
+		List<Button> buttons = new ArrayList<>();
+		if (!page.fields(running.getState(), user).isEmpty())
+			buttons.add(interactions.createButton(ButtonStyle.PRIMARY, FILL, texts.resolve(MESSAGES.fill(), user), attributes));
+
+		buttons.add(back(running, attributes));
+		buttons.add(interactions.createButton(ButtonStyle.PRIMARY, NEXT, texts.resolve(WORDS.next(), user), attributes)
+				.withDisabled(!running.complete()));
+		buttons.add(cancel(user, attributes));
+		rows.add(ActionRow.of(buttons));
+
+		String step = texts.resolve(MESSAGES.step(running.getPage() + 1, running.getPages().size()), user);
+
+		return new MessageCreateBuilder()
+				.setContent(step)
+				.setEmbeds(page.show(running.getState(), user))
+				.setComponents(rows)
+				.build();
+	}
+
+	private <S> MessageCreateData preview(RunningDialog<S> running, ComponentAttributes attributes) {
+		Fluctlight user = running.getUser();
+		String label = shorten(running.getDialog().confirmLabel(running.getState(), user));
+		Button confirm = interactions.createButton(ButtonStyle.SUCCESS, CONFIRM, label, attributes);
+
+		return new MessageCreateBuilder()
+				.setContent(texts.resolve(MESSAGES.preview(), user))
+				.setEmbeds(running.getDialog().preview(running.getState(), user))
+				.setComponents(ActionRow.of(back(running, attributes), confirm, cancel(user, attributes)))
+				.build();
+	}
+
+	private Button back(RunningDialog<?> running, ComponentAttributes attributes) {
+		String label = texts.resolve(WORDS.back(), running.getUser());
+
+		return interactions.createButton(ButtonStyle.SECONDARY, BACK, label, attributes).withDisabled(running.first());
+	}
+
+	private Button cancel(Fluctlight user, ComponentAttributes attributes) {
+		return interactions.createButton(ButtonStyle.DANGER, CANCEL, texts.resolve(WORDS.cancel(), user), attributes);
+	}
+
+	private static String shorten(String label) {
+		return label.length() <= LABEL ? label : label.substring(0, LABEL - 1) + "…";
+	}
+}

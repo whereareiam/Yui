@@ -12,6 +12,7 @@
     "commands",
     "conditions",
     "journeys",
+    "dialogs",
     "events",
     "---Data---",
     "tables"

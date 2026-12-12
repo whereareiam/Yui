@@ -1,0 +1,10 @@
+step: "Schritt {step} von {steps}"
+preview: "Vorschau: Nur du siehst sie, bis du bestätigst."
+fill: "Ausfüllen"
+cancelled: "Abgebrochen"
+ended:
+  title: "Dialog beendet"
+  description: "Er wurde abgebrochen oder zu lange liegen gelassen. Starte ihn mit seinem Befehl neu."
+failed:
+  title: "Das hat nicht geklappt"
+  description: "{reason}"
