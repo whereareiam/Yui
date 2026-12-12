@@ -11,9 +11,12 @@ import java.util.Collection;
 public interface PostService {
 	/**
 	 * Keeps a post posted, or takes the changes of one kept already: its message is posted, or edited in place when
-	 * its text or look changed, or moved when its channel did.
+	 * its text, look or buttons changed, or moved when its channel did. Its buttons are bound to their actions first;
+	 * while Yui starts, a post with buttons is posted once every plugin started.
 	 *
 	 * @param post the post
+	 * @throws IllegalArgumentException when it has more buttons than a message holds, or, after Yui started, when a
+	 *                                  button names no action or its input or requirements do not fit
 	 */
 	void keep(@NotNull Post post);
 

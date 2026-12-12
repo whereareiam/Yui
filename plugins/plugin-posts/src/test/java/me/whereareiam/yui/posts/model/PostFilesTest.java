@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,6 +62,30 @@ class PostFilesTest {
 	}
 
 	@Test
+	void post_TakesItsButtons() throws IOException {
+		Files.writeString(folder.resolve("help.yml"), """
+				help-guide:
+				  channel: "3"
+				  buttons:
+				    - action: tickets:open
+				      with:
+				        topic: socialismus
+				      requires:
+				        - audience: customer
+				    - action: tickets:list
+				""");
+
+		PostSettings guide = reader.readMap(folder.resolve("help"), PostSettings.class).get("help-guide");
+		List<PostSettings.ButtonSettings> buttons = guide.getButtons();
+
+		assertEquals("tickets:open", buttons.get(0).getAction());
+		assertEquals(Map.of("topic", "socialismus"), buttons.get(0).getWith());
+		assertEquals(1, buttons.get(0).getRequires().getConditions().items().size());
+		assertEquals(Map.of(), buttons.get(1).getWith());
+		assertTrue(buttons.get(1).getRequires().getConditions().items().isEmpty());
+	}
+
+	@Test
 	void files_RefuseOnePostNamedInTwoFiles() {
 		Map<String, Map<String, PostSettings>> files = Map.of(
 				"server", Map.of("rules", settings()),
@@ -86,6 +111,6 @@ class PostFilesTest {
 	}
 
 	private static PostSettings settings() {
-		return new PostSettings(ChannelRef.of("1"), null, false, null, null);
+		return PostSettings.builder().channel(ChannelRef.of("1")).build();
 	}
 }

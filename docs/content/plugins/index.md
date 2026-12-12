@@ -3,7 +3,7 @@ title: Your first plugin
 description: Build a plugin with a command and its texts, and load it into Yui.
 ---
 
-A plugin is a jar that Yui loads from its `plugins/` folder into a Spring context of its own, beneath Yui's. Yui registers what the context holds by itself, its commands, texts, listeners, conditions, journey steps and tables, and removes all of it when the plugin stops. The example below is `examples/plugin` in Yui's repository: `/hello` greets whoever runs it.
+A plugin is a jar that Yui loads from its `plugins/` folder into a Spring context of its own, beneath Yui's. Yui registers what the context holds by itself, its commands, actions, texts, listeners, conditions, journey steps and tables, and removes all of it when the plugin stops. The example below is `examples/plugin` in Yui's repository: `/hello` greets whoever runs it.
 
 ## The build
 

@@ -32,13 +32,14 @@ public class PostPublisher {
 	 * Posts a post, or edits its message when what it shows changed, or posts it in its new channel and deletes the
 	 * old message when its channel changed.
 	 *
-	 * @param post the post
+	 * @param kept the post
 	 */
-	void publish(@NotNull Post post) {
+	void publish(@NotNull KeptPost kept) {
+		Post post = kept.getPost();
 		Optional<GuildMessageChannel> channel = channel(post);
 		if (channel.isEmpty() || !written(post)) return;
 
-		MessageCreateData message = renderer.message(post);
+		MessageCreateData message = renderer.message(kept);
 		String digest = PostRenderer.digest(message);
 		Optional<PostMessageEntity> row = repository.findById(post.getId());
 		if (row.isEmpty()) {
@@ -70,15 +71,16 @@ public class PostPublisher {
 	/**
 	 * Posts a post again at the bottom of its channel and deletes its old message.
 	 *
-	 * @param post the post
+	 * @param kept the post
 	 */
-	void move(@NotNull Post post) {
+	void move(@NotNull KeptPost kept) {
+		Post post = kept.getPost();
 		Optional<GuildMessageChannel> channel = channel(post);
 		if (channel.isEmpty() || !written(post)) return;
 
 		repository.findById(post.getId()).ifPresent(this::deleteMessage);
 
-		MessageCreateData message = renderer.message(post);
+		MessageCreateData message = renderer.message(kept);
 		send(post, channel.get(), message, PostRenderer.digest(message));
 	}
 

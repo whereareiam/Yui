@@ -1,6 +1,6 @@
 {
   "title": "Writing plugins",
-  "description": "Add commands, steps, conditions and tables to Yui",
+  "description": "Add commands, actions, steps, conditions and tables to Yui",
   "icon": "Code",
   "root": true,
   "pages": [
@@ -11,6 +11,7 @@
     "texts",
     "---Members---",
     "commands",
+    "actions",
     "conditions",
     "journeys",
     "dialogs",
