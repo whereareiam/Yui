@@ -12,7 +12,8 @@ import javax.sql.DataSource;
 
 /**
  * Stands in for {@link DatabaseConfiguration}: connects to the database a test names through the {@code test.database.*}
- * properties, and keeps everything else of Yui's persistence, its migrations and validation included.
+ * properties, which {@link TestDatabases} registers, and keeps everything else of Yui's persistence, its migrations and
+ * validation included.
  */
 @SpringBootConfiguration
 @ComponentScan(
@@ -32,6 +33,7 @@ public class TestDatabaseConfiguration {
 		dataSource.setUsername(environment.getRequiredProperty("test.database.username"));
 		dataSource.setPassword(environment.getRequiredProperty("test.database.password"));
 		dataSource.setMaximumPoolSize(4);
+		dataSource.setConnectionTimeout(TestDatabases.CONNECTION_TIMEOUT.toMillis());
 
 		return dataSource;
 	}
