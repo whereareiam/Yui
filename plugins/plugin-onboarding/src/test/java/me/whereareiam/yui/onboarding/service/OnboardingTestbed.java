@@ -15,6 +15,7 @@ import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.onboarding.entity.AskedMemberEntity;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
+import me.whereareiam.yui.onboarding.journey.JourneyClosingTexts;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.repository.AskedMemberRepository;
@@ -65,7 +66,8 @@ public final class OnboardingTestbed {
 		InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
 		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());
 		conversations = new InMemoryConversationService(channel);
-		journeys = new OnboardingJourneys(journeyService, conversations, fluctlights, provider(onboarding), new KeyTextService());
+		journeys = new OnboardingJourneys(journeyService, conversations, fluctlights, provider(onboarding), new KeyTextService(),
+				new JourneyClosingTexts(new KeyTextService()));
 
 		OnboardingAudit onboardingAudit = new OnboardingAudit(new KeyTextService(), new PlainEmbeds(), audit);
 		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, asked, provider(onboarding),

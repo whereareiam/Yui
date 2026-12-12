@@ -2,13 +2,11 @@ package me.whereareiam.yui.common.conversation.closing;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.conversation.ConversationPart;
+import me.whereareiam.yui.api.conversation.config.ClosingTexts;
 import me.whereareiam.yui.api.deadline.Prompt;
-import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.common.conversation.OpenConversation;
-import me.whereareiam.yui.common.message.ConversationMessages;
-import me.whereareiam.yui.common.message.GeneratedConversationMessages;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -16,18 +14,18 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * What a conversation reads before it closes on its own, as the {@link Prompt}s its closing asks: the reminders of
- * {@code close.remind}, and the warning {@code warn} before it closes, with Keep open. Each is in the language of the
- * first person it is for.
+ * {@code close.remind}, and the warning {@code warn} before it closes, with Keep open. Their texts are those its
+ * purpose brought ({@code ConversationOptions.Texts.closing}), else Yui's own, each in the language of the first person
+ * it is for.
  */
 @Component
 @RequiredArgsConstructor
 public class ConversationWarning {
-	private static final ConversationMessages.Close MESSAGES = new GeneratedConversationMessages().close();
-
-	private final @NotNull TextService texts;
+	private final @NotNull DefaultClosingTexts defaults;
 
 	/**
 	 * The prompt of its idle time, counted from the last message or click: its reminders, then its warning; without
@@ -46,9 +44,16 @@ public class ConversationWarning {
 		Instant due = idle == null ? reminders.getLast() : since.plusSeconds(idle.getSeconds());
 		Prompt.PromptBuilder prompt = prompt(conversation, ConversationClosing.IDLE, due, idle == null ? null : close.getWarn());
 		long reader = reader(conversation);
-		reminders.stream()
-				.filter(at -> at.isBefore(due) || idle == null)
-				.forEach(at -> prompt.reminder(reminder(at, reader, idle == null ? null : due)));
+		ClosingTexts own = own(conversation);
+		Instant closes = idle == null ? null : due;
+
+		List<Instant> posted = reminders.stream().filter(at -> at.isBefore(due) || idle == null).toList();
+		for (Instant at : posted) {
+			boolean last = at.equals(posted.getLast());
+			ClosingTexts.Text text = Objects.requireNonNullElseGet(own.reminder(reader, closes, last),
+					() -> defaults.reminder(reader, closes, last));
+			prompt.reminder(new Prompt.Reminder(at, text.getTitle(), text.getDescription()));
+		}
 
 		return prompt.defaultAction(idle == null ? null : ConversationClosing.IDLE).build();
 	}
@@ -78,23 +83,19 @@ public class ConversationWarning {
 		if (warn == null || warn.getSeconds() <= 0) return prompt;
 
 		long reader = reader(conversation);
-		Prompt.Answer keepOpen = new Prompt.Answer(texts.resolve(MESSAGES.keepOpen(), reader), ConversationClosing.KEEP_OPEN);
+		ClosingTexts own = own(conversation);
+		ClosingTexts.Text warning = Objects.requireNonNullElseGet(own.warning(reader, warn.getSeconds()),
+				() -> defaults.warning(reader, warn.getSeconds()));
+		String label = Objects.requireNonNullElseGet(own.keepOpen(reader), () -> defaults.keepOpen(reader));
+		Prompt.Answer keepOpen = new Prompt.Answer(label, ConversationClosing.KEEP_OPEN);
 
-		return prompt.question(new Prompt.Question(
-				texts.resolve(MESSAGES.title(), reader),
-				texts.resolve(MESSAGES.description(warn.getSeconds()), reader),
-				List.of(keepOpen),
-				due.minusSeconds(warn.getSeconds())
-		));
+		return prompt.question(new Prompt.Question(warning.getTitle(), warning.getDescription(), List.of(keepOpen),
+				due.minusSeconds(warn.getSeconds())));
 	}
 
-	private Prompt.Reminder reminder(Instant at, long reader, @Nullable Instant closes) {
-		String mention = "<@" + reader + ">";
-		String description = closes == null
-				? texts.resolve(MESSAGES.reminder().description(mention), reader)
-				: texts.resolve(MESSAGES.reminder().closes(mention, "<t:" + closes.getEpochSecond() + ":R>"), reader);
-
-		return new Prompt.Reminder(at, texts.resolve(MESSAGES.reminder().title(), reader), description);
+	// The texts its purpose brought; each it leaves out is Yui's own.
+	private ClosingTexts own(OpenConversation conversation) {
+		return Objects.requireNonNullElse(conversation.getSetup().getTexts().getClosing(), defaults);
 	}
 
 	private static long reader(OpenConversation conversation) {

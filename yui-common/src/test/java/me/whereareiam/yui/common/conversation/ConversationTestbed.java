@@ -11,6 +11,7 @@ import me.whereareiam.yui.common.config.template.ConversationsTemplate;
 import me.whereareiam.yui.common.conversation.closing.ConversationClosing;
 import me.whereareiam.yui.common.conversation.closing.ConversationTranscript;
 import me.whereareiam.yui.common.conversation.closing.ConversationWarning;
+import me.whereareiam.yui.common.conversation.closing.DefaultClosingTexts;
 import me.whereareiam.yui.common.conversation.open.ConversationOpener;
 import me.whereareiam.yui.common.conversation.open.ConversationOpeners;
 import net.dv8tion.jda.api.JDA;
@@ -47,7 +48,7 @@ final class ConversationTestbed {
 		StaticApplicationContext events = new StaticApplicationContext();
 		events.refresh();
 		ConversationTranscript transcript = new ConversationTranscript(new RecordingAuditService(), mock(JDA.class), new KeyTextService());
-		ConversationWarning warning = new ConversationWarning(new KeyTextService());
+		ConversationWarning warning = new ConversationWarning(new DefaultClosingTexts(new KeyTextService()));
 		ConversationClosing closing = new ConversationClosing(ledger, transcript, warning, prompts, deadlines, events, clock);
 		ConversationUpkeep upkeep = new ConversationUpkeep(ledger, closing);
 		maker = new ConversationMaker(beans.getBeanProvider(Conversations.class), upkeep, clock);

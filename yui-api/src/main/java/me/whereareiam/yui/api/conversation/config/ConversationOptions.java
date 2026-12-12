@@ -20,7 +20,7 @@ import java.util.List;
  * conversations.open("onboarding", List.of(memberId), ConversationOptions.builder()
  *         .via(List.of(ConversationType.THREAD, ConversationType.DIRECT))
  *         .parent(verifyChannelId)
- *         .texts(new ConversationOptions.Texts("onboarding-" + member.getEffectiveName(), welcome))
+ *         .texts(new ConversationOptions.Texts("onboarding-" + member.getEffectiveName(), welcome, null))
  *         .build());
  * }</pre>
  */
@@ -54,9 +54,9 @@ public class ConversationOptions {
 	@Value
 	public static class Texts {
 		/**
-		 * No name and no first message.
+		 * No name, no first message and Yui's own closing texts.
 		 */
-		public static final @NotNull Texts NONE = new Texts(null, null);
+		public static final @NotNull Texts NONE = new Texts(null, null, null);
 
 		/**
 		 * The thread's or channel's name; the conversation's purpose without one.
@@ -67,5 +67,11 @@ public class ConversationOptions {
 		 * The first message; none without one.
 		 */
 		@Nullable String message;
+
+		/**
+		 * What its people read before it closes on its own, its purpose's own; each text it leaves out, and all
+		 * without them, are Yui's own of {@code conversations.yml}.
+		 */
+		@Nullable ClosingTexts closing;
 	}
 }

@@ -29,7 +29,7 @@ verified-role: verified
 | `follow-up.deadline` | `after` that long without an answer, the conversation closes and the onboarding ends; `action: kick` kicks the member, `nothing` leaves them unverified |
 | `verified-role` | the role verified members hold, an [Atlas](../atlas/index.md) name or its id |
 
-The follow-up is the onboarding conversation's own [closing](../conversations/index.md): its `idle` is the deadline and its `remind` the reminders, so `close` of `conversations.yml` does not apply to it. Every reminder names the deadline when one follows.
+The follow-up is the onboarding conversation's own [closing](../conversations/index.md): its `idle` is the deadline and its `remind` the reminders, so `close` of `conversations.yml` does not apply to it. The last reminder names the deadline when one follows.
 
 An onboarding outlives a restart of Yui. Its conversation stays open, and the member carries on at the step they were on, on the same message, without a new one. Reminders and the deadline count from the member's last answer across the restart, and no reminder is sent twice. Stopping the plugin with `/plugin` puts its onboardings aside the same way; they carry on when it starts again.
 
@@ -47,4 +47,4 @@ end:
     - "Lies bitte die Regeln in <#123456789012345678>."
 ```
 
-The reminders are the conversation's, in Yui's own `messages/<locale>/conversations.yml` (`close.reminder.title`, `close.reminder.description`, and `close.reminder.closes` with `{deadline}`). `settings.yml` in Onboarding's folder holds the kick reason (`deadline.kick`).
+`journey.yml` also holds the reminders, which Onboarding brings to its conversation as its own (`reminder.title`, `reminder.description`, and `reminder.last` with `{deadline}`). `settings.yml` in that folder holds the kick reason (`deadline.kick`).

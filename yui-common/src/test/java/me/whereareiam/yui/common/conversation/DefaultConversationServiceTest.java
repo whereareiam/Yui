@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.conversation;
 
 import me.whereareiam.yui.api.conversation.Conversation;
 import me.whereareiam.yui.api.conversation.ConversationPart;
+import me.whereareiam.yui.api.conversation.config.ClosingTexts;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.deadline.Deadline;
 import me.whereareiam.yui.api.deadline.Prompt;
@@ -190,6 +191,23 @@ class DefaultConversationServiceTest {
 
 		Prompt idle = testbed.getPrompts().find("conversation.idle:" + ticket.getChannel().getIdLong()).orElseThrow();
 		assertEquals(List.of(NOON.plus(Duration.ofMinutes(5))), idle.getReminders().stream().map(Prompt.Reminder::getAt).toList());
+	}
+
+	@Test
+	void theTextsAPurposeBringsAreReadAndThoseItLeavesOutAreYuisOwn() {
+		testbed.getSettings().getDefaults().getClose().setRemind(List.of(me.whereareiam.yui.api.model.type.Duration.parse("5m")));
+		ClosingTexts quiz = new ClosingTexts() {
+			@Override
+			public ClosingTexts.Text reminder(long reader, Instant closes, boolean last) {
+				return new ClosingTexts.Text("Quiz", last ? "last" : "not last");
+			}
+		};
+		ConversationOptions options = ConversationOptions.builder().texts(new ConversationOptions.Texts(null, null, quiz)).build();
+		Conversation ticket = conversations.open("quiz", Map.of(MARA, OPENER), options).join();
+
+		Prompt idle = testbed.getPrompts().find("conversation.idle:" + ticket.getChannel().getIdLong()).orElseThrow();
+		assertEquals(List.of(new Prompt.Reminder(NOON.plus(Duration.ofMinutes(5)), "Quiz", "last")), idle.getReminders());
+		assertEquals("conversations.close.title", idle.getQuestion().getTitle());
 	}
 
 	@Test

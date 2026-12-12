@@ -11,14 +11,14 @@ A conversation is Yui talking with people for one purpose, out of everyone else'
 conversations.find(memberId, "rules-quiz")
 		.map(CompletableFuture::completedFuture)
 		.orElseGet(() -> conversations.open("rules-quiz", List.of(memberId), ConversationOptions.builder()
-				.texts(new ConversationOptions.Texts("quiz-" + name, welcome))
+				.texts(new ConversationOptions.Texts("quiz-" + name, welcome, null))
 				.build()))
 		.thenAccept(conversation -> conversation.send("First question…"));
 ```
 
 Every `open` opens a new conversation, unless a limit of the purpose keeps it closed: it then fails with a `ConversationRefusedException` that says why (`LIMIT`, `COOLDOWN`, or `NO_TYPE` when no allowed type opened). Code that wants a member's open one asks `find` first, as above. `findByChannel` gives the conversation held in a channel, such as the one a button was pressed in.
 
-`ConversationOptions` changes `conversations.yml`'s defaults for your purpose: the types to try (`via`), the channel a thread is made under (`parent`), whether the people are mentioned, staff roles, closing, limits, the transcript, and the thread's or channel's name and first message.
+`ConversationOptions` changes `conversations.yml`'s defaults for your purpose: the types to try (`via`), the channel a thread is made under (`parent`), whether the people are mentioned, staff roles, closing, limits, the transcript, and the texts: the thread's or channel's name, its first message and what its people read before it closes.
 
 ## Parts
 
@@ -40,6 +40,19 @@ conversation.partOf(kai);      // Optional.of(OPENER)
 ## Closing
 
 A conversation closes when your code calls `ConversationService.close`, and on its own as its options say: after nobody wrote or clicked in it for `idle`, or after it was open for `after`, with a warning `warn` before that carries **Keep open**, and a reminder after each quiet time of `remind`. A message, a click on one of its components, or Keep open calls the close off. These are [prompts and deadlines](../scheduling/index.md) of its channel, so a restart neither resets nor loses them.
+
+What its people read then is your purpose's when you bring it: the third of `ConversationOptions.Texts` is a `ClosingTexts` with the reminder (with when it closes, and whether it is the last), the warning and the label of Keep open, each resolved for the reader it is given. A text it leaves out, returning `null`, is Yui's own of `conversations.yml`. Give the same texts to `resume`, so a conversation taken up after a restart reads the same.
+
+```java
+ClosingTexts quiz = new ClosingTexts() {
+	public ClosingTexts.Text reminder(long reader, Instant closes, boolean last) {
+		return new ClosingTexts.Text(texts.resolve(MESSAGES.title(), reader), texts.resolve(MESSAGES.left(), reader));
+	}
+};
+conversations.open("rules-quiz", List.of(memberId), ConversationOptions.builder()
+		.texts(new ConversationOptions.Texts("quiz-" + name, welcome, quiz))
+		.build());
+```
 
 - `pauseClosing()` stops it closing on its own until `resumeClosing()`; the pause outlives a restart.
 - `closeIfQuiet(Duration)` closes it, without a warning, unless someone writes within that time, also while its closing is paused, such as after asking whether a problem is solved.
