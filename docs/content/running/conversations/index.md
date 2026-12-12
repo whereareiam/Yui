@@ -33,10 +33,12 @@ defaults:
     member: false
 ```
 
-- `types.<type>.enabled: false` never uses a type. A thread needs `parent`, a channel at least one category, before it can open; `thread.archive` (`1h`) is how long a thread stays without messages before Discord archives it, and `channel.purge` deletes temporary channels Yui finds at startup.
+- `types.<type>.enabled: false` never uses a type. A thread needs `parent`, a channel at least one category, before it can open; `thread.archive` (`1h`) is how long a thread stays without messages before Discord archives it.
 - `staff` are roles that see every conversation and can help in it.
 - `close` closes a conversation once it was `idle` for that long or open `after` that long, posting a warning `warn` before.
 - `limit` keeps a member to `open` conversations of a purpose at once, and waits `cooldown` before they get the next.
 - `transcript` sends the conversation's messages to the audit trail, or to the member, when it closes.
+
+A conversation outlives a restart of Yui: Yui keeps the conversations it has open in its database, and the plugin that opened one takes it up again where it was, without greeting anyone a second time. A kept conversation that nothing takes up when Yui has started, such as one whose onboarding ended while Yui was away, is closed then, its transcript included.
 
 A plugin may change any of this for its own purpose: onboarding, for one, keeps its conversation open until the member is done, however long that takes.

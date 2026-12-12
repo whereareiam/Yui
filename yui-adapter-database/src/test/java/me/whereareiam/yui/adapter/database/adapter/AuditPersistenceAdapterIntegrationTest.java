@@ -3,7 +3,7 @@ package me.whereareiam.yui.adapter.database.adapter;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import me.whereareiam.yui.adapter.database.TestDatabaseConfiguration;
-import me.whereareiam.yui.api.persistence.AuditPersistence.Record;
+import me.whereareiam.yui.api.persistence.core.AuditPersistence.Record;
 import me.whereareiam.yui.api.type.AuditCategory;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;

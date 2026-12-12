@@ -1,5 +1,6 @@
 package me.whereareiam.yui.common.conversation.open;
 
+import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.OpenConversation;
@@ -31,6 +32,15 @@ public interface ConversationOpener {
 			@NotNull Set<Long> members,
 			@NotNull ConversationSetup setup
 	);
+
+	/**
+	 * Takes up a conversation of its type that an earlier run of Yui opened, as it is: nobody is greeted again.
+	 *
+	 * @param stored the kept conversation
+	 * @param setup  how it behaves from now on
+	 * @return the open conversation, or failed when its channel is gone or closed
+	 */
+	@NotNull CompletableFuture<OpenConversation> adopt(@NotNull ConversationPersistence.Stored stored, @NotNull ConversationSetup setup);
 
 	/**
 	 * The first message: the members mentioned, when the setup says so, then its message.

@@ -8,6 +8,7 @@ import me.whereareiam.yui.api.event.conversation.ConversationOpenedEvent;
 import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
 import me.whereareiam.yui.api.model.config.Conversations;
+import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.open.ConversationOpener;
 import org.jetbrains.annotations.NotNull;
@@ -27,7 +28,9 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Opens a conversation by trying its setup's types in order, once the limits of its purpose allow one; a member who
- * already has one of that purpose open gets it back.
+ * already has one of that purpose open gets it back. After a restart, the first {@link #open} of a member's purpose
+ * takes up the conversation the ledger kept for them, without a second greeting, and {@link #closeUnclaimed} closes the
+ * kept ones nobody took up.
  */
 @Slf4j
 @Service
@@ -52,6 +55,27 @@ public class DefaultConversationService implements ConversationService {
 		openers.forEach(opener -> this.openers.put(opener.type(), opener));
 	}
 
+	/**
+	 * Closes every kept conversation that its purpose did not open again, as it would have closed: its transcript
+	 * first, then its channel the way its type closes. One whose channel is gone is forgotten.
+	 *
+	 * @return completes once each is closed or forgotten
+	 */
+	public @NotNull CompletableFuture<Void> closeUnclaimed() {
+		return CompletableFuture.allOf(ledger.claimRest().stream()
+				.map(stored -> openers.get(stored.getType())
+						.adopt(stored, setup(stored, ConversationOptions.none()))
+						.thenCompose(conversation -> {
+							ledger.add(conversation);
+							return closing.close(conversation);
+						})
+						.exceptionally(gone -> {
+							ledger.forget(stored);
+							return null;
+						}))
+				.toArray(CompletableFuture[]::new));
+	}
+
 	@Override
 	public @NotNull CompletableFuture<Conversation> open(
 			@NotNull String purpose,
@@ -63,6 +87,15 @@ public class DefaultConversationService implements ConversationService {
 		Optional<OpenConversation> existing = ledger.find(members.iterator().next(), purpose);
 		if (existing.isPresent()) return CompletableFuture.completedFuture(existing.get());
 
+		Optional<ConversationPersistence.Stored> kept = ledger.claim(members.iterator().next(), purpose);
+		if (kept.isPresent())
+			return openers.get(kept.get().getType()).adopt(kept.get(), setup(kept.get(), options))
+					.<Conversation>thenApply(this::opened)
+					.exceptionallyCompose(gone -> {
+						ledger.forget(kept.get());
+						return open(purpose, members, options);
+					});
+
 		Set<Long> people = new LinkedHashSet<>(members);
 		ConversationSetup setup = ConversationSetup.of(config.getObject(), options, people.size());
 		Optional<Reason> refusal = ledger.refusal(people, purpose, setup.getLimit());
@@ -72,12 +105,22 @@ public class DefaultConversationService implements ConversationService {
 		}
 
 		return attempt(purpose, people, setup, 0, null).thenApply(conversation -> {
-			ledger.add(conversation);
-			closing.watch(conversation);
+			opened(conversation);
 			events.publishEvent(new ConversationOpenedEvent(conversation));
 
 			return conversation;
 		});
+	}
+
+	private OpenConversation opened(OpenConversation conversation) {
+		ledger.add(conversation);
+		closing.watch(conversation);
+
+		return conversation;
+	}
+
+	private ConversationSetup setup(ConversationPersistence.Stored stored, ConversationOptions options) {
+		return ConversationSetup.of(config.getObject(), options, stored.getMembers().size());
 	}
 
 	private CompletableFuture<OpenConversation> attempt(

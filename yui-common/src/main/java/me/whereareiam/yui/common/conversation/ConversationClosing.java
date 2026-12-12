@@ -72,7 +72,7 @@ public class ConversationClosing {
 	 */
 	CompletableFuture<Void> close(OpenConversation conversation) {
 		forget(conversation);
-		if (ledger.remove(conversation)) events.publishEvent(new ConversationClosedEvent(conversation));
+		if (ledger.remove(conversation)) closed(conversation);
 
 		return transcript.send(conversation).thenCompose(ignored -> conversation.shut());
 	}
@@ -82,7 +82,11 @@ public class ConversationClosing {
 	 */
 	void lost(OpenConversation conversation) {
 		forget(conversation);
-		if (ledger.remove(conversation)) events.publishEvent(new ConversationClosedEvent(conversation));
+		if (ledger.remove(conversation)) closed(conversation);
+	}
+
+	private void closed(OpenConversation conversation) {
+		events.publishEvent(new ConversationClosedEvent(conversation));
 	}
 
 	private ScheduledFuture<?> schedule(OpenConversation conversation, Duration delay) {

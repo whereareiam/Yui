@@ -1,6 +1,7 @@
 package me.whereareiam.yui.api.journey;
 
 import me.whereareiam.yui.api.model.journey.JourneySignal;
+import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
 import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
 import me.whereareiam.yui.api.type.journey.JourneyStatus;
@@ -17,11 +18,12 @@ import java.util.Set;
 
 /**
  * Journeys without Yui's engine: a started session runs until it is cancelled, and no step is ever entered. The
- * signals sent are kept, for a test to read.
+ * signals sent are kept, for a test to read, and a test places the positions it wants Yui to report.
  */
 public final class InMemoryJourneyService implements JourneyService {
 	private final Map<String, JourneySession<?>> sessions = new LinkedHashMap<>();
 	private final List<JourneySignal> signals = new ArrayList<>();
+	private final Map<String, JourneyPosition> positions = new LinkedHashMap<>();
 
 	@Override
 	public <S> @NotNull JourneySession<S> start(@NotNull JourneySessionRequest<S> request) {
@@ -75,8 +77,32 @@ public final class InMemoryJourneyService implements JourneyService {
 		if (session == null || session.getLifecycle().getStatus() == JourneyStatus.CANCELLED) return false;
 
 		sessions.put(sessionId, session.ended(JourneyStatus.CANCELLED));
+		positions.remove(key(session.getJourneyId(), session.getParticipantId()));
 
 		return true;
+	}
+
+	@Override
+	public @NotNull Optional<JourneyPosition> position(@NotNull String journeyId, long participantId) {
+		return Optional.ofNullable(positions.get(key(journeyId, participantId)));
+	}
+
+	@Override
+	public @NotNull Collection<JourneyPosition> positions(@NotNull String journeyId) {
+		return positions.values().stream().filter(position -> position.getJourneyId().equals(journeyId)).toList();
+	}
+
+	/**
+	 * Reports a position, as Yui keeps one for a running journey.
+	 *
+	 * @param position the position, replacing the one of its journey and member
+	 */
+	public void place(@NotNull JourneyPosition position) {
+		positions.put(key(position.getJourneyId(), position.getParticipantId()), position);
+	}
+
+	private static String key(String journeyId, long participantId) {
+		return journeyId + ':' + participantId;
 	}
 
 	/**

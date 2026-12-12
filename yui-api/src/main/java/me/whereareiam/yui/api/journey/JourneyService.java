@@ -1,6 +1,7 @@
 package me.whereareiam.yui.api.journey;
 
 import me.whereareiam.yui.api.model.journey.JourneySignal;
+import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
 import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
 import me.whereareiam.yui.api.type.journey.JourneyStatus;
@@ -89,4 +90,21 @@ public interface JourneyService {
 	 * @return true when session was found and cancellation was applied
 	 */
 	boolean cancel(@Nullable String sessionId);
+
+	/**
+	 * Where a member's journey stands, which Yui keeps while it runs and over a restart.
+	 *
+	 * @param journeyId     the journey
+	 * @param participantId the member
+	 * @return its position, or empty when the member's journey does not run
+	 */
+	@NotNull Optional<JourneyPosition> position(@NotNull String journeyId, long participantId);
+
+	/**
+	 * Where every running journey of one kind stands, such as for reminders counted from the member's last answer.
+	 *
+	 * @param journeyId the journey
+	 * @return the positions of its running journeys, those not resumed yet after a restart included
+	 */
+	@NotNull Collection<JourneyPosition> positions(@NotNull String journeyId);
 }

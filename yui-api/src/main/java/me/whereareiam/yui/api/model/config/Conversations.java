@@ -62,15 +62,13 @@ public class Conversations {
 	}
 
 	/**
-	 * Temporary channels in {@code categories}, tried in order, 50 channels each; {@code purge} deletes leftovers when
-	 * Yui starts.
+	 * Temporary channels in {@code categories}, tried in order, 50 channels each.
 	 */
 	@Getter
 	@Setter
 	public static class Channel {
 		private boolean enabled;
 		private @NotNull List<String> categories;
-		private boolean purge;
 	}
 
 	/**

@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.conversation.open;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.model.config.Conversations;
+import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.OpenConversation;
@@ -51,6 +52,15 @@ public class ThreadOpener implements ConversationOpener {
 				.submit()
 				.thenCompose(channel -> join(channel, members, setup)
 						.thenApply(ignored -> conversation(purpose, members, setup, channel)));
+	}
+
+	@Override
+	public CompletableFuture<OpenConversation> adopt(ConversationPersistence.Stored stored, ConversationSetup setup) {
+		ThreadChannel channel = jda.getThreadChannelById(stored.getChannel());
+		if (channel == null || channel.isLocked())
+			return CompletableFuture.failedFuture(new IllegalStateException("The thread " + stored.getChannel() + " is gone or closed"));
+
+		return CompletableFuture.completedFuture(conversation(stored.getPurpose(), stored.getMembers(), setup, channel));
 	}
 
 	private CompletableFuture<?> join(ThreadChannel channel, Set<Long> members, ConversationSetup setup) {

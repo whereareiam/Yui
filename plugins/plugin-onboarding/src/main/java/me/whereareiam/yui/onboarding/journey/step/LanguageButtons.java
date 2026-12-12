@@ -12,7 +12,7 @@ import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
-import me.whereareiam.yui.api.persistence.LanguagePersistence;
+import me.whereareiam.yui.api.persistence.core.LanguagePersistence;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.onboarding.journey.Choice;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;

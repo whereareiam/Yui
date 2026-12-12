@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.conversation.open;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.model.config.Conversations;
+import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.OpenConversation;
@@ -62,21 +63,13 @@ public class ChannelOpener implements ConversationOpener {
 						.thenApply(ignored -> conversation(purpose, members, setup, channel)));
 	}
 
-	/**
-	 * Deletes what earlier runs left in the categories, when {@code types.channel.purge} says so.
-	 *
-	 * @return completes once every leftover is deleted
-	 */
-	public @NotNull CompletableFuture<Void> purge() {
-		Conversations.Channel channel = config.getObject().getTypes().getChannel();
-		if (!channel.isEnabled() || !channel.isPurge()) return CompletableFuture.completedFuture(null);
+	@Override
+	public CompletableFuture<OpenConversation> adopt(ConversationPersistence.Stored stored, ConversationSetup setup) {
+		TextChannel channel = jda.getTextChannelById(stored.getChannel());
+		if (channel == null)
+			return CompletableFuture.failedFuture(new IllegalStateException("The channel " + stored.getChannel() + " is gone"));
 
-		return CompletableFuture.allOf(categories().stream()
-				.map(jda::getCategoryById)
-				.filter(Objects::nonNull)
-				.flatMap(category -> category.getChannels().stream())
-				.map(leftover -> leftover.delete().reason("Left from an earlier run of Yui").submit())
-				.toArray(CompletableFuture[]::new));
+		return CompletableFuture.completedFuture(conversation(stored.getPurpose(), stored.getMembers(), setup, channel));
 	}
 
 	private List<String> categories() {

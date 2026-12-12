@@ -33,7 +33,6 @@ public class ConversationsTemplate implements DefaultsProvider<Conversations> {
 		Conversations.Channel channel = new Conversations.Channel();
 		channel.setEnabled(true);
 		channel.setCategories(List.of());
-		channel.setPurge(true);
 
 		Conversations.Types types = new Conversations.Types();
 		types.setDirect(direct);

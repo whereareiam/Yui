@@ -13,10 +13,12 @@ import me.whereareiam.yui.api.model.journey.JourneyPolicyDecision;
 import me.whereareiam.yui.api.model.journey.JourneySignal;
 import me.whereareiam.yui.api.model.journey.JourneyStepContext;
 import me.whereareiam.yui.api.model.journey.definition.descriptor.JourneyStepDescriptor;
+import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
 import me.whereareiam.yui.api.model.journey.session.JourneySession;
 import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
 import me.whereareiam.yui.api.type.journey.JourneySignalType;
 import me.whereareiam.yui.common.journey.engine.JourneyEngine;
+import me.whereareiam.yui.common.journey.position.JourneyPositions;
 import me.whereareiam.yui.common.journey.session.DefaultJourneySessionService;
 import me.whereareiam.yui.common.journey.session.JourneyStoreRouting;
 import me.whereareiam.yui.common.journey.session.store.DefaultJourneySessionStoreRegistry;
@@ -32,6 +34,9 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.env.Environment;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
@@ -59,7 +64,10 @@ class DefaultJourneyServiceTest {
 	private ObjectProvider<JourneySessionStore> storeProvider;
 	@Mock
 	private Environment environment;
+	private static final Instant BEGAN = Instant.parse("2026-12-12T12:00:00Z");
+
 	private DefaultJourneyService service;
+	private JourneyPositions positions;
 
 	@BeforeEach
 	void setUp() {
@@ -77,11 +85,45 @@ class DefaultJourneyServiceTest {
 				events
 		);
 
+		positions = new JourneyPositions(mock(), Clock.fixed(BEGAN, ZoneOffset.UTC));
 		service = new DefaultJourneyService(
 				definitions,
 				sessionService,
-				engine
+				engine,
+				positions
 		);
+	}
+
+	@Test
+	void aResumedJourneyEntersTheStepItStoodOn() {
+		waitingSteps();
+
+		JourneySession<Object> session = service.start(JourneySessionRequest.builder("onboarding", 5L, Object.class, new Object())
+				.build()
+				.resumedFrom(new JourneyPosition("onboarding", 5L, "languages", BEGAN, BEGAN)));
+
+		assertEquals("languages", session.getLifecycle().getCurrentStepId());
+	}
+
+	@Test
+	void aResumedJourneyWhoseStepIsGoneStartsFromItsBeginning() {
+		waitingSteps();
+
+		JourneySession<Object> session = service.start(JourneySessionRequest.builder("onboarding", 6L, Object.class, new Object())
+				.build()
+				.resumedFrom(new JourneyPosition("onboarding", 6L, "gone", BEGAN, BEGAN)));
+
+		assertEquals("welcome", session.getLifecycle().getCurrentStepId());
+	}
+
+	private void waitingSteps() {
+		ApplicationContext context = mock(ApplicationContext.class);
+		definitions.registerStep(context, "onboarding", new JourneyStepDescriptor<Object>(
+				"welcome", _ -> JourneyInstruction.waitForSignal(), "", 10
+		));
+		definitions.registerStep(context, "onboarding", new JourneyStepDescriptor<Object>(
+				"languages", _ -> JourneyInstruction.waitForSignal(), "", 20
+		));
 	}
 
 	@Test

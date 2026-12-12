@@ -1,6 +1,6 @@
 package me.whereareiam.yui.common.audit;
 
-import me.whereareiam.yui.api.persistence.AuditPersistence;
+import me.whereareiam.yui.api.persistence.core.AuditPersistence;
 import me.whereareiam.yui.api.type.AuditCategory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

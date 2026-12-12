@@ -112,6 +112,16 @@ public class JourneyDefinitionRegistry {
 				.toList();
 	}
 
+	/**
+	 * @return the journeys whose configuration the context registered
+	 */
+	public @NotNull Set<String> configuredBy(@NotNull ApplicationContext context) {
+		return contextIndex.getOrDefault(context, Set.of()).stream()
+				.filter(registration -> registration.type() == RegistrationType.CONFIGURATION)
+				.map(RegistrationRef::journeyId)
+				.collect(Collectors.toUnmodifiableSet());
+	}
+
 	public void unregisterByContext(@NotNull ApplicationContext context) {
 		Set<RegistrationRef> registrations = contextIndex.remove(context);
 		if (registrations == null) return;
