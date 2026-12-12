@@ -29,6 +29,26 @@ dependencies {
 }
 ```
 
+The Gradle plugin, Yui's API and `me.whereareiam.yui:onboarding-api`, what other plugins use of Onboarding, come from Yui's repository, which `settings.gradle.kts` names for plugins and for dependencies:
+
+```kotlin
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven("https://registry.whereareiam.me/maven/packages")
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+        maven("https://registry.whereareiam.me/maven/packages")
+    }
+}
+```
+
+A plugin never compiles against `me.whereareiam.yui:common`, Yui's implementation; a test that reads a plugin's files the way Yui does may take it as `testImplementation`.
+
 | `yuiPlugin` | Meaning |
 | --- | --- |
 | `id` | the plugin's id; its folder is `plugins/<id>/` and its texts' keys start with it |

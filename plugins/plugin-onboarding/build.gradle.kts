@@ -1,6 +1,7 @@
 plugins {
     id("me.whereareiam.yui.plugin")
     id("module-plugin")
+    id("packaging-plugin")
 }
 
 description = "Onboarding for Yui: a new member picks their languages and gets the verified role."

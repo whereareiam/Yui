@@ -4,7 +4,10 @@ plugins {
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.spring.dependency.management)
     id("module-assembly")
+    id("packaging-publication")
 }
+
+description = "Yui, the modular Discord bot: Yui.jar, which holds Yui's modules and loads its libraries as it starts."
 
 // Yui.jar holds Yui's modules and Attache; Attache loads every other library at startup.
 dependencies {
@@ -56,4 +59,18 @@ tasks.test {
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         listOf("-Dyui.test.plugins=" + plugins.get().files.joinToString(File.pathSeparator))
     })
+}
+
+// Published as the one jar that is started. It names no dependencies: Attache loads them from the jar's descriptors.
+toolkitPublish {
+    artifactId.set("yui")
+    includeComponent.set(false)
+
+    publication {
+        artifact(tasks.named("bootJar"))
+    }
+
+    pom {
+        name.set("Yui")
+    }
 }

@@ -2,6 +2,7 @@ plugins {
     `maven-publish`
     `java-gradle-plugin`
     alias(libs.plugins.toolkit.versioning)
+    alias(libs.plugins.toolkit.publish.maven)
 }
 
 // Versioned as Yui is: VERSION in CI, else a development build of the next release, from git.
@@ -11,6 +12,12 @@ description = "Builds a plugin of Yui: writes yui-plugin.yml from the build and 
 // The plugin runs in Gradle's own JVM, which may be older than the Java 25 Yui and its plugins compile for.
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+}
+
+// java-gradle-plugin makes the publication of the plugin and of each id's marker; the toolkit adds where they go.
+toolkitPublish {
+    name.set("pluginMaven")
+    includeComponent.set(false)
 }
 
 gradlePlugin {

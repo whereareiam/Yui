@@ -1,6 +1,7 @@
 plugins {
     id("me.whereareiam.yui.plugin")
     id("module-plugin")
+    id("packaging-plugin")
 }
 
 description = "Interests for Yui: members pick the topics they are here for, in onboarding and with /topics, and get their roles."

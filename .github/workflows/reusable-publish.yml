@@ -31,10 +31,21 @@ jobs:
 
       - uses: whereareiam/devops/primitive/setup/gradle@v3
 
-      - name: Publish the API
+      # Yui.jar, the API and common, and Yui's own plugins with their APIs.
+      - name: Publish Yui
         uses: whereareiam/devops/composite/package/maven/publish@v3
         env:
           VERSION: ${{ inputs.version }}
         with:
           visibility: public
           command: ./gradlew --no-daemon publish
+
+      # A build of its own, so that every plugin, Yui's and others', applies it by its id.
+      - name: Publish the Gradle plugin
+        uses: whereareiam/devops/composite/package/maven/publish@v3
+        env:
+          VERSION: ${{ inputs.version }}
+        with:
+          visibility: public
+          working-directory: yui-gradle-plugin
+          command: ../gradlew --no-daemon publish

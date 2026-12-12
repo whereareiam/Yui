@@ -2,6 +2,7 @@ import me.whereareiam.toolkit.architecture.model.ArchitectureExtension
 
 plugins {
     id("module-java")
+    id("packaging-publication")
 }
 
 description = "What other plugins of Yui use of Onboarding."
