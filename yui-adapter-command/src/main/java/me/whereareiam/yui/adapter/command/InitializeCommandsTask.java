@@ -42,7 +42,7 @@ public class InitializeCommandsTask implements LifecycleTask {
 		// Yui's answers to failed commands are in place before any command is registered
 		handlers.install(commandManager.exceptionController());
 
-		commandService.register(ctx);
+		commandService.register(ctx, ctx.getBeansOfType(Object.class).values());
 
 		return CompletableFuture.completedFuture(null);
 	}

@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.command.Command;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.aop.support.AopUtils;
-import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
@@ -14,7 +13,6 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -40,7 +38,7 @@ public class CommandScanner {
 	 * @return the bean, or empty when Yui's context holds no command container of that class
 	 */
 	public @NotNull Optional<Object> findCommand(@NotNull Class<?> commandClass) {
-		Collection<Object> containers = findCommand(ctx);
+		Collection<Object> containers = findCommands(ctx.getBeansOfType(Object.class).values());
 		for (Object container : containers) {
 			Class<?> targetClass = AopUtils.getTargetClass(container);
 			if (targetClass.equals(commandClass)) return Optional.of(container);
@@ -50,18 +48,14 @@ public class CommandScanner {
 	}
 
 	/**
-	 * Finds all command container beans in the given bean factory (excluding ancestors).
+	 * Finds the command containers among beans.
 	 *
-	 * @param beanFactory the bean factory to scan
-	 * @return collection of command container instances
+	 * @param beans the beans, such as a context's own
+	 * @return the command containers among them
 	 */
-	public @NotNull Collection<Object> findCommand(@NotNull ListableBeanFactory beanFactory) {
-		// Use getBeansOfType instead of beansOfTypeIncludingAncestors to avoid
-		// re-registering parent context commands when scanning plugin contexts
-		Map<String, Object> beans = beanFactory.getBeansOfType(Object.class);
-
+	public @NotNull Collection<Object> findCommands(@NotNull Collection<?> beans) {
 		Collection<Object> containers = new ArrayList<>();
-		for (Object bean : beans.values()) {
+		for (Object bean : beans) {
 			Class<?> targetClass = AopUtils.getTargetClass(bean);
 
 			// Check for type-level @Command annotation

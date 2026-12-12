@@ -11,6 +11,7 @@ import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.member.PermissionCondition;
+import me.whereareiam.yui.common.plugin.PluginContexts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.support.GenericApplicationContext;
@@ -36,7 +37,7 @@ class ConditionsPartTest {
 		GenericApplicationContext plugin = new GenericApplicationContext();
 		plugin.refresh();
 
-		AutoCloseable scope = new ConditionsPart(conditions, configura).attach(plugin, extension);
+		AutoCloseable scope = new ConditionsPart(conditions, configura, new PluginContexts()).attach(plugin, extension);
 		Requirements requires = configura.mapper().readValue("- audience: onboarding:staff", Requirements.class);
 
 		assertDoesNotThrow(() -> conditions.deferredPlace("test.requires", requires, PermissionParts.ACTOR, PermissionParts.INTERACTION));

@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.service.lifecycle;
 
-import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.Reloadable;
+import me.whereareiam.yui.common.plugin.PluginStage;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.context.support.GenericApplicationContext;
@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
 
 class ReloadableRegistryTest {
 	private final List<String> reloaded = new ArrayList<>();
@@ -32,14 +31,16 @@ class ReloadableRegistryTest {
 	void aPluginsReloadables_ComeWithItsPart_AfterYuisOfTheirStage_AndGoWithIt() throws Exception {
 		yui.addBean("settings", new Recorded("settings", Reloadable.Stage.FILE));
 		yui.addBean("embeds", new Recorded("embeds", Reloadable.Stage.USE));
-		GenericApplicationContext plugin = new GenericApplicationContext();
+		PluginStage plugins = new PluginStage();
+		GenericApplicationContext plugin = plugins.context();
 		plugin.registerBean("greetings", Recorded.class, () -> new Recorded("greetings", Reloadable.Stage.USE));
 		plugin.registerBean("greetingSettings", Recorded.class, () -> new Recorded("greeting settings", Reloadable.Stage.FILE));
 		plugin.refresh();
 
-		AutoCloseable attached = new ReloadablesPart(registry).attach(plugin, mock(ExtensionContext.class));
+		AutoCloseable attached = new ReloadablesPart(registry, plugins.contexts()).attach(plugin, plugins.start("greeting", plugin));
 		registry.getAll().forEach(Reloadable::reload);
 		attached.close();
+		plugins.close();
 
 		assertEquals(List.of("settings", "greeting settings", "embeds", "greetings"), reloaded);
 		assertEquals(2, registry.getAll().size());
