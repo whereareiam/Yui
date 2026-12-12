@@ -4,8 +4,10 @@ import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.api.persistence.InMemoryRepository;
+import me.whereareiam.yui.onboarding.entity.ReminderEntity;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
-import me.whereareiam.yui.onboarding.repository.InMemoryReminderRepository;
+import me.whereareiam.yui.onboarding.repository.ReminderRepository;
 import me.whereareiam.yui.onboarding.service.OnboardingTestbed;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
 import me.whereareiam.yui.onboarding.type.EarlierMembers;
@@ -36,7 +38,7 @@ import static org.mockito.Mockito.when;
 class JourneyFollowUpTest {
 	private static final long MEMBER = OnboardingTestbed.MEMBER;
 
-	private final InMemoryReminderRepository reminders = new InMemoryReminderRepository();
+	private final Reminders reminders = new Reminders();
 	private final MessageChannel channel = mock(MessageChannel.class);
 	private OnboardingTestbed testbed;
 	private JourneyFollowUp followUp;
@@ -105,5 +107,11 @@ class JourneyFollowUpTest {
 		Instant answered = Instant.now().minusSeconds(quiet.getSeconds());
 		JourneyPosition position = new JourneyPosition(OnboardingJourneys.ID, MEMBER, "languages", answered.minusSeconds(60), answered);
 		testbed.getJourneyService().place(position);
+	}
+
+	private static final class Reminders extends InMemoryRepository<ReminderEntity, Long> implements ReminderRepository {
+		private Reminders() {
+			super(ReminderEntity::getUserId);
+		}
 	}
 }

@@ -10,7 +10,7 @@ import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
-import me.whereareiam.yui.onboarding.repository.InMemoryVerifiedMemberRepository;
+import me.whereareiam.yui.onboarding.repository.VerifiedMemberRepository;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
 import me.whereareiam.yui.onboarding.type.EarlierMembers;
 import net.dv8tion.jda.api.entities.User;
@@ -32,7 +32,7 @@ class DefaultOnboardingServiceTest {
 	private static final long MODERATOR = 7L;
 	private static final RoleRef VERIFIED_ROLE = RoleRef.of("9");
 
-	private InMemoryVerifiedMemberRepository members;
+	private VerifiedMemberRepository members;
 	private HeldFactRoles roles;
 	private InMemoryConversationService conversations;
 	private OnboardingJourneys journeys;

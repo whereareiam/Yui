@@ -10,6 +10,7 @@ dependencies {
     attache(libs.spring.boot.data.jpa)
 
     testImplementation(projects.yuiApi)
+    testImplementation(testFixtures(projects.yuiApi))
     testImplementation(libs.bundles.database)
     testImplementation(libs.spring.boot.data.jpa)
     testImplementation(libs.testcontainers.junit)

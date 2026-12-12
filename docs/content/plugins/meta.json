@@ -20,6 +20,8 @@
     "events",
     "channels",
     "---Data---",
-    "tables"
+    "tables",
+    "---Quality---",
+    "testing"
   ]
 }

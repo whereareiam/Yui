@@ -1,0 +1,49 @@
+---
+title: Testing
+description: Run a plugin's own classes in tests on Yui's fakes, its repositories in memory, and check its migrations.
+---
+
+A plugin's tests take Yui's fakes with `testImplementation(testFixtures(projects.yuiApi))` in Yui's repository. They stand in for Yui, so a test runs the plugin's own classes on them instead of standing in for its classes:
+
+| Fake | Stands in for |
+| --- | --- |
+| `KeyTextService` | `TextService`: every text is its key and values |
+| `PlainEmbeds` | `Embeds`: every embed starts empty |
+| `RecordingReplies` | `Replies`: records each answer as `<kind> <key>` |
+| `PlainLanguagePicker` | `LanguagePicker`: offers the languages it is given, each button labelled with its locale |
+| `RecordingAuditService` | `AuditService`: records each entry as `<entry> <text>` |
+| `InMemoryJourneyService`, `InMemoryConversationService`, `InMemoryFluctlightService` | journeys, conversations and members, kept in memory |
+| `FixedHomeGuild` | `HomeGuild`: the guild the test gives, a mock, or none |
+| `InMemoryRepository` | a plugin's Spring Data repository, its table in memory |
+
+## Repositories
+
+`InMemoryRepository` keeps rows by id and has the methods Spring Data's repositories have: `save`, `findById`, `existsById`, `findAll`, `count`, `deleteById` and `delete`. A test makes the plugin's repository of it by naming it and saying how an entity's id is made; a query of the repository's own is one filter:
+
+```java
+private static final class Picks extends InMemoryRepository<TopicPickEntity, TopicPickEntity.Key> implements TopicPickRepository {
+	private Picks() {
+		super(pick -> new TopicPickEntity.Key(pick.getUserId(), pick.getTopic()));
+	}
+
+	@Override
+	public List<TopicPickEntity> findByUserId(Long userId) {
+		return findAll(pick -> pick.getUserId().equals(userId));
+	}
+}
+```
+
+## Migrations
+
+`MigrationLayout` holds a plugin's migrations to the rule of [Tables](../tables/index.md): each version written once in `common/`, and in the folders of the databases only the versions shipped there before, the same in each:
+
+```java
+class GreetingTest {
+	@Test
+	void migrations_AreWrittenOnce() {
+		MigrationLayout.check("db/migration/greeting/", Set.of());
+	}
+}
+```
+
+A plugin that shipped versions in a copy per database names them, `Set.of("1", "2")`.

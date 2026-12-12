@@ -7,15 +7,18 @@ import me.whereareiam.yui.api.journey.InMemoryJourneyService;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.persistence.InMemoryRepository;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.HeldFactRoles;
 import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.service.RecordingAuditService;
+import me.whereareiam.yui.onboarding.entity.AskedMemberEntity;
+import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
-import me.whereareiam.yui.onboarding.repository.InMemoryAskedMemberRepository;
-import me.whereareiam.yui.onboarding.repository.InMemoryVerifiedMemberRepository;
+import me.whereareiam.yui.onboarding.repository.AskedMemberRepository;
+import me.whereareiam.yui.onboarding.repository.VerifiedMemberRepository;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
@@ -40,13 +43,13 @@ public final class OnboardingTestbed {
 	 */
 	public static final long MEMBER = 42L;
 
-	private final InMemoryVerifiedMemberRepository members = new InMemoryVerifiedMemberRepository();
+	private final VerifiedMemberRepository members = new Members();
 	private final HeldFactRoles roles = new HeldFactRoles();
 	private final RecordingAuditService audit = new RecordingAuditService();
 	private final InMemoryJourneyService journeyService = new InMemoryJourneyService();
 	private final InMemoryConversationService conversations;
 	private final OnboardingJourneys journeys;
-	private final AskedMembers asked = new AskedMembers(new InMemoryAskedMemberRepository());
+	private final AskedMembers asked = new AskedMembers(new Asked());
 	private final User user = mock(User.class);
 	private final DefaultOnboardingService service;
 
@@ -93,5 +96,20 @@ public final class OnboardingTestbed {
 		when(guild.retrieveMemberById(MEMBER)).thenReturn(retrieval);
 
 		return new FixedHomeGuild(guild);
+	}
+
+	/**
+	 * {@code onboarding_members} in memory.
+	 */
+	static final class Members extends InMemoryRepository<VerifiedMemberEntity, Long> implements VerifiedMemberRepository {
+		Members() {
+			super(VerifiedMemberEntity::getUserId);
+		}
+	}
+
+	private static final class Asked extends InMemoryRepository<AskedMemberEntity, Long> implements AskedMemberRepository {
+		private Asked() {
+			super(AskedMemberEntity::getUserId);
+		}
 	}
 }
