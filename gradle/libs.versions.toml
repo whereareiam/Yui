@@ -91,7 +91,7 @@ chassis-testing = { group = "me.whereareiam.chassis", name = "chassis-testing", 
 
 # parley: versions come from parley-bom
 parley-bom = { group = "me.whereareiam.parley", name = "parley-bom", version.ref = "parley" }
-parley-core = { module = "me.whereareiam.parley:parley" }
+parley = { module = "me.whereareiam.parley:parley" }
 parley-anthropic = { module = "me.whereareiam.parley:parley-anthropic" }
 parley-openai = { module = "me.whereareiam.parley:parley-openai" }
 parley-standing = { module = "me.whereareiam.parley:parley-standing-points" }
@@ -145,7 +145,7 @@ cloud = [
 ]
 
 parley = [
-    "parley-core",
+    "parley",
     "parley-anthropic",
     "parley-openai",
     "parley-standing",
