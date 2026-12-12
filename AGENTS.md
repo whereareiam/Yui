@@ -31,7 +31,8 @@ assembles them; Yui's own plugins live in `plugins/plugin-<name>/`, each with it
   placeholders (`${timestamp}`, `${identity}`) where H2, PostgreSQL and MariaDB differ; the copies per database shipped
   before stay as they are, and a shipped migration is never changed. `MigrationLayout` checks it in each module's tests.
 - A bean never registers itself: Yui collects lifecycle tasks, `Reloadable`s and `CommandDefaults` by their type, in its
-  own context and, through a plugin part, in each plugin's.
+  own context and, through a plugin part, in each plugin's. `verifyRegistration` lets only a `PluginPart` call
+  `register` or `unregister` on a registry.
 
 ### Documentation
 
