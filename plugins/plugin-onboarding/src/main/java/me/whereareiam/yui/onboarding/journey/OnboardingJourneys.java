@@ -60,6 +60,7 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 	private final FluctlightService fluctlights;
 	private final ObjectProvider<OnboardingSettings> settings;
 	private final TextService texts;
+	private final JourneyClosingTexts closingTexts;
 	private volatile CompletableFuture<?> takenUp = CompletableFuture.completedFuture(null);
 
 	public boolean isRunning(long member) {
@@ -99,7 +100,10 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 	 * Takes up the onboarding conversations that were open when Yui stopped, before the journeys are rebuilt in them.
 	 */
 	public void takeUp() {
-		takenUp = conversations.resume(ID, stored -> ConversationOptions.builder().close(close()).build());
+		takenUp = conversations.resume(ID, stored -> ConversationOptions.builder()
+				.close(close())
+				.texts(new ConversationOptions.Texts(null, null, closingTexts))
+				.build());
 	}
 
 	/**
@@ -180,7 +184,7 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 		String message = texts.resolve(MESSAGES.conversation().message(fluctlight.getAsMention()), fluctlight);
 
 		return ConversationOptions.builder()
-				.texts(new ConversationOptions.Texts(name, message))
+				.texts(new ConversationOptions.Texts(name, message, closingTexts))
 				.close(close())
 				.build();
 	}

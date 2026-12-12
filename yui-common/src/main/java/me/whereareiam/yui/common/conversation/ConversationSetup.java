@@ -38,7 +38,7 @@ public class ConversationSetup {
 	Conversations.@NotNull Transcript transcript;
 
 	/**
-	 * The thread's or channel's name and the first message.
+	 * The thread's or channel's name, the first message, and what its people read before it closes on its own.
 	 */
 	ConversationOptions.@NotNull Texts texts;
 

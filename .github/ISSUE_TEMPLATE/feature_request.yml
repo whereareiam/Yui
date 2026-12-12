@@ -40,6 +40,7 @@ body:
         - Languages
         - Plugins
         - Roles
+        - Scheduler
         - Updates
         - Onboarding
         - Posts
