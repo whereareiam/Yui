@@ -48,14 +48,14 @@ Without providers, no agent answers.
 # plugins/assistant/agents.yml
 helper:
   mode: help
-  channels: ["123456789012345680"]
+  channels: [help]
   chain: smart
   persona: yui
   instructions: |
     You help members with questions about Yui. Answer from your knowledge.
   tools: [assistant:member_info, assistant:now]
   staff:
-    role: "123456789012345699"
+    role: support
   knowledge:
     sources:
       - name: yui
@@ -69,7 +69,7 @@ helper:
 
 chatty:
   mode: chat
-  channels: ["123456789012345681"]
+  channels: [chat]
   chain: cheap
   persona: yui
   tools: [assistant:roll, assistant:pick, assistant:now]
@@ -98,7 +98,7 @@ chatty:
 | Setting | Means | Default |
 | --- | --- | --- |
 | `mode` | `help`: answers every new post or message in its channels and the asker's follow-ups. `chat`: answers when its triggers hold, then listens. | `chat` |
-| `channels` | The channels, by id: text channels, or forums whose posts it answers. A chat agent also talks in their threads. | none |
+| `channels` | The channels, as [Atlas](../atlas/index.md) names or ids: text channels, or forums whose posts it answers. A chat agent also talks in their threads. | none |
 | `chain` | The chain of `settings.yml` it asks. | needed |
 | `scope` | Whose history it sees: `thread` (the post or channel the message is in), `channel` (everyone in the channel), `member` (the member's own talk with it, wherever). | `thread` for help, `channel` for chat |
 | `persona` | The persona whose file in `personas/` its instructions start with, after the house rules. | none |
@@ -107,7 +107,7 @@ chatty:
 | `tools` | The general tools it may call; see below. | none |
 | `memory.notes` | It keeps short notes about members and reads this many of a member's latest. | off |
 | `limits` | `cooldown` between a member's questions; answers a day `per-member` and `per-agent`; tokens a day `tokens-per-member` and `tokens-per-agent`, from midnight UTC. | `5s`, `100`, `5000`, `50000`, `2000000` |
-| `staff.role` | A help agent offers a button that calls this role, when its knowledge does not cover a question. | off |
+| `staff.role` | A help agent offers a button that calls this role, an Atlas name or an id, when its knowledge does not cover a question. | off |
 | `read-files` | It reads `.txt` and `.log` files up to 200 KB attached to a message, such as crash logs. | `true` |
 | `topics` | What it helps with; it declines what lies outside them, and whole programs or homework. | none |
 | `max-reply` | The most tokens one of its answers may have, however it is asked. | `400` chat, `1500` help |
@@ -182,7 +182,7 @@ triggers:
       - assistant:mention:
       - assistant:words: [yui]
       - [assistant:pattern: "\\?$", assistant:quiet: 30m, chance: 0.5]
-  - not: { role: ["123456789012345690"] }
+  - not: { role: [muted] }
 ```
 
 Here a mention, the word *yui*, or, half the time, a question after half an hour of quiet wakes the agent, except for members with the muted role. An unknown condition stops the plugin with the path `agents.<name>.triggers`.

@@ -2,6 +2,8 @@ package me.whereareiam.yui.assistant.chat;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.ComponentListener;
+import me.whereareiam.yui.api.atlas.Atlas;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
@@ -35,19 +37,20 @@ public class StaffButtons {
 
 	private final @NotNull InteractionService interactions;
 	private final @NotNull TextService texts;
+	private final @NotNull Atlas atlas;
 
 	/**
 	 * The buttons for an answer.
 	 *
 	 * @param asker   the member who asked
-	 * @param role    the staff role's id
+	 * @param role    the staff role, an Atlas name or an id
 	 * @param summary the question in one sentence, for the staff
 	 * @return the row of buttons
 	 */
-	public @NotNull ActionRow row(@NotNull Message asker, @NotNull String role, @NotNull String summary) {
+	public @NotNull ActionRow row(@NotNull Message asker, @NotNull RoleRef role, @NotNull String summary) {
 		ComponentAttributes attributes = ComponentAttributes.builder()
 				.put(ASKER, asker.getAuthor().getIdLong())
-				.put(ROLE, role)
+				.put(ROLE, String.valueOf(atlas.id(role)))
 				.put(SUMMARY, summary)
 				.build();
 		long reader = asker.getAuthor().getIdLong();
