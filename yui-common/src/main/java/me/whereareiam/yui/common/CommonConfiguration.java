@@ -4,6 +4,7 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.common.scheduler.DefaultScheduler;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.utils.ChunkingFilter;
@@ -13,15 +14,12 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import java.time.Clock;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 
 /**
  * The beans every part of Yui shares: the JDA connection to Discord, logged in with the token of
- * {@code settings.yml} and shut down with Yui, the clock, and the schedulers for timed work and journeys' timeouts.
+ * {@code settings.yml} and shut down with Yui, the clock, and the scheduler all timed and background work runs on.
  */
 @Slf4j
 @Configuration
@@ -67,22 +65,8 @@ public class CommonConfiguration {
 		return Clock.systemUTC();
 	}
 
-	@Bean(destroyMethod = "shutdown")
-	public ScheduledExecutorService scheduledPool() {
-		return Executors.newScheduledThreadPool(
-				Math.max(2, Runtime.getRuntime().availableProcessors()),
-				Thread.ofVirtual().name("yui-scheduled", 0).factory()
-		);
-	}
-
-	@Bean
-	public ThreadPoolTaskScheduler journeyTimeoutScheduler() {
-		ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-		scheduler.setPoolSize(1);
-		scheduler.setThreadNamePrefix("yui-journey-timeout-");
-		scheduler.setRemoveOnCancelPolicy(true);
-		scheduler.initialize();
-
-		return scheduler;
+	@Bean(destroyMethod = "close")
+	public DefaultScheduler scheduler(Clock clock) {
+		return DefaultScheduler.start(clock);
 	}
 }

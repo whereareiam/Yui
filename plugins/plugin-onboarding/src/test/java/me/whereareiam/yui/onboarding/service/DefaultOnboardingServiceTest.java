@@ -2,6 +2,7 @@ package me.whereareiam.yui.onboarding.service;
 
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
+import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.service.HeldFactRoles;
 import me.whereareiam.yui.api.service.HeldFactRoles.Held;
@@ -84,6 +85,28 @@ class DefaultOnboardingServiceTest {
 
 		assertFalse(journeys.isRunning(MEMBER));
 		assertEquals(List.of("onboarding.timeout onboarding.audit.timeout.description <@42> none"), audit.recorded());
+	}
+
+	@Test
+	void aConversationThatClosedWhenIdle_MeetsTheDeadline() {
+		journeys.start(MEMBER, null).join();
+		audit.recorded().clear();
+
+		service.closed(MEMBER, ConversationClosedEvent.Reason.IDLE);
+
+		assertFalse(journeys.isRunning(MEMBER));
+		assertEquals(List.of("onboarding.timeout onboarding.audit.timeout.description <@42> none"), audit.recorded());
+	}
+
+	@Test
+	void aConversationClosedAnyOtherWay_EndsTheOnboardingWithoutTheDeadline() {
+		journeys.start(MEMBER, null).join();
+		audit.recorded().clear();
+
+		service.closed(MEMBER, ConversationClosedEvent.Reason.CHANNEL_GONE);
+
+		assertFalse(journeys.isRunning(MEMBER));
+		assertEquals(List.of(), audit.recorded());
 	}
 
 	@Test

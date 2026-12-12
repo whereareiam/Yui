@@ -3,6 +3,7 @@ package me.whereareiam.yui.common.conversation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.conversation.ConversationPart;
+import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
 import me.whereareiam.yui.api.type.ConversationType;
@@ -63,7 +64,7 @@ public class ConversationUpkeep {
 		conversation.take(user);
 		log.info("[Conversations] {} left the {} conversation in {}", user, conversation.getPurpose(),
 				conversation.getChannel().getIdLong());
-		if (!conversation.hasCounted()) return closing.close(conversation);
+		if (!conversation.hasCounted()) return closing.close(conversation, ConversationClosedEvent.Reason.EMPTY);
 
 		ledger.save(conversation);
 

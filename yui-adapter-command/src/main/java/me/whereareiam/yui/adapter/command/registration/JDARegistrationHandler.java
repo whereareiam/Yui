@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.adapter.command.manager.YuiCommandManager;
 import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.scheduler.Scheduler;
 import net.dv8tion.jda.api.JDA;
 import org.incendo.cloud.Command;
 import org.incendo.cloud.component.CommandComponent;
@@ -11,9 +12,8 @@ import org.incendo.cloud.discord.slash.DiscordSetting;
 import org.incendo.cloud.internal.CommandRegistrationHandler;
 import org.jetbrains.annotations.NotNull;
 
+import java.time.Duration;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -31,7 +31,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Slf4j
 @RequiredArgsConstructor
 public final class JDARegistrationHandler implements CommandRegistrationHandler<Interaction> {
-	private final @NotNull ScheduledExecutorService scheduledPool;
+	private static final Duration BATCH = Duration.ofMillis(100);
+
+	private final @NotNull Scheduler scheduler;
 	private final @NotNull YuiCommandManager commandManager;
 	private final @NotNull JDA jda;
 
@@ -44,17 +46,12 @@ public final class JDARegistrationHandler implements CommandRegistrationHandler<
 
 		if (!syncScheduled.compareAndSet(false, true)) return true;
 
-		// Schedule sync after a short delay to batch multiple command registrations
-		scheduledPool.schedule(() -> {
-			try {
-				syncScheduled.set(false);
-				log.debug("Synchronizing Discord slash commands");
-				synchronizeCommands();
-			} catch (IllegalArgumentException | IllegalStateException | RejectedExecutionException e) {
-				syncScheduled.set(false);
-				log.warn("Failed to synchronize Discord commands after command registration", e);
-			}
-		}, 100, TimeUnit.MILLISECONDS);
+		// Synchronizes after a short delay, so that commands registered together are sent at once; a failure is logged.
+		scheduler.after("synchronize Discord slash commands", BATCH, () -> {
+			syncScheduled.set(false);
+			log.debug("Synchronizing Discord slash commands");
+			synchronizeCommands();
+		});
 
 		return true;
 	}

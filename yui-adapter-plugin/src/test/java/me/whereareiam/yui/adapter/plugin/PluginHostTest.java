@@ -7,8 +7,14 @@ import me.whereareiam.chassis.type.ExtensionState;
 import me.whereareiam.yui.api.authority.ChannelAccess;
 import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.component.PlainLanguagePicker;
+import me.whereareiam.yui.api.deadline.Deadlines;
+import me.whereareiam.yui.api.deadline.InMemoryDeadlines;
+import me.whereareiam.yui.api.deadline.InMemoryPrompts;
+import me.whereareiam.yui.api.deadline.Prompts;
 import me.whereareiam.yui.api.plugin.PluginRegistrations;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
+import me.whereareiam.yui.api.scheduler.ManualScheduler;
+import me.whereareiam.yui.api.scheduler.Scheduler;
 import me.whereareiam.yui.api.service.IdleInteractionService;
 import me.whereareiam.yui.api.service.InteractionService;
 import org.example.greeting.Greeter;
@@ -23,6 +29,7 @@ import org.springframework.context.support.GenericApplicationContext;
 
 import java.lang.ref.WeakReference;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,6 +68,9 @@ class PluginHostTest {
 		yui.registerBean(InteractionService.class, IdleInteractionService::new);
 		yui.registerBean(ChannelAccess.class, IdleChannelAccess::new);
 		yui.registerBean(LanguagePicker.class, () -> new PlainLanguagePicker(List.of()));
+		yui.registerBean(Scheduler.class, () -> new ManualScheduler(Clock.systemUTC()));
+		yui.registerBean(Deadlines.class, InMemoryDeadlines::new);
+		yui.registerBean(Prompts.class, InMemoryPrompts::new);
 		yui.refresh();
 
 		host = new PluginHost(yui, folder.resolve("plugins"), folder);

@@ -103,6 +103,13 @@ public class JourneyPositions {
 		if (kept != null) kept.remove(journeyId, participantId);
 	}
 
+	/**
+	 * @return when the member last answered a journey that began, or when it began before they did
+	 */
+	public @NotNull Optional<Instant> answeredAt(@NotNull String journeyId, long participantId) {
+		return Optional.ofNullable(times.get(key(journeyId, participantId))).map(Times::answeredAt);
+	}
+
 	public @NotNull Optional<JourneyPosition> get(@NotNull String journeyId, long participantId) {
 		return Optional.ofNullable(positions.get(key(journeyId, participantId)));
 	}

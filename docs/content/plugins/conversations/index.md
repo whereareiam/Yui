@@ -39,13 +39,13 @@ conversation.partOf(kai);      // Optional.of(OPENER)
 
 ## Closing
 
-A conversation closes when your code calls `ConversationService.close`, and on its own as its options say: after it was quiet for `idle`, or open for `after`, with a warning `warn` before that carries **Keep open**. A message or Keep open calls the close off.
+A conversation closes when your code calls `ConversationService.close`, and on its own as its options say: after nobody wrote or clicked in it for `idle`, or after it was open for `after`, with a warning `warn` before that carries **Keep open**, and a reminder after each quiet time of `remind`. A message, a click on one of its components, or Keep open calls the close off. These are [prompts and deadlines](../scheduling/index.md) of its channel, so a restart neither resets nor loses them.
 
 - `pauseClosing()` stops it closing on its own until `resumeClosing()`; the pause outlives a restart.
 - `closeIfQuiet(Duration)` closes it, without a warning, unless someone writes within that time, also while its closing is paused, such as after asking whether a problem is solved.
 - `touch()` counts as a message, for a button of yours that means the same, such as "No, still open".
 
-A closed thread can be opened again with `ConversationService.reopen`, for instance from a button pressed in it; it is held to the limits like a new one. A closed channel is deleted, so only threads reopen. `ConversationOpenedEvent` and `ConversationClosedEvent` tell you when any conversation opens or closes.
+A closed thread can be opened again with `ConversationService.reopen`, for instance from a button pressed in it; it is held to the limits like a new one. A closed channel is deleted, so only threads reopen. `ConversationOpenedEvent` and `ConversationClosedEvent` tell you when any conversation opens or closes; the latter's `getReason()` says why: `CLOSED` by code, `IDLE`, `OPEN_TOO_LONG`, `QUIET` after `closeIfQuiet`, `EMPTY` once nobody it is for is left, or `CHANNEL_GONE`. Onboarding, for one, meets its deadline when its conversation closed `IDLE`.
 
 ## After a restart
 

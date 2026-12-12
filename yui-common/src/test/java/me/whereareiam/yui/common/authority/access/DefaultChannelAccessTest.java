@@ -21,6 +21,7 @@ import me.whereareiam.yui.common.config.template.AuthorityTemplate;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
+import me.whereareiam.yui.common.scheduler.DefaultScheduler;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -67,6 +69,7 @@ class DefaultChannelAccessTest {
 	private Configura configura;
 	private StoredAuthority stored;
 	private PendingQueue pending;
+	private DefaultScheduler scheduler;
 	private AuthorityWorker worker;
 	private InMemoryFluctlightService fluctlights;
 	private Guild guild;
@@ -83,7 +86,8 @@ class DefaultChannelAccessTest {
 		conditions = new PermissionConfiguration().conditions(configura, List.of(new LanguageCondition(), new ScopeCondition()));
 		stored = new StoredAuthority();
 		pending = new PendingQueue(event -> {});
-		worker = new AuthorityWorker();
+		scheduler = DefaultScheduler.start(Clock.systemUTC());
+		worker = new AuthorityWorker(scheduler);
 		fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
 
 		guild = mock(Guild.class);
@@ -110,7 +114,7 @@ class DefaultChannelAccessTest {
 
 	@AfterEach
 	void tearDown() {
-		worker.stop();
+		scheduler.close();
 	}
 
 	@Test

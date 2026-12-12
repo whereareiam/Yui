@@ -47,6 +47,7 @@ public class ConversationsTemplate implements DefaultsProvider<Conversations> {
 		close.setIdle(Duration.parse("15m"));
 		close.setAfter(Duration.parse("2h"));
 		close.setWarn(Duration.parse("30s"));
+		close.setRemind(List.of());
 
 		Conversations.Limit limit = new Conversations.Limit();
 		limit.setOpen(1);

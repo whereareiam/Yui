@@ -1,15 +1,17 @@
 package me.whereareiam.yui.common.audit;
 
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
 import me.whereareiam.yui.api.persistence.core.AuditPersistence;
+import me.whereareiam.yui.api.scheduler.Scheduler;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.time.Duration;
 
 /**
  * Removes kept audit entries older than {@code store.keep}, once an hour. Without {@code keep}, entries stay.
@@ -20,9 +22,14 @@ import java.time.Clock;
 public class AuditRetention {
 	private final @NotNull ObjectProvider<AuditTrail> trail;
 	private final @NotNull ObjectProvider<AuditPersistence> persistence;
+	private final @NotNull Scheduler scheduler;
 	private final @NotNull Clock clock;
 
-	@Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT1M")
+	@PostConstruct
+	void schedule() {
+		scheduler.every("remove old audit entries", Duration.ofMinutes(1), Duration.ofHours(1), this::removeOld);
+	}
+
 	void removeOld() {
 		AuditTrail.Store store = trail.getObject().getStore();
 		AuditPersistence kept = persistence.getIfAvailable();

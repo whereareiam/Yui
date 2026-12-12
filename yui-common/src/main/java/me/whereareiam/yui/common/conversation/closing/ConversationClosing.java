@@ -1,77 +1,89 @@
 package me.whereareiam.yui.common.conversation.closing;
 
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.deadline.Deadline;
+import me.whereareiam.yui.api.deadline.Deadlines;
+import me.whereareiam.yui.api.deadline.Prompt;
+import me.whereareiam.yui.api.deadline.Prompts;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.common.conversation.ConversationLedger;
 import me.whereareiam.yui.common.conversation.OpenConversation;
-import net.dv8tion.jda.api.entities.Message;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.util.Map;
+import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 /**
- * Closes conversations: at once when code asks, on their own {@code idle} after the last message or {@code after} they
- * opened, with the close warning {@code warn} before, and when code asked to close one that stays quiet. A message, or
- * Keep open on the warning, calls off a close that waits. A conversation whose closing is paused only closes when code
- * asks. A closing conversation's transcript is made first, while its messages are still there.
+ * Closes conversations: at once when code asks, on their own {@code idle} after the last message or click or
+ * {@code after} they opened, with the reminders of {@code remind} and the warning {@code warn} before, and when code
+ * asked to close one that stays quiet. Each of these is a stored {@link Prompt} or {@link Deadline} of the
+ * conversation's channel, so it outlives a restart. A message or a click, or Keep open on the warning, calls off a
+ * close that waits. A conversation whose closing is paused only closes when code asks. A closing conversation's
+ * transcript is made first, while its messages are still there.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ConversationClosing {
+	/**
+	 * The action of a close after the idle time.
+	 */
+	static final String IDLE = "conversation.idle";
+
+	/**
+	 * The action of a close after the lifetime.
+	 */
+	static final String OPEN_TOO_LONG = "conversation.open-too-long";
+
+	/**
+	 * The action of a close asked for unless someone writes.
+	 */
+	static final String QUIET = "conversation.quiet";
+
+	/**
+	 * The action of Keep open on the warning.
+	 */
+	static final String KEEP_OPEN = "conversation.keep-open";
+
 	private final @NotNull ConversationLedger ledger;
 	private final @NotNull ConversationTranscript transcript;
 	private final @NotNull ConversationWarning warning;
+	private final @NotNull Prompts prompts;
+	private final @NotNull Deadlines deadlines;
 	private final @NotNull ApplicationEventPublisher events;
 	private final @NotNull Clock clock;
-	private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "conversation-closing");
-		thread.setDaemon(true);
-		return thread;
-	});
-	private final Map<OpenConversation, Timers> timers = new ConcurrentHashMap<>();
 
 	/**
-	 * Starts counting down a conversation's idle time and what is left of its lifetime, unless its closing is paused.
+	 * Starts counting down a conversation's idle time and its lifetime, unless its closing is paused. What is counted
+	 * down already, of a conversation taken up after a restart, carries on.
 	 *
 	 * @param conversation the conversation
 	 */
 	public void watch(@NotNull OpenConversation conversation) {
 		if (conversation.isClosingPaused()) return;
 
+		long channel = conversation.getChannel().getIdLong();
 		me.whereareiam.yui.api.model.type.Duration after = conversation.getSetup().getClose().getAfter();
-		if (after != null) {
-			Duration left = Duration.between(clock.instant(), conversation.getOpenedAt().plusSeconds(after.getSeconds()));
-			timers(conversation).lifetime(schedule(conversation, left.isNegative() ? Duration.ZERO : left, "open for " + after));
-		}
-
-		restartIdle(conversation);
+		if (after != null && !prompts.isAsked(key(OPEN_TOO_LONG, channel))) prompts.ask(warning.lifetime(conversation, after));
+		if (!prompts.isAsked(key(IDLE, channel))) restartIdle(conversation);
 	}
 
 	/**
-	 * A message arrived, or someone asked to keep it open: a close that waits is called off and the idle time starts
-	 * again.
+	 * A message or a click arrived, or someone asked to keep it open: a close that waits is called off and the idle
+	 * time starts again.
 	 *
 	 * @param conversation the conversation
 	 */
 	public void touched(@NotNull OpenConversation conversation) {
-		Timers held = timers(conversation);
-		held.quiet(null);
-		withdraw(held);
+		long channel = conversation.getChannel().getIdLong();
+		deadlines.cancel(key(QUIET, channel));
+		if (warnedOfLifetime(conversation)) prompts.cancel(key(OPEN_TOO_LONG, channel));
 		if (!conversation.isClosingPaused()) restartIdle(conversation);
 	}
 
@@ -82,10 +94,9 @@ public class ConversationClosing {
 	 * @param conversation the conversation
 	 */
 	public void pause(@NotNull OpenConversation conversation) {
-		Timers held = timers(conversation);
-		held.idle(null);
-		held.lifetime(null);
-		withdraw(held);
+		long channel = conversation.getChannel().getIdLong();
+		prompts.cancel(key(IDLE, channel));
+		prompts.cancel(key(OPEN_TOO_LONG, channel));
 	}
 
 	/**
@@ -95,23 +106,22 @@ public class ConversationClosing {
 	 * @param within       how long it waits
 	 */
 	public void closeIfQuiet(@NotNull OpenConversation conversation, @NotNull Duration within) {
-		timers(conversation).quiet(scheduler.schedule(() -> {
-			log.info("[Conversations] The {} conversation in {} closes: nobody wrote within {}",
-					conversation.getPurpose(), conversation.getChannel().getIdLong(), within);
-			close(conversation);
-		}, within.toSeconds(), TimeUnit.SECONDS));
+		long channel = conversation.getChannel().getIdLong();
+		deadlines.set(new Deadline(key(QUIET, channel), QUIET, Long.toString(channel), clock.instant().plus(within)));
 	}
 
 	/**
 	 * Closes a conversation now, without a warning.
 	 *
 	 * @param conversation the conversation
+	 * @param reason       why
 	 * @return completes once it is closed
 	 */
-	public @NotNull CompletableFuture<Void> close(@NotNull OpenConversation conversation) {
-		log.info("[Conversations] Closed the {} conversation in {}", conversation.getPurpose(), conversation.getChannel().getIdLong());
+	public @NotNull CompletableFuture<Void> close(@NotNull OpenConversation conversation, @NotNull ConversationClosedEvent.Reason reason) {
+		log.info("[Conversations] Closed the {} conversation in {} ({})", conversation.getPurpose(),
+				conversation.getChannel().getIdLong(), reason);
 		forget(conversation);
-		if (ledger.remove(conversation)) closed(conversation);
+		if (ledger.remove(conversation)) events.publishEvent(new ConversationClosedEvent(conversation, reason));
 
 		return transcript.send(conversation).thenCompose(ignored -> conversation.shut());
 	}
@@ -125,108 +135,56 @@ public class ConversationClosing {
 		log.info("[Conversations] The {} conversation in {} lost its channel", conversation.getPurpose(),
 				conversation.getChannel().getIdLong());
 		forget(conversation);
-		if (ledger.remove(conversation)) closed(conversation);
-	}
-
-	private void closed(OpenConversation conversation) {
-		events.publishEvent(new ConversationClosedEvent(conversation));
-	}
-
-	private void restartIdle(OpenConversation conversation) {
-		me.whereareiam.yui.api.model.type.Duration wait = conversation.getSetup().getClose().getIdle();
-		if (wait == null) return;
-
-		timers(conversation).idle(schedule(conversation, Duration.ofSeconds(wait.getSeconds()), "quiet for " + wait));
-	}
-
-	private ScheduledFuture<?> schedule(OpenConversation conversation, Duration delay, String reason) {
-		return scheduler.schedule(() -> closeWarned(conversation, reason), delay.toSeconds(), TimeUnit.SECONDS);
-	}
-
-	private void closeWarned(OpenConversation conversation, String reason) {
-		log.info("[Conversations] The {} conversation in {} closes: it was {}",
-				conversation.getPurpose(), conversation.getChannel().getIdLong(), reason);
-		Timers held = timers(conversation);
-		held.idle(null);
-		held.lifetime(null);
-		Conversations.Close close = conversation.getSetup().getClose();
-		if (close.getWarn() == null || close.getWarn().getSeconds() <= 0) {
-			close(conversation);
-			return;
-		}
-
-		CompletableFuture<@Nullable Message> posted = warning.post(conversation, close.getWarn());
-		held.warned(scheduler.schedule(() -> close(conversation), close.getWarn().getSeconds(), TimeUnit.SECONDS), posted);
-	}
-
-	private void withdraw(Timers held) {
-		CompletableFuture<@Nullable Message> posted = held.warned(null, null);
-		if (posted != null) warning.withdraw(posted);
-	}
-
-	private Timers timers(OpenConversation conversation) {
-		return timers.computeIfAbsent(conversation, ignored -> new Timers());
-	}
-
-	private void forget(OpenConversation conversation) {
-		Timers held = timers.remove(conversation);
-		if (held != null) held.cancel();
-	}
-
-	@PreDestroy
-	void stop() {
-		scheduler.shutdownNow();
+		if (ledger.remove(conversation))
+			events.publishEvent(new ConversationClosedEvent(conversation, ConversationClosedEvent.Reason.CHANNEL_GONE));
 	}
 
 	/**
-	 * The closes that wait for one conversation; setting one cancels the one it replaces.
+	 * A close that waited came: the conversation of the deadline's channel closes, if it is still open.
+	 *
+	 * @param deadline the deadline, whose subject is the channel
+	 * @param reason   why it closes
 	 */
-	private static final class Timers {
-		private @Nullable ScheduledFuture<?> idle;
-		private @Nullable ScheduledFuture<?> lifetime;
-		private @Nullable ScheduledFuture<?> quiet;
-		private @Nullable ScheduledFuture<?> warned;
-		private @Nullable CompletableFuture<@Nullable Message> warning;
+	void passed(@NotNull Deadline deadline, @NotNull ConversationClosedEvent.Reason reason) {
+		ledger.byChannel(Long.parseLong(deadline.getSubject())).ifPresent(conversation -> close(conversation, reason));
+	}
 
-		synchronized void idle(@Nullable ScheduledFuture<?> next) {
-			cancel(idle);
-			idle = next;
-		}
+	/**
+	 * Keep open was pressed on the warning of the deadline's channel.
+	 *
+	 * @param deadline the answer, whose subject is the channel
+	 */
+	void keptOpen(@NotNull Deadline deadline) {
+		ledger.byChannel(Long.parseLong(deadline.getSubject())).ifPresent(this::touched);
+	}
 
-		synchronized void lifetime(@Nullable ScheduledFuture<?> next) {
-			cancel(lifetime);
-			lifetime = next;
-		}
+	/**
+	 * @return the key of a conversation's prompt or deadline of an action
+	 */
+	static @NotNull String key(@NotNull String action, long channel) {
+		return action + ":" + channel;
+	}
 
-		synchronized void quiet(@Nullable ScheduledFuture<?> next) {
-			cancel(quiet);
-			quiet = next;
-		}
+	private void restartIdle(OpenConversation conversation) {
+		Prompt idle = warning.idle(conversation, clock.instant());
+		if (idle != null) prompts.ask(idle);
+	}
 
-		/**
-		 * @return the warning of the close it replaces, if one waited
-		 */
-		synchronized @Nullable CompletableFuture<@Nullable Message> warned(
-				@Nullable ScheduledFuture<?> next,
-				@Nullable CompletableFuture<@Nullable Message> posted
-		) {
-			CompletableFuture<@Nullable Message> previous = warned != null && !warned.isDone() ? warning : null;
-			cancel(warned);
-			warned = next;
-			warning = posted;
+	// Whether the warning of its lifetime is out: a message then calls that close off for good.
+	private boolean warnedOfLifetime(OpenConversation conversation) {
+		Conversations.Close close = conversation.getSetup().getClose();
+		if (close.getAfter() == null) return false;
 
-			return previous;
-		}
+		long warn = close.getWarn() == null ? 0 : close.getWarn().getSeconds();
+		Instant warned = conversation.getOpenedAt().plusSeconds(close.getAfter().getSeconds() - warn);
 
-		synchronized void cancel() {
-			idle(null);
-			lifetime(null);
-			quiet(null);
-			cancel(warned);
-		}
+		return !clock.instant().isBefore(warned);
+	}
 
-		private static void cancel(@Nullable ScheduledFuture<?> timer) {
-			if (timer != null) timer.cancel(false);
-		}
+	private void forget(OpenConversation conversation) {
+		long channel = conversation.getChannel().getIdLong();
+		prompts.cancel(key(IDLE, channel));
+		prompts.cancel(key(OPEN_TOO_LONG, channel));
+		deadlines.cancel(key(QUIET, channel));
 	}
 }

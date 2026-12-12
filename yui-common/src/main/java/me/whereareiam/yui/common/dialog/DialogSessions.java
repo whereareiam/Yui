@@ -1,13 +1,13 @@
 package me.whereareiam.yui.common.dialog;
 
 import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.dialog.Dialog;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.Key;
+import me.whereareiam.yui.api.scheduler.Scheduler;
 import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.events.interaction.component.GenericComponentInteractionCreateEvent;
 import org.jetbrains.annotations.NotNull;
@@ -20,13 +20,10 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 /**
- * The open dialogs, by id. A dialog left for longer than Discord keeps its reply ends, and so does every dialog at a
- * restart: they are kept in memory only.
+ * The open dialogs, by id. A dialog left for longer than Discord keeps its reply ends, looked for once a minute, and
+ * so does every dialog at a restart: they are kept in memory only.
  */
 @Slf4j
 @Component
@@ -45,24 +42,13 @@ public class DialogSessions {
 	private static final SecureRandom RANDOM = new SecureRandom();
 
 	private final Map<String, RunningDialog<?>> open = new ConcurrentHashMap<>();
-	private final ScheduledExecutorService sweeper = Executors.newSingleThreadScheduledExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "yui-dialogs");
-		thread.setDaemon(true);
-
-		return thread;
-	});
-
 	private final @NotNull InteractionService interactions;
+	private final @NotNull Scheduler scheduler;
 	private final @NotNull Clock clock;
 
 	@PostConstruct
-	void start() {
-		sweeper.scheduleWithFixedDelay(this::sweep, 1, 1, TimeUnit.MINUTES);
-	}
-
-	@PreDestroy
-	void stop() {
-		sweeper.shutdownNow();
+	void schedule() {
+		scheduler.every("end dialogs left for too long", Duration.ofMinutes(1), this::sweep);
 	}
 
 	<S> @NotNull RunningDialog<S> open(@NotNull Dialog<S> dialog, @NotNull Fluctlight user) {

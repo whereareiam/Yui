@@ -18,8 +18,6 @@ public interface JourneyMessages {
 
 	End end();
 
-	Reminder reminder();
-
 	interface Conversation {
 		/**
 		 * The channel or thread's name; {@code {name}} is the member's name.
@@ -65,30 +63,5 @@ public interface JourneyMessages {
 				"Please read the server's rules before you start. Enjoy your time here!"
 		})
 		Message description(String mention);
-	}
-
-	/**
-	 * Posted in the member's conversation after each quiet time of {@code follow-up.reminders}.
-	 */
-	interface Reminder {
-		@Default("Still there?")
-		Message title();
-
-		@Default({
-				"{mention}, you are a few clicks from joining the server.",
-				"",
-				"Pick up where you left off on the message above."
-		})
-		Message description(String mention);
-
-		/**
-		 * The last reminder, when a deadline follows it; {@code {deadline}} is when it comes, as Discord shows a time.
-		 */
-		@Default({
-				"{mention}, you are a few clicks from joining the server.",
-				"",
-				"Pick up where you left off on the message above before {deadline}."
-		})
-		Message last(String mention, String deadline);
 	}
 }

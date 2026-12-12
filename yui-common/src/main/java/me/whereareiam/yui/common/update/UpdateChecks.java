@@ -11,27 +11,28 @@ import me.whereareiam.yui.api.model.config.settings.UpdaterSettings;
 import me.whereareiam.yui.api.model.update.UpdateConfiguration;
 import me.whereareiam.yui.api.model.update.UpdateSource;
 import me.whereareiam.yui.api.plugin.PluginManager;
+import me.whereareiam.yui.api.scheduler.ScheduledJob;
+import me.whereareiam.yui.api.scheduler.Scheduler;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.common.update.check.CheckedComponent;
 import me.whereareiam.yui.common.update.check.UpdateSourceCheck;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Optional;
-import java.util.concurrent.ScheduledFuture;
 
 /**
- * Scheduler for checking updates to the core framework and plugins.
- * Implements Reloadable to reschedule when settings change. Each component is checked by {@link UpdateSourceCheck}.
+ * Checks for updates to Yui and its plugins, at once and then every {@code updater.interval} of {@code settings.yml},
+ * on Yui's {@link Scheduler}, again from the start when the settings are reloaded. Each component is checked by
+ * {@link UpdateSourceCheck}.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class UpdateScheduler implements Reloadable {
+public class UpdateChecks implements Reloadable {
 	private static final String CORE_COMPONENT_ID = "yui";
 
 	/**
@@ -45,12 +46,11 @@ public class UpdateScheduler implements Reloadable {
 	private final @NotNull ObjectProvider<Settings> settingsProvider;
 	private final @NotNull PluginManager pluginManager;
 	private final @NotNull UpdateSourceCheck sourceCheck;
-	private final ThreadPoolTaskScheduler taskScheduler = newTaskScheduler();
-
-	private ScheduledFuture<?> scheduledTask;
+	private final @NotNull Scheduler scheduler;
+	private volatile @Nullable ScheduledJob checks;
 
 	/**
-	 * Starts the update scheduler based on settings configuration.
+	 * Starts checking, as {@code updater} says: never without anything to check or without an interval.
 	 */
 	public void start() {
 		Settings settings = settingsProvider.getObject();
@@ -62,35 +62,23 @@ public class UpdateScheduler implements Reloadable {
 		}
 
 		Duration interval = Duration.ofSeconds(cfg.getInterval().getSeconds());
-		Instant startTime = Instant.now();
-
-		// Schedule periodic check
-		scheduledTask = taskScheduler.scheduleWithFixedDelay(
-				this::scheduledCheck,
-				startTime,
-				interval
-		);
-
-		log.debug("[Updater] Update scheduler started with interval: {}", cfg.getInterval());
+		checks = scheduler.every("check for updates", Duration.ZERO, interval, this::scheduledCheck);
+		log.debug("[Updater] Checking for updates every {}", cfg.getInterval());
 	}
 
 	/**
-	 * Stops the update scheduler.
+	 * Stops checking.
 	 */
 	public void stop() {
-		if (scheduledTask != null && !scheduledTask.isCancelled()) {
-			scheduledTask.cancel(false);
-			log.debug("[Updater] Update scheduler stopped");
-		}
+		ScheduledJob running = checks;
+		if (running != null) running.cancel();
 	}
 
 	/**
-	 * Reloads the update scheduler with new settings.
-	 * Stops the current schedule and starts a new one with updated interval.
+	 * Starts checking again, at the interval the reloaded settings give.
 	 */
 	@Override
 	public void reload() {
-		log.debug("[Updater] Reloading update scheduler");
 		stop();
 		start();
 	}
@@ -157,14 +145,5 @@ public class UpdateScheduler implements Reloadable {
 				.map(InstalledExtension::getId)
 				.filter(id -> pluginManager.updater(id).isPresent())
 				.forEach(this::checkPluginUpdates);
-	}
-
-	private static ThreadPoolTaskScheduler newTaskScheduler() {
-		ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-		scheduler.setPoolSize(1);
-		scheduler.setThreadNamePrefix("update-scheduler-");
-		scheduler.initialize();
-
-		return scheduler;
 	}
 }

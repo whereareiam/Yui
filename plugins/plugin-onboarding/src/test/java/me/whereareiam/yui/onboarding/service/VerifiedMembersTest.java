@@ -8,6 +8,7 @@ import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,7 +29,7 @@ class VerifiedMembersTest {
 	@BeforeEach
 	void setUp() {
 		verified = new VerifiedMembers(new OnboardingTestbed.Members(), new HeldFactRoles(),
-				OnboardingTestbed.provider(new OnboardingSettings()), published::add, MappedAtlas.empty());
+				OnboardingTestbed.provider(new OnboardingSettings()), published::add, MappedAtlas.empty(), Clock.systemUTC());
 	}
 
 	@Test

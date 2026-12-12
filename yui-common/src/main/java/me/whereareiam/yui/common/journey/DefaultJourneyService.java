@@ -33,6 +33,7 @@ public class DefaultJourneyService implements JourneyService {
 	private final @NotNull JourneySessionService sessionService;
 	private final @NotNull JourneyEngine engine;
 	private final @NotNull JourneyPositions positions;
+	private final @NotNull JourneyTimeouts timeouts;
 
 	@Override
 	public <S> @NotNull JourneySession<S> start(@NotNull JourneySessionRequest<S> request) {
@@ -70,6 +71,7 @@ public class DefaultJourneyService implements JourneyService {
 
 			JourneyDefinition<Object> definition = requireDefinition(current.getJourneyId());
 			positions.answered(current);
+			timeouts.answered(current);
 
 			return engine.signal(current, definition, signal);
 		});

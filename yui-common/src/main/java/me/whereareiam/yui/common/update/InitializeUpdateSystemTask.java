@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Initialization task for the update system.
- * Registers the built-in GitHub provider and prepares the update scheduler.
+ * Registers the built-in GitHub provider and prepares the update checks.
  */
 @Slf4j
 @Component
@@ -21,7 +21,7 @@ import java.util.concurrent.CompletableFuture;
 public class InitializeUpdateSystemTask implements LifecycleTask {
 	private final @NotNull UpdateProviderRegistry providerRegistry;
 	private final @NotNull GitHubProvider gitHubProvider;
-	private final @NotNull UpdateScheduler updateScheduler;
+	private final @NotNull UpdateChecks updateChecks;
 
 	@Override
 	public String getName() {
@@ -42,8 +42,8 @@ public class InitializeUpdateSystemTask implements LifecycleTask {
 		providerRegistry.register(gitHubProvider);
 		log.debug("Registered GitHub update provider");
 
-		// Start the update scheduler
-		updateScheduler.start();
+		// Start the update checks
+		updateChecks.start();
 
 		log.debug("Update system initialized");
 

@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * What follows the end of onboarding: its conversation closes and the audit trail hears how it ended. A member who
- * left or closed the conversation is posted as abandoned where that happened, and one past the deadline by
- * {@code JourneyFollowUp}.
+ * left is posted as abandoned where that happened, and one past the deadline when their conversation closed on its
+ * own ({@code DefaultOnboardingService#expire}).
  */
 @Slf4j
 @Component

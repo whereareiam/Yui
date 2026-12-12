@@ -25,11 +25,13 @@ verified-role: verified
 | `triggers.member-join` | a member who joins starts onboarding |
 | `triggers.member-cleared` | a member whose profile is cleared with `/yui clear` is no longer verified and starts again |
 | `earlier-members` | the members who were there before and never finished: `ask-once` starts onboarding once for each of them, at the first start of Yui that finds them, and never again; `leave` leaves them to a trigger or `/yui verify` |
-| `follow-up.reminders` | how long after the member's last answer each reminder is posted in their conversation, in order |
-| `follow-up.deadline` | `after` that long without an answer, the onboarding ends; `action: kick` kicks the member, `nothing` leaves them unverified |
+| `follow-up.reminders` | how long after the member's last answer, a click or a message in their conversation, each reminder is posted there, in order |
+| `follow-up.deadline` | `after` that long without an answer, the conversation closes and the onboarding ends; `action: kick` kicks the member, `nothing` leaves them unverified |
 | `verified-role` | the role verified members hold, an [Atlas](../atlas/index.md) name or its id |
 
-An onboarding outlives a restart of Yui. Its conversation stays open, and the member carries on at the step they were on, on the same message, without a new one. Reminders and the deadline count from the member's last answer across the restart, and no reminder is sent twice. Stopping the plugin with `/plugin` puts its onboardings aside the same way; they carry on when it starts again. The last reminder names the deadline when one follows.
+The follow-up is the onboarding conversation's own [closing](../conversations/index.md): its `idle` is the deadline and its `remind` the reminders, so `close` of `conversations.yml` does not apply to it. Every reminder names the deadline when one follows.
+
+An onboarding outlives a restart of Yui. Its conversation stays open, and the member carries on at the step they were on, on the same message, without a new one. Reminders and the deadline count from the member's last answer across the restart, and no reminder is sent twice. Stopping the plugin with `/plugin` puts its onboardings aside the same way; they carry on when it starts again.
 
 Being verified is kept in Onboarding's own table, not in the role: a member who leaves and rejoins gets the role back without onboarding again, and a role taken away by hand stays away until the fact changes.
 
@@ -45,4 +47,4 @@ end:
     - "Lies bitte die Regeln in <#123456789012345678>."
 ```
 
-`journey.yml` also holds the reminders (`reminder.title`, `reminder.description`, and `reminder.last` with `{deadline}`). `settings.yml` in that folder holds the kick reason (`deadline.kick`).
+The reminders are the conversation's, in Yui's own `messages/<locale>/conversations.yml` (`close.reminder.title`, `close.reminder.description`, and `close.reminder.closes` with `{deadline}`). `settings.yml` in Onboarding's folder holds the kick reason (`deadline.kick`).

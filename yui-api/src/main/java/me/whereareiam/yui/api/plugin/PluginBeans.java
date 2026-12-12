@@ -5,6 +5,11 @@ import me.whereareiam.yui.api.authority.ChannelAccess;
 import me.whereareiam.yui.api.authority.PluginChannelAccess;
 import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.component.PluginLanguagePicker;
+import me.whereareiam.yui.api.deadline.Deadlines;
+import me.whereareiam.yui.api.deadline.PluginDeadlines;
+import me.whereareiam.yui.api.deadline.PluginPrompts;
+import me.whereareiam.yui.api.deadline.Prompts;
+import me.whereareiam.yui.api.scheduler.Scheduler;
 import me.whereareiam.yui.api.service.InteractionService;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -12,7 +17,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
 /**
- * What a plugin's context holds of its own: Yui's services as the plugin uses them, under its id.
+ * What a plugin's context holds of its own: Yui's services as the plugin uses them, under its id. Its
+ * {@link Scheduler} is closed with the context, so the plugin's jobs stop with it.
  */
 @Configuration(proxyBeanMethods = false)
 public class PluginBeans {
@@ -38,5 +44,21 @@ public class PluginBeans {
 		LanguagePicker yui = plugin.getParent().getBean(LanguagePicker.class);
 
 		return new PluginLanguagePicker(extension.descriptor().getId(), yui);
+	}
+
+	@Primary
+	@Bean(destroyMethod = "close")
+	public Scheduler.Scope pluginScheduler(ExtensionContext extension, ApplicationContext plugin) {
+		Scheduler yui = plugin.getParent().getBean(Scheduler.class);
+
+		return yui.scope(extension.descriptor().getId());
+	}
+
+	@Bean
+	@Primary
+	public PluginDeadlines pluginDeadlines(ExtensionContext extension, ApplicationContext plugin) {
+		Deadlines yui = plugin.getParent().getBean(Deadlines.class);
+
+		return new PluginDeadlines(extension.descriptor().getId(), yui);
 	}
 }

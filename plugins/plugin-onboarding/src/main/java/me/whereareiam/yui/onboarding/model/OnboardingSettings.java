@@ -103,13 +103,13 @@ public class OnboardingSettings {
 	}
 
 	/**
-	 * A member who stops answering: reminded after each quiet time, then met by the deadline. Each counts from the
-	 * member's last answer, and both outlive a restart.
+	 * A member who stops answering: reminded after each quiet time, then met by the deadline, when their conversation
+	 * closes. Each counts from the last message or click in the member's conversation, and both outlive a restart.
 	 */
 	@Getter
 	public static class FollowUp {
 		/**
-		 * How long after the last answer each reminder is posted in the member's conversation, in order.
+		 * How long after the last message or click each reminder is posted in the member's conversation, in order.
 		 */
 		private final @NotNull List<Duration> reminders;
 
@@ -130,7 +130,7 @@ public class OnboardingSettings {
 	}
 
 	/**
-	 * How long after the last answer a member has to go on, and what happens after.
+	 * How long after the last message or click a member has to go on, and what happens after.
 	 */
 	@Getter
 	public static class Deadline {

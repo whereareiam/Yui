@@ -39,7 +39,7 @@ public class VerifiedMembers {
 	private final ObjectProvider<OnboardingSettings> settings;
 	private final ApplicationEventPublisher events;
 	private final Atlas atlas;
-	private final Clock clock = Clock.systemUTC();
+	private final Clock clock;
 
 	public boolean isVerified(long member) {
 		return members.existsById(member);

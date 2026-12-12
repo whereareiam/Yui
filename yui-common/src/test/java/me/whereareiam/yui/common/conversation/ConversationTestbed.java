@@ -1,11 +1,11 @@
 package me.whereareiam.yui.common.conversation;
 
 import lombok.Getter;
+import me.whereareiam.yui.api.deadline.InMemoryDeadlines;
+import me.whereareiam.yui.api.deadline.InMemoryPrompts;
 import me.whereareiam.yui.api.message.KeyTextService;
-import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
-import me.whereareiam.yui.api.service.IdleInteractionService;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.common.config.template.ConversationsTemplate;
 import me.whereareiam.yui.common.conversation.closing.ConversationClosing;
@@ -25,12 +25,14 @@ import static org.mockito.Mockito.mock;
 
 /**
  * Yui's conversations put together without Discord or a database: {@code conversations.yml}'s defaults, the database
- * as lists, and the openers a test gives.
+ * as lists, the prompts and deadlines of their closing in memory, and the openers a test gives.
  */
 @Getter
 final class ConversationTestbed {
 	private final Conversations settings = new ConversationsTemplate().supply(new Conversations());
 	private final Kept kept = new Kept();
+	private final InMemoryPrompts prompts = new InMemoryPrompts();
+	private final InMemoryDeadlines deadlines = new InMemoryDeadlines();
 	private final ConversationLedger ledger;
 	private final ConversationMaker maker;
 	private final DefaultConversationService conversations;
@@ -45,8 +47,8 @@ final class ConversationTestbed {
 		StaticApplicationContext events = new StaticApplicationContext();
 		events.refresh();
 		ConversationTranscript transcript = new ConversationTranscript(new RecordingAuditService(), mock(JDA.class), new KeyTextService());
-		ConversationWarning warning = new ConversationWarning(new KeyTextService(), new PlainEmbeds(), new IdleInteractionService());
-		ConversationClosing closing = new ConversationClosing(ledger, transcript, warning, events, clock);
+		ConversationWarning warning = new ConversationWarning(new KeyTextService());
+		ConversationClosing closing = new ConversationClosing(ledger, transcript, warning, prompts, deadlines, events, clock);
 		ConversationUpkeep upkeep = new ConversationUpkeep(ledger, closing);
 		maker = new ConversationMaker(beans.getBeanProvider(Conversations.class), upkeep, clock);
 		conversations = new DefaultConversationService(new ConversationOpeners(List.of(openers)), maker, ledger, closing, events);

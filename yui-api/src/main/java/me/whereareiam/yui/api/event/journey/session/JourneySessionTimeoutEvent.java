@@ -8,7 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import java.time.Duration;
 
 /**
- * Published when a journey session timeout is triggered by timeout lifecycle.
+ * A journey was cancelled because its member did not answer within its {@code JourneyKeys.TIMEOUT_SECONDS}.
  */
 @Getter
 public final class JourneySessionTimeoutEvent extends JourneyEvent {

@@ -4,14 +4,13 @@ import lombok.Getter;
 import me.whereareiam.yui.adapter.command.factory.YuiCommandFactories;
 import me.whereareiam.yui.adapter.command.registration.JDARegistrationHandler;
 import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.scheduler.Scheduler;
 import net.dv8tion.jda.api.JDA;
 import org.incendo.cloud.CloudCapability;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.incendo.cloud.discord.jda6.JDAInteraction;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.concurrent.ScheduledExecutorService;
 
 /**
  * Extension of {@link JDA6CommandManager} that uses {@link Interaction} as the sender type.
@@ -28,7 +27,7 @@ public final class YuiCommandManager extends JDA6CommandManager<Interaction> {
 	public YuiCommandManager(
 			final @NotNull ExecutionCoordinator<Interaction> executionCoordinator,
 			final @NotNull JDAInteraction.InteractionMapper<Interaction> senderMapper,
-			final @NotNull ScheduledExecutorService scheduledExecutorService,
+			final @NotNull Scheduler scheduler,
 			final @NotNull YuiCommandFactories commandFactories,
 			final @NotNull JDA jda
 	) {
@@ -37,7 +36,7 @@ public final class YuiCommandManager extends JDA6CommandManager<Interaction> {
 		// Enable root command deletion support and install a registration type
 		// that can react when Cloud deletes root commands.
 		this.registerCapability(CloudCapability.StandardCapabilities.ROOT_COMMAND_DELETION);
-		this.commandRegistrationHandler(new JDARegistrationHandler(scheduledExecutorService, this, jda));
+		this.commandRegistrationHandler(new JDARegistrationHandler(scheduler, this, jda));
 
 		// Install custom command factory with multilanguage support
 		this.commandFactory(commandFactories.create(this.commandTree()));

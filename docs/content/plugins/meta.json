@@ -18,6 +18,7 @@
     "conversations",
     "dialogs",
     "events",
+    "scheduling",
     "channels",
     "---Data---",
     "tables",

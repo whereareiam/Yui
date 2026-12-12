@@ -89,8 +89,9 @@ public class Conversations {
 	}
 
 	/**
-	 * When a conversation closes: after {@code idle} without messages, or {@code after} it opened, with a warning
-	 * {@code warn} before. A value left out never closes it that way.
+	 * When a conversation closes: after {@code idle} without a message or a click in it, or {@code after} it opened,
+	 * with a warning {@code warn} before. A value left out never closes it that way. Each of {@code remind} after the
+	 * last message or click, a reminder is posted that names when it closes.
 	 */
 	@Getter
 	@Setter
@@ -98,6 +99,7 @@ public class Conversations {
 		private @Nullable Duration idle;
 		private @Nullable Duration after;
 		private @Nullable Duration warn;
+		private @NotNull List<Duration> remind = List.of();
 	}
 
 	/**

@@ -27,6 +27,7 @@ import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.requests.restaction.CacheRestAction;
 import org.springframework.beans.factory.ObjectProvider;
 
+import java.time.Clock;
 import java.util.concurrent.CompletableFuture;
 
 import static org.mockito.Mockito.mock;
@@ -49,7 +50,7 @@ public final class OnboardingTestbed {
 	private final InMemoryJourneyService journeyService = new InMemoryJourneyService();
 	private final InMemoryConversationService conversations;
 	private final OnboardingJourneys journeys;
-	private final AskedMembers asked = new AskedMembers(new Asked());
+	private final AskedMembers asked = new AskedMembers(new Asked(), Clock.systemUTC());
 	private final User user = mock(User.class);
 	private final DefaultOnboardingService service;
 
@@ -58,7 +59,8 @@ public final class OnboardingTestbed {
 	 * @param channel    where every conversation is held
 	 */
 	public OnboardingTestbed(OnboardingSettings onboarding, MessageChannel channel) {
-		VerifiedMembers verified = new VerifiedMembers(members, roles, provider(onboarding), event -> {}, MappedAtlas.empty());
+		VerifiedMembers verified = new VerifiedMembers(members, roles, provider(onboarding), event -> {}, MappedAtlas.empty(),
+				Clock.systemUTC());
 		HomeGuild home = home();
 		InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
 		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());
