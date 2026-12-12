@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     `maven-publish`
     `java-gradle-plugin`
@@ -57,8 +59,10 @@ sourceSets.main {
     resources.srcDir(files(layout.buildDirectory.dir("generated/yui-libraries")).builtBy(writeYuiLibraries))
 }
 
+// A test task takes a few minutes at most; one that waits longer hangs, and fails instead of holding the build.
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    timeout.set(Duration.ofMinutes(10))
     // The test plugins compile messages against the Semantica the processor comes from.
     systemProperty("semantica.version", libs.versions.semantica.get())
 }

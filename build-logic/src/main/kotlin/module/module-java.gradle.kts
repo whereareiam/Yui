@@ -2,6 +2,7 @@ import me.whereareiam.yui.buildlogic.module.catalog
 import me.whereareiam.yui.buildlogic.module.library
 import me.whereareiam.yui.buildlogic.module.version
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import java.time.Duration
 
 plugins {
     `java-library`
@@ -46,8 +47,10 @@ dependencies {
     testRuntimeOnly(catalog.library("junit-platform"))
 }
 
+// A test task takes a few minutes at most; one that waits longer hangs, and fails instead of holding the build.
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    timeout.set(Duration.ofMinutes(10))
     testLogging {
         events("failed", "skipped")
         exceptionFormat = TestExceptionFormat.FULL

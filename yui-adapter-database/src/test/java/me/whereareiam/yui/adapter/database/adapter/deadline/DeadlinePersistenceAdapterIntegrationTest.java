@@ -3,6 +3,7 @@ package me.whereareiam.yui.adapter.database.adapter.deadline;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import me.whereareiam.yui.adapter.database.TestDatabaseConfiguration;
+import me.whereareiam.yui.adapter.database.TestDatabases;
 import me.whereareiam.yui.api.deadline.Deadline;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -11,12 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mariadb.MariaDBContainer;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Instant;
 import java.util.List;
@@ -31,42 +28,28 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @Tag("integration")
 class DeadlinePersistenceAdapterIntegrationTest {
 	@Nested
-	@TestPropertySource(properties = {
-			"test.database.type=H2",
-			"test.database.url=jdbc:h2:mem:yui;DB_CLOSE_DELAY=-1",
-			"test.database.username=sa",
-			"test.database.password="
-	})
 	class OnH2 extends Checks {
+		@DynamicPropertySource
+		static void database(DynamicPropertyRegistry registry) {
+			TestDatabases.h2(registry);
+		}
 	}
 
 	@Nested
 	@Testcontainers(disabledWithoutDocker = true)
 	class OnPostgresql extends Checks {
-		@Container
-		static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.1");
-
 		@DynamicPropertySource
 		static void database(DynamicPropertyRegistry registry) {
-			registry.add("test.database.type", () -> "POSTGRESQL");
-			registry.add("test.database.url", postgres::getJdbcUrl);
-			registry.add("test.database.username", postgres::getUsername);
-			registry.add("test.database.password", postgres::getPassword);
+			TestDatabases.postgresql(registry);
 		}
 	}
 
 	@Nested
 	@Testcontainers(disabledWithoutDocker = true)
 	class OnMariadb extends Checks {
-		@Container
-		static MariaDBContainer mariadb = new MariaDBContainer("mariadb:11.8");
-
 		@DynamicPropertySource
 		static void database(DynamicPropertyRegistry registry) {
-			registry.add("test.database.type", () -> "MARIADB");
-			registry.add("test.database.url", mariadb::getJdbcUrl);
-			registry.add("test.database.username", mariadb::getUsername);
-			registry.add("test.database.password", mariadb::getPassword);
+			TestDatabases.mariadb(registry);
 		}
 	}
 
