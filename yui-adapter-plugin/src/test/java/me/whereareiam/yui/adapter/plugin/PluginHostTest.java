@@ -5,6 +5,7 @@ import me.whereareiam.chassis.testing.ExtensionJar;
 import me.whereareiam.chassis.testing.LeakCheck;
 import me.whereareiam.chassis.type.ExtensionState;
 import me.whereareiam.yui.api.authority.ChannelAccess;
+import me.whereareiam.yui.api.authority.RecordingChannelAccess;
 import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.component.PlainLanguagePicker;
 import me.whereareiam.yui.api.deadline.Deadlines;
@@ -68,7 +69,7 @@ class PluginHostTest {
 		yui = new GenericApplicationContext();
 		yui.registerBean(PluginRegistrations.class, () -> registrations);
 		yui.registerBean(InteractionService.class, IdleInteractionService::new);
-		yui.registerBean(ChannelAccess.class, IdleChannelAccess::new);
+		yui.registerBean(ChannelAccess.class, RecordingChannelAccess::new);
 		yui.registerBean(LanguagePicker.class, () -> new PlainLanguagePicker(List.of()));
 		yui.registerBean(Scheduler.class, () -> new ManualScheduler(Clock.systemUTC()));
 		yui.registerBean(Deadlines.class, InMemoryDeadlines::new);

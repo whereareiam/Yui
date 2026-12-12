@@ -1,9 +1,18 @@
 package me.whereareiam.yui.common.conversation;
 
+import me.whereareiam.conditia.model.Node;
+import me.whereareiam.conditia.model.Requirements;
+import me.whereareiam.yui.api.authority.AccessEntry;
+import me.whereareiam.yui.api.authority.RecordingChannelAccess;
+import me.whereareiam.yui.api.conversation.ChannelConversation;
 import me.whereareiam.yui.api.conversation.Conversation;
 import me.whereareiam.yui.api.conversation.ConversationPart;
+import me.whereareiam.yui.api.conversation.ThreadConversation;
+import me.whereareiam.yui.api.conversation.VoiceConversation;
+import me.whereareiam.yui.api.conversation.config.ChannelOptions;
 import me.whereareiam.yui.api.conversation.config.ClosingTexts;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
+import me.whereareiam.yui.api.conversation.config.VoiceOptions;
 import me.whereareiam.yui.api.deadline.Deadline;
 import me.whereareiam.yui.api.deadline.prompt.AnswererCheck;
 import me.whereareiam.yui.api.deadline.prompt.Answerers;
@@ -11,9 +20,11 @@ import me.whereareiam.yui.api.deadline.prompt.Prompt;
 import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence.Stored;
 import me.whereareiam.yui.api.type.ConversationType;
+import me.whereareiam.yui.api.type.authority.AccessChange;
+import me.whereareiam.yui.api.type.authority.AccessLevel;
 import me.whereareiam.yui.common.conversation.closing.ConversationDeadlineActions;
 import me.whereareiam.yui.common.conversation.open.ConversationOpener;
-import me.whereareiam.yui.common.conversation.open.ConversationVenue;
+import me.whereareiam.yui.common.conversation.venue.ConversationVenue;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,14 +60,16 @@ class DefaultConversationServiceTest {
 	private static final ConversationPart OPENER = ConversationPart.builder("opener").counted(true).transcript(true).build();
 	private static final ConversationPart HELPER = ConversationPart.builder("helper").build();
 
-	private final Opener opener = new Opener();
+	private final Opener opener = new Opener(ConversationType.THREAD);
+	private final Opener voices = new Opener(ConversationType.VOICE);
+	private final Opener channels = new Opener(ConversationType.CHANNEL);
 	private ConversationTestbed testbed;
 	private ConversationTestbed.Kept kept;
 	private DefaultConversationService conversations;
 
 	@BeforeEach
 	void setUp() {
-		testbed = new ConversationTestbed(Clock.fixed(NOON, ZoneOffset.UTC), opener);
+		testbed = new ConversationTestbed(Clock.fixed(NOON, ZoneOffset.UTC), opener, voices, channels);
 		testbed.getSettings().getDefaults().getLimit().setOpen(2);
 		testbed.getSettings().getDefaults().getLimit().setCooldown(null);
 		testbed.getSettings().getDefaults().setVia(List.of(ConversationType.THREAD));
@@ -245,21 +258,104 @@ class DefaultConversationServiceTest {
 		assertTrue(testbed.getDeadlines().all().isEmpty());
 	}
 
+	@Test
+	void aVoiceConversationIsKeptThroughAuthorityAsItsCodeChangesIt() {
+		AccessEntry everyone = new AccessEntry(AccessLevel.VOICE, Requirements.none(), null, null);
+		ConversationOptions options = voice(VoiceOptions.builder().access(List.of(everyone)).build());
+		Conversation conversation = conversations.open("rooms", Map.of(MARA, OPENER), options).join();
+		VoiceConversation room = assertInstanceOf(VoiceConversation.class, conversation);
+		long channel = room.getChannel().getIdLong();
+
+		RecordingChannelAccess.Keep opened = testbed.getChannelAccess().of(channel).orElseThrow();
+		assertEquals("yui:conversations.rooms." + channel, opened.getPath());
+		assertEquals(AccessChange.CHOSEN, opened.getChange());
+		assertEquals(List.of(everyone), opened.getEntries().subList(1, 2));
+		assertEquals(AccessLevel.VOICE, opened.getEntries().getFirst().getLevel());
+		assertEquals(List.of("7"), users(opened.getEntries().getFirst()));
+
+		room.add(INNA, HELPER).join();
+		assertEquals(List.of("7", "9"), users(testbed.getChannelAccess().of(channel).orElseThrow().getEntries().getFirst()));
+		room.access(List.of()).join();
+
+		RecordingChannelAccess.Keep locked = testbed.getChannelAccess().of(channel).orElseThrow();
+		assertEquals(1, locked.getEntries().size());
+		assertEquals(List.of(), room.getAccess());
+	}
+
+	@Test
+	void aChannelConversationLetsItsPeopleWriteAndTakesItsOwnGroupsEntries() {
+		AccessEntry readers = new AccessEntry(AccessLevel.READ, Requirements.none(), null, null);
+		ConversationOptions options = ConversationOptions.builder()
+				.via(List.of(ConversationType.CHANNEL))
+				.channel(ChannelOptions.builder().access(List.of(readers)).build())
+				.voice(VoiceOptions.builder().access(List.of()).build())
+				.build();
+
+		Conversation conversation = conversations.open("tickets", Map.of(MARA, OPENER), options).join();
+		ChannelConversation ticket = assertInstanceOf(ChannelConversation.class, conversation);
+
+		List<AccessEntry> entries = testbed.getChannelAccess().of(ticket.getChannel().getIdLong()).orElseThrow().getEntries();
+		assertEquals(AccessLevel.WRITE, entries.getFirst().getLevel());
+		assertEquals(List.of(readers), ticket.getAccess());
+	}
+
+	@Test
+	void aVoiceConversationTakenUpIsKeptAgainAsACheckedChange() {
+		kept.getStored().add(new Stored(100L, "rooms", ConversationType.VOICE, Map.of(MARA, OPENER), false, NOON));
+		testbed.getLedger().load();
+
+		conversations.resume("rooms", stored -> ConversationOptions.none()).join();
+
+		assertEquals(AccessChange.CHECKED, testbed.getChannelAccess().of(100L).orElseThrow().getChange());
+	}
+
+	@Test
+	void aThreadIsAThreadConversationAndNotKeptThroughAuthority() {
+		assertInstanceOf(ThreadConversation.class, open(Map.of(MARA, OPENER)));
+		assertTrue(testbed.getChannelAccess().keeps().isEmpty());
+	}
+
+	@Test
+	void aMemberLimitOutOfRangeOpensNothing() {
+		CompletionException refused = assertThrows(CompletionException.class,
+				() -> conversations.open("rooms", Map.of(MARA, OPENER), voice(VoiceOptions.builder().limit(100).build())).join());
+
+		assertInstanceOf(IllegalArgumentException.class, refused.getCause());
+		assertEquals(0, voices.opened);
+	}
+
+	// The user ids of an entry's "- user: [...]".
+	private static List<String> users(AccessEntry entry) {
+		Node.Mapping line = (Node.Mapping) entry.getRequires().getConditions().items().getFirst();
+		Node.Sequence users = (Node.Sequence) line.entries().get("user");
+
+		return users.items().stream().map(user -> ((Node.Scalar) user).text()).toList();
+	}
+
+	private static ConversationOptions voice(VoiceOptions voice) {
+		return ConversationOptions.builder().via(List.of(ConversationType.VOICE)).voice(voice).build();
+	}
+
 	private Conversation open(Map<Long, ConversationPart> people) {
 		return conversations.open("tickets", people, ConversationOptions.none()).join();
 	}
 
-	// Opens and takes up threads without Discord; a kept one is gone when the test says so.
+	// Opens and takes up conversations of its type without Discord; a kept one is gone when the test says so.
 	private static final class Opener implements ConversationOpener {
+		private final ConversationType type;
 		private final List<Long> admitted = new ArrayList<>();
 		private boolean gone;
 		private boolean closed;
 		private int opened;
 		private long channels = 100L;
 
+		private Opener(ConversationType type) {
+			this.type = type;
+		}
+
 		@Override
 		public ConversationType type() {
-			return ConversationType.THREAD;
+			return type;
 		}
 
 		@Override
@@ -280,7 +376,7 @@ class DefaultConversationServiceTest {
 			MessageChannel channel = mock(MessageChannel.class);
 			when(channel.getIdLong()).thenReturn(id);
 
-			return new ConversationVenue(channel, ConversationType.THREAD,
+			return new ConversationVenue(channel, type,
 					user -> {
 						admitted.add(user);
 						return CompletableFuture.completedFuture(null);

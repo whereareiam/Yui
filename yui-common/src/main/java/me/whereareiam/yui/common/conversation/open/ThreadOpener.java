@@ -9,6 +9,7 @@ import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
+import me.whereareiam.yui.common.conversation.venue.ConversationVenue;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
@@ -47,12 +48,12 @@ public class ThreadOpener implements ConversationOpener {
 			@NotNull Map<Long, ConversationPart> people,
 			@NotNull ConversationSetup setup
 	) {
-		ChannelRef parentRef = setup.getParent();
+		ChannelRef parentRef = setup.getPlacement().getThread().getParent();
 		TextChannel parent = parentRef == null ? null : jda.getTextChannelById(atlas.id(parentRef));
 		if (parent == null)
 			return CompletableFuture.failedFuture(new IllegalStateException("No text channel " + parentRef + " to make threads under"));
 
-		Conversations.Thread thread = config.getObject().getTypes().getThread();
+		Conversations.ThreadKind thread = config.getObject().getTypes().getThread();
 		String name = Objects.requireNonNullElse(setup.getTexts().getName(), purpose);
 
 		return parent.createThreadChannel(name, true)
@@ -106,7 +107,7 @@ public class ThreadOpener implements ConversationOpener {
 		return greeting.isEmpty() ? CompletableFuture.completedFuture(null) : channel.sendMessage(greeting).submit();
 	}
 
-	private static ThreadChannel.AutoArchiveDuration archive(Conversations.Thread thread) {
+	private static ThreadChannel.AutoArchiveDuration archive(Conversations.ThreadKind thread) {
 		int minutes = (int) (thread.getArchive().getSeconds() / 60);
 
 		return ThreadChannel.AutoArchiveDuration.fromKey(minutes);

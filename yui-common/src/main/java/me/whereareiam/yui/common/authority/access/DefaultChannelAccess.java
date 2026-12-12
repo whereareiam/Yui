@@ -4,10 +4,13 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.authority.ChannelAccess;
 import me.whereareiam.yui.api.type.authority.AccessChange;
+import net.dv8tion.jda.api.Permission;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
@@ -20,6 +23,15 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 public class DefaultChannelAccess implements ChannelAccess {
+	/**
+	 * What Yui keeps for itself on every channel it keeps, so it can go on managing it; a channel Yui makes for Authority
+	 * to keep starts with it.
+	 */
+	public static final @NotNull Set<Permission> SELF = Collections.unmodifiableSet(EnumSet.of(
+			Permission.VIEW_CHANNEL, Permission.MANAGE_CHANNEL, Permission.MANAGE_PERMISSIONS,
+			Permission.MESSAGE_SEND, Permission.MESSAGE_EMBED_LINKS, Permission.MESSAGE_HISTORY
+	));
+
 	private final @NotNull KeptChannels kept;
 	private final @NotNull AccessChecks checks;
 	private final @NotNull AccessWriter writer;

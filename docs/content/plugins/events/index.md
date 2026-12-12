@@ -24,6 +24,7 @@ Changes to what Yui knows about a member publish two events: one before, named i
 | `FluctlightClearedEvent` | a member's profile is cleared (`/yui clear`) |
 | `FactChangedEvent` | a fact about a member changed: Yui's languages, or a plugin's own fact, see [Roles from facts](../facts/index.md) |
 | `ConversationOpenedEvent`, `ConversationClosedEvent` | a [conversation](../conversations/index.md) opens or closes, with why it closed |
+| `ConversationVoiceJoinedEvent`, `ConversationVoiceLeftEvent` | a member joins or leaves a voice [conversation](../conversations/index.md)'s channel, with the `VoiceConversation` |
 | `JourneyCompletedEvent`, `JourneyCancelledEvent`, `JourneyFailedEvent` | a journey ends |
 | `JourneySessionTimeoutEvent` | a journey was cancelled after its member did not answer for its `JourneyKeys.TIMEOUT_SECONDS`, counted from their last answer and kept over a restart |
 | `MemberVerifiedEvent` (Onboarding) | a member finished onboarding |

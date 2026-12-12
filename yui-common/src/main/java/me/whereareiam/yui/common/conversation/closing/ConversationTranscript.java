@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.service.AuditService;
 import me.whereareiam.yui.api.type.AuditCategory;
-import me.whereareiam.yui.common.conversation.OpenConversation;
+import me.whereareiam.yui.common.conversation.held.OpenConversation;
 import me.whereareiam.yui.common.message.ConversationMessages;
 import me.whereareiam.yui.common.message.GeneratedConversationMessages;
 import net.dv8tion.jda.api.JDA;

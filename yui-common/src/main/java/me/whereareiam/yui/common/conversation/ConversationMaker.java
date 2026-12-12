@@ -5,7 +5,9 @@ import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
-import me.whereareiam.yui.common.conversation.open.ConversationVenue;
+import me.whereareiam.yui.common.conversation.held.OpenConversation;
+import me.whereareiam.yui.common.conversation.held.OpenThread;
+import me.whereareiam.yui.common.conversation.venue.ConversationVenue;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -34,7 +36,19 @@ public class ConversationMaker {
 			@NotNull ConversationVenue venue,
 			@NotNull ConversationSetup setup
 	) {
-		return new OpenConversation(new OpenConversation.Start(purpose, people, clock.instant(), false), venue, setup, upkeep);
+		return OpenConversation.of(start(purpose, people), venue, setup, upkeep);
+	}
+
+	/**
+	 * @return a closed thread opened again
+	 */
+	@NotNull OpenThread reopened(
+			@NotNull String purpose,
+			@NotNull Map<Long, ConversationPart> people,
+			@NotNull ConversationVenue venue,
+			@NotNull ConversationSetup setup
+	) {
+		return new OpenThread(start(purpose, people), venue, setup, upkeep);
 	}
 
 	@NotNull OpenConversation kept(
@@ -45,6 +59,10 @@ public class ConversationMaker {
 		OpenConversation.Start start = new OpenConversation.Start(stored.getPurpose(), stored.getPeople(), stored.getOpenedAt(),
 				stored.isClosingPaused());
 
-		return new OpenConversation(start, venue, setup, upkeep);
+		return OpenConversation.of(start, venue, setup, upkeep);
+	}
+
+	private OpenConversation.Start start(String purpose, Map<Long, ConversationPart> people) {
+		return new OpenConversation.Start(purpose, people, clock.instant(), false);
 	}
 }

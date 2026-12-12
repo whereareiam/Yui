@@ -29,11 +29,6 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 class AccessWriter {
-	private static final Set<Permission> SELF = EnumSet.of(
-			Permission.VIEW_CHANNEL, Permission.MANAGE_CHANNEL, Permission.MANAGE_PERMISSIONS,
-			Permission.MESSAGE_SEND, Permission.MESSAGE_EMBED_LINKS, Permission.MESSAGE_HISTORY
-	);
-
 	private final @NotNull AuthorityPersistence persistence;
 	private final @NotNull PendingQueue pending;
 
@@ -135,9 +130,9 @@ class AccessWriter {
 
 	private static boolean keepSelf(IPermissionContainerManager<?, ?> manager, IPermissionContainer container, Member self) {
 		PermissionOverride now = container.getPermissionOverride(self);
-		if (now != null && now.getAllowed().containsAll(SELF)) return false;
+		if (now != null && now.getAllowed().containsAll(DefaultChannelAccess.SELF)) return false;
 
-		EnumSet<Permission> allow = EnumSet.copyOf(SELF);
+		EnumSet<Permission> allow = EnumSet.copyOf(DefaultChannelAccess.SELF);
 		if (now != null) allow.addAll(now.getAllowed());
 		manager.putMemberPermissionOverride(self.getIdLong(), allow, EnumSet.noneOf(Permission.class));
 

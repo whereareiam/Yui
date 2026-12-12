@@ -2,7 +2,6 @@ package me.whereareiam.yui.api.conversation.config;
 
 import lombok.Builder;
 import lombok.Value;
-import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.type.ConversationType;
@@ -12,15 +11,22 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * What one call to {@link ConversationService#open} changes for its own use case.
- * Everything left out comes from the {@code defaults} of {@code conversations.yml}; a close, limit or transcript
- * given here replaces the default one as a whole.
+ * What one call to {@link ConversationService#open} changes for its own use case: what every type shares, and a group
+ * for each type that is read when that type is tried. Everything left out comes from the {@code defaults} of
+ * {@code conversations.yml}: a close, limit or transcript given here replaces the default one as a whole, and a type's
+ * group replaces the file's group of that type field by field, each field it leaves out being the file's.
  *
  * <pre>{@code
  * conversations.open("onboarding", List.of(memberId), ConversationOptions.builder()
  *         .via(List.of(ConversationType.THREAD, ConversationType.DIRECT))
- *         .parent(verifyChannelId)
+ *         .thread(ThreadOptions.builder().parent(verifyChannelId).build())
  *         .texts(new ConversationOptions.Texts("onboarding-" + member.getEffectiveName(), welcome, null))
+ *         .build());
+ *
+ * conversations.open("rooms", Map.of(ownerId, OWNER), ConversationOptions.builder()
+ *         .via(List.of(ConversationType.VOICE))
+ *         .voice(VoiceOptions.builder().category(CategoryRef.of("rooms")).limit(5).access(everyone).build())
+ *         .texts(new ConversationOptions.Texts(owner.getEffectiveName() + "'s room", null, null))
  *         .build());
  * }</pre>
  */
@@ -28,12 +34,29 @@ import java.util.List;
 @Builder
 public class ConversationOptions {
 	@Nullable List<ConversationType> via;
-	@Nullable ChannelRef parent;
 	@Nullable Boolean mention;
 	@Nullable List<RoleRef> staff;
 	Conversations.@Nullable Close close;
 	Conversations.@Nullable Limit limit;
 	Conversations.@Nullable Transcript transcript;
+
+	/**
+	 * What it changes when it opens as a private thread.
+	 */
+	@Builder.Default
+	@NotNull ThreadOptions thread = ThreadOptions.none();
+
+	/**
+	 * What it changes when it opens as a temporary text channel.
+	 */
+	@Builder.Default
+	@NotNull ChannelOptions channel = ChannelOptions.none();
+
+	/**
+	 * What it changes when it opens as a temporary voice channel.
+	 */
+	@Builder.Default
+	@NotNull VoiceOptions voice = VoiceOptions.none();
 
 	/**
 	 * What the members read of the conversation; none unless given.
