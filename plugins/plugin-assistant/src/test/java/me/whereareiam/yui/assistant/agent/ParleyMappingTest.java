@@ -91,6 +91,19 @@ class ParleyMappingTest {
 		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.parts(knowledge, Path.of("/data")));
 	}
 
+	@Test
+	void aFolderSourceOutsideThePluginsFolder_IsRefused() {
+		for (String path : List.of("/etc", "../../secrets", ".")) {
+			SourceEntry outside = new SourceEntry();
+			outside.setName("notes");
+			outside.setFiles(path);
+			KnowledgeEntry knowledge = new KnowledgeEntry();
+			knowledge.setSources(List.of(outside));
+
+			assertThrows(IllegalArgumentException.class, () -> ParleyMapping.parts(knowledge, Path.of("/data/assistant")), path);
+		}
+	}
+
 	private static AgentEntry entry(AgentMode mode) {
 		AgentEntry entry = new AgentEntry();
 		entry.setMode(mode);

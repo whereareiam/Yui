@@ -87,7 +87,8 @@ public final class ParleyMapping {
 	 * @param entry  its {@code knowledge}
 	 * @param folder the plugin's folder, which a source's {@code files} is relative to
 	 * @return the parts
-	 * @throws IllegalArgumentException when a source names neither or both of a repository and a folder
+	 * @throws IllegalArgumentException when a source names neither or both of a repository and a folder, or a folder outside
+	 *                                  the plugin's own
 	 */
 	public static @NotNull List<SandboxPart> parts(@NotNull KnowledgeEntry entry, @NotNull Path folder) {
 		return entry.getSources().stream().map(source -> new SandboxPart(source(source, folder), source.getInclude())).toList();
@@ -97,7 +98,7 @@ public final class ParleyMapping {
 		if ((source.getGit() == null) == (source.getFiles() == null))
 			throw new IllegalArgumentException("The knowledge source " + source.getName() + " needs either git or files, not both or "
 					+ "neither");
-		if (source.getFiles() != null) return new FilesSource(source.getName(), folder.resolve(source.getFiles()));
+		if (source.getFiles() != null) return new FilesSource(source.getName(), inside(folder, source));
 
 		return new GitSource(GitSettings.builder()
 				.name(source.getName())
@@ -105,6 +106,17 @@ public final class ParleyMapping {
 				.ref(source.getRef())
 				.token(source.getToken())
 				.build());
+	}
+
+	// A folder source lies in the plugin's folder, so a mistyped path cannot hand the agent other files of the machine.
+	private static Path inside(Path folder, SourceEntry source) {
+		Path root = folder.toAbsolutePath().normalize();
+		Path files = root.resolve(source.getFiles()).normalize();
+		if (!files.startsWith(root) || files.equals(root))
+			throw new IllegalArgumentException("The knowledge source " + source.getName() + " names " + source.getFiles()
+					+ ", which does not lie inside plugins/assistant/");
+
+		return files;
 	}
 
 	private static ProviderSettings provider(String name, ProviderEntry entry) {

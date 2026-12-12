@@ -31,12 +31,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
- * Finds the agent that answers a message and runs its answer off Discord's thread, posting it as a reply. The limits
- * come first; text files attached are read; an answer longer than a message is posted in several, and nobody is
- * pinged by it. When no model could answer, an addressed agent says so in the member's language, and a listening one
- * stays silent.
+ * Finds the agent that answers a message and runs its answer off Discord's thread, posting it as a reply. The
+ * limits come first; text files attached are read; Yui shows that she is typing until the answer is posted, however
+ * long the model takes; an answer longer than a message is posted in several, and nobody is pinged by it. When no
+ * model could answer, an addressed agent says so in the member's language, and a listening one stays silent.
  */
 @Slf4j
 @Component
@@ -49,8 +52,19 @@ public class Replier {
 
 	private static final AssistantMessages MESSAGES = new GeneratedAssistantMessages();
 
+	/**
+	 * How often the typing indicator is sent again while an answer runs; Discord shows it for about ten seconds.
+	 */
+	static final long TYPING_SECONDS = 8;
+
 	private final ExecutorService answers = Executors.newFixedThreadPool(4, runnable -> {
 		Thread thread = new Thread(runnable, "yui-assistant-answers");
+		thread.setDaemon(true);
+
+		return thread;
+	});
+	private final ScheduledExecutorService typing = Executors.newSingleThreadScheduledExecutor(runnable -> {
+		Thread thread = new Thread(runnable, "yui-assistant-typing");
 		thread.setDaemon(true);
 
 		return thread;
@@ -76,6 +90,7 @@ public class Replier {
 	@PreDestroy
 	void stop() {
 		answers.shutdownNow();
+		typing.shutdownNow();
 	}
 
 	private void run(Message message, Addressing.Address address, Duration quiet) {
@@ -94,7 +109,9 @@ public class Replier {
 			}
 		}
 
-		if (!address.isListening()) message.getChannel().sendTyping().queue();
+		ScheduledFuture<?> typed = address.isListening()
+				? null
+				: typing.scheduleAtFixedRate(() -> message.getChannel().sendTyping().queue(), 0, TYPING_SECONDS, TimeUnit.SECONDS);
 		try {
 			BoundFeatures bound = features.of(agent, message, Addressing.heard(message, quiet));
 			Reply reply = agent.agent(bound.getFeatures()).respond(exchange(message, address));
@@ -108,6 +125,8 @@ public class Replier {
 			log.warn("[Assistant] {} could not answer: {}", agent.getName(), failure.getMessage());
 			String unavailable = texts.resolve(MESSAGES.unavailable(), message.getAuthor().getIdLong());
 			if (!address.isListening()) send(message, List.of(unavailable), null);
+		} finally {
+			if (typed != null) typed.cancel(false);
 		}
 	}
 

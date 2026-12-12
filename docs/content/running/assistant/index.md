@@ -196,7 +196,7 @@ With `standing`, an agent regards each member by points between `lowest` and `hi
 With `knowledge`, an agent reads a prepared folder, its **sandbox**, with tools that list, search and read files there; it never reaches anything outside it, and nothing is fetched while it answers. The sandbox is in `plugins/assistant/sandbox/<agent>/` and is filled from its `sources`:
 
 - `git` and `ref`: a repository at a branch or tag, without its history. A private repository needs `token: "${VARIABLE}"`.
-- `files`: a folder in `plugins/assistant/`, such as `notes/helper`, for notes and instructions meant for the agent alone.
+- `files`: a folder in `plugins/assistant/`, such as `notes/helper`, for notes and instructions meant for the agent alone. A path outside `plugins/assistant/` stops the plugin, so no other file of the machine can reach an agent.
 
 `include` keeps only the files its patterns match (every file without it). `prompt-files` are put into the agent's instructions whole, such as a page of its own rules. The sandbox is filled once when the agent first starts, again every `refresh` if given, and on `/assistant sync <agent>`. While it is filled anew the agent keeps reading the old one, and when a source fails, the old one stays.
 
