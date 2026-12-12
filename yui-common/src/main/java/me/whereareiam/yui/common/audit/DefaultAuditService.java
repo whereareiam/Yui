@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.audit;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.persistence.core.AuditPersistence;
@@ -38,6 +39,7 @@ public class DefaultAuditService implements AuditService {
 	private final @NotNull ObjectProvider<Settings> settings;
 	private final @NotNull JDA jda;
 	private final @NotNull Clock clock;
+	private final @NotNull Atlas atlas;
 
 	@Override
 	public @NotNull CompletableFuture<Void> audit(
@@ -105,6 +107,6 @@ public class DefaultAuditService implements AuditService {
 
 	@Override
 	public @NotNull Optional<String> channel(@NotNull AuditCategory category, @NotNull String entry) {
-		return trail.getObject().channel(category, entry).filter(channel -> !channel.isBlank());
+		return trail.getObject().channel(category, entry).map(channel -> String.valueOf(atlas.id(channel)));
 	}
 }

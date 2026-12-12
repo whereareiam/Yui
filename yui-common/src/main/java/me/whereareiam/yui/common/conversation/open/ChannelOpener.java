@@ -1,6 +1,7 @@
 package me.whereareiam.yui.common.conversation.open;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
@@ -42,6 +43,7 @@ public class ChannelOpener implements ConversationOpener {
 
 	private final @NotNull JDA jda;
 	private final @NotNull ObjectProvider<Conversations> config;
+	private final @NotNull Atlas atlas;
 
 	@Override
 	public ConversationType type() {
@@ -72,18 +74,21 @@ public class ChannelOpener implements ConversationOpener {
 		return CompletableFuture.completedFuture(conversation(stored.getPurpose(), stored.getMembers(), setup, channel));
 	}
 
-	private List<String> categories() {
-		return config.getObject().getTypes().getChannel().getCategories();
+	// Every category a configured name stands for, in order.
+	private List<Long> categories() {
+		return config.getObject().getTypes().getChannel().getCategories().stream()
+				.flatMap(category -> atlas.ids(category).stream())
+				.toList();
 	}
 
-	private static CompletableFuture<TextChannel> create(Category category, String purpose, Set<Long> members, ConversationSetup setup) {
+	private CompletableFuture<TextChannel> create(Category category, String purpose, Set<Long> members, ConversationSetup setup) {
 		Guild guild = category.getGuild();
 		ChannelAction<TextChannel> action = category.createTextChannel(Objects.requireNonNullElse(setup.getTexts().getName(), purpose))
 				.addPermissionOverride(guild.getPublicRole(), null, EnumSet.of(Permission.VIEW_CHANNEL));
 		for (long member : members)
 			action = action.addMemberPermissionOverride(member, SPEAK, null);
 
-		for (String staff : setup.getStaff()) {
+		for (long staff : setup.getStaff().stream().flatMap(role -> atlas.ids(role).stream()).toList()) {
 			Role role = guild.getRoleById(staff);
 			if (role != null) action = action.addPermissionOverride(role, SPEAK, null);
 		}

@@ -2,6 +2,8 @@ package me.whereareiam.yui.api.conversation.config;
 
 import lombok.Builder;
 import lombok.Value;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.type.ConversationType;
 import org.jetbrains.annotations.NotNull;
@@ -26,9 +28,9 @@ import java.util.List;
 @Builder
 public class ConversationOptions {
 	@Nullable List<ConversationType> via;
-	@Nullable String parent;
+	@Nullable ChannelRef parent;
 	@Nullable Boolean mention;
-	@Nullable List<String> staff;
+	@Nullable List<RoleRef> staff;
 	Conversations.@Nullable Close close;
 	Conversations.@Nullable Limit limit;
 	Conversations.@Nullable Transcript transcript;

@@ -30,6 +30,7 @@ body:
     attributes:
       label: Area
       options:
+        - Atlas
         - Audit
         - Commands
         - Configuration

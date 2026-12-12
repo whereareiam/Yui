@@ -3,6 +3,7 @@ package me.whereareiam.yui.posts.model;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.posts.api.type.PostKind;
 import me.whereareiam.yui.posts.api.type.PostStyle;
@@ -30,7 +31,10 @@ import org.jetbrains.annotations.Nullable;
  */
 @Getter
 public class PostSettings {
-	private final @NotNull String channel;
+	/**
+	 * The channel it is posted in, an Atlas name or an id.
+	 */
+	private final @NotNull ChannelRef channel;
 	private final @NotNull PostKind kind;
 
 	/**
@@ -44,7 +48,7 @@ public class PostSettings {
 
 	@JsonCreator
 	public PostSettings(
-			@JsonProperty("channel") @NotNull String channel,
+			@JsonProperty("channel") @NotNull ChannelRef channel,
 			@JsonProperty("kind") @Nullable PostKind kind,
 			@JsonProperty("translate") boolean translate,
 			@JsonProperty("style") @Nullable PostStyle style,

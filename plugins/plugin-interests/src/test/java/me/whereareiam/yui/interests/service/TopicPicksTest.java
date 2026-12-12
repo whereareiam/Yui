@@ -1,5 +1,7 @@
 package me.whereareiam.yui.interests.service;
 
+import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.service.HeldFactRoles;
 import me.whereareiam.yui.api.service.HeldFactRoles.Held;
 import me.whereareiam.yui.interests.entity.TopicPickEntity;
@@ -30,11 +32,11 @@ class TopicPicksTest {
 	void setUp() {
 		repository = new InMemoryTopicPickRepository();
 		roles = new HeldFactRoles();
-		Topics topics = new Topics(Map.of("development", new Topic("1"), "minecraft", new Topic("2")));
+		Topics topics = new Topics(Map.of("development", new Topic(RoleRef.of("1")), "minecraft", new Topic(RoleRef.of("2"))));
 		ObjectProvider<Topics> provider = mock(ObjectProvider.class);
 		when(provider.getObject()).thenReturn(topics);
 
-		picks = new TopicPicks(repository, roles, provider);
+		picks = new TopicPicks(repository, roles, provider, MappedAtlas.empty());
 	}
 
 	@Test

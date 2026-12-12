@@ -2,6 +2,9 @@ package me.whereareiam.yui.api.model.config;
 
 import lombok.Getter;
 import lombok.Setter;
+import me.whereareiam.yui.api.atlas.ref.CategoryRef;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.ConversationType;
 import org.jetbrains.annotations.NotNull;
@@ -56,7 +59,7 @@ public class Conversations {
 	@Setter
 	public static class Thread {
 		private boolean enabled;
-		private @Nullable String parent;
+		private @Nullable ChannelRef parent;
 		private @NotNull Duration archive;
 		private boolean invitable;
 	}
@@ -68,7 +71,7 @@ public class Conversations {
 	@Setter
 	public static class Channel {
 		private boolean enabled;
-		private @NotNull List<String> categories;
+		private @NotNull List<CategoryRef> categories;
 	}
 
 	/**
@@ -79,7 +82,7 @@ public class Conversations {
 	public static class Defaults {
 		private @NotNull List<ConversationType> via;
 		private boolean mention;
-		private @NotNull List<String> staff;
+		private @NotNull List<RoleRef> staff;
 		private @NotNull Close close;
 		private @NotNull Limit limit;
 		private @NotNull Transcript transcript;

@@ -31,6 +31,8 @@ public interface CommandMessages {
 
 	@NotNull Audit audit();
 
+	@NotNull AtlasMessages atlas();
+
 	interface Main {
 		@Default("The main command for the bot. In most cases, it is used as a prefix for other commands.")
 		@NotNull Message description();

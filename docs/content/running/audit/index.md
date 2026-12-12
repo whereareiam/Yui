@@ -8,9 +8,9 @@ The audit trail records what happens: members joining and leaving, roles given f
 ```yaml
 categories:
   members:
-    channel: "123456789012345678"
+    channel: audit
   system:
-    channel: "123456789012345679"
+    channel: logs
 entries:
   member.leave: off
   onboarding.failed: system
@@ -19,7 +19,7 @@ store:
   keep: 90d
 ```
 
-- A category without a channel is not posted.
+- A category's `channel` is an [Atlas](../atlas/index.md) name or its id; a category without one is not posted.
 - `entries` sends one entry to another category's channel, or `off`.
 - `store` keeps entries in the database for `keep`, also those without a channel, and `/yui audit [entry]` searches them, newest first.
 

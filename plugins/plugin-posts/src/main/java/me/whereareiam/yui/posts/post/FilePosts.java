@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.Registry;
 import me.whereareiam.yui.api.Reloadable;
+import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.posts.Posts;
 import me.whereareiam.yui.posts.api.model.Post;
 import me.whereareiam.yui.posts.config.PostFilesProvider;
@@ -33,6 +34,7 @@ public class FilePosts implements Reloadable {
 	private final @NotNull DefaultPostService posts;
 	private final @NotNull PostMessageRepository repository;
 	private final @NotNull Registry<Reloadable> reloadables;
+	private final @NotNull Atlas atlas;
 
 	@PostConstruct
 	void register() {
@@ -67,12 +69,12 @@ public class FilePosts implements Reloadable {
 		log.info("[Posts] Keeping {} posts of posts/", names.size());
 	}
 
-	private static Post post(String path, String name, PostSettings settings) {
+	private Post post(String path, String name, PostSettings settings) {
 		String texts = Posts.ID + ".posts." + path.replace('/', '.') + "." + name;
 
 		return Post.builder()
 				.id(name)
-				.channel(Long.parseLong(settings.getChannel()))
+				.channel(atlas.id(settings.getChannel()))
 				.kind(settings.getKind())
 				.translate(settings.isTranslate())
 				.style(settings.getStyle())

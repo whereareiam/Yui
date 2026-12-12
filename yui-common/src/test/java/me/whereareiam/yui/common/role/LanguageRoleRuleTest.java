@@ -1,5 +1,7 @@
 package me.whereareiam.yui.common.role;
 
+import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.event.fluctlight.FluctlightClearedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageAddedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageRemovedEvent;
@@ -45,7 +47,7 @@ class LanguageRoleRuleTest {
 			protected Languages load() {
 				return languages;
 			}
-		});
+		}, MappedAtlas.empty());
 	}
 
 	@Test
@@ -115,7 +117,7 @@ class LanguageRoleRuleTest {
 
 	private static Language language(String role) {
 		Language language = new Language();
-		language.setRoleId(role);
+		language.setRole(RoleRef.of(role));
 
 		return language;
 	}

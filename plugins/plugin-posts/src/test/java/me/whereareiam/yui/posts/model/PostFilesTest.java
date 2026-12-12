@@ -1,5 +1,7 @@
 package me.whereareiam.yui.posts.model;
 
+import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.config.ConfiguraReader;
@@ -25,7 +27,7 @@ class PostFilesTest {
 	@TempDir
 	Path folder;
 
-	private final ConfiguraReader reader = new ConfiguraReader(ConfiguraConfiguration.build(ConfigurationType.YAML));
+	private final ConfiguraReader reader = new ConfiguraReader(ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty));
 
 	@Test
 	void post_TakesItsSettingsAndTheDefaults() throws IOException {
@@ -84,6 +86,6 @@ class PostFilesTest {
 	}
 
 	private static PostSettings settings() {
-		return new PostSettings("1", null, false, null, null);
+		return new PostSettings(ChannelRef.of("1"), null, false, null, null);
 	}
 }

@@ -12,12 +12,12 @@ Every file in `plugins/posts/posts/` holds any number of posts, by name. Group t
 ```yaml
 # plugins/posts/posts/server.yml
 rules:
-  channel: "123456789012345680"
+  channel: rules
   kind: kept
   translate: true
 
 chat-guide:
-  channel: "123456789012345681"
+  channel: chat
   kind: newest
   style: info
   newest:
@@ -27,7 +27,7 @@ chat-guide:
 
 | Setting | Means | Default |
 | --- | --- | --- |
-| `channel` | The channel, by id. | needed |
+| `channel` | The channel, an [Atlas](../atlas/index.md) name or its id. | needed |
 | `kind` | `kept`: one message, edited in place. `newest`: kept at the bottom of a channel people talk in. | `kept` |
 | `translate` | Adds **Read in my language**, which shows the post to a member in their language, in a reply only they see. | `false` |
 | `style` | An embed of `style/embeds.yml`: `primary`, `secondary`, `success`, `warning`, `error` or `info`. | `primary` |

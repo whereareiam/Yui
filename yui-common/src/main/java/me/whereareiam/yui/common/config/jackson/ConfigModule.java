@@ -11,6 +11,13 @@ import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.databind.ser.std.StdKeySerializers;
 import com.fasterxml.jackson.databind.ser.std.StdScalarSerializer;
 import me.whereareiam.conditia.model.Requirements;
+import me.whereareiam.yui.api.atlas.Atlas;
+import me.whereareiam.yui.api.atlas.AtlasRef;
+import me.whereareiam.yui.api.atlas.ref.CategoryRef;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.atlas.ref.EmojiRef;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
+import me.whereareiam.yui.api.atlas.ref.UserRef;
 import me.whereareiam.yui.api.model.config.Audiences;
 import me.whereareiam.yui.api.model.config.audit.AuditRoute;
 import me.whereareiam.yui.api.model.config.languages.Language;
@@ -23,6 +30,7 @@ import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.api.type.update.UpdateWarning;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
+import org.jetbrains.annotations.NotNull;
 
 import java.awt.Color;
 import java.io.IOException;
@@ -30,18 +38,24 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
- * Yui's value types as configuration files write them: a {@link Duration} as {@code 1h30m}, a {@link Color} as
+ * Yui's value types as configuration files write them: a role, channel, category, user or emoji as an Atlas name or an
+ * id, checked against Atlas when the file is read; a {@link Duration} as {@code 1h30m}, a {@link Color} as
  * {@code #B57E3F}, a {@link DiscordLocale} as its tag ({@code en-US}), the updater's choices in camel case
  * ({@code devBuilds}). A list may also be written as its one value, and text may name environment variables
  * ({@code "${DISCORD_TOKEN}"}), which are read when the file is.
  */
 public final class ConfigModule extends SimpleModule {
-	public ConfigModule() {
+	/**
+	 * @param atlas the Atlas references are checked against when a file is read
+	 */
+	public ConfigModule(@NotNull Supplier<Atlas> atlas) {
 		super("yui-config");
 
 		registerScalars();
+		registerReferences(atlas);
 		registerEnums();
 		registerDocuments();
 	}
@@ -63,6 +77,24 @@ public final class ConfigModule extends SimpleModule {
 		scalar(String.class, EnvironmentText::resolve, Function.identity());
 		scalar(StyleColor.class, StyleColor::parse, StyleColor::toString);
 		scalar(AuditRoute.class, AuditRouteMapper::read, AuditRouteMapper::write);
+	}
+
+	private void registerReferences(Supplier<Atlas> atlas) {
+		reference(RoleRef.class, RoleRef::of, atlas);
+		reference(ChannelRef.class, ChannelRef::of, atlas);
+		reference(CategoryRef.class, CategoryRef::of, atlas);
+		reference(UserRef.class, UserRef::of, atlas);
+		reference(EmojiRef.class, EmojiRef::of, atlas);
+	}
+
+	private <T extends AtlasRef> void reference(Class<T> type, Function<String, T> make, Supplier<Atlas> atlas) {
+		addDeserializer(type, new AtlasRefDeserializer<>(type, make, atlas, true));
+		addSerializer(type, new StdScalarSerializer<>(type) {
+			@Override
+			public void serialize(T value, JsonGenerator generator, SerializerProvider provider) throws IOException {
+				generator.writeString(value.getText());
+			}
+		});
 	}
 
 	private void registerEnums() {

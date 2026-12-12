@@ -1,5 +1,6 @@
 package me.whereareiam.yui.onboarding.service;
 
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.service.HeldFactRoles;
@@ -29,7 +30,7 @@ import static org.mockito.Mockito.when;
 class DefaultOnboardingServiceTest {
 	private static final long MEMBER = OnboardingTestbed.MEMBER;
 	private static final long MODERATOR = 7L;
-	private static final String VERIFIED_ROLE = "9";
+	private static final RoleRef VERIFIED_ROLE = RoleRef.of("9");
 
 	private InMemoryVerifiedMemberRepository members;
 	private HeldFactRoles roles;

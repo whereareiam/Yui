@@ -17,7 +17,7 @@ follow-up:
     enabled: true
     after: 1d
     action: kick
-verified-role: "123456789012345678"
+verified-role: verified
 ```
 
 | Setting | Meaning |
@@ -27,7 +27,7 @@ verified-role: "123456789012345678"
 | `earlier-members` | the members who were there before and never finished: `ask-once` starts onboarding once for each of them, at the first start of Yui that finds them, and never again; `leave` leaves them to a trigger or `/yui verify` |
 | `follow-up.reminders` | how long after the member's last answer each reminder is posted in their conversation, in order |
 | `follow-up.deadline` | `after` that long without an answer, the onboarding ends; `action: kick` kicks the member, `nothing` leaves them unverified |
-| `verified-role` | the role verified members hold |
+| `verified-role` | the role verified members hold, an [Atlas](../atlas/index.md) name or its id |
 
 An onboarding outlives a restart of Yui. Its conversation stays open, and the member carries on at the step they were on, on the same message, without a new one. Reminders and the deadline count from the member's last answer across the restart, and no reminder is sent twice. Stopping the plugin with `/plugin` puts its onboardings aside the same way; they carry on when it starts again. The last reminder names the deadline when one follows.
 
