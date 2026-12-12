@@ -8,6 +8,8 @@ plugins {
 description = "Assistant for Yui: AI agents that answer in help channels from given knowledge and talk in chat channels."
 
 dependencies {
+    bundled(projects.plugins.pluginAssistant.assistantApi)
+
     attache(libs.bundles.parley)
 
     testImplementation(projects.yuiCommon)
@@ -21,6 +23,7 @@ dependencies {
 yuiPlugin {
     id.set("assistant")
     main.set("me.whereareiam.yui.assistant.Assistant")
+    exports.add("me.whereareiam.yui.assistant.api")
     updates.set("GITHUB:whereareiam/Yui")
 }
 

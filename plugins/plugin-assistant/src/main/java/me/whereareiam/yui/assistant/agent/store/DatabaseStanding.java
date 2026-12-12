@@ -1,4 +1,4 @@
-package me.whereareiam.yui.assistant.agent;
+package me.whereareiam.yui.assistant.agent.store;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.feature.standing.StandingStore;

@@ -3,7 +3,7 @@ package me.whereareiam.yui.assistant.agent;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.parley.feature.knowledge.sandbox.FolderSandbox;
-import me.whereareiam.yui.assistant.model.config.agent.KnowledgeEntry;
+import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 

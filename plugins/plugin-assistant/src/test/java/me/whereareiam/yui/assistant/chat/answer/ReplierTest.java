@@ -1,4 +1,4 @@
-package me.whereareiam.yui.assistant.chat;
+package me.whereareiam.yui.assistant.chat.answer;
 
 import org.junit.jupiter.api.Test;
 

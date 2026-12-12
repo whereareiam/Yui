@@ -40,5 +40,6 @@ include(":plugins:plugin-onboarding")
 include(":plugins:plugin-onboarding:onboarding-api")
 include(":plugins:plugin-interests")
 include(":plugins:plugin-assistant")
+include(":plugins:plugin-assistant:assistant-api")
 
 include(":examples:plugin")

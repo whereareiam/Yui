@@ -1,4 +1,4 @@
-package me.whereareiam.yui.assistant.model.config.agent;
+package me.whereareiam.yui.assistant.model.config.agent.knowledge;
 
 import lombok.Getter;
 import lombok.Setter;

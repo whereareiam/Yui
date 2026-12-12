@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,23 +86,21 @@ public class AgentRoster implements Reloadable {
 	private void build() {
 		AssistantSettings current = settings.getObject();
 		if (current.getProviders().isEmpty()) {
-			agents.getAndSet(Map.of()).values().forEach(AgentRoster::close);
+			agents.getAndSet(Map.of()).values().forEach(RunningAgent::close);
 			keeper.keep(List.of());
 			log.info("[Assistant] settings.yml names no providers, so no agent answers");
 			return;
 		}
 
-		agents.get().values().forEach(AgentRoster::close);
+		agents.get().values().forEach(RunningAgent::close);
 
 		Parley parley = Parley.of(ParleyMapping.settings(current), List.of(new AnthropicProtocol(), new OpenAiProtocol()), clock);
+		Home home = new Home(folder.get(), ZoneId.of(current.getTimeZone()));
 		Map<String, RunningAgent> built = new LinkedHashMap<>();
-		entries.getObject().getAgents().forEach((name, entry) -> built.put(name, factory.build(parley, name, entry, folder.get())));
+		entries.getObject().getAgents().forEach((name, entry) -> built.put(name, factory.build(parley, name, entry, home)));
 		agents.set(built);
+
 		keeper.keep(List.copyOf(built.values()));
 		log.info("[Assistant] {} agents run: {}", built.size(), built.keySet());
-	}
-
-	private static void close(RunningAgent agent) {
-		if (agent.getTriggers() != null) agent.getTriggers().close();
 	}
 }

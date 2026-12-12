@@ -19,10 +19,9 @@ import me.whereareiam.yui.assistant.model.config.AssistantSettings;
 import me.whereareiam.yui.assistant.model.config.HealthEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.model.config.agent.KnowledgeEntry;
-import me.whereareiam.yui.assistant.model.config.agent.SourceEntry;
-import me.whereareiam.yui.assistant.model.config.agent.StandingEntry;
-import me.whereareiam.yui.assistant.type.AgentMode;
+import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
+import me.whereareiam.yui.assistant.model.config.agent.knowledge.SourceEntry;
+import me.whereareiam.yui.assistant.model.config.agent.standing.StandingEntry;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;
@@ -34,17 +33,6 @@ import java.util.List;
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ParleyMapping {
-	/**
-	 * What a chat agent answers when a message it listens to is not meant for it; such an answer is not posted.
-	 */
-	public static final String SKIP = "[skip]";
-
-	/**
-	 * Told to chat agents, which also hear messages not meant for them while they listen.
-	 */
-	static final String LISTENING = "You also read messages in this chat that may not be meant for you. When the last message "
-			+ "is not meant for you and needs no answer from you, answer with only " + SKIP + ".";
-
 	/**
 	 * The providers, chains and health of {@code settings.yml}.
 	 *
@@ -65,15 +53,12 @@ public final class ParleyMapping {
 	/**
 	 * An agent of {@code agents.yml}.
 	 *
-	 * @param name  its name
-	 * @param entry its entry
+	 * @param name         its name
+	 * @param entry        its entry
+	 * @param instructions its instructions in their layers
 	 * @return Parley's settings of it
 	 */
-	public static @NotNull AgentSettings agent(@NotNull String name, @NotNull AgentEntry entry) {
-		String instructions = entry.getMode() == AgentMode.CHAT
-				? entry.getInstructions().strip() + "\n\n" + LISTENING
-				: entry.getInstructions();
-
+	public static @NotNull AgentSettings agent(@NotNull String name, @NotNull AgentEntry entry, @NotNull String instructions) {
 		return AgentSettings.builder()
 				.name(name)
 				.chain(entry.getChain())

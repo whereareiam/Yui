@@ -1,4 +1,4 @@
-package me.whereareiam.yui.assistant.chat;
+package me.whereareiam.yui.assistant.behaviour;
 
 import me.whereareiam.parley.feature.trigger.conditia.type.MentionCondition;
 import me.whereareiam.parley.feature.trigger.conditia.type.PatternCondition;

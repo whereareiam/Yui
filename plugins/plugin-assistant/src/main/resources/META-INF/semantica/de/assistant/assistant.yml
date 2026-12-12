@@ -1,1 +1,6 @@
 unavailable: "Ich kann gerade nicht antworten. Versuch es bitte gleich noch einmal."
+spent: "Du hast mich heute schon viel gefragt. Lass uns morgen weiterreden!"
+call-staff: "Team rufen"
+no-thanks: "Nein, danke"
+called: "{role}, {member} braucht einen Menschen: {summary}"
+not-yours: "Nur wer gefragt hat, kann das drücken."
