@@ -1,6 +1,7 @@
 package me.whereareiam.yui.onboarding.journey;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.conversation.ConversationService;
 import me.whereareiam.yui.api.event.journey.JourneyCancelledEvent;
 import me.whereareiam.yui.api.event.journey.JourneyCompletedEvent;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
  * left or closed the conversation is posted as abandoned where that happened, and one past the deadline by
  * {@code JourneyFollowUp}.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JourneyOutcomes {
@@ -26,6 +28,7 @@ public class JourneyOutcomes {
 		OnboardingState state = state(event);
 		if (state == null) return;
 
+		log.info("[Onboarding] {} finished onboarding", state.getMember());
 		conversations.close(state.getConversation());
 		audit.post(OnboardingAudit.Entry.COMPLETED, state.getMember());
 	}
@@ -41,6 +44,7 @@ public class JourneyOutcomes {
 		OnboardingState state = state(event);
 		if (state == null) return;
 
+		log.warn("[Onboarding] The onboarding of {} failed", state.getMember());
 		conversations.close(state.getConversation());
 		audit.post(OnboardingAudit.Entry.FAILED, state.getMember());
 	}

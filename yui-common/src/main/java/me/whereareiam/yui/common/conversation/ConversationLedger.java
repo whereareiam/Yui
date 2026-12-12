@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.conversation;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
@@ -23,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * are checked against. Every open conversation is kept in the database, where Yui has one, so that after a restart the
  * ledger holds what an earlier run left open until its purpose takes it up again or it is closed.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ConversationLedger {
@@ -40,6 +42,7 @@ public class ConversationLedger {
 	public void load() {
 		ConversationPersistence kept = persistence.getIfAvailable();
 		if (kept != null) kept.all().forEach(stored -> left.put(stored.getChannel(), stored));
+		if (!left.isEmpty()) log.info("[Conversations] {} conversations were open when Yui stopped", left.size());
 	}
 
 	/**

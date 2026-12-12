@@ -76,7 +76,12 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 	public CompletableFuture<Optional<JourneySessionRequest<?>>> resume(JourneyPosition position) {
 		long member = position.getParticipantId();
 		Fluctlight fluctlight = fluctlights.get(member).orElse(null);
-		if (fluctlight == null) return CompletableFuture.completedFuture(Optional.empty());
+		if (fluctlight == null) {
+			log.info("[Onboarding] {} is no longer known to Yui; their onboarding ends", member);
+			return CompletableFuture.completedFuture(Optional.empty());
+		}
+
+		log.info("[Onboarding] Rebuilding the onboarding of {} ({}) at the step {}", fluctlight.getName(), member, position.getStepId());
 
 		return conversations.open(ID, List.of(member), options(fluctlight))
 				.thenCompose(conversation -> stepMessage(conversation).thenApply(message -> {

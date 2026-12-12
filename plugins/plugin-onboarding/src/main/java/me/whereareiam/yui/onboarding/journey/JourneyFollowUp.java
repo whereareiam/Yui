@@ -40,6 +40,9 @@ public class JourneyFollowUp {
 	 * Starts checking, once a minute.
 	 */
 	public void start() {
+		OnboardingSettings.FollowUp followUp = settings.getObject().getFollowUp();
+		log.info("[Onboarding] Following up members who stop answering: reminders after {}, deadline {}", followUp.getReminders(),
+				followUp.getDeadline().isEnabled() ? "after " + followUp.getDeadline().getAfter() : "off");
 		scheduler.scheduleWithFixedDelay(this::check, 1, 1, TimeUnit.MINUTES);
 	}
 

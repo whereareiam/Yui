@@ -1,6 +1,7 @@
 package me.whereareiam.yui.onboarding.journey;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.conversation.Conversation;
 import me.whereareiam.yui.api.conversation.ConversationService;
 import me.whereareiam.yui.api.message.Embeds;
@@ -21,6 +22,7 @@ import java.util.List;
  * The reminders of {@code follow-up.reminders}: posted in the member's conversation after each quiet time, counted
  * from their last answer, and kept in {@code onboarding_reminders}, so that none is sent twice, over a restart either.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JourneyReminders {
@@ -51,6 +53,7 @@ public class JourneyReminders {
 		if (conversation == null) return;
 
 		Instant named = sent == due.size() - 1 ? deadline : null;
+		log.info("[Onboarding] Reminding {} ({} of {}), quiet for {} hours", member, sent + 1, due.size(), quiet / 3600);
 		conversation.getChannel().sendMessageEmbeds(reminder(member, named)).queue();
 		reminders.save(new ReminderEntity(member, position.getAnsweredAt(), sent + 1));
 	}

@@ -73,10 +73,15 @@ public class DefaultOnboardingService implements OnboardingService {
 		if (guild == null) return;
 
 		guild.loadMembers()
-				.onSuccess(members -> members.stream()
-						.filter(member -> !asked.wasAsked(member.getIdLong()))
-						.filter(member -> journeys.position(member.getIdLong()).isEmpty())
-						.forEach(member -> start(member, null)))
+				.onSuccess(members -> {
+					List<Member> earlier = members.stream()
+							.filter(member -> !member.getUser().isBot() && !verified.isVerified(member.getIdLong()))
+							.filter(member -> !asked.wasAsked(member.getIdLong()))
+							.filter(member -> journeys.position(member.getIdLong()).isEmpty())
+							.toList();
+					if (!earlier.isEmpty()) log.info("[Onboarding] Asking {} earlier members once, who never finished", earlier.size());
+					earlier.forEach(member -> start(member, null));
+				})
 				.onError(error -> log.warn("[Onboarding] Could not load the members: {}", error.getMessage()));
 	}
 
@@ -88,8 +93,12 @@ public class DefaultOnboardingService implements OnboardingService {
 	public boolean expire(long member) {
 		if (!journeys.cancel(member)) return false;
 
+		DeadlineAction action = onboarding.getObject().getFollowUp().getDeadline().getAction();
+		log.info("[Onboarding] {} passed the deadline without finishing; {}",
+				member, action == DeadlineAction.KICK ? "kicking them" : "they stay");
+
 		audit.post(OnboardingAudit.Entry.TIMEOUT, member);
-		if (onboarding.getObject().getFollowUp().getDeadline().getAction() == DeadlineAction.KICK) kick(member);
+		if (action == DeadlineAction.KICK) kick(member);
 
 		return true;
 	}
@@ -98,7 +107,10 @@ public class DefaultOnboardingService implements OnboardingService {
 	 * The member left: their onboarding ends as abandoned.
 	 */
 	public void left(long member) {
-		if (journeys.cancel(member)) audit.post(OnboardingAudit.Entry.ABANDONED, member);
+		if (!journeys.cancel(member)) return;
+
+		log.info("[Onboarding] {} left during onboarding", member);
+		audit.post(OnboardingAudit.Entry.ABANDONED, member);
 	}
 
 	/**
@@ -115,6 +127,7 @@ public class DefaultOnboardingService implements OnboardingService {
 		if (member.getUser().isBot()) return CompletableFuture.completedFuture(Start.REFUSED);
 		if (journeys.isRunning(id)) return CompletableFuture.completedFuture(Start.RUNNING);
 		if (verified.isVerified(id)) {
+			log.info("[Onboarding] {} ({}) is verified already and gets the role back", member.getUser().getName(), id);
 			verified.restore(id);
 			return CompletableFuture.completedFuture(Start.VERIFIED);
 		}
@@ -122,6 +135,8 @@ public class DefaultOnboardingService implements OnboardingService {
 		return journeys.start(id, initiator).thenApply(started -> {
 			if (!started) return Start.REFUSED;
 
+			if (initiator == null) log.info("[Onboarding] Started for {} ({})", member.getUser().getName(), id);
+			else log.info("[Onboarding] Started for {} ({}) by {}", member.getUser().getName(), id, initiator);
 			asked.asked(id);
 			audit.post(OnboardingAudit.Entry.STARTED, id, initiator);
 			return Start.STARTED;

@@ -60,8 +60,16 @@ public class JourneyResumption implements LifecycleTask {
 	@Override
 	public @NotNull CompletableFuture<Void> start() {
 		started = true;
+		List<JourneyPosition> waiting = positions.all();
 
-		return resume(positions.all()).thenCompose(ignored -> conversations.closeUnclaimed());
+		return resume(waiting).thenCompose(ignored -> {
+			int kept = positions.all().size();
+			if (!waiting.isEmpty())
+				log.info("[Journeys] {} journeys ran before the restart: {} carry on, {} could not be rebuilt",
+						waiting.size(), kept, waiting.size() - kept);
+
+			return conversations.closeUnclaimed();
+		});
 	}
 
 	/**
@@ -78,8 +86,12 @@ public class JourneyResumption implements LifecycleTask {
 	 */
 	public void suspend(@NotNull Collection<String> journeyIds) {
 		for (JourneySessionStore store : stores.all())
-			for (String journeyId : journeyIds)
-				store.findAll(journeyId, EVERY).stream().map(JourneySession::getId).toList().forEach(store::delete);
+			for (String journeyId : journeyIds) {
+				List<String> running = store.findAll(journeyId, EVERY).stream().map(JourneySession::getId).toList();
+				if (!running.isEmpty())
+					log.info("[Journeys] Put aside {} running {} journeys until their plugin is back", running.size(), journeyId);
+				running.forEach(store::delete);
+			}
 	}
 
 	private CompletableFuture<Void> resume(List<JourneyPosition> waiting) {
@@ -95,7 +107,11 @@ public class JourneyResumption implements LifecycleTask {
 		return definition.getConfiguration().resume(position)
 				.thenAccept(request -> request.ifPresentOrElse(
 						found -> journeys.start(found.resumedFrom(position)),
-						() -> positions.remove(position.getJourneyId(), position.getParticipantId())))
+						() -> {
+							log.info("[Journeys] The {} journey of {} cannot be rebuilt and ends",
+									position.getJourneyId(), position.getParticipantId());
+							positions.remove(position.getJourneyId(), position.getParticipantId());
+						}))
 				.exceptionally(failure -> {
 					log.warn("[Journeys] Could not resume the journey {} of {}: {}",
 							position.getJourneyId(), position.getParticipantId(), failure.getMessage());

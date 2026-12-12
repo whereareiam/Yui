@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.journey.position;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.event.journey.session.JourneySessionRemovedEvent;
 import me.whereareiam.yui.api.event.journey.step.JourneyStepEnteredEvent;
 import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
@@ -27,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * takes the time of the member's every answer, and loses it when it ends. A journey put aside because its plugin
  * stopped keeps it.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JourneyPositions {
@@ -45,6 +47,7 @@ public class JourneyPositions {
 		if (kept == null) return;
 
 		kept.all().forEach(position -> positions.put(key(position.getJourneyId(), position.getParticipantId()), position));
+		if (!positions.isEmpty()) log.info("[Journeys] {} journeys were running when Yui stopped", positions.size());
 	}
 
 	/**
@@ -76,6 +79,8 @@ public class JourneyPositions {
 		String key = key(session.getJourneyId(), session.getParticipantId());
 		Instant now = clock.instant();
 		Times kept = times.getOrDefault(key, new Times(now, now));
+		log.debug("[Journeys] The {} journey of {} is at the step {}",
+				session.getJourneyId(), session.getParticipantId(), event.getStepId());
 
 		keep(new JourneyPosition(session.getJourneyId(), session.getParticipantId(), event.getStepId(),
 				kept.startedAt(), kept.answeredAt()));

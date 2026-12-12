@@ -62,7 +62,11 @@ public class DefaultConversationService implements ConversationService {
 	 * @return completes once each is closed or forgotten
 	 */
 	public @NotNull CompletableFuture<Void> closeUnclaimed() {
-		return CompletableFuture.allOf(ledger.claimRest().stream()
+		List<ConversationPersistence.Stored> rest = ledger.claimRest();
+		if (!rest.isEmpty()) log.info("[Conversations] Closing {} conversations kept from before the restart that nothing took up",
+				rest.size());
+
+		return CompletableFuture.allOf(rest.stream()
 				.map(stored -> openers.get(stored.getType())
 						.adopt(stored, setup(stored, ConversationOptions.none()))
 						.thenCompose(conversation -> {
@@ -90,8 +94,12 @@ public class DefaultConversationService implements ConversationService {
 		Optional<ConversationPersistence.Stored> kept = ledger.claim(members.iterator().next(), purpose);
 		if (kept.isPresent())
 			return openers.get(kept.get().getType()).adopt(kept.get(), setup(kept.get(), options))
-					.<Conversation>thenApply(this::opened)
+					.<Conversation>thenApply(conversation -> {
+						log.info("[Conversations] Took up the {} conversation of {} kept from before the restart", purpose, members);
+						return opened(conversation);
+					})
 					.exceptionallyCompose(gone -> {
+						log.info("[Conversations] The kept {} conversation of {} is gone; opening a new one", purpose, members);
 						ledger.forget(kept.get());
 						return open(purpose, members, options);
 					});
@@ -101,10 +109,13 @@ public class DefaultConversationService implements ConversationService {
 		Optional<Reason> refusal = ledger.refusal(people, purpose, setup.getLimit());
 		if (refusal.isPresent()) {
 			String message = "No " + purpose + " conversation now: " + refusal.get();
+			log.info("[Conversations] No {} conversation for {}: {}", purpose, people, refusal.get());
 			return CompletableFuture.failedFuture(new ConversationRefusedException(refusal.get(), message));
 		}
 
 		return attempt(purpose, people, setup, 0, null).thenApply(conversation -> {
+			log.info("[Conversations] Opened the {} conversation of {} as {} in {}", purpose, people,
+					conversation.getType(), conversation.getChannel().getIdLong());
 			opened(conversation);
 			events.publishEvent(new ConversationOpenedEvent(conversation));
 
@@ -130,9 +141,11 @@ public class DefaultConversationService implements ConversationService {
 			int index,
 			@Nullable Throwable last
 	) {
-		if (index >= setup.getVia().size())
+		if (index >= setup.getVia().size()) {
+			log.warn("[Conversations] No type of {} could open the {} conversation of {}", setup.getVia(), purpose, members);
 			return CompletableFuture.failedFuture(new ConversationRefusedException(Reason.NO_TYPE,
 					"No type of " + setup.getVia() + " could open a " + purpose + " conversation", last));
+		}
 
 		ConversationType type = setup.getVia().get(index);
 

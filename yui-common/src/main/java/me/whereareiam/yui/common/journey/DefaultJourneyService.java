@@ -1,6 +1,7 @@
 package me.whereareiam.yui.common.journey;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.journey.JourneyService;
 import me.whereareiam.yui.api.journey.session.JourneySessionService;
 import me.whereareiam.yui.api.model.journey.JourneySignal;
@@ -24,6 +25,7 @@ import java.util.Set;
  * Yui's journeys as plugins use them: starts a member's journey unless one already runs, hands signals to it and
  * cancels it, each under the session's lock, with the definitions from the registry and the steps run by the engine.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DefaultJourneyService implements JourneyService {
@@ -47,6 +49,9 @@ public class DefaultJourneyService implements JourneyService {
 		positions.begin(request);
 		JourneySession<S> session = sessionService.create(request, definition);
 		JourneyPosition resumed = request.getResumedFrom();
+		if (resumed == null) log.info("[Journeys] Started the {} journey of {}", request.getJourneyId(), request.getParticipantId());
+		else log.info("[Journeys] Resumed the {} journey of {} at the step {}", request.getJourneyId(), request.getParticipantId(),
+				resumed.getStepId());
 
 		return sessionService.withLock(session.getId(), () -> resumed == null
 				? engine.start(session, definition)
