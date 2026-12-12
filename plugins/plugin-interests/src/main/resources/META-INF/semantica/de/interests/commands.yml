@@ -1,9 +1,8 @@
-topics:
-  description: "Ändere die Themen, wegen denen du hier bist"
-  example: "/topics"
-  menu:
-    title: "Deine Themen"
-    description: "Wähle die Themen, wegen denen du hier bist; jedes öffnet dir seine Kanäle."
-  saved:
-    title: "Themen gespeichert"
-    description: "Deine Kanäle richten sich jetzt nach deinen Themen."
+interests:
+  description: "Ändere, wofür du hier bist"
+  example: "/interests"
+  overview:
+    title: "Deine Interessen"
+    description: "Was du in jeder Gruppe gewählt hast. Wähle unten eine Gruppe, um sie zu ändern."
+    none: "Noch nichts"
+    change: "Gruppe ändern…"

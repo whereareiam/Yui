@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The default of {@code /topics}, which {@code commands.yml} may change: for members who finished onboarding, it
- * picks topics again.
+ * The default of {@code /interests}, which {@code commands.yml} may change: for members who finished onboarding, it
+ * changes their picks.
  */
 @Component
 @RequiredArgsConstructor
@@ -25,9 +25,9 @@ public class CommandsTemplate implements CommandDefaults {
 
 	@Override
 	public @NotNull Map<String, CommandDefinition> commands() {
-		return Map.of("topics", CommandDefinition.builder()
+		return Map.of("interests", CommandDefinition.builder()
 				.enabled(true)
-				.aliases(List.of("topics"))
+				.aliases(List.of("interests"))
 				.usage("{alias}")
 				.category(CommandCategory.UTILITY)
 				.cooldown(new CommandCooldown(false, Duration.ofSeconds(5), null))

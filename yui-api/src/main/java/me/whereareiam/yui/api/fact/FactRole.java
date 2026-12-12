@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * One role a {@link FactSource} answers for a member: the role, whether the member holds it, and which value of the
  * fact it stands for. Yui gives the reason in the log, Discord's audit log and its own in one form, the fact and the
- * value: {@code language de}, {@code interests:topics gaming}, {@code onboarding:verified}.
+ * value: {@code language de}, {@code interests:picked yui}, {@code onboarding:verified}.
  */
 @Value
 public class FactRole {

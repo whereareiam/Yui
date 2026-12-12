@@ -3,7 +3,7 @@ title: Getting started
 description: Start Yui for your Discord server with the database it brings along.
 ---
 
-Yui is a Discord bot for one server. It knows its members and the languages they speak, opens private conversations with them, keeps an audit trail of what happens, gives roles that follow facts about members, such as a language they speak or a product they use, keeps the channels you declare open to exactly the members who should see them, and keeps panels, messages such as the rules, in their channels. Plugins add the rest: Yui's own **Onboarding** greets new members, **Interests** lets them pick topics.
+Yui is a Discord bot for one server. It knows its members and the languages they speak, opens private conversations with them, keeps an audit trail of what happens, gives roles that follow facts about members, such as a language they speak or a product they use, keeps the channels you declare open to exactly the members who should see them, and keeps panels, messages such as the rules, in their channels. Plugins add the rest: Yui's own **Onboarding** greets new members, **Interests** asks them what they are here for.
 
 ## What you need
 

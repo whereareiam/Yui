@@ -3,7 +3,7 @@ title: Roles from facts
 description: Keep a fact about members, such as being verified, and let Yui give and take the roles that follow it.
 ---
 
-A fact is something a plugin knows about members and keeps in its own table: that they are verified, which topics they picked. A role follows it one way. The plugin never changes roles itself: it says which roles a member holds for its fact, and Yui gives and takes them.
+A fact is something a plugin knows about members and keeps in its own table: that they are verified, which items they picked. A role follows it one way. The plugin never changes roles itself: it says which roles a member holds for its fact, and Yui gives and takes them.
 
 ## A fact source
 
@@ -37,7 +37,7 @@ public class VerifiedMembers implements FactSource {
 }
 ```
 
-Name the fact as its condition is named, with the plugin's id. `roles` lists every role of the fact, held or not, so a role the member should no longer hold is taken; a role the server owner did not set is left out. The third value of a `FactRole` says what the role stands for when the fact has several, such as a topic.
+Name the fact as its condition is named, with the plugin's id. `roles` lists every role of the fact, held or not, so a role the member should no longer hold is taken; a role the server owner did not set is left out. The third value of a `FactRole` says what the role stands for when the fact has several, such as an item.
 
 ## When the fact changes
 
@@ -48,7 +48,7 @@ members.save(new VerifiedMemberEntity(member, clock.instant()));
 facts.changed(member, this);
 ```
 
-Yui publishes `FactChangedEvent`, so whatever depends on the member's facts is checked again, such as who may see a [kept channel](../channels/index.md), and once the change is committed it makes the member hold the roles `roles` answers. Only roles the member does not hold as asked change; the reason in Discord's audit log and Yui's log is the fact and the value, such as `interests:topics gaming`, and the changes of one call are posted together as the audit entry `member.role`.
+Yui publishes `FactChangedEvent`, so whatever depends on the member's facts is checked again, such as who may see a [kept channel](../channels/index.md), and once the change is committed it makes the member hold the roles `roles` answers. Only roles the member does not hold as asked change; the reason in Discord's audit log and Yui's log is the fact and the value, such as `interests:picked yui`, and the changes of one call are posted together as the audit entry `member.role`.
 
 ## What Yui does on its own
 

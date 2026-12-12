@@ -5,37 +5,39 @@ import me.whereareiam.semantica.declaration.Default;
 import me.whereareiam.semantica.declaration.Messages;
 
 /**
- * {@code messages/<locale>/commands.yml}: the texts of {@code /topics}.
+ * {@code messages/<locale>/commands.yml}: the texts of {@code /interests}.
  */
 @Messages("interests.commands")
 public interface CommandMessages {
-	Topics topics();
+	Interests interests();
 
-	interface Topics {
-		@Default("Change the topics you are here for")
+	/**
+	 * {@code /interests}.
+	 */
+	interface Interests {
+		@Default("Change what you are here for")
 		Message description();
 
-		@Default("/topics")
+		@Default("/interests")
 		Message example();
 
-		Menu menu();
-
-		Saved saved();
+		Overview overview();
 	}
 
-	interface Menu {
-		@Default("Your topics")
+	/**
+	 * What {@code /interests} shows first: the member's picks in each group shown to them.
+	 */
+	interface Overview {
+		@Default("Your interests")
 		Message title();
 
-		@Default("Pick the topics you are here for; each one opens its channels to you.")
+		@Default("What you picked in each group. Pick a group below to change it.")
 		Message description();
-	}
 
-	interface Saved {
-		@Default("Topics saved")
-		Message title();
+		@Default("Nothing yet")
+		Message none();
 
-		@Default("Your channels follow your topics now.")
-		Message description();
+		@Default("Change a group…")
+		Message change();
 	}
 }

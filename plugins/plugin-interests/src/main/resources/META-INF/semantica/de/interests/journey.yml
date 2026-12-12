@@ -1,7 +1,3 @@
-topics:
-  title: "Was führt dich hierher?"
-  description:
-    - "Wähle die Themen, wegen denen du hier bist – so viele du willst oder keines."
-    - ""
-    - "Jedes öffnet dir seine Kanäle. Du kannst sie später mit `/topics` ändern."
-  placeholder: "Themen wählen…"
+page:
+  placeholder: "Wählen…"
+  least: "Wähle mindestens {count}, um weiterzugehen."
