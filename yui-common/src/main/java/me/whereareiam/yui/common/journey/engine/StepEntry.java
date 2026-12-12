@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 
 /**
- * Enters a step: asks its group and then the step itself whether the member takes it, follows a skip or a redirect
+ * Enters a step: asks the journey, its group and then the step itself whether the member takes it, follows a skip or a redirect
  * to the step it leads to, and on the step taken runs its entry code.
  */
 @RequiredArgsConstructor
@@ -35,8 +35,12 @@ final class StepEntry {
 		JourneyStepDescriptor<Object> step = definition.findStep(stepId)
 				.orElseThrow(() -> new IllegalStateException("Unknown step id: " + stepId));
 
+		JourneyPolicyDecision journey = definition.getConfiguration().evaluatePolicy(stepId, StepContexts.of(session, null));
+		Turn<S> diverted = divert(session, definition, stepId, journey, depth);
+		if (diverted != null) return diverted;
+
 		Decided<S> group = decideGroup(session, definition, step.getGroupId());
-		Turn<S> diverted = divert(group.session(), definition, stepId, group.decision(), depth);
+		diverted = divert(group.session(), definition, stepId, group.decision(), depth);
 		if (diverted != null) return diverted;
 
 		JourneyPolicyDecision policy = step.getDefinition().evaluatePolicy(StepContexts.of(group.session(), null));
