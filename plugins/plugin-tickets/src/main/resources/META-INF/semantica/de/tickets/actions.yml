@@ -1,0 +1,27 @@
+open:
+  label: "Ticket öffnen"
+  unknown: "Es gibt kein Thema {topic}."
+manage:
+  label: "Verwalten"
+claim:
+  label: "Übernehmen"
+unclaim:
+  label: "Abgeben"
+pause:
+  label: "Automatisches Schließen pausieren"
+resume:
+  label: "Automatisches Schließen fortsetzen"
+add-opener:
+  label: "Ersteller hinzufügen"
+add-helper:
+  label: "Helfer hinzufügen"
+remove:
+  label: "Personen entfernen"
+move:
+  label: "Zu einem anderen Thema verschieben"
+join:
+  label: "Beitreten"
+close:
+  label: "Schließen"
+reopen:
+  label: "Wieder öffnen"

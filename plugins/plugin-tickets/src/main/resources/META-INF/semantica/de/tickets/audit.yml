@@ -1,0 +1,12 @@
+opened:
+  title: "Ticket #{number} geöffnet"
+  description: "{member} hat ein Ticket zu {topic} geöffnet: {thread}\n{detail}"
+closed:
+  title: "Ticket #{number} geschlossen"
+  description: "{member} hat {thread} ({topic}) geschlossen: {detail}"
+reopened:
+  title: "Ticket #{number} wieder geöffnet"
+  description: "{member} hat {thread} ({topic}) wieder geöffnet. {detail}"
+moved:
+  title: "Ticket #{number} verschoben"
+  description: "{member} hat {thread} von {detail} zu {topic} verschoben."

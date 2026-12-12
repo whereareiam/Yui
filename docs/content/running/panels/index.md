@@ -49,7 +49,7 @@ The message shows the texts in the server's language; **Read in my language** sh
 
 ## Buttons
 
-A panel may carry buttons, each setting off an action that Yui or a plugin offers, such as `tickets:open` of a tickets plugin. They are under the panel in their order, five to a row, with **Read in my language** last.
+A panel may carry buttons, each setting off an action that Yui or a plugin offers, such as `tickets:open` of [Tickets](../tickets/index.md). They are under the panel in their order, five to a row, with **Read in my language** last.
 
 ```yaml
 # panels/help.yml

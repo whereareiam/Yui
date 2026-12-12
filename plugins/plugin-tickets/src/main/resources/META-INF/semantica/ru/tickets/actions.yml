@@ -1,0 +1,27 @@
+open:
+  label: "Открыть тикет"
+  unknown: "Темы {topic} нет."
+manage:
+  label: "Управление"
+claim:
+  label: "Взять"
+unclaim:
+  label: "Отпустить"
+pause:
+  label: "Приостановить автозакрытие"
+resume:
+  label: "Возобновить автозакрытие"
+add-opener:
+  label: "Добавить авторов"
+add-helper:
+  label: "Добавить помощников"
+remove:
+  label: "Убрать людей"
+move:
+  label: "Перенести в другую тему"
+join:
+  label: "Присоединиться"
+close:
+  label: "Закрыть"
+reopen:
+  label: "Открыть снова"
