@@ -21,7 +21,7 @@ configura = "2.1.0"
 conditia = "dev-3090ccb"
 semantica = "0.0.1-dev.61+e30438f"
 attache = "2.0.0-dev.13+89523b1"
-chassis = "dev-75f6c6a"
+chassis = "0.0.1-dev.27+f9d385e"
 
 # spring
 spring = "4.1.2"
@@ -105,6 +105,7 @@ snakeyaml = { group = "org.yaml", name = "snakeyaml", version.ref = "snakeyaml" 
 [plugins]
 toolkit-architecture = { id = "me.whereareiam.toolkit.architecture", version.ref = "toolkit" }
 toolkit-versioning = { id = "me.whereareiam.toolkit.versioning", version.ref = "toolkit" }
+toolkit-publish-maven = { id = "me.whereareiam.toolkit.publish.maven", version.ref = "toolkit" }
 toolkit-shipshape = { id = "me.whereareiam.toolkit.shipshape", version.ref = "toolkit" }
 buildconfig = { id = "com.github.gmazzo.buildconfig", version.ref = "buildconfig" }
 attache = { id = "me.whereareiam.attache", version.ref = "attache" }
