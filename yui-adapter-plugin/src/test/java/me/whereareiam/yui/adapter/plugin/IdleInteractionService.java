@@ -40,6 +40,16 @@ final class IdleInteractionService implements InteractionService {
 	}
 
 	@Override
+	public @NotNull Button createKeyedButton(
+			@NotNull ButtonStyle style,
+			@NotNull String path,
+			@NotNull String key,
+			@NotNull String label
+	) {
+		return Button.of(style, path + "#" + key, label);
+	}
+
+	@Override
 	public @NotNull PayloadButton createButton(
 			@NotNull ButtonStyle style,
 			@NotNull String path,
@@ -144,6 +154,13 @@ final class IdleInteractionService implements InteractionService {
 	@Override
 	public @Nullable String getPayload(@NotNull GenericComponentInteractionCreateEvent event) {
 		return payloads.get(event.getComponentId());
+	}
+
+	@Override
+	public @Nullable String getKey(@NotNull GenericComponentInteractionCreateEvent event) {
+		String id = event.getComponentId();
+
+		return id.indexOf('#') < 0 ? null : id.substring(id.indexOf('#') + 1);
 	}
 
 	@Override

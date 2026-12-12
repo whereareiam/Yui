@@ -41,6 +41,16 @@ public class PluginInteractionService implements InteractionService {
 	}
 
 	@Override
+	public @NotNull Button createKeyedButton(
+			@NotNull ButtonStyle style,
+			@NotNull String path,
+			@NotNull String key,
+			@NotNull String label
+	) {
+		return delegate.createKeyedButton(style, qualify(path), key, label);
+	}
+
+	@Override
 	public @NotNull PayloadButton createButton(
 			@NotNull ButtonStyle style,
 			@NotNull String path,
@@ -135,6 +145,11 @@ public class PluginInteractionService implements InteractionService {
 	@Override
 	public @Nullable String getPayload(@NotNull GenericComponentInteractionCreateEvent event) {
 		return delegate.getPayload(event);
+	}
+
+	@Override
+	public @Nullable String getKey(@NotNull GenericComponentInteractionCreateEvent event) {
+		return delegate.getKey(event);
 	}
 
 	@Override

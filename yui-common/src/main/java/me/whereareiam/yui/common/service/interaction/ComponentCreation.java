@@ -13,7 +13,8 @@ import java.util.function.Function;
 /**
  * Makes the buttons and menus of {@code DefaultInteractionService}: gives each its component id from its path and
  * binds what it carries, a payload or attributes, in {@link ComponentBindings}. A component that carries something
- * gets an id of its own, so two of one path carry their own values; a link button carries nothing.
+ * gets an id of its own, so two of one path carry their own values; a keyed button carries its key in its id, and a
+ * link button carries nothing.
  */
 @Component
 @RequiredArgsConstructor
@@ -30,6 +31,27 @@ public class ComponentCreation {
 	 */
 	public <C> @NotNull C plain(@NotNull String path, @NotNull Function<String, C> make) {
 		return make.apply(InteractionPaths.qualify(path));
+	}
+
+	/**
+	 * Makes a button whose id carries a key of its own, which needs nothing kept.
+	 *
+	 * @param style the button's style, never a link
+	 * @param path  the button's path
+	 * @param key   the key, without the separators of an id
+	 * @param make  makes the button from its id
+	 * @return the button
+	 * @throws IllegalArgumentException if the style is a link or the key holds a separator
+	 */
+	public @NotNull Button keyedButton(
+			@NotNull ButtonStyle style,
+			@NotNull String path,
+			@NotNull String key,
+			@NotNull Function<String, Button> make
+	) {
+		if (style == ButtonStyle.LINK) throw new IllegalArgumentException("Link buttons cannot carry a key");
+
+		return make.apply(InteractionPaths.keyed(path, key));
 	}
 
 	/**

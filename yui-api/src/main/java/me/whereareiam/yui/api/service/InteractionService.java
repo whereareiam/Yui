@@ -39,6 +39,18 @@ public interface InteractionService {
 	@NotNull Button createButton(@NotNull ButtonStyle style, @NotNull String path, @NotNull Emoji emoji);
 
 	/**
+	 * Creates a button whose id carries a key, such as its place among a post's buttons. Unlike a payload, kept in
+	 * memory, the key is part of the button and comes back with {@link #getKey} after a restart too.
+	 *
+	 * @param style button style, never a link
+	 * @param path interaction path
+	 * @param key the key, without {@code |} or {@code #}
+	 * @param label button label
+	 * @return created button
+	 */
+	@NotNull Button createKeyedButton(@NotNull ButtonStyle style, @NotNull String path, @NotNull String key, @NotNull String label);
+
+	/**
 	 * Creates a button with the given style, label and payload.
 	 *
 	 * @param style button style
@@ -191,6 +203,14 @@ public interface InteractionService {
 	 * @return payload or null when not found
 	 */
 	@Nullable String getPayload(@NotNull GenericComponentInteractionCreateEvent event);
+
+	/**
+	 * Returns the key a button made by {@link #createKeyedButton} carries.
+	 *
+	 * @param event interaction event
+	 * @return the key, or null when the component carries none
+	 */
+	@Nullable String getKey(@NotNull GenericComponentInteractionCreateEvent event);
 
 	/**
 	 * Returns component attributes bound to this interaction.

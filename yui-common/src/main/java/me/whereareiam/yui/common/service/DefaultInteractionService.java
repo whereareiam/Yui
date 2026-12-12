@@ -9,6 +9,7 @@ import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.common.service.interaction.ComponentBindings;
 import me.whereareiam.yui.common.service.interaction.ComponentCreation;
 import me.whereareiam.yui.common.service.interaction.InteractionHandlers;
+import me.whereareiam.yui.common.service.interaction.InteractionPaths;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
@@ -59,6 +60,16 @@ public class DefaultInteractionService implements InteractionService, Initializi
 	@Override
 	public @NotNull Button createButton(@NotNull ButtonStyle style, @NotNull String path, @NotNull Emoji emoji) {
 		return creation.plain(path, id -> Button.of(style, id, emoji));
+	}
+
+	@Override
+	public @NotNull Button createKeyedButton(
+			@NotNull ButtonStyle style,
+			@NotNull String path,
+			@NotNull String key,
+			@NotNull String label
+	) {
+		return creation.keyedButton(style, path, key, id -> Button.of(style, id, label));
 	}
 
 	@Override
@@ -150,6 +161,11 @@ public class DefaultInteractionService implements InteractionService, Initializi
 	@Override
 	public @Nullable String getPayload(@NotNull GenericComponentInteractionCreateEvent event) {
 		return bindings.payload(event.getComponentId());
+	}
+
+	@Override
+	public @Nullable String getKey(@NotNull GenericComponentInteractionCreateEvent event) {
+		return InteractionPaths.keyOf(event.getComponentId());
 	}
 
 	@Override
