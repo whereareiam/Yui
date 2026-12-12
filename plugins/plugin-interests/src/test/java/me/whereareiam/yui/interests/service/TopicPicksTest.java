@@ -2,6 +2,7 @@ package me.whereareiam.yui.interests.service;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
+import me.whereareiam.yui.api.event.FactChangedEvent;
 import me.whereareiam.yui.api.service.HeldFactRoles;
 import me.whereareiam.yui.api.service.HeldFactRoles.Held;
 import me.whereareiam.yui.interests.entity.TopicPickEntity;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,6 +28,7 @@ class TopicPicksTest {
 	private InMemoryTopicPickRepository repository;
 	private HeldFactRoles roles;
 	private TopicPicks picks;
+	private List<Object> published;
 
 	@BeforeEach
 	@SuppressWarnings("unchecked")
@@ -36,7 +39,9 @@ class TopicPicksTest {
 		ObjectProvider<Topics> provider = mock(ObjectProvider.class);
 		when(provider.getObject()).thenReturn(topics);
 
-		picks = new TopicPicks(repository, roles, provider, MappedAtlas.empty());
+		published = new ArrayList<>();
+
+		picks = new TopicPicks(repository, roles, provider, MappedAtlas.empty(), published::add);
 	}
 
 	@Test
@@ -50,6 +55,16 @@ class TopicPicksTest {
 				new Held(MEMBER, "2", false, "topic minecraft"),
 				new Held(MEMBER, "1", true, "topic development")
 		), roles.holds());
+		assertEquals(List.of(new FactChangedEvent(MEMBER, TopicPicks.FACT)), published);
+	}
+
+	@Test
+	void pickingTheSameTopics_AnnouncesNoChange() {
+		repository.save(new TopicPickEntity(MEMBER, "development"));
+
+		picks.pick(MEMBER, List.of("development"));
+
+		assertEquals(List.of(), published);
 	}
 
 	@Test

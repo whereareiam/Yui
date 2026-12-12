@@ -1,5 +1,6 @@
 package me.whereareiam.yui.common.fluctlight;
 
+import me.whereareiam.yui.api.event.FactChangedEvent;
 import me.whereareiam.yui.api.event.fluctlight.FluctlightClearedEvent;
 import me.whereareiam.yui.api.event.fluctlight.FluctlightCreatedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageAddedEvent;
@@ -128,6 +129,7 @@ class DefaultFluctlightServiceTest {
 		assertEquals(DiscordLocale.GERMAN, persistence.facts.get(USER).getPrimaryLanguage());
 		FluctlightLanguageChangedEvent event = assertInstanceOf(FluctlightLanguageChangedEvent.class, listeners.committed.getFirst());
 		assertEquals(DiscordLocale.ENGLISH_US, event.getPreviousLanguage());
+		assertEquals(List.of(new FactChangedEvent(USER, "language")), listeners.facts);
 	}
 
 	@Test
@@ -157,6 +159,7 @@ class DefaultFluctlightServiceTest {
 		assertEquals(DiscordLocale.ENGLISH_US, result.getPrimaryLanguage());
 		assertEquals(DiscordLocale.ENGLISH_US, persistence.facts.get(USER).getPrimaryLanguage());
 		assertTrue(listeners.committed.isEmpty());
+		assertTrue(listeners.facts.isEmpty());
 	}
 
 	@Test
@@ -251,6 +254,7 @@ class DefaultFluctlightServiceTest {
 
 	static class Listeners {
 		final List<Object> committed = new ArrayList<>();
+		final List<FactChangedEvent> facts = new ArrayList<>();
 		boolean veto;
 		boolean failAfter;
 
@@ -278,6 +282,11 @@ class DefaultFluctlightServiceTest {
 		@TransactionalEventListener
 		void onCleared(FluctlightClearedEvent event) {
 			committed.add(event);
+		}
+
+		@TransactionalEventListener
+		void onFact(FactChangedEvent event) {
+			facts.add(event);
 		}
 	}
 

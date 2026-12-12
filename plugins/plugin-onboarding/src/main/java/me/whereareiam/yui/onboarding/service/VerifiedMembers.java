@@ -3,6 +3,7 @@ package me.whereareiam.yui.onboarding.service;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
+import me.whereareiam.yui.api.event.FactChangedEvent;
 import me.whereareiam.yui.api.model.FactRole;
 import me.whereareiam.yui.api.service.FactRoles;
 import me.whereareiam.yui.onboarding.api.MemberVerifiedEvent;
@@ -17,8 +18,8 @@ import java.time.Clock;
 import java.util.List;
 
 /**
- * Owns the fact that a member is verified: keeps it in {@code onboarding_members} and makes the verified role
- * follow it through core's {@link FactRoles}.
+ * Owns the fact that a member is verified: keeps it in {@code onboarding_members}, makes the verified role follow it
+ * through core's {@link FactRoles}, and announces each change as a {@link FactChangedEvent}.
  */
 @Component
 @RequiredArgsConstructor
@@ -27,6 +28,11 @@ public class VerifiedMembers {
 	 * The fact, as the role log and the audit trail name it.
 	 */
 	public static final String FACT = "verified";
+
+	/**
+	 * The fact, as {@link FactChangedEvent} names it: like its condition.
+	 */
+	public static final String CHANGED_FACT = "onboarding:verified";
 
 	private final VerifiedMemberRepository members;
 	private final FactRoles roles;
@@ -45,6 +51,7 @@ public class VerifiedMembers {
 	public void verify(long member) {
 		members.save(new VerifiedMemberEntity(member, clock.instant()));
 		hold(member, true);
+		events.publishEvent(new FactChangedEvent(member, CHANGED_FACT));
 		events.publishEvent(new MemberVerifiedEvent(member));
 	}
 
@@ -61,6 +68,7 @@ public class VerifiedMembers {
 	public void forget(long member) {
 		members.deleteById(member);
 		hold(member, false);
+		events.publishEvent(new FactChangedEvent(member, CHANGED_FACT));
 	}
 
 	private void hold(long member, boolean holds) {
