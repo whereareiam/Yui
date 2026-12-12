@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.deadline;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.deadline.prompt.AnswererCheck;
-import me.whereareiam.yui.common.plugin.PluginContexts;
+import me.whereareiam.yui.common.plugin.OwnBeans;
 import me.whereareiam.yui.common.plugin.part.PluginPart;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
@@ -22,13 +22,12 @@ import java.util.Deque;
 @RequiredArgsConstructor
 class PromptsPart implements PluginPart {
 	private final @NotNull PromptAnswerers answerers;
-	private final @NotNull PluginContexts contexts;
 
 	@Override
 	public @NotNull AutoCloseable attach(@NotNull ApplicationContext plugin, @NotNull ExtensionContext extension) {
 		String id = extension.descriptor().getId();
 		Deque<AutoCloseable> registered = new ArrayDeque<>();
-		contexts.ownBeans(plugin, extension, AnswererCheck.class)
+		OwnBeans.of(plugin, AnswererCheck.class)
 				.forEach(check -> registered.push(answerers.register(id + ":" + check.getId(), check)));
 
 		return () -> {

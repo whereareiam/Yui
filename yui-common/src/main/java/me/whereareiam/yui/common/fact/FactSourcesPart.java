@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.fact;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.fact.FactSource;
-import me.whereareiam.yui.common.plugin.PluginContexts;
+import me.whereareiam.yui.common.plugin.OwnBeans;
 import me.whereareiam.yui.common.plugin.part.PluginPart;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
@@ -20,11 +20,10 @@ import java.util.List;
 @RequiredArgsConstructor
 class FactSourcesPart implements PluginPart {
 	private final @NotNull FactSources sources;
-	private final @NotNull PluginContexts contexts;
 
 	@Override
 	public @NotNull AutoCloseable attach(@NotNull ApplicationContext plugin, @NotNull ExtensionContext extension) {
-		List<FactSource> owned = List.copyOf(contexts.ownBeans(plugin, extension, FactSource.class));
+		List<FactSource> owned = OwnBeans.of(plugin, FactSource.class);
 		sources.add(owned);
 
 		return () -> sources.remove(owned);

@@ -1,10 +1,8 @@
 package me.whereareiam.yui.common.service.lifecycle;
 
 import me.whereareiam.yui.api.Reloadable;
-import me.whereareiam.yui.common.plugin.PluginStage;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
-import org.springframework.context.support.GenericApplicationContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,19 +26,17 @@ class ReloadableRegistryTest {
 	}
 
 	@Test
-	void aPluginsReloadables_ComeWithItsPart_AfterYuisOfTheirStage_AndGoWithIt() throws Exception {
+	void aPluginsReloadables_ComeAfterYuisOfTheirStage_AndGoAgain() {
 		yui.addBean("settings", new Recorded("settings", Reloadable.Stage.FILE));
 		yui.addBean("embeds", new Recorded("embeds", Reloadable.Stage.USE));
-		PluginStage plugins = new PluginStage();
-		GenericApplicationContext plugin = plugins.context();
-		plugin.registerBean("greetings", Recorded.class, () -> new Recorded("greetings", Reloadable.Stage.USE));
-		plugin.registerBean("greetingSettings", Recorded.class, () -> new Recorded("greeting settings", Reloadable.Stage.FILE));
-		plugin.refresh();
+		Recorded greetings = new Recorded("greetings", Reloadable.Stage.USE);
+		Recorded greetingSettings = new Recorded("greeting settings", Reloadable.Stage.FILE);
 
-		AutoCloseable attached = new ReloadablesPart(registry, plugins.contexts()).attach(plugin, plugins.start("greeting", plugin));
+		registry.register(greetings);
+		registry.register(greetingSettings);
 		registry.getAll().forEach(Reloadable::reload);
-		attached.close();
-		plugins.close();
+		registry.unregister(greetings);
+		registry.unregister(greetingSettings);
 
 		assertEquals(List.of("settings", "greeting settings", "embeds", "greetings"), reloaded);
 		assertEquals(2, registry.getAll().size());

@@ -1,49 +1,86 @@
 package me.whereareiam.yui.common.service.lifecycle;
 
 import me.whereareiam.yui.api.Reloadable;
+import me.whereareiam.yui.api.plugin.PluginAttachment;
 import me.whereareiam.yui.common.plugin.PluginStage;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
-import org.springframework.context.support.GenericApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Runs {@link ReloadablesPart} on Onboarding, which exports a {@link Reloadable}, and Interests, which depends on it and
- * so receives that bean from Chassis beside its own.
+ * Runs {@link ReloadablesPart} on plugins made by Chassis: Onboarding exports a {@link Reloadable}, and Interests,
+ * which depends on it, receives that bean beside its own.
  */
 class ReloadablesPartTest {
-	private final PluginStage plugins = new PluginStage();
+	@TempDir
+	Path folder;
+
 	private final ReloadableRegistry registry = new ReloadableRegistry(new StaticListableBeanFactory().getBeanProvider(Reloadable.class));
-	private final ReloadablesPart part = new ReloadablesPart(registry, plugins.contexts());
+	private PluginStage plugins;
+
+	@BeforeEach
+	void setUp() {
+		plugins = new PluginStage(new ReloadablesPart(registry), folder);
+	}
 
 	@AfterEach
-	void tearDown() {
+	void tearDown() throws Exception {
 		plugins.close();
 	}
 
 	@Test
 	void aDependencysExportedReloadable_StaysWhenItsDependentStops() throws Exception {
-		Reloadable verified = () -> { };
-		Reloadable topics = () -> { };
-		GenericApplicationContext onboarding = plugins.context();
-		onboarding.registerBean("verified", Reloadable.class, () -> verified);
-		onboarding.refresh();
-		part.attach(onboarding, plugins.start("onboarding", onboarding));
+		plugins.start(new PluginStage.Plugin("onboarding", Onboarding.class, List.of(Verified.class.getPackageName()), List.of()));
+		plugins.start(new PluginStage.Plugin("interests", Interests.class, List.of(), List.of("onboarding")));
 
-		GenericApplicationContext interests = plugins.context();
-		plugins.handDown(interests, onboarding, "verified");
-		interests.registerBean("topics", Reloadable.class, () -> topics);
-		interests.refresh();
-		AutoCloseable attached = part.attach(interests, plugins.start("interests", interests, "onboarding"));
+		assertEquals(List.of(Verified.class, Topics.class), types());
 
-		assertEquals(List.of(verified, topics), List.copyOf(registry.getAll()));
+		plugins.stop("interests");
 
-		attached.close();
+		assertEquals(List.of(Verified.class), types());
+	}
 
-		assertEquals(List.of(verified), List.copyOf(registry.getAll()));
+	private List<Class<?>> types() {
+		return registry.getAll().stream().<Class<?>>map(Object::getClass).toList();
+	}
+
+	static final class Verified implements Reloadable {
+		@Override
+		public void reload() {
+		}
+	}
+
+	static final class Topics implements Reloadable {
+		@Override
+		public void reload() {
+		}
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@Import(PluginAttachment.class)
+	static class Onboarding {
+		@Bean
+		Verified verified() {
+			return new Verified();
+		}
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@Import(PluginAttachment.class)
+	static class Interests {
+		@Bean
+		Topics topics() {
+			return new Topics();
+		}
 	}
 }

@@ -63,7 +63,7 @@ object SelfRegistrationRule : SourceRule {
 
 // Chassis hands a dependency's exported beans down into its dependents' contexts, so a part that took every bean of a
 // type from a plugin's context would register a dependency's beans for the dependent and take them away when the
-// dependent stops. A PluginPart takes a plugin's beans only through PluginContexts.ownBeans.
+// dependent stops. A PluginPart takes a plugin's beans only through OwnBeans.of.
 object OwnBeansRule : SourceRule {
     private val PART = Regex("""\bimplements\s+(?:[\w.<>]+\s*,\s*)*PluginPart\b""")
     private val ALL_BEANS = Regex("""\.\s*(?:getBeansOfType|getBeansWithAnnotation|getBeanNamesForType)\s*\(""")
@@ -80,7 +80,7 @@ object OwnBeansRule : SourceRule {
                     source.path,
                     found.line,
                     "${source.typeName} takes beans of a plugin's context directly, its dependencies' among them; a PluginPart " +
-                        "takes the plugin's own through PluginContexts.ownBeans"
+                        "takes the plugin's own through OwnBeans.of"
                 )
             }
         }
