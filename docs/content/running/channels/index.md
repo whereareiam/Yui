@@ -74,7 +74,9 @@ Yui keeps each channel's name, topic and category as declared, the categories in
 
 `allow` and `deny` take Discord's permissions by JDA's names, such as `MESSAGE_MANAGE` or `MESSAGE_ATTACH_FILES`. A member several entries let in gets everything they allow; a permission any of them denies is denied.
 
-A channel without `access` is kept with its category's entries. `access: []` leaves the channel's permissions to Discord, as does a category without entries. Where Yui keeps access, `@everyone` cannot see the channel and only members who pass get an overwrite. No role is made, so nothing shows on members' profiles. Roles that follow facts, such as a language's role from `languages.yml`, stay as they are.
+An entry without `requires:` is for everyone: it becomes the channel's `@everyone` overwrite instead of one overwrite per member, such as `- level: read` for a channel everyone may read and only some may write in. A deny entry still reaches the members it names, since a member's overwrite wins over `@everyone`'s.
+
+A channel without `access` is kept with its category's entries. `access: []` leaves the channel's permissions to Discord, as does a category without entries. Where Yui keeps access and no entry is for everyone, `@everyone` cannot see the channel and only members who pass get an overwrite. No role is made, so nothing shows on members' profiles. Roles that follow facts, such as a language's role from `languages.yml`, stay as they are.
 
 A `requires:` list may name any condition about the member, Yui's and plugins': `language`, `role`, `permission`, `joined`, `onboarding:verified`, `arcadeya-products:owns` and the rest. Conditions about where a command runs (`scope`, `channels`, `channel-type`) mean nothing here and stop Yui at startup, as an unknown condition does, naming the path.
 

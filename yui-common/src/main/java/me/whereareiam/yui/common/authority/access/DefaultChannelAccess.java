@@ -3,6 +3,7 @@ package me.whereareiam.yui.common.authority.access;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.authority.ChannelAccess;
+import me.whereareiam.yui.api.type.authority.AccessChange;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -12,9 +13,9 @@ import java.util.Set;
 
 /**
  * Keeps channels open to the members their entries let in, for {@code channels.yml} and for plugins: each member who
- * passes gets an overwrite of their own and {@code @everyone} cannot see the channel. A check of a whole channel changes
- * all its overwrites in one request; takes that would leave more members without access at once than the file allows
- * wait for confirmation.
+ * passes gets an overwrite of their own, and {@code @everyone} gets the entries for everyone or cannot see the channel.
+ * A check of a whole channel changes all its overwrites in one request; takes that would leave more members without
+ * access at once than the file allows wait for confirmation, unless a member chose the change.
  */
 @Component
 @RequiredArgsConstructor
@@ -25,9 +26,10 @@ public class DefaultChannelAccess implements ChannelAccess {
 	private final @NotNull AuthorityWorker worker;
 
 	@Override
-	public void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries) {
+	public void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries, @NotNull AccessChange change) {
 		kept.keep(channel, path, entries);
-		checks.channel(channel);
+		if (change == AccessChange.CHOSEN) checks.chosen(channel);
+		else checks.channel(channel);
 	}
 
 	@Override

@@ -3,6 +3,7 @@ package me.whereareiam.yui.api.authority;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.authority.ChannelAccess;
+import me.whereareiam.yui.api.type.authority.AccessChange;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -17,8 +18,8 @@ public class PluginChannelAccess implements ChannelAccess {
 	private final @NotNull ChannelAccess delegate;
 
 	@Override
-	public void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries) {
-		delegate.keep(channel, path.startsWith(pluginId + ":") ? path : pluginId + ":" + path, entries);
+	public void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries, @NotNull AccessChange change) {
+		delegate.keep(channel, path.startsWith(pluginId + ":") ? path : pluginId + ":" + path, entries, change);
 	}
 
 	@Override

@@ -101,6 +101,11 @@ class KeptChannels {
 			return colon < 0 ? null : path.substring(0, colon);
 		}
 
+		// The @everyone overwrite of the entries for everyone; empty when none is.
+		@NotNull Optional<Overwrite> everyone() {
+			return Overwrite.of(entries.stream().filter(AccessEntry::isForEveryone).toList());
+		}
+
 		void close() {
 			places.forEach(DeferredPlace::close);
 		}
