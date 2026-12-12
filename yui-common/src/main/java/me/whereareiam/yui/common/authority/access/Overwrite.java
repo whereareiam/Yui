@@ -17,6 +17,11 @@ import java.util.Set;
 @Value
 class Overwrite {
 	/**
+	 * Allows and denies nothing.
+	 */
+	static final Overwrite NONE = new Overwrite(Set.of(), Set.of());
+
+	/**
 	 * The permissions allowed.
 	 */
 	@NotNull Set<Permission> allow;

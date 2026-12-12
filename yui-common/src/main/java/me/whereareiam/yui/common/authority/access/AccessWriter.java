@@ -11,6 +11,8 @@ import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.PermissionOverride;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.channel.attribute.IPermissionContainer;
+import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
+import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
 import net.dv8tion.jda.api.managers.channel.attribute.IPermissionContainerManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -22,7 +24,8 @@ import java.util.Set;
 
 /**
  * Writes a channel's plan in one request, with {@code @everyone} kept out, or given the entries for everyone, and Yui
- * itself kept in so it can go on managing the channel, and remembers which members' overwrites Yui wrote. Takes that
+ * itself kept in so it can go on managing the channel, and remembers which members' overwrites Yui wrote. A private
+ * thread has no overwrites: its plan adds members to it and takes them out, and Yui remembers whom it added. Takes that
  * wait are handed to the queue.
  */
 @Slf4j
@@ -45,8 +48,18 @@ class AccessWriter {
 	 * @param kept  the channel as it is kept: its path is Discord's reason for the change
 	 * @param whole whether the plan covers every member, so nothing waits for the channel unless it says so
 	 */
-	void apply(@NotNull Guild guild, @NotNull IPermissionContainer container, @NotNull KeptChannels.Kept kept,
+	void apply(@NotNull Guild guild, @NotNull GuildChannel target, @NotNull KeptChannels.Kept kept,
 			   @NotNull AccessPlan plan, boolean whole) {
+		if (target instanceof ThreadChannel thread) {
+			admit(thread, plan);
+			hold(thread, plan, whole);
+			return;
+		}
+
+		if (target instanceof IPermissionContainer container) write(guild, container, kept, plan, whole);
+	}
+
+	private void write(Guild guild, IPermissionContainer container, KeptChannels.Kept kept, AccessPlan plan, boolean whole) {
 		long channel = container.getIdLong();
 		IPermissionContainerManager<?, ?> manager = container.getManager();
 		boolean changed = everyone(manager, container, guild.getPublicRole(), kept.everyone().orElse(null))
@@ -90,7 +103,19 @@ class AccessWriter {
 		persistence.forgetMember(member);
 	}
 
-	private void hold(IPermissionContainer container, AccessPlan plan, boolean whole) {
+	// A private thread: the members who pass are added to it, those Yui added who no longer pass are taken out.
+	private void admit(ThreadChannel thread, AccessPlan plan) {
+		long channel = thread.getIdLong();
+		plan.getWrites().keySet().forEach(member -> thread.addThreadMemberById(member).complete());
+		plan.getTakes().forEach(member -> thread.removeThreadMemberById(member).complete());
+
+		if (!plan.getWrites().isEmpty()) persistence.wroteOverwrites(channel, plan.getWrites().keySet());
+		if (!plan.getTakes().isEmpty()) persistence.forgetOverwrites(channel, plan.getTakes());
+		if (!plan.isEmpty())
+			log.info("[Authority] {}: added {}, took {} out", thread.getName(), plan.getWrites().size(), plan.getTakes().size());
+	}
+
+	private void hold(GuildChannel container, AccessPlan plan, boolean whole) {
 		long channel = container.getIdLong();
 		if (plan.getHeld().isEmpty()) {
 			if (whole) pending.take(channel, null);
