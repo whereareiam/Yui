@@ -14,7 +14,8 @@ import java.util.List;
 
 /**
  * The history of a channel or a thread, read from Discord before each answer, so edits and deletions count and
- * nothing is kept twice. Messages without text, such as a bare image, are left out.
+ * nothing is kept twice. Each message reads as {@link MessageText} writes it, with what it replies to and forwards;
+ * messages that say nothing an agent can read, such as a bare image, are left out.
  */
 @RequiredArgsConstructor
 public final class DiscordTranscript implements Transcript {
@@ -34,9 +35,12 @@ public final class DiscordTranscript implements Transcript {
 
 		List<Message> messages = channel.getHistoryBefore(exchange.getId(), Math.min(limit, 100)).complete().getRetrievedHistory();
 
+		long self = jda.getSelfUser().getIdLong();
+
 		return messages.reversed().stream()
-				.filter(message -> !message.getContentDisplay().isBlank())
-				.map(message -> utterance(message, jda.getSelfUser().getIdLong()))
+				.map(message -> new Utterance(speaker(message), MessageText.of(message), message.getAuthor().getIdLong() == self,
+						message.getTimeCreated().toInstant()))
+				.filter(utterance -> !utterance.getText().isBlank())
 				.toList();
 	}
 
@@ -50,11 +54,5 @@ public final class DiscordTranscript implements Transcript {
 		String name = message.getMember() == null ? message.getAuthor().getEffectiveName() : message.getMember().getEffectiveName();
 
 		return new Speaker(message.getAuthor().getId(), name);
-	}
-
-	private static Utterance utterance(Message message, long self) {
-		boolean fromAgent = message.getAuthor().getIdLong() == self;
-
-		return new Utterance(speaker(message), message.getContentDisplay(), fromAgent, message.getTimeCreated().toInstant());
 	}
 }

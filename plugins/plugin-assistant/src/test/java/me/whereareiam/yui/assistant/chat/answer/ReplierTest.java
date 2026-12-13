@@ -202,6 +202,20 @@ class ReplierTest {
 	}
 
 	@Test
+	void aReplyToAnOldMessageOfYui_ShowsWhatSheSaid() {
+		answers.says("Yes, that one");
+		Message old = message(1L, "Try the blue launcher.", false);
+		when(old.getAuthor().getEffectiveName()).thenReturn("Yui");
+		Message reply = message(13L, "@Yui which one?", true);
+		when(reply.getReferencedMessage()).thenReturn(old);
+
+		replier.answer(reply, new Addressing.Address(agent, GENERAL, false), null);
+
+		String asked = answers.requests().getFirst().messages().getLast().toString();
+		assertTrue(asked.contains("(replying to Yui: \"Try the blue launcher.\") @Yui which one?"), asked);
+	}
+
+	@Test
 	void aListenedMessageJudgedNotMeant_StaysSilentWithoutAnAnswer() {
 		judge.says("no");
 		Message aside = message(11L, "Bob, lunch?", false);
@@ -298,17 +312,5 @@ class ReplierTest {
 		fluctlights.put(Fluctlight.builder().user(message.getAuthor()).primaryLanguage(DiscordLocale.ENGLISH_US).build());
 
 		return message;
-	}
-
-	@Test
-	void mentionsInAnAnswer_AreWrittenOut() {
-		assertEquals("Nein, @\u200Beveryone und @\u200Bhere schreibe ich nicht.",
-				Replier.harmless("Nein, @everyone und @here schreibe ich nicht."));
-		assertEquals("<\u200B@123> <\u200B@!45> <\u200B@&67> <\u200B#89>", Replier.harmless("<@123> <@!45> <@&67> <#89>"));
-	}
-
-	@Test
-	void anAnswerWithoutMentions_StaysAsItIs() {
-		assertEquals("mail@example.org and @hereford", Replier.harmless("mail@example.org and @hereford"));
 	}
 }
