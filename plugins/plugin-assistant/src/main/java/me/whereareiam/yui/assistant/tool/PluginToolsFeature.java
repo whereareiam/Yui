@@ -15,10 +15,11 @@ import me.whereareiam.yui.assistant.api.model.ToolParameter;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * The tools plugins offer, of those an agent may call, for one message. A tool no plugin offers right now is left out.
+ * The model knows each by its id with an underscore for the colon, {@code tickets_open} for {@code tickets:open}, so two
+ * plugins' tools of one name never clash.
  */
 @RequiredArgsConstructor
 public final class PluginToolsFeature implements AgentFeature {
@@ -28,13 +29,15 @@ public final class PluginToolsFeature implements AgentFeature {
 
 	@Override
 	public @NotNull Contribution contribute(@NotNull Exchange exchange) {
-		List<Tool> tools = ids.stream().map(id -> PluginTools.find(offered, id)).flatMap(Optional::stream).map(this::tool).toList();
+		List<Tool> tools = ids.stream()
+				.flatMap(id -> PluginTools.find(offered, id).map(tool -> tool(id, tool)).stream())
+				.toList();
 
 		return new Contribution(List.of(), tools);
 	}
 
-	private Tool tool(AssistantTool tool) {
-		Tool.Builder builder = Tool.named(tool.name()).describedAs(tool.description());
+	private Tool tool(String id, AssistantTool tool) {
+		Tool.Builder builder = Tool.named(id.replace(':', '_')).describedAs(tool.description());
 		for (ToolParameter parameter : tool.parameters()) parameter(builder, parameter);
 
 		return builder.action(arguments -> {

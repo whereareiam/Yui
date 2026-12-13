@@ -1,9 +1,6 @@
 package me.whereareiam.yui.assistant.agent;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.conditia.Conditions;
-import me.whereareiam.conditia.DeferredPlace;
-import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.Transcript;
@@ -15,17 +12,13 @@ import me.whereareiam.parley.feature.knowledge.sandbox.model.SandboxSettings;
 import me.whereareiam.parley.feature.memory.notes.NotesFeature;
 import me.whereareiam.parley.feature.standing.points.PointsStanding;
 import me.whereareiam.parley.feature.standing.points.StandingFeature;
-import me.whereareiam.parley.feature.trigger.conditia.TriggerParts;
 import me.whereareiam.parley.type.ScopeKind;
-import me.whereareiam.yui.api.config.ConfigReader;
-import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.assistant.agent.store.Stores;
+import me.whereareiam.yui.assistant.behaviour.AgentConditions;
 import me.whereareiam.yui.assistant.behaviour.Instructions;
-import me.whereareiam.yui.assistant.behaviour.Piece;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
 import me.whereareiam.yui.assistant.tool.ToolSubset;
-import me.whereareiam.yui.assistant.type.AgentMode;
 import me.whereareiam.yui.assistant.type.OwnTool;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -49,15 +42,9 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 public class AgentFactory {
-	/**
-	 * What addresses a chat agent whose entry names no triggers.
-	 */
-	static final String DEFAULT_TRIGGERS = "- any: [assistant:mention:, assistant:reply:]";
-
 	private final @NotNull Stores stores;
 	private final @NotNull Clock clock;
-	private final @NotNull Conditions conditions;
-	private final @NotNull ConfigReader reader;
+	private final @NotNull AgentConditions conditions;
 
 	/**
 	 * Builds an agent.
@@ -91,7 +78,7 @@ public class AgentFactory {
 
 		AgentParts parts = new AgentParts(parley, ParleyMapping.agent(name, entry, instructions), transcript, List.copyOf(features));
 
-		return new RunningAgent(name, entry, parts, sandbox, triggers(name, entry), pieces(name, entry));
+		return new RunningAgent(name, entry, parts, sandbox, conditions.triggers(name, entry), conditions.pieces(name, entry));
 	}
 
 	// The general tools of Parley the entry names: the clock, and the dice and choice of chance.
@@ -107,26 +94,6 @@ public class AgentFactory {
 		if (!chance.isEmpty()) features.add(new ToolSubset(new ChanceFeature(new Random()), chance));
 
 		return features;
-	}
-
-	private DeferredPlace triggers(String name, AgentEntry entry) {
-		if (entry.getMode() != AgentMode.CHAT) return null;
-
-		Requirements requires = entry.getTriggers() == null ? reader.parse(DEFAULT_TRIGGERS, Requirements.class) : entry.getTriggers();
-
-		return conditions.deferredPlace("agents." + name + ".triggers", requires, PermissionParts.ACTOR, TriggerParts.HEARD);
-	}
-
-	private List<Piece> pieces(String name, AgentEntry entry) {
-		List<Piece> pieces = new ArrayList<>();
-		for (int index = 0; index < entry.getBehaviour().size(); index++) {
-			String path = "agents." + name + ".behaviour[" + index + "].when";
-			Requirements requires = entry.getBehaviour().get(index).getWhen();
-			DeferredPlace when = conditions.deferredPlace(path, requires, PermissionParts.ACTOR, TriggerParts.HEARD);
-			pieces.add(new Piece(when, entry.getBehaviour().get(index).getSay()));
-		}
-
-		return pieces;
 	}
 
 	private FolderSandbox sandbox(String name, KnowledgeEntry knowledge, Path folder) {

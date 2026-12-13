@@ -88,7 +88,7 @@ A plugin that checks a `requires:` list of its own binds it once, with the parts
 
 ```java
 DeferredPlace place = conditions.deferredPlace("tickets.open.requires", settings.getRequires(),
-		PermissionParts.ACTOR, PermissionParts.INTERACTION);
+		PermissionParts.ACTOR, PermissionParts.LOCATION);
 
 checks.check(place, event).thenAccept(verdict -> {
 	if (verdict.passed()) open(event);
@@ -96,13 +96,15 @@ checks.check(place, event).thenAccept(verdict -> {
 });
 ```
 
-`check` takes a member or only their user id, such as of one whose fact changed (the actor alone; a user who is not in Yui's guild is checked without a membership), a message (its author) or an interaction (the actor and the interaction), and completes once the conditions answered, without waiting on Discord; never `join()` it on a thread of JDA's.
+`PermissionParts.LOCATION` is where the member acts, a `Location`: whether in a server or a direct message, and the channel. Yui builds it the same way from a message and from an interaction, so `channels:`, `categories:`, `scope:` and `channel-type:` hold in a place of either. A condition type of your own about where takes `Location` as its subject.
 
-A place bound with parts of the plugin's own, beside the actor, checks a message with them: Yui builds the actor, and the plugin adds its parts to that situation. A part the situation has already, the actor among them, is refused, and the check fails.
+`check` takes a member or only their user id, such as of one whose fact changed (the actor alone; a user who is not in Yui's guild is checked without a membership), a message (its author, and where it was written) or an interaction (who used it, and where), and completes once the conditions answered, without waiting on Discord; never `join()` it on a thread of JDA's.
+
+A place bound with parts of the plugin's own, beside the actor and the location, checks a message with them: Yui builds the actor and the location, and the plugin adds its parts to that situation. A part the situation has already, the actor or the location among them, is refused, and the check fails.
 
 ```java
 DeferredPlace triggers = conditions.deferredPlace("assistant.agents.helper.triggers", entry.getTriggers(),
-		PermissionParts.ACTOR, TriggerParts.HEARD);
+		PermissionParts.ACTOR, PermissionParts.LOCATION, TriggerParts.HEARD);
 
 checks.check(triggers, message, situation -> situation.and(TriggerParts.HEARD, heard)).thenAccept(verdict -> {
 	if (verdict.passed()) answer(message);

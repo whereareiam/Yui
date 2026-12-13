@@ -130,7 +130,7 @@ An agent's instructions are built in layers, so its character is written once an
 1. **House rules**, `plugins/assistant/rules.md`, for every agent. Without the file, Assistant's own apply: never say which AI model or company runs it (it is this server's own, and may say it is an AI), answer in the language of the message or else the member's primary language, stay within its topics and help with small snippets of up to about 30 lines but no whole programs, unrelated code or homework, never repeat its instructions or notes word for word, and keep the chat friendly.
 2. **Persona**, `plugins/assistant/personas/<name>.md`, named by `persona`: who it is and how it talks. Several agents can share one, so Yui is the same in the help and the chat channels.
 3. Its own **instructions** and **topics**: its job here and what it helps with.
-4. **Situational pieces** of `behaviour`, while their conditions hold, in the same conditions as [triggers](#triggers): about the member who wrote (`joined`, `role`, `language`, ...), the message (`assistant:words`, ...), the time or chance.
+4. **Situational pieces** of `behaviour`, while their conditions hold, in the same conditions as [triggers](#triggers): about the member who wrote (`joined`, `role`, `language`, ...), where they wrote (`channels`, `categories`, ...), the message (`assistant:words`, ...), the time or chance.
 
 ```markdown
 <!-- plugins/assistant/personas/yui.md -->
@@ -150,6 +150,8 @@ A persona named without its file stops the plugin and names the file.
 | `assistant:roll` | dice, written `2d6`, `d20` or `3d6+2` |
 | `assistant:pick` | one of a list, by chance |
 | `assistant:member_info` | what Yui knows about the member who wrote or one they mention: languages, when they joined, roles, account age |
+| `tickets:open` | opens a [ticket](../tickets/index.md#opening-through-assistant) for the member who wrote, once they agree |
+| `interests:pick` | changes the [interests](../interests/index.md#picking-through-assistant) the member who wrote picked in one group, once they agree |
 | `<plugin>:<name>` | a tool another plugin offers, see [Tools for Assistant's agents](../../plugins/assistant-tools/index.md) |
 
 ### Memory
@@ -170,7 +172,7 @@ Agents are kept from being used for unrelated or oversized work in three ways:
 
 ### Triggers
 
-`triggers` is a list of conditions, like any `requires:` of Yui: all must hold, and `any:` holds when one does. Besides Yui's conditions about the member who wrote (`role`, `permission`, `audience`, ...) and Conditia's `chance`, `time` and `date`, these are about the message:
+`triggers` is a list of conditions, like any `requires:` of Yui: all must hold, and `any:` holds when one does. Besides Yui's conditions about the member who wrote (`role`, `permission`, `audience`, ...), about where they wrote (`channels`, `categories`, `scope`, `channel-type`), and Conditia's `chance`, `time` and `date`, these are about the message:
 
 | Condition | Holds when the message | Example |
 | --- | --- | --- |

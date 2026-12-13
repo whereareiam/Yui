@@ -26,7 +26,7 @@ import me.whereareiam.yui.common.config.template.AuthorityTemplate;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.RequirementRoles;
-import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
+import me.whereareiam.yui.common.permission.type.location.ScopeCondition;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
 import me.whereareiam.yui.common.scheduler.DefaultScheduler;
 import net.dv8tion.jda.api.Permission;

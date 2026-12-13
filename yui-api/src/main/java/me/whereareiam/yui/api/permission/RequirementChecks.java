@@ -47,9 +47,10 @@ public interface RequirementChecks {
 	@NotNull CompletableFuture<Verdict> check(@NotNull DeferredPlace place, long member);
 
 	/**
-	 * Checks the author of a message, the actor alone, wherever it was written.
+	 * Checks the author of a message and where it was written: the actor and the location.
 	 *
-	 * @param place   requirements bound with {@link PermissionParts#ACTOR}
+	 * @param place   requirements bound with {@link PermissionParts#ACTOR} and {@link PermissionParts#LOCATION}, or the
+	 *                actor alone
 	 * @param message the message
 	 * @return the verdict; fails when Discord could not say whether the user is a member
 	 */
@@ -58,17 +59,18 @@ public interface RequirementChecks {
 	}
 
 	/**
-	 * Checks the author of a message, wherever it was written, with parts of the caller's own beside the actor, such
-	 * as what the message said to the plugin.
+	 * Checks the author of a message and where it was written, with parts of the caller's own beside the actor and the
+	 * location, such as what the message said to the plugin.
 	 *
 	 * <pre>{@code
 	 * checks.check(triggers, message, situation -> situation.and(TriggerParts.HEARD, heard))
 	 *         .thenAccept(verdict -> { if (verdict.passed()) answer(message); });
 	 * }</pre>
 	 *
-	 * @param place   requirements bound with {@link PermissionParts#ACTOR} and the parts {@code parts} adds
+	 * @param place   requirements bound with {@link PermissionParts#ACTOR}, {@link PermissionParts#LOCATION} or both, and
+	 *                the parts {@code parts} adds
 	 * @param message the message
-	 * @param parts   adds the caller's parts to the situation of the actor, through {@link Situation#and}, which
+	 * @param parts   adds the caller's parts to the situation of the actor and the location, through {@link Situation#and}, which
 	 *                refuses a part the situation has already
 	 * @return the verdict; fails when Discord could not say whether the user is a member, or when {@code parts} fails
 	 */
@@ -79,9 +81,10 @@ public interface RequirementChecks {
 	);
 
 	/**
-	 * Checks who used a command, button or menu, and where and how: the actor and the interaction.
+	 * Checks who used a command, button or menu, and where: the actor and the location.
 	 *
-	 * @param place       requirements bound with {@link PermissionParts#ACTOR} and {@link PermissionParts#INTERACTION}
+	 * @param place       requirements bound with {@link PermissionParts#ACTOR} and {@link PermissionParts#LOCATION}, or
+	 *                    the actor alone
 	 * @param interaction the interaction
 	 * @return the verdict; fails when Discord could not say whether the user is a member
 	 */

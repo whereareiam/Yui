@@ -82,3 +82,16 @@ earlier-members: ask-once
 `/interests` shows what the member picked in each group shown to them, with a menu to change a group; the group's page replaces the overview, saves each pick at once, and Done returns to it with what changed. By default it needs `audience: onboarding:verified`; change it in `plugins/interests/commands.yml`.
 
 A member who leaves and rejoins gets the roles of their picks back; `/yui clear` forgets their picks.
+
+## Picking through Assistant
+
+An agent of [Assistant](../assistant/index.md) that names `interests:pick` in its `tools` changes a member's picks when they ask it to, such as "add me to the Yui group":
+
+```yaml
+# plugins/assistant/agents/server.yml
+helper:
+  mode: help
+  tools: [interests:pick]
+```
+
+It changes only the picks of the member whose message it answers, in one group shown to them, as their own pick in `/interests` would: the group's `min` and `max` hold, an item of a group not shown to them is refused, and their roles follow. The agent says what it will add and remove and acts only once the member says yes; it then tells them what changed, or why nothing did. Interests works without Assistant; with it installed, it offers this tool. Assistant installed or switched on while Interests runs offers it after `/yui plugin reload interests`.

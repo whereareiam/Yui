@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
  * yuiPlugin {
  *     id.set("onboarding")
  *     main.set("me.whereareiam.yui.onboarding.Onboarding")
+ *     optionalDependencies.add("assistant")
  *     exports.add("me.whereareiam.yui.onboarding.api")
  * }
  *
@@ -52,6 +53,7 @@ public class YuiPluginBuild implements Plugin<Project> {
 			task.getVersion().set(project.provider(() -> project.getVersion().toString()));
 			task.getMain().set(descriptor.getMain());
 			task.getDependencies().set(descriptor.getDependencies());
+			task.getOptionalDependencies().set(descriptor.getOptionalDependencies());
 			task.getExports().set(descriptor.getExports());
 			task.getUpdates().set(descriptor.getUpdates());
 			task.getOutput().set(project.getLayout().getBuildDirectory().dir("generated/yui-plugin"));

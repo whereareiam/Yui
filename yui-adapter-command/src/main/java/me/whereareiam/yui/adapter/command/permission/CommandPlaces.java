@@ -39,7 +39,7 @@ public class CommandPlaces implements Reloadable {
 			if (existing != null) existing.place().close();
 
 			DeferredPlace place = conditions.deferredPlace("commands." + id + ".requires", definition.getRequires(),
-					PermissionParts.ACTOR, PermissionParts.INTERACTION);
+					PermissionParts.ACTOR, PermissionParts.LOCATION);
 			return new Bound(definition, place);
 		});
 

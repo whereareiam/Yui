@@ -1,7 +1,8 @@
-package me.whereareiam.yui.common.permission.type.interaction;
+package me.whereareiam.yui.common.permission.type.location;
 
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.permission.Location;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
@@ -58,9 +59,9 @@ class CategoriesConditionTest {
 		return channel;
 	}
 
-	private static Interaction in(GuildChannel channel) {
+	private static Location in(GuildChannel channel) {
 		Interaction interaction = mock(Interaction.class);
-		when(interaction.getGuildChannel()).thenReturn(channel);
-		return interaction;
+		when(interaction.getChannel()).thenReturn(channel);
+		return Location.of(interaction);
 	}
 }
