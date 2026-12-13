@@ -5,12 +5,16 @@ import me.whereareiam.parley.feature.knowledge.source.files.FilesSource;
 import me.whereareiam.parley.feature.knowledge.source.git.GitSource;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
+import me.whereareiam.parley.model.judge.JudgeSettings;
+import me.whereareiam.parley.model.judge.ListenSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
+import me.whereareiam.yui.assistant.model.config.JudgeEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.SourceEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
@@ -58,6 +62,40 @@ class ParleyMappingTest {
 		assertEquals("smart", settings.getChain());
 		assertEquals(12, settings.getHistoryLimit());
 		assertEquals("Rules\n\nYou are Yui.", settings.getInstructions());
+	}
+
+	@Test
+	void theJudges_BecomeParleysJudgesOfAModelOrAChain() {
+		AssistantSettings settings = new AssistantSettings();
+		settings.setJudges(Map.of("jev", judge("typesafe/jev-latest", null)));
+		JudgeSettings jev = ParleyMapping.settings(settings).getJudges().getFirst();
+		settings.setJudges(Map.of("quick", judge(null, "cheap")));
+		JudgeSettings quick = ParleyMapping.settings(settings).getJudges().getFirst();
+
+		assertEquals(JudgeSettings.model("jev", ModelReference.parse("typesafe/jev-latest")), jev);
+		assertEquals(JudgeSettings.chain("quick", "cheap"), quick);
+	}
+
+	@Test
+	void aJudgeNamingBothAModelAndAChain_IsRefused() {
+		AssistantSettings settings = new AssistantSettings();
+		settings.setJudges(Map.of("jev", judge("typesafe/jev-latest", "cheap")));
+
+		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.settings(settings));
+	}
+
+	@Test
+	void aListenJudge_AsksAboutYuisNameInTheServerWithItsThreshold() {
+		ListenJudgeEntry entry = new ListenJudgeEntry();
+		entry.setJudge("jev");
+		entry.setThreshold(0.7);
+
+		ListenSettings settings = ParleyMapping.listen(entry, "Yui");
+
+		assertEquals("jev", settings.getJudge());
+		assertEquals(0.7, settings.getThreshold());
+		assertEquals(8, settings.getLines());
+		assertTrue(settings.getQuestion().startsWith("Is the last message meant for Yui, the server's AI girl:"), settings.getQuestion());
 	}
 
 	@Test
@@ -117,6 +155,14 @@ class ParleyMappingTest {
 
 			assertThrows(IllegalArgumentException.class, () -> ParleyMapping.parts(knowledge, Path.of("/data/assistant")), path);
 		}
+	}
+
+	private static JudgeEntry judge(String model, String chain) {
+		JudgeEntry judge = new JudgeEntry();
+		judge.setModel(model);
+		judge.setChain(chain);
+
+		return judge;
 	}
 
 	private static AgentEntry entry(AgentMode mode) {

@@ -77,6 +77,13 @@ public class AgentEntry {
 	private @NotNull Duration listen = Duration.ofMinutes(3);
 
 	/**
+	 * The judge that decides, while a chat agent only listens, whether a message is meant for it; without it the agent
+	 * itself decides, at the price of a full answer.
+	 */
+	@JsonProperty("listen-judge")
+	private @Nullable ListenJudgeEntry listenJudge;
+
+	/**
 	 * The persona whose file in {@code personas/} its instructions start with, after the house rules.
 	 */
 	private @Nullable String persona;

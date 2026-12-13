@@ -1,10 +1,7 @@
 package me.whereareiam.yui.assistant.chat;
 
 import me.whereareiam.conditia.DeferredPlace;
-import me.whereareiam.conditia.model.Situation;
-import me.whereareiam.conditia.result.Verdict;
 import me.whereareiam.parley.Parley;
-import me.whereareiam.parley.feature.trigger.conditia.TriggerParts;
 import me.whereareiam.parley.feature.trigger.model.Heard;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
@@ -21,11 +18,7 @@ import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
-import net.dv8tion.jda.api.JDA;
-import net.dv8tion.jda.api.entities.Mentions;
 import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.SelfUser;
-import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import net.dv8tion.jda.api.entities.channel.unions.IThreadContainerUnion;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
@@ -39,22 +32,18 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 class AddressingTest {
-	private static final long YUI = 1L;
 	private static final long ANN = 2L;
 	private static final long BOB = 3L;
 
@@ -92,7 +81,7 @@ class AddressingTest {
 	@Test
 	void aChatAgent_AnswersWhenTriggeredAndThenListensForAWhile() {
 		RunningAgent chatty = agent(AgentMode.CHAT, heard -> heard.getText().contains("yui"));
-		MessageChannelUnion general = text("100");
+		MessageChannelUnion general = ChatMessages.text("100");
 
 		Optional<Addressing.Address> named = addressing.of(message(10L, general, ANN, "hey yui", false), List.of(chatty), null).join();
 		Message question = message(11L, general, BOB, "what do you think", false);
@@ -110,9 +99,9 @@ class AddressingTest {
 		List<Heard> heard = new ArrayList<>();
 		RunningAgent chatty = agent(AgentMode.CHAT, message -> heard.add(message) && message.isMention());
 
-		Message mention = message(10L, text("100"), ANN, "@Yui hi", true);
+		Message mention = message(10L, ChatMessages.text("100"), ANN, "@Yui hi", true);
 		assertTrue(addressing.of(mention, List.of(chatty), Duration.ofMinutes(9)).join().isPresent());
-		assertTrue(addressing.of(message(11L, text("999"), ANN, "@Yui hi", true), List.of(chatty), null).join().isEmpty());
+		assertTrue(addressing.of(message(11L, ChatMessages.text("999"), ANN, "@Yui hi", true), List.of(chatty), null).join().isEmpty());
 		assertEquals(List.of(new Heard("@Yui hi", true, false, Duration.ofMinutes(9))), heard);
 	}
 
@@ -121,26 +110,14 @@ class AddressingTest {
 		entry.setMode(mode);
 		entry.setChannels(List.of(ChannelRef.of("100")));
 		entry.setChain("smart");
-		DeferredPlace place = mock(DeferredPlace.class);
-		when(place.check(any())).thenAnswer(call -> CompletableFuture.completedFuture(
-				triggers.test(call.<Situation>getArgument(0).get(TriggerParts.HEARD))
-						? new Verdict.Passed()
-						: new Verdict.Failed("triggers", "test", List.of(), Optional.empty(), Map.of())));
 
-		Parley parley = Parley.of(new ParleySettings(List.of(), List.of(), HealthSettings.defaults()), List.of(), clock);
+		Parley parley = Parley.of(new ParleySettings(List.of(), List.of(), List.of(), HealthSettings.defaults()), List.of(), clock);
 		AgentSettings settings = AgentSettings.builder().name("yui").chain("smart").instructions("").build();
 
 		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
+		DeferredPlace place = mode == AgentMode.CHAT ? ChatMessages.triggers(triggers) : null;
 
-		return new RunningAgent(mode.name().toLowerCase(), entry, parts, null, mode == AgentMode.CHAT ? place : null, List.of());
-	}
-
-	private static MessageChannelUnion text(String id) {
-		MessageChannelUnion channel = mock(MessageChannelUnion.class);
-		when(channel.getId()).thenReturn(id);
-		when(channel.getIdLong()).thenReturn(Long.parseLong(id));
-
-		return channel;
+		return new RunningAgent(mode.name().toLowerCase(), entry, parts, null, place, List.of());
 	}
 
 	private static MessageChannelUnion thread(long id, String parent, long owner) {
@@ -159,24 +136,8 @@ class AddressingTest {
 	}
 
 	private Message message(long id, MessageChannelUnion channel, long author, String text, boolean mentionsYui) {
-		JDA jda = mock(JDA.class);
-		SelfUser self = mock(SelfUser.class);
-		when(self.getIdLong()).thenReturn(YUI);
-		when(jda.getSelfUser()).thenReturn(self);
-		User user = mock(User.class);
-		when(user.getIdLong()).thenReturn(author);
-		when(user.getId()).thenReturn(String.valueOf(author));
-		if (author != 77L) fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());
-		Mentions mentions = mock(Mentions.class);
-		when(mentions.getUsers()).thenReturn(mentionsYui ? List.<User>of(self) : List.of());
-
-		Message message = mock(Message.class);
-		when(message.getIdLong()).thenReturn(id);
-		when(message.getJDA()).thenReturn(jda);
-		when(message.getAuthor()).thenReturn(user);
-		when(message.getMentions()).thenReturn(mentions);
-		when(message.getContentRaw()).thenReturn(text);
-		when(message.getChannel()).thenReturn(channel);
+		Message message = ChatMessages.message(id, channel, author, text, mentionsYui);
+		fluctlights.put(Fluctlight.builder().user(message.getAuthor()).primaryLanguage(DiscordLocale.ENGLISH_US).build());
 
 		return message;
 	}

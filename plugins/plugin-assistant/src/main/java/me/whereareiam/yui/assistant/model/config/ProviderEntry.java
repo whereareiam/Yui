@@ -26,7 +26,7 @@ import java.util.List;
 @Setter
 public class ProviderEntry {
 	/**
-	 * The protocol its API speaks: {@code anthropic} or {@code openai}.
+	 * The protocol its API speaks: {@code anthropic} or {@code openai} for chat models, {@code typesafe} for judges.
 	 */
 	private @NotNull String protocol = "openai";
 
