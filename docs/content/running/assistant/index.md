@@ -95,6 +95,9 @@ chatty:
       - { name: cold, up-to: -20, instruction: "Be cool and short." }
       - { name: neutral, up-to: 19, instruction: "Be friendly." }
       - { name: warm, up-to: 100, instruction: "Be warm and a little playful." }
+    alert:
+      band: angry
+      roles: [admins]
 ```
 
 | Setting | Means | Default |
@@ -249,6 +252,10 @@ When the judge cannot answer (its provider is down, the key is missing or refuse
 ### Standing
 
 With `standing`, an agent regards each member by points between `lowest` and `highest` (`-100` and `100`). With each answer it notes how the member's message came across, by at most `max-delta` (`5`) either way, and the band the points fall in sets its tone towards them. A band holds the points up to and including its `up-to`, and the bands must reach `highest`. Points are kept per agent in the table `assistant_standing`.
+
+With `standing.alert`, the agent calls for help when a member's points fall into the alert's `band`, such as when they keep bullying her. In the channel where they wrote, in the server's language, she calls one member of the alert's `roles` (Atlas names or ids) who is online, by name: "Mara-san, @Bob is being mean to me 🥺". The call pings only that person, never the member it is about, and it is never that member who is called. The roles take turns: the next call goes to the next of them who is online. When none of them is online, she mentions the roles instead. Each call is also an audit entry, `assistant.standing` in the moderation category, with the member, the channel, a link to the message that tipped it and their points. A member is called about once, and again only after their points climbed out of the band and fell back into it. An alert naming a band the agent does not have stops the plugin.
+
+Who is online needs the presence intent: `GUILD_PRESENCES` among `intents` in `settings.yml`, which it is by default, and "Presence Intent" switched on for the bot in Discord's developer portal. Without it, nobody counts as online and she always mentions the roles. The call's texts are `bullied` and `bullied-nobody-online` in `messages/<locale>/assistant.yml`, and the audit entry's are in `audit.yml` beside it.
 
 ### Knowledge
 

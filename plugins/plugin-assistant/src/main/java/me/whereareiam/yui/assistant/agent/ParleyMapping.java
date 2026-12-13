@@ -25,6 +25,7 @@ import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.SourceEntry;
+import me.whereareiam.yui.assistant.model.config.agent.standing.AlertEntry;
 import me.whereareiam.yui.assistant.model.config.agent.standing.StandingEntry;
 import org.jetbrains.annotations.NotNull;
 
@@ -101,8 +102,13 @@ public final class ParleyMapping {
 	 *
 	 * @param entry its {@code standing}
 	 * @return the points settings
+	 * @throws IllegalArgumentException when the bands do not reach {@code highest}, or its alert names a band it has not
 	 */
 	public static @NotNull PointsSettings points(@NotNull StandingEntry entry) {
+		AlertEntry alert = entry.getAlert();
+		if (alert != null && entry.getBands().stream().noneMatch(band -> band.getName().equals(alert.getBand())))
+			throw new IllegalArgumentException("The standing alert names the band " + alert.getBand() + ", which is not among its bands");
+
 		List<Band> bands = entry.getBands().stream().map(band -> new Band(band.getName(), band.getUpTo(), band.getInstruction())).toList();
 
 		return new PointsSettings(entry.getLowest(), entry.getHighest(), entry.getMaxDelta(), bands);

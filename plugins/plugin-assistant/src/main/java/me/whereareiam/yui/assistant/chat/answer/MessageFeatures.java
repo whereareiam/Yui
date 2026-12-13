@@ -11,6 +11,7 @@ import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.api.AssistantTool;
 import me.whereareiam.yui.assistant.api.model.ToolContext;
 import me.whereareiam.yui.assistant.behaviour.SituationalFeature;
+import me.whereareiam.yui.assistant.chat.StandingAlerts;
 import me.whereareiam.yui.assistant.tool.DiscordProfiles;
 import me.whereareiam.yui.assistant.tool.PluginToolsFeature;
 import me.whereareiam.yui.assistant.tool.ReactionFeature;
@@ -26,7 +27,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * What an agent has for one message only: its situational pieces checked against the message and its author, the
- * member's profile, the staff button of a help agent, reactions to the message, and the tools plugins offer.
+ * member's profile, the staff button of a help agent, reactions to the message, the tools plugins offer, and the watch of
+ * the member's standing.
  */
 @Component
 @RequiredArgsConstructor
@@ -34,6 +36,7 @@ public class MessageFeatures {
 	private final @NotNull FluctlightService fluctlights;
 	private final @NotNull RequirementChecks checks;
 	private final @NotNull PluginCollection<AssistantTool> tools;
+	private final @NotNull StandingAlerts alerts;
 
 	/**
 	 * The features of an agent bound to a message.
@@ -62,6 +65,6 @@ public class MessageFeatures {
 		if (!offered.isEmpty() && message.getMember() != null)
 			features.add(new PluginToolsFeature(offered, tools, new ToolContext(agent.getName(), message, message.getMember())));
 
-		return new BoundFeatures(features, staff, reactions);
+		return new BoundFeatures(features, staff, reactions, StandingWatch.of(agent, message, alerts));
 	}
 }

@@ -44,7 +44,7 @@ updater:
 | `token` | none | The bot's token. |
 | `guild` | none | The id of the one server Yui serves. |
 | `locale` | `en-US` | The language of members who have not said theirs, and of the audit trail. |
-| `intents` | as above | The gateway intents Yui asks Discord for. |
+| `intents` | as above | The gateway intents Yui asks Discord for. With `GUILD_PRESENCES`, Yui also knows who is online. |
 | `updater.interval` | `1d` | How often Yui looks for new versions. |
 | `updater.check` | `yui`, `plugins` | What it looks for. |
 | `updater.warn` | `updates`, `devBuilds` | What it warns about in the log: a newer release, and for a development build a newer published development build. The audit trail's system category gets both either way. |

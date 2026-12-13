@@ -45,6 +45,7 @@ import java.util.regex.Pattern;
  * agent says so in the member's language, and a listening one stays silent, as it does when its judge could not judge.
  * An agent that reacted and answered with only {@link Instructions#SKIP} posts nothing; the reaction counts as its
  * answer.
+ * When the answer lets the member's standing fall into the agent's alert band, the agent calls for help.
  */
 @Slf4j
 @Component
@@ -85,7 +86,6 @@ public class Replier {
 		if (!allowed(message, address, quiet)) return;
 		if (address.isListening() && !meant(message, address)) return;
 
-
 		ScheduledJob typed = address.isListening()
 				? null
 				: scheduler.every("keep typing", Duration.ZERO, TYPING, () -> message.getChannel().sendTyping().queue());
@@ -95,6 +95,7 @@ public class Replier {
 			List<Attachment> files = agent.getEntry().isReadFiles() ? AttachedFiles.read(message) : List.of();
 			Reply reply = agent.agent(bound.getFeatures()).respond(exchange(message, address, files));
 
+			if (bound.getStanding() != null) bound.getStanding().answered();
 			String answer = reply.getText().strip();
 			boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);
 			limits.spend(agent, member, reply.getUsage().total(), !silent || bound.reacted());

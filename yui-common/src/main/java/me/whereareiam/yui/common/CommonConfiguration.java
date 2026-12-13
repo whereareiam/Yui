@@ -7,8 +7,10 @@ import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.common.scheduler.DefaultScheduler;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
+import net.dv8tion.jda.api.requests.GatewayIntent;
 import net.dv8tion.jda.api.utils.ChunkingFilter;
 import net.dv8tion.jda.api.utils.MemberCachePolicy;
+import net.dv8tion.jda.api.utils.cache.CacheFlag;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -42,6 +44,8 @@ public class CommonConfiguration {
 					.setEnabledIntents(settings.getIntents())
 					.setChunkingFilter(ChunkingFilter.ALL)
 					.setMemberCachePolicy(MemberCachePolicy.ALL);
+			// With presences, Yui knows who is online, such as for a member an agent calls for help.
+			if (settings.getIntents().contains(GatewayIntent.GUILD_PRESENCES)) builder.enableCache(CacheFlag.ONLINE_STATUS);
 
 			jda = builder.build().awaitReady();
 

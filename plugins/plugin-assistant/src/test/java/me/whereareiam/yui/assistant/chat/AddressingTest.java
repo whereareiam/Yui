@@ -117,7 +117,7 @@ class AddressingTest {
 		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
 		DeferredPlace place = mode == AgentMode.CHAT ? ChatMessages.triggers(triggers) : null;
 
-		return new RunningAgent(mode.name().toLowerCase(), entry, parts, null, place, List.of());
+		return new RunningAgent(mode.name().toLowerCase(), entry, parts, null, null, place, List.of());
 	}
 
 	private static MessageChannelUnion thread(long id, String parent, long owner) {
