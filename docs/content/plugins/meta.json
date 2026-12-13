@@ -26,6 +26,7 @@
     "channels",
     "---Between plugins---",
     "extension-points",
+    "feed-sources",
     "---Data---",
     "tables",
     "---Assistant---",

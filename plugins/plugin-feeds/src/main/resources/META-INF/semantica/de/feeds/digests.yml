@@ -1,0 +1,5 @@
+stars: "⭐ {count, plural, one {# neuer Stern} other {# neue Sterne}}: {names}"
+forks: "🍴 {count, plural, one {# neuer Fork} other {# neue Forks}}: {names}"
+watchers: "👀 {count, plural, one {# neuer Beobachter} other {# neue Beobachter}}: {names}"
+more-names: "{names} und {more, plural, one {# weitere Person} other {# weitere Personen}}"
+names: "{names}"

@@ -1,0 +1,28 @@
+release:
+  published: "🚀 Выпущен {subject}"
+  prereleased: "🧪 Выпущена предварительная версия {subject}"
+push: "📦 {count, plural, one {# новый коммит} few {# новых коммита} many {# новых коммитов} other {# новых коммита}} в {branch}"
+commit: "`{sha}` {message} · {author}"
+more-commits: "… и ещё {count, plural, one {# коммит} few {# коммита} many {# коммитов} other {# коммита}}"
+pull-request:
+  opened: "🔀 Открыт {subject}"
+  closed: "🚫 Закрыт {subject}"
+  reopened: "🔁 Снова открыт {subject}"
+  merged: "🟣 Слит {subject}"
+  approved: "✅ Одобрен {subject}"
+  changes-requested: "✏️ Запрошены изменения в {subject}"
+  reviewed: "💬 Проверен {subject}"
+issue:
+  opened: "🐛 Открыта задача {subject}"
+  closed: "✔️ Закрыта задача {subject}"
+  reopened: "🔁 Снова открыта задача {subject}"
+comment: "💬 Новый комментарий к {subject}"
+star: "⭐ Поставил(а) проекту звезду"
+fork: "🍴 Сделал(а) форк проекта"
+watch: "👀 Следит за проектом"
+discussion:
+  created: "🗨️ Начато обсуждение {subject}"
+  answered: "✅ Дан ответ в {subject}"
+workflow-failed: "🔥 {subject} завершился с ошибкой"
+workflow-branch: "в {branch}"
+entry: "📰 {subject}"

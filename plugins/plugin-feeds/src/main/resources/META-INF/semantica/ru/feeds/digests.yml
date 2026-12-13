@@ -1,0 +1,5 @@
+stars: "⭐ {count, plural, one {# новая звезда} few {# новые звезды} many {# новых звёзд} other {# новой звезды}}: {names}"
+forks: "🍴 {count, plural, one {# новый форк} few {# новых форка} many {# новых форков} other {# нового форка}}: {names}"
+watchers: "👀 {count, plural, one {# новый наблюдатель} few {# новых наблюдателя} many {# новых наблюдателей} other {# нового наблюдателя}}: {names}"
+more-names: "{names} и ещё {more, plural, one {# человек} few {# человека} many {# человек} other {# человека}}"
+names: "{names}"

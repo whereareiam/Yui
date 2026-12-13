@@ -18,6 +18,9 @@ plugins/
   plugin-onboarding/     Onboarding, with onboarding-api for other plugins
   plugin-interests/      Interests
   plugin-rooms/          Rooms
+  plugin-feeds/          Feeds, with feeds-api for its sources
+    feeds-source/        a plugin for each source (source-github, -forgejo, -modrinth, -rss), and source-common,
+                         which each of them bundles
 examples/plugin/         the example plugin
 yui-gradle-plugin/       me.whereareiam.yui.plugin, which builds every plugin
 build-logic/             the build's conventions
