@@ -74,7 +74,7 @@ chatty:
   chain: cheap
   persona: yui
   history-age: 30m
-  tools: [assistant:roll, assistant:pick, assistant:now]
+  tools: [assistant:roll, assistant:pick, assistant:now, assistant:react]
   memory:
     notes: 10
   behaviour:
@@ -149,6 +149,7 @@ A persona named without its file stops the plugin and names the file.
 | `assistant:now` | the date and time, in `time-zone` or one the model names |
 | `assistant:roll` | dice, written `2d6`, `d20` or `3d6+2` |
 | `assistant:pick` | one of a list, by chance |
+| `assistant:react` | adds an emoji reaction, a unicode emoji or one of the server's own by name, to the message it answers and no other, at most two per answer; it may answer in words as well, or only react |
 | `assistant:member_info` | what Yui knows about the member who wrote or one they mention: languages, when they joined, roles, account age |
 | `tickets:open` | opens a [ticket](../tickets/index.md#opening-through-assistant) for the member who wrote, once they agree |
 | `interests:pick` | changes the [interests](../interests/index.md#picking-through-assistant) the member who wrote picked in one group, once they agree |

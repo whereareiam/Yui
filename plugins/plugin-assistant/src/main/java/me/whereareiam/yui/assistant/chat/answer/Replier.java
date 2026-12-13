@@ -43,6 +43,8 @@ import java.util.regex.Pattern;
  * attached are read; Yui shows that she is typing until the answer is posted, however long the model takes; an answer
  * longer than a message is posted in several, and nobody is pinged by it. When no model could answer, an addressed
  * agent says so in the member's language, and a listening one stays silent, as it does when its judge could not judge.
+ * An agent that reacted and answered with only {@link Instructions#SKIP} posts nothing; the reaction counts as its
+ * answer.
  */
 @Slf4j
 @Component
@@ -95,7 +97,7 @@ public class Replier {
 
 			String answer = reply.getText().strip();
 			boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);
-			limits.spend(agent, member, reply.getUsage().total(), !silent);
+			limits.spend(agent, member, reply.getUsage().total(), !silent || bound.reacted());
 			if (silent) return;
 
 			send(message, parts(answer), buttons(agent, message, bound));

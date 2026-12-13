@@ -13,6 +13,7 @@ import me.whereareiam.yui.assistant.api.model.ToolContext;
 import me.whereareiam.yui.assistant.behaviour.SituationalFeature;
 import me.whereareiam.yui.assistant.tool.DiscordProfiles;
 import me.whereareiam.yui.assistant.tool.PluginToolsFeature;
+import me.whereareiam.yui.assistant.tool.ReactionFeature;
 import me.whereareiam.yui.assistant.tool.StaffFeature;
 import me.whereareiam.yui.assistant.type.OwnTool;
 import net.dv8tion.jda.api.entities.Message;
@@ -25,7 +26,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * What an agent has for one message only: its situational pieces checked against the message and its author, the
- * member's profile, the staff button of a help agent, and the tools plugins offer.
+ * member's profile, the staff button of a help agent, reactions to the message, and the tools plugins offer.
  */
 @Component
 @RequiredArgsConstructor
@@ -54,11 +55,13 @@ public class MessageFeatures {
 		if (named.contains(OwnTool.MEMBER_INFO.getId())) features.add(new ProfileFeature(new DiscordProfiles(message, fluctlights)));
 		StaffFeature staff = agent.getEntry().getStaff() == null ? null : new StaffFeature();
 		if (staff != null) features.add(staff);
+		ReactionFeature reactions = named.contains(OwnTool.REACT.getId()) ? new ReactionFeature(message) : null;
+		if (reactions != null) features.add(reactions);
 
 		List<String> offered = named.stream().filter(tool -> OwnTool.of(tool).isEmpty()).toList();
 		if (!offered.isEmpty() && message.getMember() != null)
 			features.add(new PluginToolsFeature(offered, tools, new ToolContext(agent.getName(), message, message.getMember())));
 
-		return new BoundFeatures(features, staff);
+		return new BoundFeatures(features, staff, reactions);
 	}
 }

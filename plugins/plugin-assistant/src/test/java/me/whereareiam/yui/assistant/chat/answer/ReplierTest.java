@@ -37,7 +37,9 @@ import me.whereareiam.yui.common.limit.DefaultLimits;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
+import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
+import net.dv8tion.jda.api.requests.RestAction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
@@ -50,9 +52,12 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class ReplierTest {
 	private static final long ANN = 2L;
@@ -117,6 +122,19 @@ class ReplierTest {
 		assertEquals(List.of(), judge.requests());
 		assertEquals(1, answers.requests().size());
 		verify(mention).reply("Hi Ann");
+	}
+
+	@Test
+	void reactingAndAnsweringWithOnlySkip_PostsNothing() {
+		agent.getEntry().setTools(List.of("assistant:react"));
+		answers.calls("react", "{\"emoji\": \"👍\"}").says("[skip]");
+		Message thanks = message(12L, "@Yui thanks!", true);
+		when(thanks.addReaction(any())).thenReturn(mock(RestAction.class));
+
+		replier.answer(thanks, new Addressing.Address(agent, GENERAL, false), null);
+
+		verify(thanks).addReaction(Emoji.fromUnicode("👍"));
+		verify(thanks, never()).reply(anyString());
 	}
 
 	@Test
