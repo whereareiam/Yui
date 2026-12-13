@@ -6,12 +6,14 @@ import me.whereareiam.yui.api.model.config.channels.Channels;
 import me.whereareiam.yui.api.persistence.core.AuthorityPersistence;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.atlas.AtlasSource;
+import me.whereareiam.yui.common.atlas.file.AtlasProvider;
 import me.whereareiam.yui.common.authority.file.ChannelsProvider;
 import me.whereareiam.yui.common.authority.layout.DeclaredKey;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -19,7 +21,9 @@ import java.util.Set;
 
 /**
  * The categories and channels of {@code channels/} as Atlas names: a category's key is a name of a category, a
- * channel's of a channel, with the id Yui made or took over, or none yet before it did. {@code audit.yml} may then say
+ * channel's of a channel, with the id Yui made or took over. Before Yui keeps it, a declaration that takes over a
+ * channel ({@code id:}) stands for the channel it names, so {@code rules: { id: rules }} keeps meaning the channel
+ * {@code atlas/} writes; one Yui is still to make stands for none yet. {@code audit.yml} may then say
  * {@code channel: audit} for a channel Yui keeps.
  */
 @Component
@@ -27,6 +31,7 @@ import java.util.Set;
 class DeclaredNames implements AtlasSource {
 	private final @NotNull ChannelsProvider channels;
 	private final @NotNull AuthorityPersistence persistence;
+	private final @NotNull AtlasProvider files;
 
 	@Override
 	public @NotNull Optional<Set<Long>> ids(@NotNull AtlasKind kind, @NotNull String name) {
@@ -35,26 +40,42 @@ class DeclaredNames implements AtlasSource {
 
 	@Override
 	public @NotNull Map<String, Set<Long>> names(@NotNull AtlasKind kind) {
-		Set<String> keys = keys(kind, channels.get());
-		if (keys.isEmpty()) return Map.of();
+		Map<String, String> declared = declared(kind, channels.get());
+		if (declared.isEmpty()) return Map.of();
 
-		Map<String, Long> made = persistence.madeChannels();
+		Map<String, Long> kept = persistence.madeChannels();
 		Map<String, Set<Long>> names = new LinkedHashMap<>();
-		for (String key : keys) {
+		declared.forEach((key, takesOver) -> {
 			DeclaredKey stored = kind == DiscordKind.CATEGORY ? DeclaredKey.category(key) : DeclaredKey.channel(key);
-			Long id = made.get(stored.stored());
-			names.put(key, id == null ? Set.of() : Set.of(id));
-		}
+			Long id = kept.get(stored.stored());
+			names.put(key, id != null ? Set.of(id) : takenOver(kind, takesOver));
+		});
 
 		return names;
 	}
 
-	private static Set<String> keys(AtlasKind kind, Channels declared) {
-		if (kind == DiscordKind.CATEGORY) return declared.getCategories().keySet();
-		if (kind != DiscordKind.CHANNEL) return Set.of();
+	// The channel a declaration takes over, by id or by a name of atlas/; none for one Yui is still to make.
+	private Set<Long> takenOver(AtlasKind kind, @Nullable String reference) {
+		if (reference == null || reference.isBlank()) return Set.of();
 
-		Set<String> keys = new HashSet<>(declared.getChannels().keySet());
-		declared.getCategories().values().forEach(category -> keys.addAll(category.getChannels().keySet()));
+		String text = reference.trim();
+		if (text.chars().allMatch(Character::isDigit)) return Set.of(Long.parseLong(text));
+
+		return files.get().get(text).map(entry -> entry.ids(kind)).orElse(Set.of());
+	}
+
+	// Each declared key of the kind, with what it takes over (its id:), null for one Yui makes.
+	private static Map<String, String> declared(AtlasKind kind, Channels declared) {
+		Map<String, String> keys = new HashMap<>();
+		if (kind == DiscordKind.CATEGORY) {
+			declared.getCategories().forEach((key, category) -> keys.put(key, category.getId()));
+			return keys;
+		}
+		if (kind != DiscordKind.CHANNEL) return keys;
+
+		declared.getChannels().forEach((key, channel) -> keys.put(key, channel.getId()));
+		declared.getCategories().values()
+				.forEach(category -> category.getChannels().forEach((key, channel) -> keys.put(key, channel.getId())));
 
 		return keys;
 	}

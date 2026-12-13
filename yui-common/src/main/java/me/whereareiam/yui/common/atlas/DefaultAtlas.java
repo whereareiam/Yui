@@ -11,7 +11,6 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -69,7 +68,7 @@ public class DefaultAtlas implements Atlas {
 
 		AtlasIndex.Entry entry = files.get().get(name)
 				.orElseThrow(() -> new AtlasException("atlas has no name '" + name + "'"));
-		Set<Long> ids = of(entry, kind);
+		Set<Long> ids = entry.ids(kind);
 		if (ids.isEmpty())
 			throw new AtlasException("atlas: " + name + " names no " + kind.singular()
 					+ " (it has: " + String.join(", ", entry.getIds().keySet()) + ")");
@@ -81,7 +80,7 @@ public class DefaultAtlas implements Atlas {
 	public @NotNull Map<String, Set<Long>> names(@NotNull AtlasKind kind) {
 		Map<String, Set<Long>> names = new TreeMap<>();
 		files.get().getEntries().forEach((name, entry) -> {
-			Set<Long> ids = of(entry, kind);
+			Set<Long> ids = entry.ids(kind);
 			if (!ids.isEmpty()) names.put(name, ids);
 		});
 		sources.forEach(source -> names.putAll(source.names(kind)));
@@ -97,12 +96,5 @@ public class DefaultAtlas implements Atlas {
 	@Override
 	public @NotNull Optional<AtlasKind> kind(@NotNull String key) {
 		return kinds.find(key);
-	}
-
-	private static Set<Long> of(AtlasIndex.Entry entry, AtlasKind kind) {
-		Set<Long> ids = new LinkedHashSet<>(entry.getIds().getOrDefault(kind.singular(), Set.of()));
-		ids.addAll(entry.getIds().getOrDefault(kind.plural(), Set.of()));
-
-		return Collections.unmodifiableSet(ids);
 	}
 }
