@@ -12,7 +12,9 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * How often members may ask each agent, kept in Yui's {@link Limits}: a cooldown per member, and answers and tokens a
@@ -36,13 +38,26 @@ public class AgentLimits {
 	 */
 	public @NotNull Decision check(@NotNull RunningAgent agent, long member) {
 		Subject asker = Subject.member(member);
-		if (!limits.check(cooldown(agent), asker).allowed()) return Decision.WAIT;
+		if (cooldownUntil(agent, member).isPresent()) return Decision.HOLD;
 
 		for (Bound bound : bounds(agent, member)) {
 			if (limits.check(bound.limit(), bound.subject()) instanceof Allowance.Waiting waiting) return told(agent, asker, waiting);
 		}
 
 		return Decision.ANSWER;
+	}
+
+	/**
+	 * When a member's cooldown with an agent ends, while it runs.
+	 *
+	 * @param agent  the agent
+	 * @param member the member's id
+	 * @return the moment it ends, or empty when the member may ask now
+	 */
+	public @NotNull Optional<Instant> cooldownUntil(@NotNull RunningAgent agent, long member) {
+		return limits.check(cooldown(agent), Subject.member(member)) instanceof Allowance.Waiting waiting
+				? Optional.of(waiting.getUntil())
+				: Optional.empty();
 	}
 
 	/**
@@ -116,7 +131,11 @@ public class AgentLimits {
 		 */
 		ANSWER,
 		/**
-		 * It stays silent: the member asked too soon, or was already told a day's limit is reached.
+		 * It waits for the member's cooldown to end and answers then: the member wrote again too soon after its answer.
+		 */
+		HOLD,
+		/**
+		 * It stays silent: the member was already told a day's limit is reached.
 		 */
 		WAIT,
 		/**

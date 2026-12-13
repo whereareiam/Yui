@@ -28,9 +28,12 @@ import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -63,6 +66,8 @@ public class Replier {
 	private final @NotNull AgentLimits limits;
 	private final @NotNull MessageFeatures features;
 	private final @NotNull StaffButtons staff;
+	// A member's latest message to an agent within their cooldown, answered when it ends, by agent and member.
+	private final Map<String, ScheduledJob> held = new ConcurrentHashMap<>();
 
 	/**
 	 * Answers a message as the agent it addresses. It runs on the scheduler's thread, never Discord's, since it waits
@@ -76,6 +81,10 @@ public class Replier {
 		RunningAgent agent = address.getAgent();
 		long member = message.getAuthor().getIdLong();
 		switch (limits.check(agent, member)) {
+			case HOLD -> {
+				hold(message, address, quiet);
+				return;
+			}
 			case WAIT -> {
 				return;
 			}
@@ -112,6 +121,27 @@ public class Replier {
 		} finally {
 			if (typed != null) typed.cancel();
 		}
+	}
+
+	// Within a member's cooldown their latest message waits for it to end and is answered then; an earlier one waiting
+	// gives way to it, so a burst gets one answer and nobody is ignored.
+	private void hold(Message message, Addressing.Address address, @Nullable Duration quiet) {
+		RunningAgent agent = address.getAgent();
+		long member = message.getAuthor().getIdLong();
+		Optional<Instant> until = limits.cooldownUntil(agent, member);
+		if (until.isEmpty()) {
+			answer(message, address, quiet);
+			return;
+		}
+
+		String key = agent.getName() + ":" + member;
+		ScheduledJob[] job = new ScheduledJob[1];
+		job[0] = scheduler.at("answer a held message", until.get(), () -> {
+			if (held.remove(key, job[0])) answer(message, address, quiet);
+		});
+		ScheduledJob before = held.put(key, job[0]);
+		if (before != null) before.cancel();
+		log.info("[Assistant] {} holds a message of {} until its cooldown ends at {}", agent.getName(), member, until.get());
 	}
 
 	// With a listen judge, a listening agent answers only what the judge holds meant for it. The judge's tokens count, not

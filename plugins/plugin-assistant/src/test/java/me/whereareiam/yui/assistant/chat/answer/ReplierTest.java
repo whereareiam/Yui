@@ -64,6 +64,7 @@ class ReplierTest {
 	private final MessageChannelUnion general = ChatMessages.text("100");
 
 	private MutableClock clock;
+	private ManualScheduler scheduler;
 	private InMemoryFluctlightService fluctlights;
 	private RunningAgent agent;
 	private Replier replier;
@@ -78,7 +79,8 @@ class ReplierTest {
 		StaffButtons staff = new StaffButtons(new IdleInteractionService(), new KeyTextService(), MappedAtlas.empty());
 
 		agent = agent();
-		replier = new Replier(new ManualScheduler(clock), new KeyTextService(), new AgentLimits(limits, clock), features, staff);
+		scheduler = new ManualScheduler(clock);
+		replier = new Replier(scheduler, new KeyTextService(), new AgentLimits(limits, clock), features, staff);
 	}
 
 	@Test
@@ -160,6 +162,25 @@ class ReplierTest {
 
 		assertEquals(List.of(), answers.requests());
 		verify(question, never()).reply(anyString());
+	}
+
+	@Test
+	void aMessageWithinTheCooldown_IsHeldAndOnlyTheLatestAnsweredWhenItEnds() {
+		answers.says("Hi Ann");
+		replier.answer(message(10L, "@Yui hi", true), new Addressing.Address(agent, GENERAL, false), null);
+		Message first = message(12L, "@Yui how are you", true);
+		Message latest = message(13L, "@Yui what are you doing", true);
+
+		replier.answer(first, new Addressing.Address(agent, GENERAL, false), null);
+		replier.answer(latest, new Addressing.Address(agent, GENERAL, false), null);
+
+		assertEquals(1, answers.requests().size());
+		answers.says("Drawing clouds");
+		clock.add(java.time.Duration.ofSeconds(6));
+		scheduler.runDue();
+		assertEquals(2, answers.requests().size());
+		verify(latest).reply("Drawing clouds");
+		verify(first, never()).reply(anyString());
 	}
 
 	private Addressing.Address listening() {
