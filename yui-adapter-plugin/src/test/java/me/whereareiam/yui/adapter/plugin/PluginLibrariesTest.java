@@ -1,6 +1,5 @@
 package me.whereareiam.yui.adapter.plugin;
 
-import me.whereareiam.chassis.exception.ExtensionException;
 import me.whereareiam.chassis.testing.ExtensionJar;
 import org.example.greeting.Greeter;
 import org.example.greeting.GreetingPlugin;
@@ -66,13 +65,13 @@ class PluginLibrariesTest {
 				.with(GreetingPlugin.class)
 				.write(folder.resolve("plugins/greeting.jar"));
 
-		assertThrows(ExtensionException.class, () -> new PluginLibraries(folder).fetch(folder.resolve("plugins")));
+		assertThrows(IllegalStateException.class, () -> new PluginLibraries(folder).fetch(folder.resolve("plugins")));
 	}
 
 	@Test
 	void aJarThatIsNoPluginStopsTheDownload() throws Exception {
 		ExtensionJar.of("other.yml", "id: other").write(folder.resolve("plugins/other.jar"));
 
-		assertThrows(ExtensionException.class, () -> new PluginLibraries(folder).fetch(folder.resolve("plugins")));
+		assertThrows(IllegalStateException.class, () -> new PluginLibraries(folder).fetch(folder.resolve("plugins")));
 	}
 }

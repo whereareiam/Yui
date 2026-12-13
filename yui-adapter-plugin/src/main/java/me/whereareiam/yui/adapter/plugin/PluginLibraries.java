@@ -27,12 +27,17 @@ public final class PluginLibraries {
 	 * Downloads the libraries of every plugin jar of a folder into Yui's data folder.
 	 *
 	 * @param plugins the folder of plugin jars
-	 * @throws IOException        when the folder cannot be read
-	 * @throws ExtensionException when a jar cannot be read as a plugin, its dependencies are missing, or a library of
-	 *                            it cannot be downloaded
+	 * @throws IOException           when the folder cannot be read
+	 * @throws IllegalStateException when a jar cannot be read as a plugin, its dependencies are missing, or a library of
+	 *                               it cannot be downloaded; unchecked, as the launcher that calls it runs before
+	 *                               Chassis' classes are loaded and must name none of them
 	 */
-	public void fetch(@NotNull Path plugins) throws IOException, ExtensionException {
-		new ChassisHost<>(PluginHost.options(plugins, data), YuiPlugin.class, base -> base, ExtensionFactory.CONSTRUCTOR).prepare();
+	public void fetch(@NotNull Path plugins) throws IOException {
+		try {
+			new ChassisHost<>(PluginHost.options(plugins, data), YuiPlugin.class, base -> base, ExtensionFactory.CONSTRUCTOR).prepare();
+		} catch (ExtensionException failure) {
+			throw new IllegalStateException("The plugins' libraries cannot be downloaded: " + failure.getMessage(), failure);
+		}
 	}
 
 	AttacheLibraries preparation() {

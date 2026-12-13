@@ -4,7 +4,6 @@ import me.whereareiam.attache.platform.spring.config.AttacheProperties;
 import me.whereareiam.attache.platform.spring.logging.SpringLoggingHelper;
 import me.whereareiam.attache.platform.standalone.StandaloneLibraryManager;
 import me.whereareiam.attache.type.VerbosityMode;
-import me.whereareiam.chassis.exception.ExtensionException;
 import me.whereareiam.yui.adapter.plugin.PluginLibraries;
 import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.launcher.YuiLauncher;
@@ -61,11 +60,11 @@ public class YuiApplication {
 	 * Downloads the libraries of every plugin in Yui's {@code plugins/} folder without starting Yui, once Yui's own
 	 * libraries are loaded.
 	 *
-	 * @throws IOException        when the folder cannot be read
-	 * @throws ExtensionException when a plugin cannot be read, its dependencies are missing, or a library of it cannot be
-	 *                            downloaded
+	 * @throws IOException           when the folder cannot be read
+	 * @throws IllegalStateException when a plugin cannot be read, its dependencies are missing, or a library of it cannot
+	 *                               be downloaded
 	 */
-	public static void fetchPluginLibraries() throws IOException, ExtensionException {
+	public static void fetchPluginLibraries() throws IOException {
 		Path data = dataFolder();
 
 		new PluginLibraries(data).fetch(data.resolve(Constants.Structure.pluginsDir));
