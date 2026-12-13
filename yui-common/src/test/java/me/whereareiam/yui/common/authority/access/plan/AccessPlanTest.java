@@ -27,7 +27,7 @@ class AccessPlanTest {
 	private static final Overwrite WRITE = Overwrite.of(List.of(entry(AccessLevel.WRITE))).orElseThrow();
 	private static final long VERIFIED = 50L;
 	private static final RoleEntries BY_VERIFIED = RoleEntries.of(List.of(verified(AccessLevel.READ)),
-			List.of(Optional.of(Set.of(VERIFIED))));
+			List.of(Optional.of(List.of(Set.of(VERIFIED)))));
 
 	@Test
 	void aMemberWhoPassesAndHasNoOverwrite_GetsOne() {

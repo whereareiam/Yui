@@ -28,8 +28,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * Reads a kept channel for a check: which of its entries roles stand for, by roles of the guild other than
- * {@code @everyone}, and what overwrites it has now and which of them Yui wrote.
+ * Reads a kept channel for a check: which of its entries roles stand for, alone or laid over one another, by roles of
+ * the guild other than {@code @everyone}, and what overwrites it has now and which of them Yui wrote.
  */
 @Component
 @RequiredArgsConstructor
@@ -45,12 +45,16 @@ class ChannelState {
 		if (target instanceof ThreadChannel) return RoleEntries.none(entries.size());
 
 		long everyone = guild.getPublicRole().getIdLong();
-		List<Optional<Set<Long>>> standing = entries.stream()
-				.map(entry -> roles.of(entry.getRequires())
-						.filter(ids -> ids.stream().allMatch(id -> id != everyone && guild.getRoleById(id) != null)))
+		List<Optional<List<Set<Long>>>> conditions = entries.stream()
+				.map(entry -> roles.each(entry.getRequires()).filter(each -> each.stream().allMatch(ids -> existing(guild, everyone, ids))))
 				.toList();
 
-		return RoleEntries.of(entries, standing);
+		return RoleEntries.of(entries, conditions);
+	}
+
+	// Whether every role exists in the guild and is not @everyone, so its overwrite says what it should.
+	private static boolean existing(Guild guild, long everyone, Set<Long> ids) {
+		return ids.stream().allMatch(id -> id != everyone && guild.getRoleById(id) != null);
 	}
 
 	/**

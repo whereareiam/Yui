@@ -110,15 +110,27 @@ Where a role says the same as an entry, the entry becomes that role's overwrite 
 | `onboarding:verified: true` | `verified-role` of `onboarding.yml`; `false` has no role |
 | `interests:picked: [yui, templify]` | the role of each item |
 
-Every value must have a role, and the role must exist in Discord; otherwise the entry stays per member. A condition listing several values is one overwrite for each value's role, since Discord lets a member in by any role they hold. An entry of several conditions, such as `[ { language: ru }, { onboarding:verified: true } ]`, asks for all of them, which no role can say, so each member who passes gets an overwrite of their own, as does any member who passes a role's entry without holding its role. Members a role now lets in lose the overwrite Yui had written for them. An entry that denies what another role's entry allows also stays per member, because across roles Discord lets an allow win.
+Every value must have a role, and the role must exist in Discord; otherwise the entry stays per member. A condition listing several values is one overwrite for each value's role, since Discord lets a member in by any role they hold. An entry of several conditions, such as `[ { language: ru }, { onboarding:verified: true } ]`, asks for all of them, which no single role can say. Yui lays it over another entry where it can (see below); otherwise each member who passes gets an overwrite of their own, as does any member who passes a role's entry without holding its role. Members a role now lets in lose the overwrite Yui had written for them. An entry that denies what another role's entry allows also stays per member, because across roles Discord lets an allow win.
 
 ```yaml
 access:
   - level: read
     requires: [ { language: [en-US, de, ru] } ]                    # three role overwrites
   - level: write
-    requires: [ { language: ru }, { onboarding:verified: true } ]  # one overwrite per member who passes
+    requires: [ { language: de }, { interests:picked: [yui] } ]    # one overwrite per member who passes
 ```
+
+An entry of two conditions is laid over an entry of one of them: in the channel below, `write` asks for `language: ru`, which `read` asks for alone and which lets members see the channel. So the role of the other condition, `verified`, gets an overwrite of what `write` gives beyond `read` (sending, reacting, threads and the rest), never seeing the channel or connecting to it. What it gives counts only for a member who sees the channel, which takes the Russian role, so a member with only `verified` sees nothing, one with only the Russian role reads, and one with both writes, as the entry says, with no overwrite per member.
+
+```yaml
+access:
+  - level: read
+    requires: [ { language: ru } ]                                 # the Russian role's overwrite
+  - level: write
+    requires: [ { language: ru }, { onboarding:verified: true } ]  # verified's overwrite: write beyond read
+```
+
+Both conditions need roles, and the entry it is laid over is written by roles. Yui lays it only where nobody gets further than their entries: no entry for everyone lets everyone see the channel, every other entry that lets members see it gives at least what the layer gives, no entry written by roles denies any of it, and the entry denies nothing itself. An entry of three or more conditions, or one that does not meet this, stays per member. Members a layer now lets in lose their own overwrite without counting against `mass-take`.
 
 A role's overwrite is the role's, not the member's: a member who holds the role is let in whether or not the fact is theirs, such as one given the role by hand. Yui takes over the overwrite of a role it needs, whoever wrote it, and takes it away once no entry needs the role any more. Overwrites of other roles stay as they are.
 
