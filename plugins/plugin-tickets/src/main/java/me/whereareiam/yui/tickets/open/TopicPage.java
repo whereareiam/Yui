@@ -51,7 +51,8 @@ public class TopicPage implements DialogPage<TicketDraft> {
 	}
 
 	@Override
-	public void chosen(@NotNull TicketDraft draft, @NotNull String value) {
+	public void chosen(@NotNull TicketDraft draft, @NotNull List<String> values) {
+		String value = values.getFirst();
 		if (topics.getObject().get(value).isPresent()) draft.setTopic(value);
 	}
 

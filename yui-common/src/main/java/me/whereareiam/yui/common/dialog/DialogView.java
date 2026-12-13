@@ -15,6 +15,7 @@ import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
 import net.dv8tion.jda.api.components.selections.SelectMenu;
 import net.dv8tion.jda.api.components.selections.SelectOption;
+import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
@@ -98,8 +99,7 @@ public class DialogView {
 		Fluctlight user = running.getUser();
 		List<ActionRow> rows = new ArrayList<>();
 		List<SelectOption> choices = page.choices(running.getState(), user);
-		if (!choices.isEmpty())
-			rows.add(ActionRow.of(interactions.createStringSelectMenu(CHOOSE, attributes).addOptions(choices).build()));
+		if (!choices.isEmpty()) rows.add(ActionRow.of(menu(running, page, choices, attributes)));
 
 		int people = Math.min(page.people(running.getState(), user), SelectMenu.OPTIONS_MAX_AMOUNT);
 		if (people > 0)
@@ -117,13 +117,26 @@ public class DialogView {
 		buttons.add(cancel(user, attributes));
 		rows.add(ActionRow.of(buttons));
 
-		String step = texts.resolve(MESSAGES.step(running.getPage() + 1, running.getPages().size()), user);
+		String step = texts.resolve(MESSAGES.step(running.number(), running.count()), user);
 
 		return new MessageCreateBuilder()
 				.setContent(step)
 				.setEmbeds(page.show(running.getState(), user))
 				.setComponents(rows)
 				.build();
+	}
+
+	private <S> StringSelectMenu menu(
+			RunningDialog<S> running,
+			DialogPage<S> page,
+			List<SelectOption> choices,
+			ComponentAttributes attributes
+	) {
+		StringSelectMenu.Builder menu = interactions.createStringSelectMenu(CHOOSE, attributes).addOptions(choices);
+		int most = Math.min(Math.max(1, page.most(running.getState())), Math.min(choices.size(), StringSelectMenu.OPTIONS_MAX_AMOUNT));
+		if (most > 1) menu.setMinValues(0).setMaxValues(most);
+
+		return menu.build();
 	}
 
 	// A dialog without pages, a confirmation, asks its question alone: no preview line and nothing to go back to.

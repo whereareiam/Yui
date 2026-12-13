@@ -31,7 +31,9 @@ final class RunningDialog<S> {
 		this.user = user;
 		this.state = dialog.start();
 		this.pages = List.copyOf(dialog.pages());
+
 		this.touchedAt = now;
+		this.page = following(-1);
 	}
 
 	/**
@@ -42,7 +44,21 @@ final class RunningDialog<S> {
 	}
 
 	boolean first() {
-		return page == 0;
+		return preceding(page) < 0;
+	}
+
+	/**
+	 * @return the number of the page it stands on among the pages that apply, from one
+	 */
+	int number() {
+		return (int) pages.subList(0, Math.min(page, pages.size())).stream().filter(this::applies).count() + 1;
+	}
+
+	/**
+	 * @return how many pages apply to the answers as they are
+	 */
+	int count() {
+		return (int) pages.stream().filter(this::applies).count();
 	}
 
 	/**
@@ -53,11 +69,32 @@ final class RunningDialog<S> {
 	}
 
 	void back() {
-		if (page > 0) page--;
+		int before = preceding(page);
+		if (before >= 0) page = before;
 	}
 
 	void next() {
-		if (complete()) page++;
+		if (complete()) page = following(page);
+	}
+
+	// The next page after the given one that applies, or the preview.
+	private int following(int from) {
+		int next = from + 1;
+		while (next < pages.size() && !applies(pages.get(next))) next++;
+
+		return next;
+	}
+
+	// The last page before the given one that applies, or -1 when there is none.
+	private int preceding(int from) {
+		int before = from - 1;
+		while (before >= 0 && !applies(pages.get(before))) before--;
+
+		return before;
+	}
+
+	private boolean applies(DialogPage<S> candidate) {
+		return candidate.applies(state);
 	}
 
 	void touch(@NotNull Instant now) {

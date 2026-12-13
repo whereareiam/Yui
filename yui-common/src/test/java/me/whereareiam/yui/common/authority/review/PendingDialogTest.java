@@ -48,7 +48,7 @@ class PendingDialogTest {
 		Map<Pending, Decision> state = dialog.start();
 		DialogPage<Map<Pending, Decision>> page = dialog.pages().getFirst();
 
-		page.chosen(state, "decline");
+		page.chosen(state, List.of("decline"));
 
 		assertEquals(Decision.DECLINE, state.get(OLD_HELP));
 		List<SelectOption> options = page.choices(state, user);

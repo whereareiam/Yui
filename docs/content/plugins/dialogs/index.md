@@ -43,9 +43,36 @@ public class TextPage implements DialogPage<Draft> {
 ```
 
 - `fields` are the inputs of the page's form, at most five; **Fill in** opens it, filled with the answers so far. Leave it out for a page without a form.
-- `choices` and `chosen` give the page a menu instead, or as well.
+- `choices` and `chosen` give the page a menu instead, or as well. The menu takes one option; `most` lets it take several, and then none as well, and `chosen` gets every option picked.
 - `people` and `picked` give it a member menu, where the user picks up to that many members of the server, such as others to include; `picked` gets the ids each time the pick changes, an empty list when it is cleared.
 - `complete` decides whether **Next** may be used.
+- `applies` leaves a page out for some answers: **Back** and **Next** pass over a page that does not apply, and the step count leaves it out.
+
+A page that picks roles only once the user chose to limit something to roles:
+
+```java
+public class RolesPage implements DialogPage<Draft> {
+	public boolean applies(Draft draft) {
+		return draft.rule == Rule.ROLES;
+	}
+
+	public List<SelectOption> choices(Draft draft, Fluctlight user) {
+		return draft.offered.stream().map(role -> SelectOption.of(role.getName(), role.getId()).withDefault(draft.roles.contains(role.getId()))).toList();
+	}
+
+	public int most(Draft draft) {
+		return draft.offered.size();
+	}
+
+	public void chosen(Draft draft, List<String> values) {
+		draft.roles = Set.copyOf(values);
+	}
+
+	public boolean complete(Draft draft) {
+		return !draft.roles.isEmpty();
+	}
+}
+```
 
 The dialog puts the pages together and says what confirming does:
 

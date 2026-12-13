@@ -55,8 +55,8 @@ public class LookPage implements DialogPage<EmbedDraft> {
 	}
 
 	@Override
-	public void chosen(@NotNull EmbedDraft draft, @NotNull String value) {
-		draft.setStyle(PanelStyle.valueOf(value));
+	public void chosen(@NotNull EmbedDraft draft, @NotNull List<String> values) {
+		draft.setStyle(PanelStyle.valueOf(values.getFirst()));
 	}
 
 	@Override

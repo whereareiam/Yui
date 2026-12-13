@@ -108,8 +108,8 @@ class PendingDialog implements Dialog<Map<Pending, Decision>> {
 		}
 
 		@Override
-		public void chosen(@NotNull Map<Pending, Decision> state, @NotNull String value) {
-			Decision.of(value).ifPresent(decision -> state.put(change, decision));
+		public void chosen(@NotNull Map<Pending, Decision> state, @NotNull List<String> values) {
+			Decision.of(values.getFirst()).ifPresent(decision -> state.put(change, decision));
 		}
 
 		private static SelectOption option(Decision decision, String label, Decision chosen) {

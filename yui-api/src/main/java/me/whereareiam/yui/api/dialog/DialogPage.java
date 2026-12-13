@@ -9,8 +9,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One page of a {@link Dialog}: what it shows, and what it asks through a form, a menu, a member menu, or several. Yui adds Back, Next and
- * Cancel under it.
+ * One page of a {@link Dialog}: what it shows, and what it asks through a form, a menu, a member menu, or several. Yui
+ * adds Back, Next and Cancel under it. A page may apply only to some answers, such as a page that picks roles only once
+ * the user chose to limit something to roles; Back and Next pass over a page that does not apply.
  *
  * @param <S> the dialog's state, which each page reads and fills
  */
@@ -21,6 +22,14 @@ public interface DialogPage<S> {
 	 * @return what the page shows
 	 */
 	@NotNull MessageEmbed show(@NotNull S state, @NotNull Fluctlight user);
+
+	/**
+	 * @param state the answers so far
+	 * @return whether the page applies to them; one that does not is passed over and not counted
+	 */
+	default boolean applies(@NotNull S state) {
+		return true;
+	}
 
 	/**
 	 * The inputs of the page's form; none when it has no form.
@@ -54,12 +63,23 @@ public interface DialogPage<S> {
 	}
 
 	/**
-	 * An option of the menu was chosen.
+	 * How many options the menu takes at once: one by default, or more for a menu that picks several, which then also
+	 * takes none.
 	 *
-	 * @param state the answers so far, to be filled
-	 * @param value the chosen option's value
+	 * @param state the answers so far
+	 * @return the most options chosen at once, at least one
 	 */
-	default void chosen(@NotNull S state, @NotNull String value) {
+	default int most(@NotNull S state) {
+		return 1;
+	}
+
+	/**
+	 * The options chosen in the menu changed.
+	 *
+	 * @param state  the answers so far, to be filled
+	 * @param values the chosen options' values: one for a menu that takes one, any number up to {@link #most} otherwise
+	 */
+	default void chosen(@NotNull S state, @NotNull List<String> values) {
 	}
 
 	/**

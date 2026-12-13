@@ -49,8 +49,8 @@ public class PeoplePage implements DialogPage<TicketDraft> {
 	}
 
 	@Override
-	public void chosen(@NotNull TicketDraft draft, @NotNull String value) {
-		draft.setOthers(YES.equals(value));
+	public void chosen(@NotNull TicketDraft draft, @NotNull List<String> values) {
+		draft.setOthers(YES.equals(values.getFirst()));
 	}
 
 	@Override
