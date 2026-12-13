@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.conversation;
 
 import me.whereareiam.yui.api.conversation.Conversation;
 import me.whereareiam.yui.api.conversation.ConversationPart;
+import me.whereareiam.yui.api.conversation.VoiceConversation;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.deadline.Deadline;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
@@ -37,9 +38,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Members, not bots, coming into and going out of a voice conversation's channel are published, and nobody's part
- * changes by it; a channel that stands empty closes the conversation after {@code defaults.voice.empty}, counted from when it
- * emptied, and anyone joining calls that off.
+ * Members, not bots, coming into and going out of a voice conversation's channel are published and present in the order
+ * they came, and nobody's part changes by it; a channel that stands empty closes the conversation after
+ * {@code defaults.voice.empty}, counted from when it emptied, and anyone joining calls that off.
  */
 class ConversationActivityTest {
 	private static final long OWNER = 7L;
@@ -73,6 +74,16 @@ class ConversationActivityTest {
 		assertEquals(GUEST, joined.getMember());
 		assertEquals(OWNER, left.getMember());
 		assertEquals(Map.of(OWNER, ConversationPart.MEMBER), room.getPeople());
+	}
+
+	@Test
+	void whoIsPresent_IsInTheOrderTheyCame() {
+		List<Member> inChannel = List.of(member(GUEST, false), member(OWNER, false));
+		when(channel.getMembers()).thenReturn(inChannel);
+		testbed.getActivity().onGuildVoiceUpdate(update(OWNER, false, null, channel));
+		testbed.getActivity().onGuildVoiceUpdate(update(GUEST, false, null, channel));
+
+		assertEquals(List.of(OWNER, GUEST), List.copyOf(((VoiceConversation) room).getPresent()));
 	}
 
 	@Test

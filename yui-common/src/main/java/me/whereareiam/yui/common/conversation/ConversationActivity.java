@@ -23,7 +23,7 @@ import java.util.Optional;
  * What happens to open conversations outside Yui: a message or a click on one of its components starts the idle time
  * again and calls off a close that waits, a deleted channel ends its conversation, and a member who leaves the server
  * leaves theirs, which closes once nobody it is for is left. A member, not a bot, who joins or leaves a voice
- * conversation's channel is published as present or gone, which takes nobody's part; once its channel stands empty,
+ * conversation's channel is published as present or gone, in the order they came, which takes nobody's part; once its channel stands empty,
  * its empty wait starts, and anyone joining calls it off.
  */
 @Component
@@ -63,10 +63,12 @@ public class ConversationActivity extends ListenerAdapter {
 
 		long member = event.getMember().getIdLong();
 		voice(event.getChannelLeft()).ifPresent(conversation -> {
+			conversation.departed(member);
 			if (conversation.getPresent().isEmpty()) closing.emptied(conversation);
 			events.publishEvent(new ConversationVoiceLeftEvent(conversation, member));
 		});
 		voice(event.getChannelJoined()).ifPresent(conversation -> {
+			conversation.arrived(member);
 			closing.filled(conversation);
 			events.publishEvent(new ConversationVoiceJoinedEvent(conversation, member));
 		});

@@ -98,6 +98,11 @@ class DefaultLanguagePickerTest {
 	private static final class GermanEmoji implements LanguageNames {
 		@Override
 		public @NotNull String name(@NotNull DiscordLocale language, @NotNull Fluctlight reader) {
+			return name(language);
+		}
+
+		@Override
+		public @NotNull String name(@NotNull DiscordLocale language) {
 			return language.getNativeName();
 		}
 

@@ -17,11 +17,12 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
- * Yui's {@link LanguageNames}: a language's text of {@code languages.yml}'s texts in the reader's language, else
- * Discord's name for it, else its locale; and the emoji of {@code languages.yml}, as it stands after the last reload,
- * when Discord takes it.
+ * Yui's {@link LanguageNames}: a language's text of {@code languages.yml}'s texts in the reader's language, or the
+ * server's, else Discord's name for it, else its locale; and the emoji of {@code languages.yml}, as it stands after the
+ * last reload, when Discord takes it.
  */
 @Slf4j
 @Component
@@ -34,12 +35,12 @@ public class DefaultLanguageNames implements LanguageNames {
 
 	@Override
 	public @NotNull String name(@NotNull DiscordLocale language, @NotNull Fluctlight reader) {
-		Message name = NAMES.language(language.getLocale()).name();
-		if (texts.has(name)) return texts.resolve(name, reader);
+		return name(language, message -> texts.resolve(message, reader));
+	}
 
-		String discords = language.getNativeName();
-
-		return discords.isBlank() ? language.getLocale() : discords;
+	@Override
+	public @NotNull String name(@NotNull DiscordLocale language) {
+		return name(language, texts::resolve);
 	}
 
 	@Override
@@ -54,5 +55,14 @@ public class DefaultLanguageNames implements LanguageNames {
 					language.getLocale(), emoji);
 			return Optional.empty();
 		}
+	}
+
+	private String name(DiscordLocale language, Function<Message, String> resolve) {
+		Message name = NAMES.language(language.getLocale()).name();
+		if (texts.has(name)) return resolve.apply(name);
+
+		String discords = language.getNativeName();
+
+		return discords.isBlank() ? language.getLocale() : discords;
 	}
 }

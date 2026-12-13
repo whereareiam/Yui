@@ -26,6 +26,14 @@ public interface LanguageNames {
 	@NotNull String name(@NotNull DiscordLocale language, @NotNull Fluctlight reader);
 
 	/**
+	 * The language's name in the server's language, for what everyone reads alike, such as a panel in a channel.
+	 *
+	 * @param language the language
+	 * @return the language's name, never blank
+	 */
+	@NotNull String name(@NotNull DiscordLocale language);
+
+	/**
 	 * @param language the language
 	 * @return the emoji {@code languages.yml} gives it, or empty when it gives none or one Discord does not take
 	 */

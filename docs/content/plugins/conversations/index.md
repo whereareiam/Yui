@@ -96,7 +96,7 @@ conversations.open("rooms", Map.of(ownerId, OWNER), ConversationOptions.builder(
 		.build());
 ```
 
-Its people are only those you name, with their parts. Anyone else its access lets in may join, and is then *present* without being a person of it: `getPresent()` gives everyone in the voice channel now, bots left out. `ConversationVoiceJoinedEvent` and `ConversationVoiceLeftEvent` tell you who comes and goes, with the `VoiceConversation` and the member's id. Leaving the channel takes nobody's part, so what happens when its owner leaves is yours to decide:
+Its people are only those you name, with their parts. Anyone else its access lets in may join, and is then *present* without being a person of it: `getPresent()` gives everyone in the voice channel now, bots left out, in the order they came, so the first is the one in it longest. Those already in it when Yui took it up after a restart come after the others. `ConversationVoiceJoinedEvent` and `ConversationVoiceLeftEvent` tell you who comes and goes, with the `VoiceConversation` and the member's id. Leaving the channel takes nobody's part, so what happens when its owner leaves is yours to decide:
 
 ```java
 @EventListener

@@ -4,7 +4,7 @@ import me.whereareiam.yui.api.authority.AccessEntry;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.Set;
+import java.util.SequencedSet;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -43,13 +43,15 @@ public non-sealed interface VoiceConversation extends Conversation {
 	@NotNull CompletableFuture<Void> access(@NotNull List<AccessEntry> entries);
 
 	/**
-	 * Who is in its voice channel now, by user id, bots left out: its people and anyone else its access lets in.
+	 * Who is in its voice channel now, by user id, bots left out: its people and anyone else its access lets in, in the
+	 * order they came, the one in it longest first. Those already in it when Yui took it up after a restart come after
+	 * the others, in no particular order.
 	 * {@link me.whereareiam.yui.api.event.conversation.ConversationVoiceJoinedEvent} and
 	 * {@link me.whereareiam.yui.api.event.conversation.ConversationVoiceLeftEvent} tell when it changes.
 	 *
 	 * @return who is present
 	 */
-	@NotNull Set<Long> getPresent();
+	@NotNull SequencedSet<Long> getPresent();
 
 	/**
 	 * Changes the most members its channel takes at once. Only a limit that differs goes to Discord.

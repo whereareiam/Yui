@@ -29,7 +29,7 @@ DISCORD_TOKEN=... java -jar Yui.jar
 ```
 
 Yui keeps its data in an H2 database in that folder unless `persistence.yml` names PostgreSQL or MariaDB. Its own
-plugins, Onboarding and Interests, are jars for its `plugins/` folder.
+plugins, Onboarding, Interests and Rooms, are jars for its `plugins/` folder.
 
 ## Learn more
 

@@ -1,0 +1,32 @@
+name:
+  title: "Name und Limit"
+  description: "Der Raum heißt **{name}**. Ändere mit **Ausfüllen**, was nach dem Punkt steht, und wie viele Mitglieder er höchstens fasst."
+  name-field: "Name nach dem Punkt"
+  limit-field: "Höchstens Mitglieder, 0 für kein Limit"
+admission:
+  title: "Wer beitreten darf"
+  description: "Wähl, wer beitreten darf. Du und wen du einlädst, dürfen es immer."
+roles:
+  title: "Rollen"
+  description: "Wer eine der gewählten Rollen hat, darf beitreten. Das Menü zeigt die Rollen, die du hast."
+  nothing: "Du hast keine Rolle zum Wählen. Geh zurück und wähl eine andere Regel."
+languages:
+  title: "Sprachen"
+  description: "Wer laut Profil eine der gewählten Sprachen spricht, darf beitreten."
+  nothing: "Dieser Server bietet keine Sprachen an. Geh zurück und wähl eine andere Regel."
+visibility:
+  title: "Für andere sichtbar"
+  description: "Ob Mitglieder, die nicht beitreten dürfen, den Raum trotzdem sehen."
+  shown: "Sichtbar für alle, die nicht beitreten dürfen"
+  hidden: "Versteckt vor allen, die nicht beitreten dürfen"
+departure:
+  title: "Wenn du gehst"
+  description: "Was mit dem Raum passiert, wenn du gehst und andere bleiben. Der Standard des Servers ist: {fallback}."
+  keep: "Er bleibt meiner"
+  pass-on: "An wen, der am längsten drin ist"
+  pass-to: "An {member} übergeben"
+  close: "Für alle schließen"
+  ask: "Frag mich, wenn ich gehe"
+apply: "Auf den Raum anwenden"
+applied: "Angewendet."
+bad-limit: "Höchstens Mitglieder muss eine ganze Zahl von 0 bis 99 sein."

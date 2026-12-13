@@ -3,7 +3,7 @@ title: Getting started
 description: Start Yui for your Discord server with the database it brings along.
 ---
 
-Yui is a Discord bot for one server. It knows its members and the languages they speak, opens private conversations with them, keeps an audit trail of what happens, gives roles that follow facts about members, such as a language they speak or a product they use, keeps the channels you declare open to exactly the members who should see them, and keeps panels, messages such as the rules, in their channels. Plugins add the rest: Yui's own **Onboarding** greets new members, **Interests** asks them what they are here for.
+Yui is a Discord bot for one server. It knows its members and the languages they speak, opens private conversations with them, keeps an audit trail of what happens, gives roles that follow facts about members, such as a language they speak or a product they use, keeps the channels you declare open to exactly the members who should see them, and keeps panels, messages such as the rules, in their channels. Plugins add the rest: Yui's own **Onboarding** greets new members, **Interests** asks them what they are here for, **Rooms** gives members voice channels of their own.
 
 ## What you need
 
@@ -33,7 +33,7 @@ To keep the files elsewhere than the folder Yui starts in, name it with `-Dapp.d
 
 ## In an image
 
-`Yui.jar` and the jars of Yui's own plugins are published to `https://registry.whereareiam.me/maven/packages` as `me.whereareiam.yui:yui`, `:plugin-onboarding` and `:plugin-interests`, each as the one jar it is. An image holds them in the folder Yui starts in, the plugins in `plugins/`, and downloads every library while it is built, so that a start needs no repository:
+`Yui.jar` and the jars of Yui's own plugins are published to `https://registry.whereareiam.me/maven/packages` as `me.whereareiam.yui:yui`, `:plugin-onboarding`, `:plugin-interests` and `:plugin-rooms`, each as the one jar it is. An image holds them in the folder Yui starts in, the plugins in `plugins/`, and downloads every library while it is built, so that a start needs no repository:
 
 ```bash
 java -jar Yui.jar --fetch-libraries

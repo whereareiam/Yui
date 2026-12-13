@@ -1,0 +1,14 @@
+open:
+  label: "Raum erstellen"
+settings:
+  label: "Einstellungen"
+invite:
+  label: "Mitglieder einladen"
+kick:
+  label: "Rauswerfen und aussperren"
+lock:
+  label: "Sperren"
+hand-over:
+  label: "Übergeben an"
+preset:
+  label: "Vorlagen"

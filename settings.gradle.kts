@@ -42,5 +42,6 @@ include(":plugins:plugin-interests")
 include(":plugins:plugin-assistant")
 include(":plugins:plugin-assistant:assistant-api")
 include(":plugins:plugin-tickets")
+include(":plugins:plugin-rooms")
 
 include(":examples:plugin")

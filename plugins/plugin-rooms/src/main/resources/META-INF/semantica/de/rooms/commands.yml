@@ -1,0 +1,5 @@
+room:
+  description: "Das Panel deines Raums öffnen oder einen Raum öffnen, wenn du magst aus einer deiner Vorlagen"
+  example: "/room oder /room preset: Ranked"
+  variables:
+    preset: "Eine deiner Vorlagen: öffnet deinen Raum damit oder lädt sie in deinen Raum"
