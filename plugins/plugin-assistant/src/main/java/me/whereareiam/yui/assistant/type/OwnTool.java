@@ -28,7 +28,11 @@ public enum OwnTool {
 	/**
 	 * {@code assistant:member_info}: what Yui knows about a member of the message.
 	 */
-	MEMBER_INFO("assistant:member_info", "member_info");
+	MEMBER_INFO("assistant:member_info", "member_info"),
+	/**
+	 * {@code assistant:react}: an emoji reaction to the message the agent answers.
+	 */
+	REACT("assistant:react", "react");
 
 	/**
 	 * The id agents name it with.
