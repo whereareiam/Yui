@@ -36,7 +36,11 @@ public enum OwnTool {
 	/**
 	 * {@code assistant:version}: Yui's own version.
 	 */
-	VERSION("assistant:version", "assistant_version");
+	VERSION("assistant:version", "assistant_version"),
+	/**
+	 * {@code assistant:sticker}: one of the server's stickers with the answer.
+	 */
+	STICKER("assistant:sticker", "assistant_sticker");
 
 	/**
 	 * The id agents name it with.

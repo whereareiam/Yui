@@ -23,6 +23,7 @@ import me.whereareiam.yui.assistant.transcript.DiscordTranscript;
 import me.whereareiam.yui.assistant.transcript.MessageText;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.sticker.GuildSticker;
 import net.dv8tion.jda.api.requests.restaction.MessageCreateAction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -95,25 +96,25 @@ public class Replier {
 
 			if (bound.getStanding() != null) bound.getStanding().answered();
 			String answer = reply.getText().strip();
-			boolean silent = silent(answer, address, bound.reacted());
-			limits.spend(agent, member, reply.getUsage().total(), !silent || bound.reacted());
-			if (silent) return;
-
-			send(message, parts(answer), buttons(agent, message, bound));
+			boolean shown = bound.reacted() || bound.sticker().isPresent();
+			boolean silent = silent(answer, address, shown);
+			limits.spend(agent, member, reply.getUsage().total(), !silent || shown);
+			post(message, silent ? List.of() : parts(bound.written(answer)), buttons(agent, message, bound),
+					bound.sticker().orElse(null));
 		} catch (ParleyException failure) {
 			log.warn("[Assistant] {} could not answer: {}", agent.getName(), failure.getMessage());
 			String unavailable = texts.resolve(MESSAGES.unavailable(), message.getAuthor().getIdLong());
-			if (!address.isListening()) send(message, List.of(unavailable), null);
+			if (!address.isListening()) send(message, List.of(unavailable), null, null);
 		} finally {
 			if (typed != null) typed.cancel();
 		}
 	}
 
 	// Whether an answer stays unposted, being empty or only SKIP. A message that addressed the agent should have been
-	// answered, so leaving it unanswered, without even a reaction, is logged, without the message.
-	private static boolean silent(String answer, Addressing.Address address, boolean reacted) {
+	// answered, so leaving it unanswered, without even a reaction or a sticker, is logged, without the message.
+	private static boolean silent(String answer, Addressing.Address address, boolean shown) {
 		boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);
-		if (silent && !reacted && !address.isListening())
+		if (silent && !shown && !address.isListening())
 			log.info("[Assistant] {} left a message addressed to it unanswered: {}", address.getAgent().getName(),
 					answer.isEmpty() ? "its answer was empty" : "it answered " + Instructions.SKIP);
 
@@ -126,7 +127,8 @@ public class Replier {
 		switch (limits.check(address.getAgent(), message.getAuthor().getIdLong())) {
 			case HOLD -> hold(message, address, quiet);
 			case TELL -> {
-				if (!address.isListening()) send(message, List.of(texts.resolve(MESSAGES.spent(), message.getAuthor().getIdLong())), null);
+				String spent = texts.resolve(MESSAGES.spent(), message.getAuthor().getIdLong());
+				if (!address.isListening()) send(message, List.of(spent), null, null);
 			}
 			case WAIT -> {
 				if (!address.isListening())
@@ -195,14 +197,26 @@ public class Replier {
 		return staff.row(message, entry.getRole(), offered.get());
 	}
 
-	private static void send(Message message, List<String> parts, @Nullable ActionRow buttons) {
+	// The answer's messages, with the sticker the agent chose on the first, or the sticker alone when it wrote nothing.
+	private static void post(Message message, List<String> parts, @Nullable ActionRow buttons, @Nullable GuildSticker sticker) {
+		if (!parts.isEmpty()) {
+			send(message, parts, buttons, sticker);
+			return;
+		}
+
+		if (sticker != null) message.replyStickers(sticker).mentionRepliedUser(false).setAllowedMentions(List.of()).queue();
+	}
+
+	private static void send(Message message, List<String> parts, @Nullable ActionRow buttons, @Nullable GuildSticker sticker) {
 		for (int index = 0; index < parts.size(); index++) {
 			boolean last = index == parts.size() - 1;
 			String part = MessageText.harmless(parts.get(index));
 			MessageCreateAction request = index == 0
 					? message.reply(part).mentionRepliedUser(false)
 					: message.getChannel().sendMessage(part);
+
 			request.setAllowedMentions(List.of());
+			if (index == 0 && sticker != null) request.setStickers(sticker);
 			if (last && buttons != null) request.setComponents(buttons);
 			request.queue();
 		}

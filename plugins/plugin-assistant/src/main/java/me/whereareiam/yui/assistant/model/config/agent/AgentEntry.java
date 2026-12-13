@@ -107,6 +107,12 @@ public class AgentEntry {
 
 	private @NotNull LimitsEntry limits = new LimitsEntry();
 	private @Nullable StaffEntry staff;
+
+	/**
+	 * Which of the server's own emojis it may write as {@code :name:}, and what they show.
+	 */
+	private @NotNull EmojisEntry emojis = new EmojisEntry();
+
 	private @Nullable StandingEntry standing;
 	private @Nullable MemoryEntry memory;
 	private @Nullable KnowledgeEntry knowledge;
