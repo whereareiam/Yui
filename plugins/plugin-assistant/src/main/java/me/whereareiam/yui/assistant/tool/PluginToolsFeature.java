@@ -6,6 +6,7 @@ import me.whereareiam.parley.exception.ToolArgumentException;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.feature.Contribution;
 import me.whereareiam.parley.model.feature.Tool;
+import me.whereareiam.yui.api.plugin.collection.PluginCollection;
 import me.whereareiam.yui.assistant.api.AssistantTool;
 import me.whereareiam.yui.assistant.api.exception.ToolMistakeException;
 import me.whereareiam.yui.assistant.api.model.ToolCall;
@@ -22,12 +23,12 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public final class PluginToolsFeature implements AgentFeature {
 	private final @NotNull List<String> ids;
-	private final @NotNull DefaultAssistantTools registry;
+	private final @NotNull PluginCollection<AssistantTool> offered;
 	private final @NotNull ToolContext context;
 
 	@Override
 	public @NotNull Contribution contribute(@NotNull Exchange exchange) {
-		List<Tool> tools = ids.stream().map(registry::tool).flatMap(Optional::stream).map(this::tool).toList();
+		List<Tool> tools = ids.stream().map(id -> PluginTools.find(offered, id)).flatMap(Optional::stream).map(this::tool).toList();
 
 		return new Contribution(List.of(), tools);
 	}
