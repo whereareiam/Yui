@@ -111,8 +111,6 @@ shipshape {
         "Every job and piece of work of the scheduler, Yui's or a plugin's, runs guarded; a failure is logged so the thread and the job's next run go on")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.scheduler.DefaultScheduler",
         "Submitted work hands its failure, whatever it is, to whoever waits for it before the scheduler logs it")
-    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.plugin.PluginLibraries",
-        "Chassis' preparation of a plugin's loader declares Exception; whatever it throws names the plugin whose libraries failed")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.command.executor.ReloadCommand",
         "Each Reloadable, a plugin's configuration among them, is reloaded on its own; one failing must not stop the rest")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.command.executor.UpdateCheckCommand",
