@@ -10,13 +10,15 @@ import org.jetbrains.annotations.NotNull;
 import java.time.Duration;
 
 /**
- * How often a subject may use a bucket: {@code uses} times in a window of {@code window}, which starts with the first
- * use; a cooldown is one use a window. Buckets are named like texts, a plugin's with its id:
- * {@code command:hello}, {@code conversation:onboarding}, {@code assistant:questions}.
+ * How much a subject may take of a bucket: {@code amount} in a window of {@code window}, which starts with the first
+ * take. A take counts one use, or an amount the caller names, such as the tokens of an answer; a cooldown is one use
+ * a window. Buckets are named like texts, a plugin's with its id: {@code command:hello},
+ * {@code conversation:onboarding}, {@code assistant:tokens}.
  *
  * <pre>{@code
  * Limit.cooldown("command:" + group, Duration.ofSeconds(30));
  * Limit.quota("assistant:questions", 20, Duration.ofDays(1)).stored();
+ * Limit.quota("assistant:tokens", 200_000, Duration.ofDays(1)).stored();
  * }</pre>
  */
 @Getter
@@ -30,7 +32,7 @@ public final class Limit {
 	public static final int BUCKET_LENGTH = 128;
 
 	private final @NotNull String bucket;
-	private final int uses;
+	private final long amount;
 	private final @NotNull Duration window;
 	private final boolean stored;
 
@@ -45,24 +47,25 @@ public final class Limit {
 
 	/**
 	 * @param bucket what is limited
-	 * @param uses   how many uses a window allows, at least one
-	 * @param window how long a window lasts from its first use, longer than zero
+	 * @param amount how much a window allows, in uses or in what the takes count, at least one
+	 * @param window how long a window lasts from its first take, longer than zero
 	 * @return the limit, kept in memory
-	 * @throws IllegalArgumentException when the bucket is blank or too long, or the uses or the window are not positive
+	 * @throws IllegalArgumentException when the bucket is blank or too long, or the amount or the window are not
+	 *                                  positive
 	 */
-	public static @NotNull Limit quota(@NotNull String bucket, int uses, @NotNull Duration window) {
+	public static @NotNull Limit quota(@NotNull String bucket, long amount, @NotNull Duration window) {
 		if (bucket.isBlank() || bucket.length() > BUCKET_LENGTH)
 			throw new IllegalArgumentException("A bucket is 1 to " + BUCKET_LENGTH + " characters: " + bucket);
-		if (uses < 1) throw new IllegalArgumentException("A limit allows at least one use, not " + uses);
+		if (amount < 1) throw new IllegalArgumentException("A limit allows an amount of at least one, not " + amount);
 		if (!window.isPositive()) throw new IllegalArgumentException("A window lasts longer than zero, not " + window);
 
-		return new Limit(bucket, uses, window, false);
+		return new Limit(bucket, amount, window, false);
 	}
 
 	/**
 	 * @return this limit, remembered over a restart
 	 */
 	public @NotNull Limit stored() {
-		return new Limit(bucket, uses, window, true);
+		return new Limit(bucket, amount, window, true);
 	}
 }

@@ -2,6 +2,8 @@ package me.whereareiam.yui.adapter.database.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
@@ -16,8 +18,8 @@ import java.io.Serializable;
 import java.time.Instant;
 
 /**
- * A row of {@code yui_limits}: the window of a stored limit for one subject, when it ends and how many uses it
- * counted.
+ * A row of {@code yui_limits}: the window of a stored limit for one subject, when it ends and how much was taken of
+ * it. A subject is kept by its type and its key: a member's user id, or a shared subject's name.
  */
 @Getter
 @Entity
@@ -31,14 +33,33 @@ public class LimitWindowEntity {
 	private @NotNull String bucket;
 
 	@Id
-	@Column(name = "subject_id", nullable = false)
-	private long subjectId;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "subject_type", nullable = false, length = 16)
+	private @NotNull SubjectType subjectType;
+
+	@Id
+	@Column(name = "subject_key", nullable = false, length = 128)
+	private @NotNull String subjectKey;
 
 	@Column(name = "ends_at", nullable = false)
 	private @NotNull Instant endsAt;
 
-	@Column(name = "uses", nullable = false)
-	private int uses;
+	@Column(name = "taken", nullable = false)
+	private long taken;
+
+	/**
+	 * What a row's subject is.
+	 */
+	public enum SubjectType {
+		/**
+		 * A member, keyed by their user id.
+		 */
+		MEMBER,
+		/**
+		 * A subject everyone shares, keyed by its name.
+		 */
+		SHARED
+	}
 
 	/**
 	 * The row's key: one window per bucket and subject.
@@ -49,6 +70,7 @@ public class LimitWindowEntity {
 	@AllArgsConstructor
 	public static class Key implements Serializable {
 		private @NotNull String bucket;
-		private long subjectId;
+		private @NotNull SubjectType subjectType;
+		private @NotNull String subjectKey;
 	}
 }

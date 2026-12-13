@@ -5,6 +5,7 @@ import me.whereareiam.yui.api.exception.command.CooldownActiveException;
 import me.whereareiam.yui.api.limit.Allowance;
 import me.whereareiam.yui.api.limit.Limit;
 import me.whereareiam.yui.api.limit.Limits;
+import me.whereareiam.yui.api.limit.Subject;
 import me.whereareiam.yui.api.model.command.CommandCooldown;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -37,7 +38,7 @@ public class CommandCooldowns {
 
 		String group = cooldown.getGroup() == null || cooldown.getGroup().isBlank() ? command : cooldown.getGroup();
 		Limit limit = Limit.cooldown("command:" + group, Duration.ofSeconds(cooldown.getDuration().getSeconds()));
-		if (limits.take(limit, member) instanceof Allowance.Waiting waiting)
+		if (limits.take(limit, Subject.member(member)) instanceof Allowance.Waiting waiting)
 			throw new CooldownActiveException(waiting.secondsLeft(clock.instant()));
 	}
 }
