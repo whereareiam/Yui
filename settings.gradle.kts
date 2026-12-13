@@ -34,6 +34,7 @@ include(":yui-common")
 include(":yui-adapter-command")
 include(":yui-adapter-database")
 include(":yui-adapter-plugin")
+include(":yui-adapter-web")
 include(":yui-launcher")
 
 include(":plugins:plugin-onboarding")

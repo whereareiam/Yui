@@ -12,8 +12,8 @@ import java.time.ZoneId;
 import java.util.List;
 
 /**
- * {@code settings.yml}: how Yui connects to Discord, the guild it serves, its default locale, the server's time zone and
- * its updater.
+ * {@code settings.yml}: how Yui connects to Discord, the guild it serves, its default locale, the server's time zone, its
+ * updater and where it listens for webhooks.
  *
  * <p>The token and the guild have no default: unset, they are {@code null} and Yui does not start.</p>
  *
@@ -33,4 +33,5 @@ public class Settings {
 	@JsonProperty("time-zone")
 	private @NotNull ZoneId timeZone;
 	private @NotNull UpdaterSettings updater;
+	private @NotNull WebSettings web;
 }

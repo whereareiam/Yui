@@ -111,6 +111,8 @@ shipshape {
         "Every job and piece of work of the scheduler, Yui's or a plugin's, runs guarded; a failure is logged so the thread and the job's next run go on")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.scheduler.DefaultScheduler",
         "Submitted work hands its failure, whatever it is, to whoever waits for it before the scheduler logs it")
+    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.web.WebhookExchange",
+        "A webhook receiver is a plugin's code; whatever it throws is answered with 500 and logged, so its service may send again")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.command.executor.ReloadCommand",
         "Each Reloadable, a plugin's configuration among them, is reloaded on its own; one failing must not stop the rest")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.command.executor.UpdateCheckCommand",
