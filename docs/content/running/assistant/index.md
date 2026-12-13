@@ -153,6 +153,7 @@ A persona named without its file stops the plugin and names the file.
 | `assistant:roll` | dice, written `2d6`, `d20` or `3d6+2` |
 | `assistant:pick` | one of a list, by chance |
 | `assistant:react` | adds an emoji reaction, a unicode emoji or one of the server's own by name, to the message it answers and no other, at most two per answer; it answers in words as well, or, on a message it only listens to, may only react |
+| `assistant:version` | Yui's own version, as the running build says it; nothing about the AI model behind the agent |
 | `assistant:member_info` | what Yui knows about the member who wrote or one they mention: languages, when they joined, roles, account age |
 | `tickets:open` | opens a [ticket](../tickets/index.md#opening-through-assistant) for the member who wrote, once they agree |
 | `interests:pick` | changes the [interests](../interests/index.md#picking-through-assistant) the member who wrote picked in one group, once they agree |

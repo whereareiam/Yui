@@ -19,6 +19,7 @@ import me.whereareiam.yui.assistant.behaviour.Instructions;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
 import me.whereareiam.yui.assistant.tool.ToolSubset;
+import me.whereareiam.yui.assistant.tool.VersionFeature;
 import me.whereareiam.yui.assistant.type.OwnTool;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -81,11 +82,12 @@ public class AgentFactory {
 		return new RunningAgent(name, entry, parts, sandbox, standing, conditions.triggers(name, entry), conditions.pieces(name, entry));
 	}
 
-	// The general tools of Parley the entry names: the clock, and the dice and choice of chance.
+	// The general tools the entry names: Parley's clock, and the dice and choice of chance, and Yui's version.
 	private List<AgentFeature> general(AgentEntry entry, ZoneId zone) {
 		List<AgentFeature> features = new ArrayList<>();
 		Set<OwnTool> own = entry.getTools().stream().map(OwnTool::of).flatMap(Optional::stream).collect(Collectors.toSet());
 		if (own.contains(OwnTool.NOW)) features.add(new ClockFeature(clock, zone));
+		if (own.contains(OwnTool.VERSION)) features.add(new VersionFeature());
 
 		Set<String> chance = own.stream()
 				.filter(tool -> tool == OwnTool.ROLL || tool == OwnTool.PICK)
