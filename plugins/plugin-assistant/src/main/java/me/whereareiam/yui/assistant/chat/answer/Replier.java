@@ -13,7 +13,7 @@ import me.whereareiam.yui.assistant.agent.AgentRoster;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.behaviour.Instructions;
 import me.whereareiam.yui.assistant.chat.Addressing;
-import me.whereareiam.yui.assistant.chat.Limits;
+import me.whereareiam.yui.assistant.chat.AgentLimits;
 import me.whereareiam.yui.assistant.chat.StaffButtons;
 import me.whereareiam.yui.assistant.message.AssistantMessages;
 import me.whereareiam.yui.assistant.message.GeneratedAssistantMessages;
@@ -57,7 +57,7 @@ public class Replier {
 	private final @NotNull TextService texts;
 	private final @NotNull AgentRoster roster;
 	private final @NotNull Addressing addressing;
-	private final @NotNull Limits limits;
+	private final @NotNull AgentLimits limits;
 	private final @NotNull MessageFeatures features;
 	private final @NotNull StaffButtons staff;
 
@@ -69,12 +69,16 @@ public class Replier {
 	 */
 	public void consider(@NotNull Message message, @Nullable Duration quiet) {
 		scheduler.run("consider a message", () -> addressing.of(message, roster.agents(), quiet)
-				.ifPresent(address -> run(message, address, quiet)));
+				.thenAccept(found -> found.ifPresent(address -> scheduler.run("answer a message", () -> run(message, address, quiet))))
+				.exceptionally(failure -> {
+					log.warn("[Assistant] Could not tell who answers a message", failure);
+					return null;
+				}));
 	}
 
 	private void run(Message message, Addressing.Address address, Duration quiet) {
 		RunningAgent agent = address.getAgent();
-		String member = message.getAuthor().getId();
+		long member = message.getAuthor().getIdLong();
 		switch (limits.check(agent, member)) {
 			case WAIT -> {
 				return;
@@ -92,7 +96,8 @@ public class Replier {
 				? null
 				: scheduler.every("keep typing", Duration.ZERO, TYPING, () -> message.getChannel().sendTyping().queue());
 		try {
-			BoundFeatures bound = features.of(agent, message, Addressing.heard(message, quiet));
+			// This runs on the scheduler's thread, never Discord's, so it may wait for the pieces' conditions.
+			BoundFeatures bound = features.of(agent, message, Addressing.heard(message, quiet)).join();
 			Reply reply = agent.agent(bound.getFeatures()).respond(exchange(message, address));
 			String answer = reply.getText().strip();
 			boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);

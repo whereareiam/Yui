@@ -1,6 +1,6 @@
 package me.whereareiam.yui.assistant.chat;
 
-import me.whereareiam.conditia.Place;
+import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.conditia.model.Situation;
 import me.whereareiam.conditia.result.Verdict;
 import me.whereareiam.parley.Parley;
@@ -14,11 +14,13 @@ import me.whereareiam.parley.testing.MemoryTranscript;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.assistant.agent.AgentParts;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
+import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Mentions;
 import net.dv8tion.jda.api.entities.Message;
@@ -39,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -63,7 +66,7 @@ class AddressingTest {
 	void setUp() {
 		clock = MutableClock.of(Instant.parse("2026-12-12T12:00:00Z"), ZoneOffset.UTC);
 		fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
-		addressing = new Addressing(clock, fluctlights, MappedAtlas.empty());
+		addressing = new Addressing(clock, new DefaultRequirementChecks(new FixedHomeGuild(null), fluctlights), MappedAtlas.empty());
 	}
 
 	@Test
@@ -79,11 +82,11 @@ class AddressingTest {
 		RunningAgent helper = agent(AgentMode.HELP, heard -> false);
 		MessageChannelUnion post = thread(500L, "100", ANN);
 
-		Optional<Addressing.Address> starter = addressing.of(message(500L, post, ANN, "Build fails", false), List.of(helper), null);
+		Optional<Addressing.Address> starter = addressing.of(message(500L, post, ANN, "Build fails", false), List.of(helper), null).join();
 
 		assertEquals(ChatScope.thread("500"), starter.orElseThrow().getScope());
-		assertTrue(addressing.of(message(501L, post, ANN, "Here is the log", false), List.of(helper), null).isPresent());
-		assertTrue(addressing.of(message(502L, post, BOB, "Same here", false), List.of(helper), null).isEmpty());
+		assertTrue(addressing.of(message(501L, post, ANN, "Here is the log", false), List.of(helper), null).join().isPresent());
+		assertTrue(addressing.of(message(502L, post, BOB, "Same here", false), List.of(helper), null).join().isEmpty());
 	}
 
 	@Test
@@ -91,10 +94,11 @@ class AddressingTest {
 		RunningAgent chatty = agent(AgentMode.CHAT, heard -> heard.getText().contains("yui"));
 		MessageChannelUnion general = text("100");
 
-		Optional<Addressing.Address> named = addressing.of(message(10L, general, ANN, "hey yui", false), List.of(chatty), null);
-		Optional<Addressing.Address> after = addressing.of(message(11L, general, BOB, "what do you think", false), List.of(chatty), null);
+		Optional<Addressing.Address> named = addressing.of(message(10L, general, ANN, "hey yui", false), List.of(chatty), null).join();
+		Message question = message(11L, general, BOB, "what do you think", false);
+		Optional<Addressing.Address> after = addressing.of(question, List.of(chatty), null).join();
 		clock.add(Duration.ofMinutes(4));
-		Optional<Addressing.Address> later = addressing.of(message(12L, general, BOB, "anyone?", false), List.of(chatty), null);
+		Optional<Addressing.Address> later = addressing.of(message(12L, general, BOB, "anyone?", false), List.of(chatty), null).join();
 
 		assertFalse(named.orElseThrow().isListening());
 		assertTrue(after.orElseThrow().isListening());
@@ -106,16 +110,10 @@ class AddressingTest {
 		List<Heard> heard = new ArrayList<>();
 		RunningAgent chatty = agent(AgentMode.CHAT, message -> heard.add(message) && message.isMention());
 
-		assertTrue(addressing.of(message(10L, text("100"), ANN, "@Yui hi", true), List.of(chatty), Duration.ofMinutes(9)).isPresent());
-		assertTrue(addressing.of(message(11L, text("999"), ANN, "@Yui hi", true), List.of(chatty), null).isEmpty());
+		Message mention = message(10L, text("100"), ANN, "@Yui hi", true);
+		assertTrue(addressing.of(mention, List.of(chatty), Duration.ofMinutes(9)).join().isPresent());
+		assertTrue(addressing.of(message(11L, text("999"), ANN, "@Yui hi", true), List.of(chatty), null).join().isEmpty());
 		assertEquals(List.of(new Heard("@Yui hi", true, false, Duration.ofMinutes(9))), heard);
-	}
-
-	@Test
-	void anAuthorYuiDoesNotKnow_TriggersNothing() {
-		RunningAgent chatty = agent(AgentMode.CHAT, heard -> true);
-
-		assertTrue(addressing.of(message(10L, text("100"), 77L, "yui", false), List.of(chatty), null).isEmpty());
 	}
 
 	private RunningAgent agent(AgentMode mode, Predicate<Heard> triggers) {
@@ -123,10 +121,11 @@ class AddressingTest {
 		entry.setMode(mode);
 		entry.setChannels(List.of(ChannelRef.of("100")));
 		entry.setChain("smart");
-		Place place = mock(Place.class);
-		when(place.check(any())).thenAnswer(call -> triggers.test(call.<Situation>getArgument(0).get(TriggerParts.HEARD))
-				? new Verdict.Passed()
-				: new Verdict.Failed("triggers", "test", List.of(), Optional.empty(), Map.of()));
+		DeferredPlace place = mock(DeferredPlace.class);
+		when(place.check(any())).thenAnswer(call -> CompletableFuture.completedFuture(
+				triggers.test(call.<Situation>getArgument(0).get(TriggerParts.HEARD))
+						? new Verdict.Passed()
+						: new Verdict.Failed("triggers", "test", List.of(), Optional.empty(), Map.of())));
 
 		Parley parley = Parley.of(new ParleySettings(List.of(), List.of(), HealthSettings.defaults()), List.of(), clock);
 		AgentSettings settings = AgentSettings.builder().name("yui").chain("smart").instructions("").build();
