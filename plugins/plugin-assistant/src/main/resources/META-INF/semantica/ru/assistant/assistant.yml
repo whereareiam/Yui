@@ -3,3 +3,5 @@ spent: "Ты сегодня уже много меня спрашивал. Да�
 call-staff: "Позвать команду"
 no-thanks: "Нет, спасибо"
 called: "{role}, {member} нужен человек: {summary}"
+bullied: "{name}-сан, {member} обижает меня 🥺"
+bullied-nobody-online: "{roles}, {member} обижает меня 🥺"

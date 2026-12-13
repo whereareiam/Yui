@@ -59,10 +59,10 @@ public class AgentFactory {
 	 */
 	public @NotNull RunningAgent build(@NotNull Parley parley, @NotNull String name, @NotNull AgentEntry entry, @NotNull Home place) {
 		List<AgentFeature> features = new ArrayList<>();
-		if (entry.getStanding() != null) {
-			PointsStanding standing = new PointsStanding(ParleyMapping.points(entry.getStanding()), stores.standing(name));
-			features.add(new StandingFeature(standing));
-		}
+		PointsStanding standing = entry.getStanding() == null
+				? null
+				: new PointsStanding(ParleyMapping.points(entry.getStanding()), stores.standing(name));
+		if (standing != null) features.add(new StandingFeature(standing));
 		if (entry.getMemory() != null) features.add(new NotesFeature(stores.notes(name), clock, entry.getMemory().getNotes(), 200));
 
 		KnowledgeEntry knowledge = entry.getKnowledge();
@@ -78,7 +78,7 @@ public class AgentFactory {
 
 		AgentParts parts = new AgentParts(parley, ParleyMapping.agent(name, entry, instructions), transcript, List.copyOf(features));
 
-		return new RunningAgent(name, entry, parts, sandbox, conditions.triggers(name, entry), conditions.pieces(name, entry));
+		return new RunningAgent(name, entry, parts, sandbox, standing, conditions.triggers(name, entry), conditions.pieces(name, entry));
 	}
 
 	// The general tools of Parley the entry names: the clock, and the dice and choice of chance.

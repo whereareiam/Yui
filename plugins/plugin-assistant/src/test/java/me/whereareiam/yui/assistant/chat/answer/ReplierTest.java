@@ -15,6 +15,7 @@ import me.whereareiam.parley.testing.ScriptedProtocol;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.message.KeyTextService;
+import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.permission.RequirementChecks;
 import me.whereareiam.yui.api.persistence.core.LimitPersistence;
@@ -23,6 +24,7 @@ import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.IdleInteractionService;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
+import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.assistant.agent.AgentParts;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.api.AssistantTool;
@@ -30,6 +32,8 @@ import me.whereareiam.yui.assistant.chat.Addressing;
 import me.whereareiam.yui.assistant.chat.AgentLimits;
 import me.whereareiam.yui.assistant.chat.ChatMessages;
 import me.whereareiam.yui.assistant.chat.StaffButtons;
+import me.whereareiam.yui.assistant.chat.StaffPick;
+import me.whereareiam.yui.assistant.chat.StandingAlerts;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
@@ -81,7 +85,9 @@ class ReplierTest {
 		fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
 		RequirementChecks checks = new DefaultRequirementChecks(new FixedHomeGuild(null), fluctlights);
 		DefaultLimits limits = new DefaultLimits(new StaticListableBeanFactory().getBeanProvider(LimitPersistence.class), clock);
-		MessageFeatures features = new MessageFeatures(fluctlights, checks, new PluginCollection<>(AssistantTool.class));
+		StandingAlerts alerts = new StandingAlerts(new StaffPick(), MappedAtlas.empty(), new KeyTextService(), new PlainEmbeds(),
+				new RecordingAuditService());
+		MessageFeatures features = new MessageFeatures(fluctlights, checks, new PluginCollection<>(AssistantTool.class), alerts);
 		StaffButtons staff = new StaffButtons(new IdleInteractionService(), new KeyTextService(), MappedAtlas.empty());
 
 		agent = agent();
@@ -226,7 +232,7 @@ class ReplierTest {
 		AgentSettings settings = AgentSettings.builder().name("chatty").chain("smart").instructions("You are Yui.").build();
 		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
 
-		return new RunningAgent("chatty", entry, parts, null, null, List.of());
+		return new RunningAgent("chatty", entry, parts, null, null, null, List.of());
 	}
 
 	private Message message(long id, String text, boolean mentionsYui) {
