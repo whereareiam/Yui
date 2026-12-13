@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * {@code plugins/rooms/rooms.yml}: the doors members join to open a room, where {@code /room} opens one, what a
+ * {@code plugins/rooms/rooms.yml}: the doors members join to open a room, where every room opens, what a
  * member's first room starts with, how long Yui waits for an owner it asked, and how many presets a member keeps. How
  * long an empty room stays is {@code defaults.voice.empty} of {@code conversations.yml}, since a room is a voice
  * conversation. Yui reads the file through the constructors marked {@code @JsonCreator}; the constructors without
@@ -38,14 +38,14 @@ public class RoomSettings {
 	public static final int PRESETS_MOST = 23;
 
 	/**
-	 * The voice channels that open a room for the member who joins them, by Atlas name or id; a room opens in the door's
-	 * category.
+	 * The voice channels that open a room for the member who joins them, by Atlas name or id, in any category.
 	 */
 	private final @NotNull List<ChannelRef> doors;
 
 	/**
-	 * The category {@code /room} opens rooms in, by Atlas name or id; null for the first door's, and without a door the
-	 * categories of {@code defaults.voice} in {@code conversations.yml}.
+	 * The category every room opens in, through a door, {@code /room} or {@code rooms:open}, by Atlas name or id; null for
+	 * the category of the door a room was opened through, or the first door's for {@code /room} and {@code rooms:open},
+	 * and without a door the categories of {@code defaults.voice} in {@code conversations.yml}.
 	 */
 	private final @Nullable CategoryRef category;
 

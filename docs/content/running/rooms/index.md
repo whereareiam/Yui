@@ -9,7 +9,17 @@ A room is a voice [conversation](../conversations/index.md) of its owner: Yui ma
 
 ## Setting it up
 
-Make a category for rooms and a voice channel in it to serve as the door, such as `➕ New room`, and name the door in `rooms.yml`, by its [Atlas](../atlas/index.md) name or its id. Rooms open in the door's category, beneath the category's own permissions, so moderators keep what the category gives them.
+Make a category for rooms and a voice channel to serve as the door, such as `➕ New room`, and name both in `rooms.yml`, by their [Atlas](../atlas/index.md) names or ids. Every room opens in `category`, whether it was opened through a door, `/room` or `rooms:open`, beneath the category's own permissions, so moderators keep what the category gives them.
+
+The door may sit in any category, such as right below your main voice channel, while the rooms open in their own. Here the door `new-room` is in your main category and every room opens in `rooms`:
+
+```text
+MAIN
+  🔊 Lounge
+  🔊 ➕ New room    ← the door
+ROOMS
+  🔊 Room · Mira    ← rooms open here
+```
 
 ```yaml
 # plugins/rooms/rooms.yml
@@ -25,12 +35,14 @@ presets: 5
 
 | Setting | Means | Default |
 | --- | --- | --- |
-| `doors` | The voice channels that open a room for whoever joins them, by [Atlas](../atlas/index.md) name or id. A room opens in its door's category. | none |
-| `category` | Where `/room` and `rooms:open` open rooms, by Atlas name or id. | the first door's category; without a door, `defaults.voice.categories` of `conversations.yml` |
+| `doors` | The voice channels that open a room for whoever joins them, by [Atlas](../atlas/index.md) name or id. A door may sit in any category. | none |
+| `category` | Where every room opens, through a door, `/room` or `rooms:open`, by Atlas name or id. | the category of the door the room was opened through, and for `/room` and `rooms:open` the first door's; without a door, `defaults.voice.categories` of `conversations.yml` |
 | `defaults.limit` | The member limit of a member's first room; `0` for none. | `0` |
 | `defaults.leaving` | What happens to a room when its owner leaves and others stay, until the owner picks otherwise: `keep`, `pass-on`, `close` or `ask`. | `pass-on` |
 | `waits.answer` | How long Yui waits for an owner it asked; then `defaults.leaving` applies. | `2m` |
 | `presets` | How many presets a member keeps; `0` hides presets. | `5` |
+
+Without `category`, a room opened through a door opens in that door's category, so the door then belongs in the category meant for rooms.
 
 Since rooms are voice conversations, [`conversations.yml`](../conversations/index.md) has a say too:
 
@@ -41,7 +53,7 @@ Since rooms are voice conversations, [`conversations.yml`](../conversations/inde
 
 Rooms decides the rest for its rooms: a room never closes while someone is in it, whatever `close.idle` and `close.after` say, and a member owns one room at a time, with no wait between two, whatever `limit` says.
 
-In the category Yui needs **Manage Channels**, **Manage Permissions**, **Move Members**, **View Channel**, **Connect**, **Send Messages** and **Manage Messages**, the last to pin the panel.
+In the rooms' category Yui needs **Manage Channels**, **Manage Permissions**, **Move Members**, **View Channel**, **Connect**, **Send Messages** and **Manage Messages**, the last to pin the panel.
 
 ## A room
 
