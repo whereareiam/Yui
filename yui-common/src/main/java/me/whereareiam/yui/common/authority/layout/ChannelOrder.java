@@ -1,6 +1,7 @@
 package me.whereareiam.yui.common.authority.layout;
 
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.channel.ChannelType;
 import net.dv8tion.jda.api.entities.channel.concrete.Category;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
 import net.dv8tion.jda.api.requests.restaction.order.OrderAction;
@@ -33,9 +34,15 @@ class ChannelOrder {
 					.map(item -> guild.getGuildChannelById(ids.get(item.getKey())))
 					.filter(Objects::nonNull)
 					.toList();
-			sort(category.getValue().modifyTextChannelPositions(), inside);
-			sort(category.getValue().modifyVoiceChannelPositions(), inside);
+			// Discord orders text and voice channels apart, and refuses an order of a kind the category holds none of.
+			if (holds(category.getValue(), ChannelType.TEXT)) sort(category.getValue().modifyTextChannelPositions(), inside);
+			if (holds(category.getValue(), ChannelType.VOICE)) sort(category.getValue().modifyVoiceChannelPositions(), inside);
 		}
+	}
+
+	// Whether the category holds a channel ordered together with the kind, as Discord groups them for ordering.
+	private static boolean holds(Category category, ChannelType kind) {
+		return category.getChannels().stream().anyMatch(channel -> channel.getType().getSortBucket() == kind.getSortBucket());
 	}
 
 	private static void sort(OrderAction<GuildChannel, ?> action, List<? extends GuildChannel> wanted) {

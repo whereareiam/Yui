@@ -86,6 +86,20 @@ class ChannelLayoutTest {
 	}
 
 	@Test
+	void aCategoryOfTextChannels_IsOrderedWithoutAnOrderOfVoiceChannels() {
+		Category category = category(20L);
+		ChannelAction<Category> makeCategory = action(category);
+		when(guild.createCategory("socialismus")).thenReturn(makeCategory);
+		TextChannel help = channel(TextChannel.class, 21L, ChannelType.TEXT);
+		ChannelAction<TextChannel> makeHelp = action(help);
+		when(category.createTextChannel("s-help-ru")).thenReturn(makeHelp);
+		when(category.getChannels()).thenReturn(List.of(help));
+
+		assertEquals(Map.of(DeclaredKey.category("socialismus"), 20L, DeclaredKey.channel("s-help-ru"), 21L),
+				layout.apply(DeclaredLayout.of(channels())));
+	}
+
+	@Test
 	void whatIsMissing_IsMadeAndRemembered() {
 		Category category = category(20L);
 		ChannelAction<Category> makeCategory = action(category);
@@ -219,7 +233,8 @@ class ChannelLayoutTest {
 		CategoryOrderAction order = mock(CategoryOrderAction.class);
 		when(order.getCurrentOrder()).thenReturn(List.of());
 		when(category.modifyTextChannelPositions()).thenReturn(order);
-		when(category.modifyVoiceChannelPositions()).thenReturn(order);
+		// As Discord's library: no order of a kind the category holds none of.
+		when(category.modifyVoiceChannelPositions()).thenThrow(new IllegalStateException("Channels to order may not be empty"));
 		return category;
 	}
 
