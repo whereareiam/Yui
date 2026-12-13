@@ -22,6 +22,7 @@
     "dialogs",
     "events",
     "scheduling",
+    "webhooks",
     "channels",
     "---Between plugins---",
     "extension-points",

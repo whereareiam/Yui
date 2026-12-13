@@ -26,6 +26,7 @@ dependencies {
     implementation(projects.yuiAdapterCommand)
     implementation(projects.yuiAdapterDatabase)
     implementation(projects.yuiAdapterPlugin)
+    implementation(projects.yuiAdapterWeb)
 
     implementation(libs.attache.common)
     implementation(libs.attache.spring)

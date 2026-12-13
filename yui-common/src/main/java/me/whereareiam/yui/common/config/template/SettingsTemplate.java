@@ -3,6 +3,7 @@ package me.whereareiam.yui.common.config.template;
 import me.whereareiam.configura.merge.defaults.DefaultsProvider;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.model.config.settings.UpdaterSettings;
+import me.whereareiam.yui.api.model.config.settings.WebSettings;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.api.type.update.UpdateWarning;
@@ -34,6 +35,7 @@ public class SettingsTemplate implements DefaultsProvider<Settings> {
 		settings.setLocale(DiscordLocale.ENGLISH_US);
 		settings.setTimeZone(ZoneOffset.UTC);
 		settings.setUpdater(updater());
+		settings.setWeb(web());
 
 		return settings;
 	}
@@ -45,5 +47,12 @@ public class SettingsTemplate implements DefaultsProvider<Settings> {
 		updater.setWarn(EnumSet.allOf(UpdateWarning.class));
 
 		return updater;
+	}
+
+	private static WebSettings web() {
+		WebSettings web = new WebSettings();
+		web.setAddress("0.0.0.0");
+
+		return web;
 	}
 }

@@ -6,7 +6,7 @@ description: The files in Yui's folder, what each decides and what a missing one
 Yui reads its configuration from YAML files in its folder and never writes them. A file you do not write takes its defaults, and so does a setting a file leaves out. Values may name environment variables, `"${DATABASE_PASSWORD}"`, so secrets stay out of the files. `/yui reload` reads the files again without a restart. The files may be JSON instead, `settings.json` and the rest: Yui reads every file in the format of the settings file it finds, and refuses to start with both `settings.yml` and `settings.json`.
 
 ```text
-settings.yml          the bot's token, your server, the default language, the updater
+settings.yml          the bot's token, your server, the default language, the updater, the web endpoint
 atlas/                names for the server's roles, channels and categories, see Atlas
 persistence.yml       the database
 languages.yml         the languages members may say they speak
@@ -38,6 +38,8 @@ updater:
   interval: 1d
   check: [yui, plugins]
   warn: [updates, devBuilds]
+web:
+  port: 8080
 ```
 
 | Setting | Default | Meaning |
@@ -50,6 +52,10 @@ updater:
 | `updater.interval` | `1d` | How often Yui looks for new versions. |
 | `updater.check` | `yui`, `plugins` | What it looks for. |
 | `updater.warn` | `updates`, `devBuilds` | What it warns about in the log: a newer release, and for a development build a newer published development build. The audit trail's system category gets both either way. |
+| `web.port` | none | The port Yui takes the webhooks of outside services on, such as a GitHub App's. Without it Yui listens nowhere. |
+| `web.address` | `0.0.0.0` | The address it listens on. |
+
+With a port, Yui answers `POST` requests below `/webhooks/`, one path for each plugin that receives webhooks, such as `/webhooks/feeds-github`, and nothing else. It speaks plain HTTP: put it behind a reverse proxy or an ingress that adds HTTPS, and make only `/webhooks/` public.
 
 ## persistence.yml
 
