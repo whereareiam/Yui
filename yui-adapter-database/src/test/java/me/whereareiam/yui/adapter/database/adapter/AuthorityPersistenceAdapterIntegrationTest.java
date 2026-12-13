@@ -79,6 +79,21 @@ class AuthorityPersistenceAdapterIntegrationTest {
 		}
 
 		@Test
+		void madeRole_KeepsTheLatestIdOfAKey() {
+			adapter.madeRole("anvil", 1L);
+			adapter.madeRole("forgejo-theme", 2L);
+			adapter.madeRole("forgejo-theme", 3L);
+			reread();
+
+			assertEquals(Map.of("anvil", 1L, "forgejo-theme", 3L), adapter.madeRoles());
+
+			adapter.forgetRole("anvil");
+			reread();
+
+			assertEquals(Map.of("forgejo-theme", 3L), adapter.madeRoles());
+		}
+
+		@Test
 		void overwrites_AreKeptPerChannel() {
 			adapter.wroteOverwrites(10L, Set.of(7L, 8L, 9L));
 			adapter.wroteOverwrites(11L, Set.of(7L));

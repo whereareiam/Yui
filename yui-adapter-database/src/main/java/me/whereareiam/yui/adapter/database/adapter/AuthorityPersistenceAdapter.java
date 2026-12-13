@@ -2,9 +2,11 @@ package me.whereareiam.yui.adapter.database.adapter;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.adapter.database.entity.authority.AuthorityChannelEntity;
+import me.whereareiam.yui.adapter.database.entity.authority.AuthorityMadeRoleEntity;
 import me.whereareiam.yui.adapter.database.entity.authority.AuthorityOverwriteEntity;
 import me.whereareiam.yui.adapter.database.entity.authority.AuthorityRoleOverwriteEntity;
 import me.whereareiam.yui.adapter.database.repository.authority.AuthorityChannelRepository;
+import me.whereareiam.yui.adapter.database.repository.authority.AuthorityMadeRoleRepository;
 import me.whereareiam.yui.adapter.database.repository.authority.AuthorityOverwriteRepository;
 import me.whereareiam.yui.adapter.database.repository.authority.AuthorityRoleOverwriteRepository;
 import me.whereareiam.yui.api.persistence.core.AuthorityPersistence;
@@ -18,7 +20,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Keeps the channels Yui made in {@code yui_authority_channels} and the overwrites it wrote in
+ * Keeps the channels Yui made in {@code yui_authority_channels}, the roles in {@code yui_authority_roles}, and the
+ * overwrites it wrote in
  * {@code yui_authority_overwrites}, of members, and {@code yui_authority_role_overwrites}, of roles.
  */
 @Service
@@ -26,6 +29,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AuthorityPersistenceAdapter implements AuthorityPersistence {
 	private final @NotNull AuthorityChannelRepository channels;
+	private final @NotNull AuthorityMadeRoleRepository roles;
 	private final @NotNull AuthorityOverwriteRepository overwrites;
 	private final @NotNull AuthorityRoleOverwriteRepository roleOverwrites;
 
@@ -45,6 +49,24 @@ public class AuthorityPersistenceAdapter implements AuthorityPersistence {
 	@Override
 	public void forgetChannel(@NotNull String key) {
 		channels.deleteById(key);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public @NotNull Map<String, Long> madeRoles() {
+		return roles.findAll().stream().collect(Collectors.toMap(
+				AuthorityMadeRoleEntity::getKey, AuthorityMadeRoleEntity::getRoleId, (first, second) -> first, LinkedHashMap::new
+		));
+	}
+
+	@Override
+	public void madeRole(@NotNull String key, long role) {
+		roles.save(new AuthorityMadeRoleEntity(key, role));
+	}
+
+	@Override
+	public void forgetRole(@NotNull String key) {
+		roles.deleteById(key);
 	}
 
 	@Override

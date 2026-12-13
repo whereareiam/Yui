@@ -6,9 +6,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Keeps what Yui made and wrote for {@code channels/} and the channels plugins keep: which Discord channel each
- * declared key is, so Yui deletes only channels it made and finds a channel again after a restart, and which members'
- * and roles' permission overwrites it wrote, so it takes back only its own.
+ * Keeps what Yui made and wrote for {@code channels/}, {@code roles/} and the channels plugins keep: which Discord
+ * channel and role each declared key is, so Yui deletes only what it made and finds it again after a restart, and which
+ * members' and roles' permission overwrites it wrote, so it takes back only its own.
  */
 public interface AuthorityPersistence {
 	/**
@@ -28,6 +28,24 @@ public interface AuthorityPersistence {
 	 * @param key its declared key
 	 */
 	void forgetChannel(@NotNull String key);
+
+	/**
+	 * @return the roles Yui made or took over, their Discord ids by key of {@code roles/}
+	 */
+	@NotNull Map<String, Long> madeRoles();
+
+	/**
+	 * @param key  a key of {@code roles/}
+	 * @param role its Discord id
+	 */
+	void madeRole(@NotNull String key, long role);
+
+	/**
+	 * Forgets a role Yui kept, once it is deleted or let go.
+	 *
+	 * @param key its key
+	 */
+	void forgetRole(@NotNull String key);
 
 	/**
 	 * @param channel a channel, by id

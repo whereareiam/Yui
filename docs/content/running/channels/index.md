@@ -95,7 +95,7 @@ Each level builds on the one before it. Where no entry is for everyone, Yui's `@
 
 An entry without `requires:` is for everyone: it becomes the channel's `@everyone` overwrite instead of one overwrite per member, such as `- level: read` for a channel everyone may read and only some may write in. A deny entry still reaches the members it names, since a member's overwrite wins over `@everyone`'s.
 
-A channel without `access` is kept with its category's entries. `access: []` leaves the channel's permissions to Discord, as does a category without entries. Where Yui keeps access and no entry is for everyone, `@everyone` cannot see the channel and only members who pass are let in. Yui makes no role, and never gives or takes one for a channel.
+A channel without `access` is kept with its category's entries. `access: []` leaves the channel's permissions to Discord, as does a category without entries. Where Yui keeps access and no entry is for everyone, `@everyone` cannot see the channel and only members who pass are let in. Yui never gives or takes a role for a channel; the roles it keeps are those of `roles/` (see [Roles](#roles)).
 
 A `requires:` list may name any condition about the member, Yui's and plugins': `language`, `role`, `permission`, `joined`, `onboarding:verified`, `interests:picked` and the rest. Conditions about where a command runs (`scope`, `channels`, `channel-type`) mean nothing here and stop Yui at startup, as an unknown condition does, naming the path.
 
@@ -124,6 +124,31 @@ A role's overwrite is the role's, not the member's: a member who holds the role 
 
 Discord allows at most 100 overwrites on a channel, `@everyone`'s and Yui's own among them. When a check would leave a channel more than that, Yui changes nothing on it, keeps the access it has, and logs a warning that names the channel and the entries written per member. Make those entries ones a role stands for, or split the members over more channels.
 
+## Roles
+
+A role a channel's entry can stand on must exist in Discord. Declare the ones you need in `roles/`, beside `channels/`, and Yui makes them, or takes over the ones you already have, and keeps them:
+
+```yaml
+# roles/projects.yml
+anvil:
+  color: "#e67e22"
+  mentionable: true
+forgejo-theme:
+  id: theme-team          # take over an existing role, by id or Atlas name
+  order: 10
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `id` | none | An existing role Yui takes over instead of making one, an id or an [Atlas](../atlas/index.md) name. Read until Yui keeps the role. |
+| `color` | none | Its colour, such as `"#e67e22"`. |
+| `hoist` | `false` | Whether its members are shown apart in the member list. |
+| `mentionable` | `false` | Whether anyone may mention it. |
+| `permissions` | none | The server's permissions it gives, by JDA's names, such as `MESSAGE_SEND`. Yui can give only what it has itself. |
+| `order` | `0` | Where it stands among the declared roles, smallest highest; roles of one order follow their files, then their place in them. |
+
+A role's key is lower case letters, digits and `-`, unique across the files, and an Atlas name of a role: an interest's `role: anvil`, a condition `role: anvil` and a channel entry that stands on it all mean the role Yui keeps. Its name is a text, `<key>.name` in `messages/<locale>/roles.yml`, in Yui's own language; without one, the key is its name. Yui makes what is missing, keeps the name, colour, hoist, mentionable and permissions as declared, and puts the declared roles in their order in the places they hold, so roles it does not keep stay where they are. A new role starts at the bottom, and none is ever raised above Yui's own highest role: a declared role at or above it is left as it is, with a warning in the log. Roles you did not declare are never touched. A role Yui kept that left the files waits for confirmation before it is deleted, like a channel. Roles are kept before channels, so a channel's entries can stand on a role from the first start on.
+
 ## When Yui checks again
 
 Yui checks a member again when one of their facts changes (a language, being verified, a pick, a product), when they join, and when their roles change. It checks every member at startup, after `/yui reload`, and every `check-every` (default `1h`), which catches conditions that change with time, such as `joined: 7d`. When someone changes a kept channel's overwrites by hand, Yui puts back the ones it wrote, of members and of roles, and `@everyone`'s. Overwrites of other roles, and of members Yui did not write, stay as they are. A member who leaves loses the overwrites Yui wrote for them.
@@ -133,6 +158,7 @@ Yui checks a member again when one of their facts changes (a language, being ver
 Two kinds of change wait for an operator instead of happening at once:
 
 - deleting a category or channel Yui made or took over that left the files;
+- deleting a role Yui made or took over that left `roles/`;
 - taking access from more members of one channel in one check than `mass-take` allows (default `10`), counting the holders of a role whose overwrite would go and who would not be let in otherwise. This guards against a file read wrong, or a plugin whose condition a channel names that has stopped: until it starts again, its condition lets nobody in.
 
 When changes start waiting, Yui posts them in `authority.yml`'s `confirmations` channel, an Atlas name or an id, with a **Review** button. `/yui authority pending` opens the same review. It shows one change at a time: **Confirm** does it, **Decline** leaves it as it is and Yui stops keeping it, **Decide later** keeps it waiting. Who may decide is `confirmers`, a `requires:` list that defaults to operators. A change that is no longer wanted, such as a channel back in the files or a plugin started again, stops waiting by itself.
@@ -144,7 +170,7 @@ When changes start waiting, Yui posts them in `authority.yml`'s `confirmations` 
 | `mass-take` | `10` | How many members may lose access to one channel in one check before it waits. A member whom a role now lets in does not count. |
 | `check-every` | `1h` | How often every member is checked again. |
 
-The settings are in `authority.yml`. The audit trail's `system` category gets `authority.channel-created`, `authority.channel-taken`, `authority.channel-deleted` and `authority.declined`.
+The settings are in `authority.yml`. The audit trail's `system` category gets `authority.channel-created`, `authority.channel-taken`, `authority.channel-deleted`, `authority.role-created`, `authority.role-taken`, `authority.role-deleted` and `authority.declined`.
 
 ## What Yui needs in Discord
 

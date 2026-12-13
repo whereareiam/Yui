@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.authority.pending;
 
 import me.whereareiam.yui.common.authority.layout.ChannelLayout;
 import me.whereareiam.yui.common.authority.layout.DeclaredKey;
+import me.whereareiam.yui.common.authority.role.RoleLayout;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,7 @@ class PendingQueueTest {
 	private static final Pending.Deletion OLD_HELP =
 			new Pending.Deletion(new ChannelLayout.Leftover(DeclaredKey.channel("old-help"), 1L, "old-help"));
 	private static final Pending.Take SOCIALISMUS = new Pending.Take(2L, "s-help-ru", Set.of(7L, 8L), Set.of());
+	private static final Pending.RoleDeletion OLD_ROLE = new Pending.RoleDeletion(new RoleLayout.Leftover("old-team", 3L, "Old team"));
 
 	private final List<PendingQueue.Started> announced = new ArrayList<>();
 	private PendingQueue queue;
@@ -35,6 +37,20 @@ class PendingQueueTest {
 		queue.deletions(List.of(OLD_HELP));
 
 		assertEquals(List.of(OLD_HELP, SOCIALISMUS), queue.waiting());
+	}
+
+	@Test
+	void aRoleThatLeftTheFiles_WaitsAfterTheChannelsUntilItIsDecided() {
+		queue.take(2L, SOCIALISMUS);
+		queue.roleDeletions(List.of(OLD_ROLE));
+		queue.deletions(List.of(OLD_HELP));
+
+		assertEquals(List.of(OLD_HELP, OLD_ROLE, SOCIALISMUS), queue.waiting());
+		assertTrue(queue.waits(OLD_ROLE));
+
+		queue.forget(3L);
+
+		assertFalse(queue.waits(OLD_ROLE));
 	}
 
 	@Test

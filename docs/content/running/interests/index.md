@@ -41,10 +41,10 @@ items:
 | `min` | how many items a member must pick before Next or Done goes on; 0 without it |
 | `max` | how many items a member may pick at most; all of them without it |
 | `items` | the items, at most 25, in the order they are offered |
-| `items.<id>.role` | the role a member holds while the item is picked, an [Atlas](../atlas/index.md) name or its id; without one, picking it gives no role |
+| `items.<id>.role` | the role a member holds while the item is picked, an [Atlas](../atlas/index.md) name or its id, or the key of a role Yui keeps in [`roles/`](../channels/index.md#roles); without one, picking it gives no role |
 | `items.<id>.link` | where the item lives, linked in `/interests` |
 
-An item's id is unique across all groups, and ids are made of lower-case letters, digits and `-`. Without `groups/`, the step is skipped and `/interests` shows nothing.
+An item without a role in Discord yet can have one declared in `roles/`, so its channels' access stands on the role instead of an overwrite per member. An item's id is unique across all groups, and ids are made of lower-case letters, digits and `-`. Without `groups/`, the step is skipped and `/interests` shows nothing.
 
 A group's `requires` may use what was picked in earlier groups, with `interests:picked`, or anything else Yui knows of a member: a language they speak, a role, how long they have been here. When a group stops being shown to a member, because they unpicked what it follows from or a language they spoke changed, their picks in it are kept but count as not picked: their roles go and `interests:picked` no longer holds for them. Once the group is shown again, the picks count again.
 

@@ -10,6 +10,7 @@ import me.whereareiam.yui.common.authority.layout.ChannelLayout;
 import me.whereareiam.yui.common.authority.pending.Pending;
 import me.whereareiam.yui.common.authority.pending.PendingLines;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
+import me.whereareiam.yui.common.authority.role.RoleLayout;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
@@ -28,6 +29,7 @@ import java.util.concurrent.CompletableFuture;
 class PendingDecisions {
 	private final @NotNull PendingQueue pending;
 	private final @NotNull ChannelLayout layout;
+	private final @NotNull RoleLayout roles;
 	private final @NotNull DefaultChannelAccess access;
 	private final @NotNull AuthorityWorker worker;
 	private final @NotNull AuthorityAudit audit;
@@ -56,10 +58,15 @@ class PendingDecisions {
 	private void apply(Pending change, Decision decision, String confirmer) {
 		switch (change) {
 			case Pending.Deletion deletion -> {
-				access.forget(deletion.getChannel());
+				access.forget(deletion.getId());
 				if (decision == Decision.CONFIRM) layout.delete(deletion.getLeftover(), confirmer);
 				else layout.letGo(deletion.getLeftover());
-				pending.forget(deletion.getChannel());
+				pending.forget(deletion.getId());
+			}
+			case Pending.RoleDeletion deletion -> {
+				if (decision == Decision.CONFIRM) roles.delete(deletion.getLeftover(), confirmer);
+				else roles.letGo(deletion.getLeftover());
+				pending.forget(deletion.getId());
 			}
 			case Pending.Take take -> {
 				if (decision == Decision.CONFIRM) access.confirmTake(take.getChannel(), take.getMembers());

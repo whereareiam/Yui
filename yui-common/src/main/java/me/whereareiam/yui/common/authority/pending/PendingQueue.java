@@ -24,6 +24,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class PendingQueue {
 	private final Map<Long, Pending.Deletion> deletions = new LinkedHashMap<>();
+	private final Map<Long, Pending.RoleDeletion> roleDeletions = new LinkedHashMap<>();
 	private final Map<Long, Pending.Take> takes = new LinkedHashMap<>();
 	private final Set<Pending> announced = new HashSet<>();
 	private final @NotNull ApplicationEventPublisher events;
@@ -34,7 +35,18 @@ public class PendingQueue {
 	public void deletions(@NotNull Collection<Pending.Deletion> waiting) {
 		synchronized (this) {
 			deletions.clear();
-			waiting.forEach(deletion -> deletions.put(deletion.getChannel(), deletion));
+			waiting.forEach(deletion -> deletions.put(deletion.getId(), deletion));
+		}
+		announce();
+	}
+
+	/**
+	 * Makes the given role deletions the ones that wait, as the latest check of the roles found them.
+	 */
+	public void roleDeletions(@NotNull Collection<Pending.RoleDeletion> waiting) {
+		synchronized (this) {
+			roleDeletions.clear();
+			waiting.forEach(deletion -> roleDeletions.put(deletion.getId(), deletion));
 		}
 		announce();
 	}
@@ -51,18 +63,20 @@ public class PendingQueue {
 	}
 
 	/**
-	 * Forgets what waits for a channel, once it is deleted or let go.
+	 * Forgets what waits for a channel or role, once it is deleted or let go.
 	 */
-	public synchronized void forget(long channel) {
-		deletions.remove(channel);
-		takes.remove(channel);
+	public synchronized void forget(long id) {
+		deletions.remove(id);
+		roleDeletions.remove(id);
+		takes.remove(id);
 	}
 
 	/**
-	 * @return what waits: deletions first, then takes
+	 * @return what waits: deletions of channels, then of roles, then takes
 	 */
 	public synchronized @NotNull List<Pending> waiting() {
 		List<Pending> waiting = new ArrayList<>(deletions.values());
+		waiting.addAll(roleDeletions.values());
 		waiting.addAll(takes.values());
 
 		return List.copyOf(waiting);
@@ -73,7 +87,8 @@ public class PendingQueue {
 	 */
 	public synchronized boolean waits(@NotNull Pending change) {
 		return switch (change) {
-			case Pending.Deletion deletion -> deletion.equals(deletions.get(deletion.getChannel()));
+			case Pending.Deletion deletion -> deletion.equals(deletions.get(deletion.getId()));
+			case Pending.RoleDeletion deletion -> deletion.equals(roleDeletions.get(deletion.getId()));
 			case Pending.Take take -> take.equals(takes.get(take.getChannel()));
 		};
 	}

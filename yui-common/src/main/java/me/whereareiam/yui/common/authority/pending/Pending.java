@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.authority.pending;
 
 import lombok.Value;
 import me.whereareiam.yui.common.authority.layout.ChannelLayout;
+import me.whereareiam.yui.common.authority.role.RoleLayout;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Set;
@@ -11,12 +12,12 @@ import java.util.Set;
  */
 public sealed interface Pending {
 	/**
-	 * @return the channel it is about, by id
+	 * @return the channel or role it is about, by id
 	 */
-	long getChannel();
+	long getId();
 
 	/**
-	 * @return the channel's name, as shown when asking
+	 * @return the channel's or role's name, as shown when asking
 	 */
 	@NotNull String getName();
 
@@ -31,8 +32,29 @@ public sealed interface Pending {
 		@NotNull ChannelLayout.Leftover leftover;
 
 		@Override
-		public long getChannel() {
+		public long getId() {
 			return leftover.getChannel();
+		}
+
+		@Override
+		public @NotNull String getName() {
+			return leftover.getName();
+		}
+	}
+
+	/**
+	 * Deleting a role Yui kept that is no longer in {@code roles/}.
+	 */
+	@Value
+	class RoleDeletion implements Pending {
+		/**
+		 * What Yui kept.
+		 */
+		@NotNull RoleLayout.Leftover leftover;
+
+		@Override
+		public long getId() {
+			return leftover.getRole();
 		}
 
 		@Override
@@ -66,5 +88,10 @@ public sealed interface Pending {
 		 * The roles whose overwrite Yui wrote would be taken with it, by which some of the members would lose access.
 		 */
 		@NotNull Set<Long> roles;
+
+		@Override
+		public long getId() {
+			return channel;
+		}
 	}
 }

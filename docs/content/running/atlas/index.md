@@ -50,6 +50,8 @@ Every file under `atlas/` is read, in any folders: group them as you like. Each 
 
 Plugins may add kinds of their own, written the same way under the names their guide gives.
 
+The keys of [`channels/`](../channels/index.md) and `roles/` are names too: a category's key names that category, a channel's that channel, and a role's that role, the one Yui made or took over for it. A key Yui is still to make stands for nothing yet, and one that takes over (`id:`) stands for what it takes over until Yui keeps it.
+
 ## Using a name
 
 A setting's kind says where its name is looked up: `verified-role: verified` takes the role of `verified`, `categories: conversations` the categories of `conversations`. An id still works anywhere a name does.

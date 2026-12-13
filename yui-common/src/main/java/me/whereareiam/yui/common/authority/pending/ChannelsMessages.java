@@ -24,6 +24,8 @@ public interface ChannelsMessages {
 
 		@NotNull Deletion deletion();
 
+		@NotNull RoleDeletion roleDeletion();
+
 		@NotNull Take take();
 
 		@NotNull Choice choice();
@@ -58,6 +60,18 @@ public interface ChannelsMessages {
 		@NotNull Message description();
 
 		@Default("Delete {name}")
+		@NotNull Message line(@NotNull String name);
+	}
+
+	interface RoleDeletion {
+		@Default("Delete the role {name}?")
+		@NotNull Message title(@NotNull String name);
+
+		@Default("It left roles/. Confirming deletes the role, and every member loses it; "
+				+ "declining leaves it as it is, and Yui no longer keeps it.")
+		@NotNull Message description();
+
+		@Default("Delete the role {name}")
 		@NotNull Message line(@NotNull String name);
 	}
 

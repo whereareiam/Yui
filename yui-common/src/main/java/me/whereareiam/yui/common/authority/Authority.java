@@ -9,11 +9,8 @@ import me.whereareiam.yui.api.scheduler.ScheduledJob;
 import me.whereareiam.yui.common.authority.access.AuthorityWorker;
 import me.whereareiam.yui.common.authority.access.DefaultChannelAccess;
 import me.whereareiam.yui.common.authority.file.ChannelsProvider;
-import me.whereareiam.yui.common.authority.layout.ChannelLayout;
 import me.whereareiam.yui.common.authority.layout.DeclaredKey;
 import me.whereareiam.yui.common.authority.layout.DeclaredLayout;
-import me.whereareiam.yui.common.authority.pending.Pending;
-import me.whereareiam.yui.common.authority.pending.PendingQueue;
 import me.whereareiam.yui.common.authority.review.Confirmers;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -24,9 +21,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Brings Discord in line with {@code channels/}, at startup and again on {@code /reload}: the layout first, then every
- * declared channel's access, then a check of every member at {@code authority.yml}'s {@code check-every}. A {@code requires:} list
- * that names an unknown condition, or one about an interaction, fails with its path, as a command's does.
+ * Brings Discord in line with {@code roles/} and {@code channels/}, at startup and again on {@code /reload}: the roles
+ * and the channels' layout first, then every declared channel's access, then a check of every member at
+ * {@code authority.yml}'s {@code check-every}. A {@code requires:} list that names an unknown condition, or one about an
+ * interaction, fails with its path, as a command's does.
  */
 @Slf4j
 @Component
@@ -34,9 +32,8 @@ import java.util.Set;
 class Authority implements Reloadable {
 	private final @NotNull ChannelsProvider channels;
 	private final @NotNull AuthorityProvider settings;
-	private final @NotNull ChannelLayout layout;
+	private final @NotNull Layouts layouts;
 	private final @NotNull DefaultChannelAccess access;
-	private final @NotNull PendingQueue pending;
 	private final @NotNull Confirmers confirmers;
 	private final @NotNull AuthorityWorker worker;
 	private volatile @Nullable ScheduledJob checks;
@@ -65,12 +62,7 @@ class Authority implements Reloadable {
 		confirmers.bind(authority.getConfirmers());
 
 		DeclaredLayout declared = DeclaredLayout.of(file);
-		Map<DeclaredKey, Long> ids = worker.call("bring the channels in line with channels/", () -> {
-			Map<DeclaredKey, Long> made = layout.apply(declared);
-			pending.deletions(layout.leftovers(declared).stream().map(Pending.Deletion::new).toList());
-
-			return made;
-		});
+		Map<DeclaredKey, Long> ids = layouts.apply(declared);
 
 		Set<Long> kept = new HashSet<>();
 		for (DeclaredLayout.Item item : declared.getItems()) {

@@ -161,7 +161,7 @@ public interface AuditMessages {
 
 
 	/**
-	 * What Yui did to the channels of {@code channels/}, and what an operator decided.
+	 * What Yui did to the channels of {@code channels/} and the roles of {@code roles/}, and what an operator decided.
 	 */
 	interface Authority {
 		@NotNull ChannelCreated channelCreated();
@@ -169,6 +169,12 @@ public interface AuditMessages {
 		@NotNull ChannelTaken channelTaken();
 
 		@NotNull ChannelDeleted channelDeleted();
+
+		@NotNull RoleCreated roleCreated();
+
+		@NotNull RoleTaken roleTaken();
+
+		@NotNull RoleDeleted roleDeleted();
 
 		@NotNull Declined declined();
 	}
@@ -194,6 +200,30 @@ public interface AuditMessages {
 		@NotNull Message title();
 
 		@Default("{name} left channels/ and was deleted, as {confirmer} confirmed")
+		@NotNull Message description(@NotNull String name, @NotNull String confirmer);
+	}
+
+	interface RoleCreated {
+		@Default("🏗️ Role Made")
+		@NotNull Message title();
+
+		@Default("{mention} was made for {key} of roles/")
+		@NotNull Message description(@NotNull String mention, @NotNull String key);
+	}
+
+	interface RoleTaken {
+		@Default("🤝 Role Taken Over")
+		@NotNull Message title();
+
+		@Default("{mention} is kept for {key} of roles/ now")
+		@NotNull Message description(@NotNull String mention, @NotNull String key);
+	}
+
+	interface RoleDeleted {
+		@Default("🗑️ Role Deleted")
+		@NotNull Message title();
+
+		@Default("{name} left roles/ and was deleted, as {confirmer} confirmed")
 		@NotNull Message description(@NotNull String name, @NotNull String confirmer);
 	}
 
