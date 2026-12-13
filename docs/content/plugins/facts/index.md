@@ -37,7 +37,7 @@ public class VerifiedMembers implements FactSource {
 }
 ```
 
-Name the fact as its condition is named, with the plugin's id. `roles` lists every role of the fact, held or not, so a role the member should no longer hold is taken; a role the server owner did not set is left out. The third value of a `FactRole` says what the role stands for when the fact has several, such as an item.
+Name the fact as its condition is named, with the plugin's id. When the condition is a `RoleBackedCondition` answering the same roles, a kept channel whose entry names only it is opened to the role rather than to each member ([Conditions](../conditions/index.md#roles-that-stand-for-a-condition)). `roles` lists every role of the fact, held or not, so a role the member should no longer hold is taken; a role the server owner did not set is left out. The third value of a `FactRole` says what the role stands for when the fact has several, such as an item.
 
 ## When the fact changes
 

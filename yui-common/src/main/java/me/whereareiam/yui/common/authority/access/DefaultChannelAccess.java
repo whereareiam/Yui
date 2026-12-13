@@ -18,8 +18,9 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Keeps channels open to the members their entries let in, for {@code channels/} and for plugins: each member who
- * passes gets an overwrite of their own, and {@code @everyone} gets the entries for everyone or cannot see the channel.
+ * Keeps channels open to the members their entries let in, for {@code channels/} and for plugins: an entry roles stand
+ * for gets an overwrite of each role, each other member who passes gets an overwrite of their own, and
+ * {@code @everyone} gets the entries for everyone or cannot see the channel.
  * A check of a whole channel changes all its overwrites in one request; takes that would leave more members without
  * access at once than the file allows wait for confirmation, unless a member chose the change.
  */
@@ -109,10 +110,10 @@ public class DefaultChannelAccess implements ChannelAccess {
 	}
 
 	/**
-	 * Leaves the overwrites an operator declined taking as they are, and stops keeping them.
+	 * Leaves the overwrites an operator declined taking as they are, of members and of roles, and stops keeping them.
 	 */
-	public void declineTake(long channel, @NotNull Set<Long> members) {
-		worker.run("let go of overwrites on " + channel, () -> writer.letGo(channel, members));
+	public void declineTake(long channel, @NotNull Set<Long> members, @NotNull Set<Long> roles) {
+		worker.run("let go of overwrites on " + channel, () -> writer.letGo(channel, members, roles));
 	}
 
 	/**

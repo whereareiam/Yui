@@ -30,7 +30,7 @@ import static org.mockito.Mockito.mock;
 class PendingDialogTest {
 	private static final Pending.Deletion OLD_HELP =
 			new Pending.Deletion(new ChannelLayout.Leftover(DeclaredKey.channel("old-help"), 1L, "old-help"));
-	private static final Pending.Take SOCIALISMUS = new Pending.Take(2L, "s-help-ru", Set.of(7L, 8L));
+	private static final Pending.Take SOCIALISMUS = new Pending.Take(2L, "s-help-ru", Set.of(7L, 8L), Set.of());
 
 	private final Fluctlight user = Fluctlight.builder().user(mock(User.class)).primaryLanguage(DiscordLocale.ENGLISH_US).build();
 

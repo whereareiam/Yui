@@ -1,6 +1,7 @@
 package me.whereareiam.yui.api.model.config.languages;
 
 import me.whereareiam.configura.annotation.PreserveUnknownFields;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 
@@ -49,5 +50,13 @@ public class Languages {
 	 */
 	public @NotNull Optional<Language> get(@NotNull DiscordLocale locale) {
 		return Optional.ofNullable(languages.get(locale));
+	}
+
+	/**
+	 * @param locale a Discord locale
+	 * @return the role members who speak it hold, empty when it is not listed or has no role
+	 */
+	public @NotNull Optional<RoleRef> role(@NotNull DiscordLocale locale) {
+		return get(locale).map(Language::getRole);
 	}
 }

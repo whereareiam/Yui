@@ -42,7 +42,8 @@ public sealed interface Pending {
 	}
 
 	/**
-	 * Taking the overwrites Yui wrote from more members of a channel at once than the file allows.
+	 * Taking the overwrites Yui wrote, of members or of roles, when more members of a channel would lose access at once
+	 * than the file allows.
 	 */
 	@Value
 	class Take implements Pending {
@@ -60,5 +61,10 @@ public sealed interface Pending {
 		 * The members who would lose access.
 		 */
 		@NotNull Set<Long> members;
+
+		/**
+		 * The roles whose overwrite Yui wrote would be taken with it, by which some of the members would lose access.
+		 */
+		@NotNull Set<Long> roles;
 	}
 }

@@ -1,4 +1,4 @@
-package me.whereareiam.yui.common.authority.access;
+package me.whereareiam.yui.common.authority.access.plan;
 
 import lombok.Value;
 import me.whereareiam.yui.api.authority.AccessEntry;
@@ -12,14 +12,14 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * A member's permission overwrite on a channel: what it allows and what it denies.
+ * A permission overwrite on a channel, a member's or a role's: what it allows and what it denies.
  */
 @Value
-class Overwrite {
+public class Overwrite {
 	/**
 	 * Allows and denies nothing.
 	 */
-	static final Overwrite NONE = new Overwrite(Set.of(), Set.of());
+	public static final Overwrite NONE = new Overwrite(Set.of(), Set.of());
 
 	/**
 	 * The permissions allowed.
@@ -31,18 +31,18 @@ class Overwrite {
 	 */
 	@NotNull Set<Permission> deny;
 
-	Overwrite(@NotNull Set<Permission> allow, @NotNull Set<Permission> deny) {
+	public Overwrite(@NotNull Set<Permission> allow, @NotNull Set<Permission> deny) {
 		this.allow = Collections.unmodifiableSet(copy(allow));
 		this.deny = Collections.unmodifiableSet(copy(deny));
 	}
 
 	/**
-	 * The overwrite of a member the given entries let in: all they allow, less what any of them denies.
+	 * The overwrite of a member, or of a role, the given entries let in: all they allow, less what any of them denies.
 	 *
 	 * @param matched the entries that let the member in
 	 * @return the overwrite, empty when no entry lets them in
 	 */
-	static @NotNull Optional<Overwrite> of(@NotNull Collection<AccessEntry> matched) {
+	public static @NotNull Optional<Overwrite> of(@NotNull Collection<AccessEntry> matched) {
 		if (matched.isEmpty()) return Optional.empty();
 
 		EnumSet<Permission> allow = EnumSet.noneOf(Permission.class);

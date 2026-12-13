@@ -92,9 +92,24 @@ class AuthorityPersistenceAdapterIntegrationTest {
 		}
 
 		@Test
+		void roleOverwrites_AreKeptPerChannel() {
+			adapter.wroteRoleOverwrites(10L, Set.of(70L, 80L));
+			adapter.wroteRoleOverwrites(11L, Set.of(70L));
+			reread();
+
+			adapter.forgetRoleOverwrites(10L, Set.of(80L));
+			reread();
+
+			assertEquals(Set.of(70L), adapter.roleOverwrites(10L));
+			assertEquals(Set.of(70L), adapter.roleOverwrites(11L));
+		}
+
+		@Test
 		void forgetChannelOverwrites_LeavesOtherChannels() {
 			adapter.wroteOverwrites(10L, Set.of(7L, 8L));
 			adapter.wroteOverwrites(11L, Set.of(7L));
+			adapter.wroteRoleOverwrites(10L, Set.of(70L));
+			adapter.wroteRoleOverwrites(11L, Set.of(70L));
 			reread();
 
 			adapter.forgetChannelOverwrites(10L);
@@ -102,6 +117,8 @@ class AuthorityPersistenceAdapterIntegrationTest {
 
 			assertEquals(Set.of(), adapter.overwrites(10L));
 			assertEquals(Set.of(7L), adapter.overwrites(11L));
+			assertEquals(Set.of(), adapter.roleOverwrites(10L));
+			assertEquals(Set.of(70L), adapter.roleOverwrites(11L));
 		}
 
 		@Test

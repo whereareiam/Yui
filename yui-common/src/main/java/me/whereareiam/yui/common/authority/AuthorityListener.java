@@ -18,7 +18,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * What makes Authority check again: a member's fact changed, they joined, or their roles changed; a kept channel's
- * overwrites of a member or of {@code @everyone} changed, perhaps by hand. A member who left loses the overwrites Yui
+ * overwrites changed, perhaps by hand. A member who left loses the overwrites Yui
  * wrote for them, and a kept channel someone deleted is let go.
  */
 @Component
@@ -57,7 +57,6 @@ class AuthorityListener extends ListenerAdapter {
 	@Override
 	public void onGenericPermissionOverride(@NotNull GenericPermissionOverrideEvent event) {
 		if (!ours(event.getGuild())) return;
-		if (event.isRoleOverride() && !event.getGuild().getPublicRole().equals(event.getRole())) return;
 
 		access.checkChannel(event.getChannel().getIdLong());
 	}

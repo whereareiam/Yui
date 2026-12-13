@@ -8,6 +8,7 @@ import me.whereareiam.yui.api.fact.FactRole;
 import me.whereareiam.yui.api.fact.FactSource;
 import me.whereareiam.yui.api.fact.Facts;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import org.jetbrains.annotations.NotNull;
@@ -64,10 +65,11 @@ public class LanguageFacts implements FactSource {
 	}
 
 	private List<FactRole> roles(Fluctlight fluctlight) {
-		return languages.get().all().entrySet().stream()
-				.filter(language -> language.getValue().getRole() != null)
-				.map(language -> new FactRole(language.getValue().getRole(), fluctlight.speaks(language.getKey()),
-						language.getKey().getLocale()))
+		Languages listed = languages.get();
+
+		return listed.all().keySet().stream()
+				.flatMap(language -> listed.role(language).stream()
+						.map(role -> new FactRole(role, fluctlight.speaks(language), language.getLocale())))
 				.toList();
 	}
 }

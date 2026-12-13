@@ -15,6 +15,7 @@ import java.util.Set;
 public final class StoredAuthority implements AuthorityPersistence {
 	private final Map<String, Long> made = new LinkedHashMap<>();
 	private final Map<Long, Set<Long>> overwrites = new HashMap<>();
+	private final Map<Long, Set<Long>> roleOverwrites = new HashMap<>();
 
 	@Override
 	public @NotNull Map<String, Long> madeChannels() {
@@ -47,8 +48,24 @@ public final class StoredAuthority implements AuthorityPersistence {
 	}
 
 	@Override
+	public @NotNull Set<Long> roleOverwrites(long channel) {
+		return Set.copyOf(roleOverwrites.getOrDefault(channel, Set.of()));
+	}
+
+	@Override
+	public void wroteRoleOverwrites(long channel, @NotNull Set<Long> roles) {
+		roleOverwrites.computeIfAbsent(channel, ignored -> new HashSet<>()).addAll(roles);
+	}
+
+	@Override
+	public void forgetRoleOverwrites(long channel, @NotNull Set<Long> roles) {
+		roleOverwrites.getOrDefault(channel, new HashSet<>()).removeAll(roles);
+	}
+
+	@Override
 	public void forgetChannelOverwrites(long channel) {
 		overwrites.remove(channel);
+		roleOverwrites.remove(channel);
 	}
 
 	@Override

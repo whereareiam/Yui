@@ -45,6 +45,24 @@ public final class VerifiedCondition implements ConditionType.Single<Actor, Veri
 
 `Actor` is the member: their user, their membership of the server and what Yui knows of them. Settings are a class of their own, read through the constructor marked `@JsonCreator`; settings of one field read the line's value directly. A plugin's condition is named with its id, in configs as in its own audiences: `onboarding:verified: true`.
 
+## Roles that stand for a condition
+
+Where a role says the same as a condition, a channel whose entry names only that condition is kept by the role's overwrite instead of one overwrite per member, which keeps large channels within Discord's 100 overwrites (see [Roles or members](../../running/channels/index.md#roles-or-members)). A condition type says which roles by implementing `RoleBackedCondition` with the same settings:
+
+```java
+public final class VerifiedCondition implements ConditionType.Single<Actor, VerifiedCondition.Settings>,
+		RoleBackedCondition<VerifiedCondition.Settings> {
+	private final VerifiedMembers members;
+
+	@Override
+	public @NotNull Optional<List<RoleRef>> roles(@NotNull Settings settings) {
+		return settings.isVerified() ? members.role().map(List::of) : Optional.empty();
+	}
+}
+```
+
+A member who holds any of the roles passes the condition. Answer nothing when no role says it, such as `onboarding:verified: false`, or a value without a role. A condition that lists values, any of which holds, answers the role of each through `RoleBackedCondition.all(settings.getItems(), picks::role)`, which answers nothing as soon as one value has no role. The roles come from what your [fact source](../facts/index.md) gives, so a role and its condition say the same.
+
 ## Audiences
 
 A plugin's own audiences are an `AudienceDefaults` bean; the server owner can change them in `plugins/<id>/audiences.yml`. Their names are bare and are used with the plugin's id:

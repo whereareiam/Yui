@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Owns the fact that a member is verified: keeps it in {@code onboarding_members} and answers Yui, as a
@@ -56,10 +57,14 @@ public class VerifiedMembers implements FactSource {
 
 	@Override
 	public @NotNull List<FactRole> roles(long member) {
-		RoleRef role = settings.getObject().getVerifiedRole();
-		if (role == null) return List.of();
+		return role().map(role -> List.of(new FactRole(role, isVerified(member), null))).orElse(List.of());
+	}
 
-		return List.of(new FactRole(role, isVerified(member), null));
+	/**
+	 * @return the role verified members hold, empty when {@code onboarding.yml} sets none
+	 */
+	public @NotNull Optional<RoleRef> role() {
+		return Optional.ofNullable(settings.getObject().getVerifiedRole());
 	}
 
 	@Override

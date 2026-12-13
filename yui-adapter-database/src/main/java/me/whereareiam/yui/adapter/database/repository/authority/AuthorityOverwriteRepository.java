@@ -1,6 +1,6 @@
-package me.whereareiam.yui.adapter.database.repository;
+package me.whereareiam.yui.adapter.database.repository.authority;
 
-import me.whereareiam.yui.adapter.database.entity.AuthorityOverwriteEntity;
+import me.whereareiam.yui.adapter.database.entity.authority.AuthorityOverwriteEntity;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 

@@ -14,6 +14,7 @@ import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
@@ -60,7 +61,8 @@ public final class InterestsTestbed {
 
 	public InterestsTestbed() {
 		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
-		Conditions conditions = new PermissionConfiguration().conditions(configura, List.of(new LanguageCondition()));
+		Conditions conditions = new PermissionConfiguration().conditions(configura,
+				List.of(new LanguageCondition(new LanguagesProvider())));
 		Map<String, Group> files = new LinkedHashMap<>();
 		files.put("reasons", group(configura, 10, 0, null, "[]", "development", "oraylen"));
 		files.put("software", group(configura, 20, 1, 1, "[ { interests:picked: [development] } ]", "yui", "templify"));

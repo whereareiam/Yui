@@ -3,7 +3,7 @@ title: Channel access
 description: Keep a channel or private thread your plugin makes open to the members a requires list lets in, ask a member's level in it, and tell Yui when a fact you own changes.
 ---
 
-A plugin that makes channels, such as a room or a ticket, lets Yui keep who may see them with `ChannelAccess`, the way Yui keeps the channels of [channels/](../../running/channels/index.md). Each member an entry lets in gets an overwrite of their own, `@everyone` is shut out, and Yui checks again when members' facts or roles change:
+A plugin that makes channels, such as a room or a ticket, lets Yui keep who may see them with `ChannelAccess`, the way Yui keeps the channels of [channels/](../../running/channels/index.md). Each member an entry lets in gets an overwrite of their own, or the role that stands for the entry gets one (see [Roles or members](../../running/channels/index.md#roles-or-members)), `@everyone` is shut out, and Yui checks again when members' facts or roles change:
 
 ```java
 @Component
