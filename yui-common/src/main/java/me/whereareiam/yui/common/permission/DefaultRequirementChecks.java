@@ -24,9 +24,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
 /**
- * Builds the actor of a check once for every caller: the user, their membership of Yui's guild (the one at hand when
- * it is of Yui's guild, else Discord's cache, else asked of Discord without waiting) and their fluctlight, then has
- * the place check the situation.
+ * Builds the actor of a check once for every caller: the user (asked of Discord without waiting when only their id is
+ * known), their membership of Yui's guild (the one at hand when it is of Yui's guild, else Discord's cache, else asked
+ * of Discord without waiting) and their fluctlight, then has the place check the situation.
  */
 @Service
 @RequiredArgsConstructor
@@ -37,6 +37,19 @@ public class DefaultRequirementChecks implements RequirementChecks {
 	@Override
 	public @NotNull CompletableFuture<Verdict> check(@NotNull DeferredPlace place, @NotNull Member member) {
 		return actor(member.getUser(), member).thenCompose(actor -> check(place, Situation.of(PermissionParts.ACTOR, actor)));
+	}
+
+	@Override
+	public @NotNull CompletableFuture<Verdict> check(@NotNull DeferredPlace place, long member) {
+		Guild guild = home.guild();
+		if (guild == null) return CompletableFuture.failedFuture(new IllegalStateException("Yui is not in its guild"));
+
+		Member cached = guild.getMemberById(member);
+		CompletableFuture<Actor> actor = cached != null
+				? actor(cached.getUser(), cached)
+				: guild.getJDA().retrieveUserById(member).submit().thenCompose(user -> actor(user, null));
+
+		return actor.thenCompose(found -> check(place, Situation.of(PermissionParts.ACTOR, found)));
 	}
 
 	@Override
