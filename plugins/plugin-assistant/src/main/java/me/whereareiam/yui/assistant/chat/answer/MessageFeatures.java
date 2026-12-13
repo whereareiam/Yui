@@ -8,11 +8,12 @@ import me.whereareiam.parley.feature.trigger.conditia.TriggerParts;
 import me.whereareiam.parley.feature.trigger.model.Heard;
 import me.whereareiam.yui.api.permission.Actor;
 import me.whereareiam.yui.api.permission.PermissionParts;
+import me.whereareiam.yui.api.plugin.collection.PluginCollection;
 import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
+import me.whereareiam.yui.assistant.api.AssistantTool;
 import me.whereareiam.yui.assistant.api.model.ToolContext;
 import me.whereareiam.yui.assistant.behaviour.SituationalFeature;
-import me.whereareiam.yui.assistant.tool.DefaultAssistantTools;
 import me.whereareiam.yui.assistant.tool.DiscordProfiles;
 import me.whereareiam.yui.assistant.tool.PluginToolsFeature;
 import me.whereareiam.yui.assistant.tool.StaffFeature;
@@ -33,7 +34,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class MessageFeatures {
 	private final @NotNull FluctlightService fluctlights;
-	private final @NotNull DefaultAssistantTools tools;
+	private final @NotNull PluginCollection<AssistantTool> tools;
 
 	/**
 	 * The features of an agent bound to a message.

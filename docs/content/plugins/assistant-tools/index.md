@@ -20,6 +20,8 @@ yuiPlugin {
 Write the tool:
 
 ```java
+@Component
+@RequiredArgsConstructor
 public final class OpenTicketTool implements AssistantTool {
     private final TicketService tickets;
 
@@ -47,11 +49,4 @@ public final class OpenTicketTool implements AssistantTool {
 - Throw `ToolMistakeException` for a mistake the model can correct; its message goes to the model. Any other exception ends the answer.
 - What `run` returns is what the model reads; keep it short and plain.
 
-Register it as your plugin starts. Assistant hands its `AssistantTools` to plugins that depend on it, and closing the registration, as your plugin's context closes, takes the tool away again:
-
-```java
-@Override
-public void enable(ExtensionContext context) {
-    context.onClose(tools.register(ID, new OpenTicketTool(tickets)));
-}
-```
+That is all: the tool is a bean of your plugin, and Yui hands it to Assistant as your plugin starts and takes it away as it stops (see [Extension points](../extension-points/index.md)). Your plugin registers nothing itself. One plugin's tools need different names; two of one name make an agent's answer that offers it fail.
