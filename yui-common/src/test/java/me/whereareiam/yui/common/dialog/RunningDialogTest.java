@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
- * A dialog's way through its pages: Next waits for the page to be complete, Back stops at the first page, and after
- * the last page comes the preview.
+ * A dialog's way through its pages: Next waits for the page to be complete, Back stops at the first page, pages that do
+ * not apply are passed over, and after the last page comes the preview.
  */
 class RunningDialogTest {
 	private final Fluctlight user = Fluctlight.builder()
@@ -66,11 +66,126 @@ class RunningDialogTest {
 		assertEquals(0, running.getPage());
 	}
 
+	@Test
+	void aPageThatDoesNotApply_IsPassedOverBothWays_AndNotCounted() {
+		SkippingDialog dialog = new SkippingDialog();
+		RunningDialog<Answers> running = new RunningDialog<>("1", dialog, user, Instant.EPOCH);
+		running.getState().name = "Yui";
+
+		assertEquals(2, running.count());
+		running.next();
+		assertEquals(2, running.getPage(), "the second page applies only without a name");
+		assertEquals(2, running.number());
+
+		running.back();
+		assertEquals(0, running.getPage());
+		assertTrue(running.first());
+	}
+
+	@Test
+	void aFirstPageThatDoesNotApply_IsNotWhereTheDialogStarts() {
+		RunningDialog<Answers> running = new RunningDialog<>("1", new SkippedStart(), user, Instant.EPOCH);
+
+		assertEquals(1, running.getPage());
+		assertTrue(running.first());
+		assertEquals(1, running.number());
+	}
+
 	/**
 	 * What the dialog asks: a name on its first page.
 	 */
 	private static final class Answers {
 		private String name;
+	}
+
+	/**
+	 * Three pages, of which the second applies only while no name is given.
+	 */
+	private static final class SkippingDialog implements Dialog<Answers> {
+		@Override
+		public @NotNull Answers start() {
+			return new Answers();
+		}
+
+		@Override
+		public @NotNull List<DialogPage<Answers>> pages() {
+			return List.of(new NamePage(), new OnlyWithoutName(), (state, reader) -> new EmbedBuilder().setDescription("Done").build());
+		}
+
+		@Override
+		public @NotNull MessageEmbed preview(@NotNull Answers state, @NotNull Fluctlight user) {
+			return new EmbedBuilder().setDescription(state.name).build();
+		}
+
+		@Override
+		public @NotNull String confirmLabel(@NotNull Answers state, @NotNull Fluctlight user) {
+			return "Save";
+		}
+
+		@Override
+		public @NotNull CompletableFuture<String> confirm(@NotNull Answers state, @NotNull Fluctlight user) {
+			return CompletableFuture.completedFuture("Saved");
+		}
+	}
+
+	/**
+	 * A dialog whose first page never applies.
+	 */
+	private static final class SkippedStart implements Dialog<Answers> {
+		@Override
+		public @NotNull Answers start() {
+			return new Answers();
+		}
+
+		@Override
+		public @NotNull List<DialogPage<Answers>> pages() {
+			return List.of(new Never(), new NamePage());
+		}
+
+		@Override
+		public @NotNull MessageEmbed preview(@NotNull Answers state, @NotNull Fluctlight user) {
+			return new EmbedBuilder().setDescription(state.name).build();
+		}
+
+		@Override
+		public @NotNull String confirmLabel(@NotNull Answers state, @NotNull Fluctlight user) {
+			return "Save";
+		}
+
+		@Override
+		public @NotNull CompletableFuture<String> confirm(@NotNull Answers state, @NotNull Fluctlight user) {
+			return CompletableFuture.completedFuture("Saved");
+		}
+	}
+
+	/**
+	 * Applies only while no name is given.
+	 */
+	private static final class OnlyWithoutName implements DialogPage<Answers> {
+		@Override
+		public @NotNull MessageEmbed show(@NotNull Answers state, @NotNull Fluctlight user) {
+			return new EmbedBuilder().setDescription("No name?").build();
+		}
+
+		@Override
+		public boolean applies(@NotNull Answers state) {
+			return state.name == null;
+		}
+	}
+
+	/**
+	 * Never applies.
+	 */
+	private static final class Never implements DialogPage<Answers> {
+		@Override
+		public @NotNull MessageEmbed show(@NotNull Answers state, @NotNull Fluctlight user) {
+			return new EmbedBuilder().setDescription("Never").build();
+		}
+
+		@Override
+		public boolean applies(@NotNull Answers state) {
+			return false;
+		}
 	}
 
 	/**

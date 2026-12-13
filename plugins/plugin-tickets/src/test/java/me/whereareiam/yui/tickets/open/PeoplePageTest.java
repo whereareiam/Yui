@@ -26,7 +26,7 @@ class PeoplePageTest {
 		TicketDraft draft = new TicketDraft(1L);
 		assertFalse(page.complete(draft));
 
-		page.chosen(draft, "no");
+		page.chosen(draft, List.of("no"));
 
 		assertTrue(page.complete(draft));
 		assertEquals(0, page.people(draft, mara));
@@ -35,7 +35,7 @@ class PeoplePageTest {
 	@Test
 	void yesWaitsForThePeople() {
 		TicketDraft draft = new TicketDraft(1L);
-		page.chosen(draft, "yes");
+		page.chosen(draft, List.of("yes"));
 
 		assertEquals(5, page.people(draft, mara));
 		assertFalse(page.complete(draft));

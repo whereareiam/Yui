@@ -40,7 +40,7 @@ public class DialogControls {
 
 	@ComponentListener(DialogView.CHOOSE)
 	public void onChoose(@NotNull StringSelectInteractionEvent event) {
-		step(event, running -> choose(running, event.getValues().getFirst()));
+		step(event, running -> choose(running, event.getValues()));
 	}
 
 	@ComponentListener(DialogView.PICK)
@@ -86,8 +86,8 @@ public class DialogControls {
 		running.current().ifPresent(page -> page.picked(running.getState(), people));
 	}
 
-	private static <S> void choose(RunningDialog<S> running, String value) {
-		running.current().ifPresent(page -> page.chosen(running.getState(), value));
+	private static <S> void choose(RunningDialog<S> running, List<String> values) {
+		running.current().ifPresent(page -> page.chosen(running.getState(), values));
 	}
 
 	private void step(GenericComponentInteractionCreateEvent event, Consumer<RunningDialog<?>> change) {
