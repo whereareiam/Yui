@@ -12,9 +12,10 @@ import java.util.List;
 import java.util.logging.Logger;
 
 /**
- * The entry point of {@code Yui.jar}. The jar holds only Yui's modules and Attache, so the launcher first has Attache
- * load every other library Yui needs, Spring included, and only then starts {@link YuiApplication}, handing it the
- * library manager that loaded them.
+ * The start of {@code Yui.jar}, in the class loader {@code YuiJarLauncher} makes for it. The jar holds only Yui's
+ * modules and Attache, so the launcher first has Attache load every other library Yui needs, Spring included, into that
+ * loader, and only then starts {@link YuiApplication}, handing it the library manager that loaded them. It names no
+ * library's type itself, since it runs before they are loaded.
  *
  * <p>Started with {@code --fetch-libraries}, it downloads Yui's libraries and those of every plugin in
  * {@code plugins/} and ends without starting Yui, so that an image of Yui holds everything its start needs.</p>
