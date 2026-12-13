@@ -20,6 +20,7 @@ import me.whereareiam.yui.assistant.message.AssistantMessages;
 import me.whereareiam.yui.assistant.message.GeneratedAssistantMessages;
 import me.whereareiam.yui.assistant.model.config.agent.StaffEntry;
 import me.whereareiam.yui.assistant.transcript.DiscordTranscript;
+import me.whereareiam.yui.assistant.transcript.MessageText;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.requests.restaction.MessageCreateAction;
@@ -34,8 +35,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Answers a message as the agent that it addresses, posting the answer as a reply. The limits come first; then, for an
@@ -51,7 +50,6 @@ import java.util.regex.Pattern;
 @Component
 @RequiredArgsConstructor
 public class Replier {
-	private static final Pattern MENTION = Pattern.compile("@(?:everyone|here)\\b|<(?:@[!&]?|#)\\d+>");
 	/**
 	 * The longest text of one Discord message.
 	 */
@@ -185,7 +183,7 @@ public class Replier {
 	}
 
 	private static Exchange exchange(Message message, Addressing.Address address, List<Attachment> files) {
-		return new Exchange(message.getId(), address.getScope(), DiscordTranscript.speaker(message), message.getContentDisplay(), files);
+		return new Exchange(message.getId(), address.getScope(), DiscordTranscript.speaker(message), MessageText.of(message), files);
 	}
 
 	// The staff buttons, when the agent offered staff help in this answer.
@@ -200,7 +198,7 @@ public class Replier {
 	private static void send(Message message, List<String> parts, @Nullable ActionRow buttons) {
 		for (int index = 0; index < parts.size(); index++) {
 			boolean last = index == parts.size() - 1;
-			String part = harmless(parts.get(index));
+			String part = MessageText.harmless(parts.get(index));
 			MessageCreateAction request = index == 0
 					? message.reply(part).mentionRepliedUser(false)
 					: message.getChannel().sendMessage(part);
@@ -208,20 +206,6 @@ public class Replier {
 			if (last && buttons != null) request.setComponents(buttons);
 			request.queue();
 		}
-	}
-
-	/**
-	 * An answer as plain text: {@code @everyone}, {@code @here} and the codes of user, role and channel mentions get a
-	 * zero-width space after their first sign, so Discord shows them as written instead of as mentions. No answer pings
-	 * anyone (its allowed mentions are none), and an agent repeating what it was tricked into writing must not look as
-	 * if it did.
-	 *
-	 * @param text an agent's answer
-	 * @return the answer with every mention written out
-	 */
-	static @NotNull String harmless(@NotNull String text) {
-		return MENTION.matcher(text)
-				.replaceAll(match -> Matcher.quoteReplacement(match.group().charAt(0) + "\u200B" + match.group().substring(1)));
 	}
 
 	/**

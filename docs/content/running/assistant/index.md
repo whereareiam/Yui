@@ -117,14 +117,14 @@ chatty:
 | `topics` | What it helps with; it declines what lies outside them, and whole programs or homework. | none |
 | `max-reply` | The most tokens one of its answers may have, however it is asked. | `400` chat, `1500` help |
 | `history` | The most earlier messages it reads. | `30` |
-| `history-age` | How old an earlier message may be for it to read it, such as `15m`: it then reads the messages of the last 15 minutes, at most `history` of them, so a greeting in a quiet channel is not answered with a topic from hours earlier. The message it answers is always read. It holds for every `scope`. | any age |
+| `history-age` | How old an earlier message may be for it to read it, such as `15m`: it then reads the messages of the last 15 minutes, at most `history` of them, so a greeting in a quiet channel is not answered with a topic from hours earlier. The message it answers is always read. It holds for every `scope`. A reply always shows whom it replies to and the first 200 characters of what they said, however old that message is, so a reply to the agent after hours still carries what it said. | any age |
 | `triggers` | Conditions that make a chat agent answer; see below. | a mention or a reply |
 | `listen` | How long a chat agent keeps listening to a channel after it was addressed there. | `3m` |
 | `listen-judge` | A judge of `settings.yml` that decides, while a chat agent listens, which messages are meant for it; see [Judging while listening](#judging-while-listening). | off |
 | `standing` | How it regards each member; see below. | none |
 | `knowledge` | What it knows; see below. | none |
 
-The first agent of the file that answers a message wins. Bots' and webhooks' messages are never answered, and an answer pings nobody: `@everyone`, `@here` and mention codes in an answer are written out as plain text.
+An agent reads a reply with whom it replies to and an excerpt of what they said, and a forwarded message with what it forwards (its text, or else its embeds' title and description); mentions in such text are written out. A message with nothing to read, such as a bare image, is left out. The first agent of the file that answers a message wins. Bots' and webhooks' messages are never answered, and an answer pings nobody: `@everyone`, `@here` and mention codes in an answer are written out as plain text.
 
 ### Instructions in layers
 
