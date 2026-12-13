@@ -51,6 +51,15 @@ authority:
   channel-deleted:
     title: "🗑️ Канал удалён"
     description: "{name} больше нет в channels/, и он удалён по подтверждению {confirmer}"
+  role-created:
+    title: "🏗️ Роль создана"
+    description: "{mention} создана для {key} из roles/"
+  role-taken:
+    title: "🤝 Роль перенята"
+    description: "{mention} теперь поддерживается для {key} из roles/"
+  role-deleted:
+    title: "🗑️ Роль удалена"
+    description: "{name} больше нет в roles/, и она удалена, как подтвердил {confirmer}"
   declined:
     title: "⚖️ Изменение отклонено"
     description: "{confirmer} отказал: {change}. Yui оставила всё как есть и больше это не ведёт."

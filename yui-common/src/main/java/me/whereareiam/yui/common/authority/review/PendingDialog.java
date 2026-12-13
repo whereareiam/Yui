@@ -90,6 +90,10 @@ class PendingDialog implements Dialog<Map<Pending, Decision>> {
 						.setTitle(texts.resolve(MESSAGES.deletion().title(deletion.getName()), user))
 						.setDescription(texts.resolve(MESSAGES.deletion().description(), user))
 						.build();
+				case Pending.RoleDeletion deletion -> embeds.warning()
+						.setTitle(texts.resolve(MESSAGES.roleDeletion().title(deletion.getName()), user))
+						.setDescription(texts.resolve(MESSAGES.roleDeletion().description(), user))
+						.build();
 				case Pending.Take take -> embeds.warning()
 						.setTitle(texts.resolve(MESSAGES.take().title(take.getName(), take.getMembers().size()), user))
 						.setDescription(texts.resolve(MESSAGES.take().description(), user))

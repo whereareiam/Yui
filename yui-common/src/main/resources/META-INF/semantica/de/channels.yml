@@ -9,6 +9,10 @@ pending:
     title: "{name} löschen?"
     description: "Er steht nicht mehr in channels/. Bestätigen löscht ihn mit allem darin; Ablehnen lässt ihn, wie er ist, und Yui pflegt ihn nicht mehr."
     line: "{name} löschen"
+  role-deletion:
+    title: "Die Rolle {name} löschen?"
+    description: "Sie steht nicht mehr in roles/. Bestätigen löscht die Rolle, und alle Mitglieder verlieren sie; Ablehnen lässt sie, wie sie ist, und Yui pflegt sie nicht mehr."
+    line: "Die Rolle {name} löschen"
   take:
     title: "{name} {count, plural, one {# Mitglied} other {# Mitgliedern}} entziehen?"
     description: "Sie erfüllen seinen Zugang nicht mehr, vielleicht weil ein Plugin einer Bedingung gestoppt wurde. Bestätigen entzieht ihren Zugang; Ablehnen lässt ihn, und Yui pflegt ihre Überschreibungen nicht mehr."

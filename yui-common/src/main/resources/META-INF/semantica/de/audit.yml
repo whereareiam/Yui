@@ -51,6 +51,15 @@ authority:
   channel-deleted:
     title: "🗑️ Kanal gelöscht"
     description: "{name} stand nicht mehr in channels/ und wurde gelöscht, wie {confirmer} bestätigt hat"
+  role-created:
+    title: "🏗️ Rolle erstellt"
+    description: "{mention} wurde für {key} aus roles/ erstellt"
+  role-taken:
+    title: "🤝 Rolle übernommen"
+    description: "{mention} wird jetzt für {key} aus roles/ gepflegt"
+  role-deleted:
+    title: "🗑️ Rolle gelöscht"
+    description: "{name} stand nicht mehr in roles/ und wurde gelöscht, wie {confirmer} bestätigt hat"
   declined:
     title: "⚖️ Änderung abgelehnt"
     description: "{confirmer} hat abgelehnt: {change}. Yui ließ es, wie es ist, und pflegt es nicht mehr."

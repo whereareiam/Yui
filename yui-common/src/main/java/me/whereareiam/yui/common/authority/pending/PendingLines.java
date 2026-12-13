@@ -22,6 +22,7 @@ public class PendingLines {
 	public @NotNull String line(@NotNull Pending change, @NotNull DiscordLocale locale) {
 		return switch (change) {
 			case Pending.Deletion deletion -> texts.resolve(MESSAGES.deletion().line(deletion.getName()), locale);
+			case Pending.RoleDeletion deletion -> texts.resolve(MESSAGES.roleDeletion().line(deletion.getName()), locale);
 			case Pending.Take take -> texts.resolve(MESSAGES.take().line(take.getName(), take.getMembers().size()), locale);
 		};
 	}

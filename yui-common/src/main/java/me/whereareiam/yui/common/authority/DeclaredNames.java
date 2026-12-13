@@ -8,6 +8,7 @@ import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.atlas.AtlasSource;
 import me.whereareiam.yui.common.atlas.file.AtlasProvider;
 import me.whereareiam.yui.common.authority.file.ChannelsProvider;
+import me.whereareiam.yui.common.authority.file.RolesProvider;
 import me.whereareiam.yui.common.authority.layout.DeclaredKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -20,16 +21,17 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The categories and channels of {@code channels/} as Atlas names: a category's key is a name of a category, a
- * channel's of a channel, with the id Yui made or took over. Before Yui keeps it, a declaration that takes over a
- * channel ({@code id:}) stands for the channel it names, so {@code rules: { id: rules }} keeps meaning the channel
- * {@code atlas/} writes; one Yui is still to make stands for none yet. {@code audit.yml} may then say
- * {@code channel: audit} for a channel Yui keeps.
+ * The categories and channels of {@code channels/} and the roles of {@code roles/} as Atlas names: a category's key
+ * is a name of a category, a channel's of a channel, a role's of a role, with the id Yui made or took over. Before Yui
+ * keeps it, a declaration that takes over ({@code id:}) stands for what it names, so {@code rules: { id: rules }} keeps
+ * meaning the channel {@code atlas/} writes; one Yui is still to make stands for none yet. {@code audit.yml} may then say
+ * {@code channel: audit} for a channel Yui keeps, and an interest {@code role: anvil} for a role it keeps.
  */
 @Component
 @RequiredArgsConstructor
 class DeclaredNames implements AtlasSource {
 	private final @NotNull ChannelsProvider channels;
+	private final @NotNull RolesProvider roles;
 	private final @NotNull AuthorityPersistence persistence;
 	private final @NotNull AtlasProvider files;
 
@@ -40,6 +42,8 @@ class DeclaredNames implements AtlasSource {
 
 	@Override
 	public @NotNull Map<String, Set<Long>> names(@NotNull AtlasKind kind) {
+		if (kind == DiscordKind.ROLE) return roles();
+
 		Map<String, String> declared = declared(kind, channels.get());
 		if (declared.isEmpty()) return Map.of();
 
@@ -49,6 +53,18 @@ class DeclaredNames implements AtlasSource {
 			DeclaredKey stored = kind == DiscordKind.CATEGORY ? DeclaredKey.category(key) : DeclaredKey.channel(key);
 			Long id = kept.get(stored.stored());
 			names.put(key, id != null ? Set.of(id) : takenOver(kind, takesOver));
+		});
+
+		return names;
+	}
+
+	// Each declared role by its key, with the id Yui kept, or the role its id: takes over before Yui keeps it.
+	private Map<String, Set<Long>> roles() {
+		Map<String, Long> kept = persistence.madeRoles();
+		Map<String, Set<Long>> names = new LinkedHashMap<>();
+		roles.get().all().forEach((key, role) -> {
+			Long id = kept.get(key);
+			names.put(key, id != null ? Set.of(id) : takenOver(DiscordKind.ROLE, role.getId()));
 		});
 
 		return names;
