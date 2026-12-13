@@ -10,7 +10,9 @@ import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.api.AssistantTool;
 import me.whereareiam.yui.assistant.api.model.ToolContext;
+import me.whereareiam.yui.assistant.behaviour.ListeningFeature;
 import me.whereareiam.yui.assistant.behaviour.SituationalFeature;
+import me.whereareiam.yui.assistant.chat.Addressing;
 import me.whereareiam.yui.assistant.chat.StandingAlerts;
 import me.whereareiam.yui.assistant.tool.DiscordProfiles;
 import me.whereareiam.yui.assistant.tool.PluginToolsFeature;
@@ -27,8 +29,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * What an agent has for one message only: its situational pieces checked against the message and its author, the
- * member's profile, the staff button of a help agent, reactions to the message, the tools plugins offer, and the watch of
- * the member's standing.
+ * member's profile, the staff button of a help agent, reactions to the message, the tools plugins offer, the watch of
+ * the member's standing, and, for a message it only listens to, that it may stay silent.
  */
 @Component
 @RequiredArgsConstructor
@@ -41,18 +43,22 @@ public class MessageFeatures {
 	/**
 	 * The features of an agent bound to a message.
 	 *
-	 * @param agent   the agent
+	 * @param address the agent and whether it only listens to the message
 	 * @param message the message, by a member of the server
 	 * @param heard   the message as its triggers judge it
 	 * @return completes with the features once the agent's pieces were checked
 	 */
-	public @NotNull CompletableFuture<BoundFeatures> of(@NotNull RunningAgent agent, @NotNull Message message, @NotNull Heard heard) {
-		return SituationalFeature.of(agent.getPieces(), checks, message, heard).thenApply(pieces -> bound(agent, message, pieces));
+	public @NotNull CompletableFuture<BoundFeatures> of(@NotNull Addressing.Address address, @NotNull Message message,
+														@NotNull Heard heard) {
+		return SituationalFeature.of(address.getAgent().getPieces(), checks, message, heard)
+				.thenApply(pieces -> bound(address, message, pieces));
 	}
 
-	private BoundFeatures bound(RunningAgent agent, Message message, SituationalFeature pieces) {
+	private BoundFeatures bound(Addressing.Address address, Message message, SituationalFeature pieces) {
+		RunningAgent agent = address.getAgent();
 		List<AgentFeature> features = new ArrayList<>();
 		features.add(pieces);
+		if (address.isListening()) features.add(new ListeningFeature());
 
 		List<String> named = agent.getEntry().getTools();
 		if (named.contains(OwnTool.MEMBER_INFO.getId())) features.add(new ProfileFeature(new DiscordProfiles(message, fluctlights)));

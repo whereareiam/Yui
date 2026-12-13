@@ -19,7 +19,7 @@ class InstructionsTest {
 	Path folder;
 
 	@Test
-	void theLayers_AreRulesThenPersonaThenTheAgentsOwnThenSilence() throws IOException {
+	void theLayers_AreRulesThenPersonaThenTheAgentsOwn() throws IOException {
 		Files.writeString(folder.resolve("rules.md"), "Be kind.\n");
 		Files.writeString(Files.createDirectories(folder.resolve("personas")).resolve("yui.md"), "You are Yui, warm and curious.");
 		AgentEntry entry = new AgentEntry();
@@ -29,8 +29,8 @@ class InstructionsTest {
 
 		String instructions = Instructions.compose(folder, "chatty", entry);
 
-		assertEquals("Be kind.\n\nYou are Yui, warm and curious.\n\nKeep it short.\n\nYour topics: Yui, Socialismus and its add-ons.\n\n"
-				+ Instructions.LISTENING, instructions);
+		assertEquals("Be kind.\n\nYou are Yui, warm and curious.\n\nKeep it short.\n\nYour topics: Yui, Socialismus and its add-ons.",
+				instructions);
 	}
 
 	@Test
