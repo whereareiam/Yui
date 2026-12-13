@@ -23,6 +23,9 @@ semantica = "0.0.1-dev.61+e30438f"
 attache = "2.0.0-dev.13+89523b1"
 chassis = "0.0.1-dev.33+9c17ca9"
 parley = "0.0.1-dev.17+c1576c2"
+# what Feeds' sources read JSON with: Yui's own Jackson 2, which JDA brings and whose annotations Yui hands plugins;
+# keep it at JDA's version
+jackson = "2.22.2"
 
 # spring
 spring = "4.2.0"
@@ -65,6 +68,8 @@ semantica-common = { group = "me.whereareiam.semantica", name = "semantica-commo
 semantica-icu = { group = "me.whereareiam.semantica", name = "syntax-icu", version.ref = "semantica" }
 semantica-file = { group = "me.whereareiam.semantica", name = "source-file", version.ref = "semantica" }
 semantica-processor = { group = "me.whereareiam.semantica", name = "semantica-processor", version.ref = "semantica" }
+
+jackson-databind = { group = "com.fasterxml.jackson.core", name = "jackson-databind", version.ref = "jackson" }
 
 # spring
 spring-boot = { group = "org.springframework.boot", name = "spring-boot-starter", version.ref = "spring" }

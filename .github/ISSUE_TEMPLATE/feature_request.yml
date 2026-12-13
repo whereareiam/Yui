@@ -48,5 +48,6 @@ body:
         - Assistant
         - Tickets
         - Rooms
+        - Feeds
         - API
         - Other

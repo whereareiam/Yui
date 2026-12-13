@@ -1,0 +1,28 @@
+release:
+  published: "🚀 {subject} veröffentlicht"
+  prereleased: "🧪 Vorabversion {subject} veröffentlicht"
+push: "📦 {count, plural, one {# neuer Commit} other {# neue Commits}} auf {branch}"
+commit: "`{sha}` {message} · {author}"
+more-commits: "… und {count, plural, one {# weiterer Commit} other {# weitere Commits}}"
+pull-request:
+  opened: "🔀 {subject} eröffnet"
+  closed: "🚫 {subject} geschlossen"
+  reopened: "🔁 {subject} wieder eröffnet"
+  merged: "🟣 {subject} zusammengeführt"
+  approved: "✅ {subject} genehmigt"
+  changes-requested: "✏️ Änderungen an {subject} angefragt"
+  reviewed: "💬 {subject} geprüft"
+issue:
+  opened: "🐛 Issue {subject} eröffnet"
+  closed: "✔️ Issue {subject} geschlossen"
+  reopened: "🔁 Issue {subject} wieder eröffnet"
+comment: "💬 {subject} kommentiert"
+star: "⭐ Hat dem Projekt einen Stern gegeben"
+fork: "🍴 Hat das Projekt geforkt"
+watch: "👀 Beobachtet jetzt das Projekt"
+discussion:
+  created: "🗨️ Diskussion {subject} gestartet"
+  answered: "✅ {subject} beantwortet"
+workflow-failed: "🔥 {subject} ist fehlgeschlagen"
+workflow-branch: "auf {branch}"
+entry: "📰 {subject}"

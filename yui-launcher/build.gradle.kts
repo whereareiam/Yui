@@ -98,6 +98,11 @@ dependencies {
     "testPluginJars"(project(":plugins:plugin-interests"))
     "testPluginJars"(project(":plugins:plugin-tickets"))
     "testPluginJars"(project(":plugins:plugin-rooms"))
+    "testPluginJars"(project(":plugins:plugin-feeds"))
+    "testPluginJars"(project(":plugins:plugin-feeds:feeds-source:source-github"))
+    "testPluginJars"(project(":plugins:plugin-feeds:feeds-source:source-forgejo"))
+    "testPluginJars"(project(":plugins:plugin-feeds:feeds-source:source-modrinth"))
+    "testPluginJars"(project(":plugins:plugin-feeds:feeds-source:source-rss"))
 }
 
 // Started without YuiLauncher, Yui makes its own library manager, which reaches into the JDK's class loader.

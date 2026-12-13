@@ -1,0 +1,74 @@
+package me.whereareiam.yui.feeds.api.model;
+
+import lombok.Builder;
+import lombok.Getter;
+import lombok.Singular;
+import me.whereareiam.yui.feeds.api.type.EventAction;
+import me.whereareiam.yui.feeds.api.type.EventKind;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * One thing that happened at an outside service, as a source hands it to Feeds: what kind of thing, in which project,
+ * by whom, and what its post shows and links.
+ *
+ * <pre>{@code
+ * FeedEvent.builder()
+ *         .source("github")
+ *         .kind(EventKind.PULL_REQUEST)
+ *         .action(EventAction.MERGED)
+ *         .project(FeedProject.builder().name("whereareiam/Yui").url(repository).visibility(Visibility.PUBLIC).build())
+ *         .sender("whereareiam")
+ *         .title("Add feeds")
+ *         .reference("#42")
+ *         .url(pullRequest)
+ *         .build();
+ * }</pre>
+ */
+@Getter
+@Builder
+public final class FeedEvent {
+	/**
+	 * The source's name, which {@code feeds:source} matches: {@code github}, {@code forgejo}, {@code modrinth},
+	 * {@code rss}.
+	 */
+	private final @NotNull String source;
+	private final @NotNull EventKind kind;
+	/**
+	 * What happened, one of the kind's {@link EventKind#getActions() actions}; {@code null} for a kind without any.
+	 * {@link me.whereareiam.yui.feeds.api.FeedPublisher} refuses an event of another.
+	 */
+	private final @Nullable EventAction action;
+	private final @NotNull FeedProject project;
+	/**
+	 * Who did it, by their name at the service, which {@code feeds:sender} and the ignored senders match.
+	 */
+	private final @Nullable String sender;
+	/**
+	 * The subject's title: a pull request's, a release's name, an entry's headline.
+	 */
+	private final @Nullable String title;
+	/**
+	 * How the service refers to the subject, shown before its title: {@code #42}, {@code v1.2.0}.
+	 */
+	private final @Nullable String reference;
+	/**
+	 * Where the subject is, which the post links.
+	 */
+	private final @Nullable String url;
+	/**
+	 * A few lines of what the subject says, such as a release's notes; the post shortens it.
+	 */
+	private final @Nullable String summary;
+	/**
+	 * The branch pushed to, or the one a workflow ran on.
+	 */
+	private final @Nullable String branch;
+	/**
+	 * The commits of a push, oldest first; none for another kind.
+	 */
+	@Singular
+	private final @NotNull List<FeedCommit> commits;
+}

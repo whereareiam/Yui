@@ -1,0 +1,124 @@
+package me.whereareiam.yui.feeds.route;
+
+import me.whereareiam.yui.api.deadline.Deadline;
+import me.whereareiam.yui.feeds.FeedsTestbed;
+import me.whereareiam.yui.feeds.api.model.FeedEvent;
+import me.whereareiam.yui.feeds.api.type.EventAction;
+import me.whereareiam.yui.feeds.api.type.EventKind;
+import me.whereareiam.yui.feeds.api.type.Visibility;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+
+import static me.whereareiam.yui.feeds.FeedsTestbed.ANNOUNCEMENTS;
+import static me.whereareiam.yui.feeds.FeedsTestbed.DEVELOPMENT;
+import static me.whereareiam.yui.feeds.FeedsTestbed.NEWS;
+import static me.whereareiam.yui.feeds.FeedsTestbed.event;
+import static me.whereareiam.yui.feeds.FeedsTestbed.project;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Routes an event to the channels of the routes that take it, the first route of each channel alone.
+ */
+class FeedRouterTest {
+	private static final String SETTINGS = """
+			routes:
+			  releases:
+			    when:
+			      - feeds:visibility: public
+			    events: [release]
+			    channel: announcements
+			  merged:
+			    events: [pull_request.merged]
+			    channel: announcements
+			  development:
+			    events: [release, pull_request, push]
+			    channel: development
+			  stars:
+			    events: [star, fork]
+			    channel: development
+			    digest: 1d
+			""";
+	private static final String RELEASED = "feeds.posts.release.published #42 Add feeds";
+	private static final String OPENED = "feeds.posts.pull-request.opened #42 Add feeds";
+	private static final String MERGED = "feeds.posts.pull-request.merged #42 Add feeds";
+
+	private final FeedsTestbed feeds = new FeedsTestbed(SETTINGS);
+
+	@Test
+	void anEvent_IsPostedOnceInEachChannelWhoseRouteTakesIt() {
+		feeds.publish(event(EventKind.RELEASE, EventAction.PUBLISHED).build());
+
+		assertEquals(List.of(RELEASED), feeds.titles(ANNOUNCEMENTS));
+		assertEquals(List.of(RELEASED), feeds.titles(DEVELOPMENT));
+	}
+
+	@Test
+	void aRoute_TakesNoEventItsConditionsRefuse() {
+		feeds.publish(event(EventKind.RELEASE, EventAction.PUBLISHED).project(project("whereareiam/Secret", Visibility.PRIVATE)).build());
+
+		assertEquals(List.of(), feeds.titles(ANNOUNCEMENTS));
+		assertEquals(List.of(RELEASED), feeds.titles(DEVELOPMENT));
+	}
+
+	@Test
+	void aRoute_TakesOnlyTheActionItNames() {
+		feeds.publish(event(EventKind.PULL_REQUEST, EventAction.OPENED).build());
+		feeds.publish(event(EventKind.PULL_REQUEST, EventAction.MERGED).build());
+
+		assertEquals(List.of(MERGED), feeds.titles(ANNOUNCEMENTS));
+		assertEquals(List.of(OPENED, MERGED), feeds.titles(DEVELOPMENT));
+	}
+
+	@Test
+	void anIgnoredSender_IsPostedNowhere() {
+		feeds.publish(event(EventKind.PULL_REQUEST, EventAction.OPENED).sender("Dependabot[bot]").build());
+
+		assertTrue(feeds.postedNothing());
+		assertTrue(feeds.getScheduler().waiting().isEmpty());
+	}
+
+	@Test
+	void anEvent_WithAnActionItsKindDoesNotHave_IsRefused() {
+		FeedEvent wrong = event(EventKind.STAR, EventAction.MERGED).build();
+
+		assertThrows(IllegalArgumentException.class, () -> feeds.getRouter().publish(wrong));
+	}
+
+	@Test
+	void aDigestedKind_IsGatheredUntilTheDigestIsDue() {
+		feeds.publish(event(EventKind.STAR, null).sender("asuna").build());
+		feeds.publish(event(EventKind.STAR, null).sender("kirito").build());
+
+		assertTrue(feeds.postedNothing());
+		assertEquals(2, feeds.getEntries().findByRouteOrderByReceivedAtAsc("stars").size());
+
+		List<Deadline> due = feeds.getDeadlines().all();
+		assertEquals(1, due.size());
+		assertEquals(Instant.parse("2026-12-14T10:00:00Z"), due.getFirst().getDueAt());
+	}
+
+	@Test
+	void theConditionsOfSourceProjectAndSender_HoldForTheEventsTheyName() {
+		FeedsTestbed named = new FeedsTestbed("""
+				routes:
+				  ours:
+				    when:
+				      - feeds:source: [github, forgejo]
+				      - feeds:project: ["whereareiam/*"]
+				      - feeds:sender: [asuna]
+				    events: [issue]
+				    channel: news
+				""");
+
+		named.publish(event(EventKind.ISSUE, EventAction.OPENED).build());
+		named.publish(event(EventKind.ISSUE, EventAction.OPENED).project(project("someone/else", Visibility.PUBLIC)).build());
+		named.publish(event(EventKind.ISSUE, EventAction.OPENED).source("rss").build());
+		named.publish(event(EventKind.ISSUE, EventAction.OPENED).sender("kirito").build());
+
+		assertEquals(List.of("feeds.posts.issue.opened #42 Add feeds"), named.titles(NEWS));
+	}
+}

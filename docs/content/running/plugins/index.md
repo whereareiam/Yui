@@ -28,3 +28,4 @@ Plugins kept in Yui's repository:
 - [Interests](../interests/index.md): members say what they are here for, in groups asked by conditions.
 - [Assistant](../assistant/index.md): AI agents that answer in help channels from given knowledge and talk in chat channels.
 - [Rooms](../rooms/index.md): members open voice channels of their own and run them from a panel.
+- [Feeds](../feeds/index.md): releases, pull requests and news from GitHub, Forgejo, Modrinth and news feeds, posted by routes.
