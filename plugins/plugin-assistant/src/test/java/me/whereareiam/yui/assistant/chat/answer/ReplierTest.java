@@ -43,6 +43,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.threeten.extra.MutableClock;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -176,7 +177,7 @@ class ReplierTest {
 
 		assertEquals(1, answers.requests().size());
 		answers.says("Drawing clouds");
-		clock.add(java.time.Duration.ofSeconds(6));
+		clock.add(Duration.ofSeconds(6));
 		scheduler.runDue();
 		assertEquals(2, answers.requests().size());
 		verify(latest).reply("Drawing clouds");
