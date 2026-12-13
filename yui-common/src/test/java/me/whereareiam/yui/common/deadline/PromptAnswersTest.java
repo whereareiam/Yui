@@ -43,7 +43,7 @@ class PromptAnswersTest {
 				.channel(42L)
 				.subject("42")
 				.dueAt(NOON.plus(Duration.ofHours(1)))
-				.question(new Prompt.Question("Closing", "Soon", List.of(new Prompt.Answer("Keep open", "answered")),
+				.question(new Prompt.Question("Closing", "Soon", List.of(Prompt.Answer.button("Keep open", "answered")),
 						Answerers.members(List.of(MARA)), null))
 				.build());
 		testbed.getScheduler().runDue();

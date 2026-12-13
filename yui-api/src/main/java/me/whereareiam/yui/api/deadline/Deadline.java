@@ -45,6 +45,12 @@ public class Deadline {
 	@Nullable Long answerer;
 
 	/**
+	 * The value of the answer that set it off, such as the member a room was passed to: a button's value or the option
+	 * chosen in a menu; null when the answer has none, and for a deadline that passed on its own time.
+	 */
+	@Nullable String answer;
+
+	/**
 	 * A deadline that passes on its own time, with no answerer.
 	 *
 	 * @param key     what it is
@@ -53,6 +59,6 @@ public class Deadline {
 	 * @param dueAt   when it passes
 	 */
 	public Deadline(@NotNull String key, @NotNull String action, @NotNull String subject, @NotNull Instant dueAt) {
-		this(key, action, subject, dueAt, null);
+		this(key, action, subject, dueAt, null, null);
 	}
 }

@@ -67,7 +67,7 @@ public class CloseIdleRoom implements DeadlineAction {
 
 ## Prompts
 
-A prompt asks a question in a channel, on a deadline: its answers are buttons under it, each running an action, and when nobody answers in time, its default action runs. Reminders may come before. It is how a conversation warns before it closes, with **Keep open**.
+A prompt asks a question in a channel, on a deadline: its answers are buttons and menus under it, each running an action, and when nobody answers in time, its default action runs. Reminders may come before. It is how a conversation warns before it closes, with **Keep open**.
 
 ```java
 prompts.ask(Prompt.builder()
@@ -76,7 +76,7 @@ prompts.ask(Prompt.builder()
 		.subject(Long.toString(roomId))
 		.dueAt(closes)
 		.defaultAction("close-idle")
-		.question(new Prompt.Question(title, description, List.of(new Prompt.Answer(keepLabel, "keep-open")),
+		.question(new Prompt.Question(title, description, List.of(Prompt.Answer.button(keepLabel, "keep-open")),
 				Answerers.check("guests"), closes.minus(Duration.ofMinutes(1))))
 		.reminder(new Prompt.Reminder(closes.minus(Duration.ofHours(1)), stillThere, closesSoon))
 		.build());
@@ -84,14 +84,41 @@ prompts.ask(Prompt.builder()
 
 - The question is posted as a warning at its `asksAt`, or at once without one, and taken back when the prompt ends. Without a question, a prompt only reminds.
 - A reminder is posted as an information at its time. After a restart only the latest one that is due is posted, and none twice.
-- Pressing an answer ends the prompt and runs the answer's action; at `dueAt` the default action runs, or, without one, the prompt just ends. Both get a `Deadline` with the prompt's key and subject. An answer's deadline also names who pressed it, `getAnswerer()`; it is `null` for the default action, which nobody pressed.
+- Choosing an answer ends the prompt and runs the answer's action; at `dueAt` the default action runs, or, without one, the prompt just ends. Both get a `Deadline` with the prompt's key and subject. An answer's deadline also names who chose it, `getAnswerer()`, and what they chose, `getAnswer()`; both are `null` for the default action, which nobody chose.
 - `ask` again with the same key replaces the prompt, its question taken back, such as after activity; `cancel(key)` calls it off.
 
 The texts are yours, resolved in the reader's language when you ask; Yui keeps them with the prompt. A prompt's key is at most 64 characters, without `|`, `#` or `/`, since its buttons carry it.
 
+### Buttons and menus
+
+An answer is a button or a menu of options, drawn in the order of the answers: buttons that follow one another share a row of up to five, and a menu takes a row of its own. A question holds at most five rows; `ask` refuses one with more.
+
+```java
+List<Prompt.Answer> answers = List.of(
+		Prompt.Answer.button(keepLabel, "keep"),
+		Prompt.Answer.button(closeLabel, "close", "now"),
+		Prompt.Answer.menu(passToLabel, "pass-to", List.of(
+				Prompt.Answer.option("Tomo", "789"),
+				Prompt.Answer.option("Ren", "790"))));
+```
+
+| | |
+| --- | --- |
+| `Answer.button(label, action)` | a button; its action's `getAnswer()` is `null` |
+| `Answer.button(label, action, value)` | a button that hands its action `value` |
+| `Answer.menu(placeholder, action, options)` | a menu of 1 to 25 options; its action gets the chosen option's value |
+
+A label or placeholder is at most 80 characters, an option's label and a value at most 100. Yui keeps the values with the prompt, so a menu chosen after a restart still hands its action the value:
+
+```java
+public void run(Deadline deadline) {
+	rooms.passTo(Long.parseLong(deadline.getSubject()), Long.parseLong(deadline.getAnswer()));
+}
+```
+
 ### Who may answer
 
-A question names who may press its answers, its `Answerers`, and Yui keeps them with the prompt, so they hold after a restart. Anyone else who presses one reads Yui's one refusal, the same as for a [component for one member](../components/index.md), and the prompt carries on.
+A question names who may choose its answers, its `Answerers`, and Yui keeps them with the prompt, so they hold after a restart. Anyone else who presses one reads Yui's one refusal, the same as for a [component for one member](../components/index.md), and the prompt carries on.
 
 | | |
 | --- | --- |

@@ -25,7 +25,8 @@ import java.util.Map;
  * Yui's {@link Prompts}: each prompt is kept in memory and, where Yui has a database, in {@code yui_prompts}, with how
  * far it got, and walks its time line on one deadline of its key: the reminders, the question, then the default
  * answer. Only its answerers may answer. An answer or the default answer runs its action as a deadline that passes at
- * once, which names who answered, so an action of a stopped plugin waits for it and still learns who.
+ * once, which names who answered and what they chose, so an action of a stopped plugin waits for it and still learns
+ * both.
  */
 @Slf4j
 @Component
@@ -61,6 +62,8 @@ public class DefaultPrompts implements Prompts, DeadlineAction {
 	public synchronized void ask(@NotNull Prompt prompt) {
 		Prompt.Question question = prompt.getQuestion();
 		if (question != null && question.getAnswerers() == null) throw new IllegalArgumentException(prompt.getKey() + " has no answerers");
+		if (question != null && PromptPosts.rows(question.getAnswers()).size() > PromptPosts.MOST_ROWS)
+			throw new IllegalArgumentException(prompt.getKey() + " has more answers than " + PromptPosts.MOST_ROWS + " rows hold");
 
 		end(prompt.getKey());
 
@@ -109,23 +112,34 @@ public class DefaultPrompts implements Prompts, DeadlineAction {
 	}
 
 	/**
-	 * Someone pressed an answer: when they are among its answerers, the prompt ends and the answer's action runs with
-	 * them as its answerer.
+	 * Someone chose an answer: when they are among its answerers, the prompt ends and the answer's action runs with them
+	 * as its answerer and the value they chose.
 	 *
 	 * @param key    the prompt's key
 	 * @param answer the answer's place among the answers
-	 * @param member the id of the member who pressed it
+	 * @param option the chosen option's place in a menu answer; null for a button
+	 * @param member the id of the member who chose it
 	 * @return what came of it
 	 */
-	synchronized @NotNull Press answered(@NotNull String key, int answer, long member) {
+	synchronized @NotNull Press answered(@NotNull String key, int answer, @Nullable Integer option, long member) {
 		Stored stored = asked.get(key);
 		Prompt.Question question = stored == null ? null : stored.getPrompt().getQuestion();
 		if (question == null || answer < 0 || answer >= question.getAnswers().size()) return Press.ENDED;
+
+		String value;
+		switch (question.getAnswers().get(answer)) {
+			case Prompt.Answer.Button button when option == null -> value = button.getValue();
+			case Prompt.Answer.Menu menu when option != null && option >= 0 && option < menu.getOptions().size() ->
+					value = menu.getOptions().get(option).getValue();
+			default -> {
+				return Press.ENDED;
+			}
+		}
 		if (!answerers.allow(stored.getPrompt(), member)) return Press.REFUSED;
 
 		end(key);
 		String action = question.getAnswers().get(answer).getAction();
-		deadlines.set(new Deadline(key, action, stored.getPrompt().getSubject(), clock.instant(), member));
+		deadlines.set(new Deadline(key, action, stored.getPrompt().getSubject(), clock.instant(), member, value));
 
 		return Press.ANSWERED;
 	}

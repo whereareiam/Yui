@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import me.whereareiam.yui.adapter.database.entity.deadline.question.PromptQuestionEmbeddable;
 import me.whereareiam.yui.api.deadline.prompt.Prompt;
 import me.whereareiam.yui.api.persistence.core.deadline.PromptPersistence;
 import org.jetbrains.annotations.NotNull;

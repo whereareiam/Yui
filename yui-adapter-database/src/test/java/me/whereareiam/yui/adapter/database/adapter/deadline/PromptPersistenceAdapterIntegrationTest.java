@@ -78,7 +78,7 @@ class PromptPersistenceAdapterIntegrationTest {
 					.dueAt(NOON.plusSeconds(900))
 					.defaultAction("conversation.idle")
 					.question(new Prompt.Question("Closing", "In 30 seconds",
-							List.of(new Prompt.Answer("Keep open", "conversation.keep-open")), Answerers.check("conversation.members"),
+							List.of(Prompt.Answer.button("Keep open", "conversation.keep-open")), Answerers.check("conversation.members"),
 							NOON.plusSeconds(870)))
 					.reminder(new Prompt.Reminder(NOON.plusSeconds(300), "Still there?", "First"))
 					.reminder(new Prompt.Reminder(NOON.plusSeconds(600), "Still there?", "Second"))
@@ -87,6 +87,27 @@ class PromptPersistenceAdapterIntegrationTest {
 			reread();
 
 			assertEquals(List.of(new PromptPersistence.Stored(prompt, true, 7L, 1)), adapter.all());
+		}
+
+		@Test
+		void save_AQuestionWithButtonValuesAndMenus_ReadsBackItsAnswersInOrder() {
+			List<Prompt.Answer> answers = List.of(
+					Prompt.Answer.button("Keep it", "rooms:keep"),
+					Prompt.Answer.menu("Pass it to…", "rooms:pass-to",
+							List.of(Prompt.Answer.option("Tomo", "789"), Prompt.Answer.option("Ren", "790"))),
+					Prompt.Answer.button("Close it", "rooms:close", "now"),
+					Prompt.Answer.menu("Or wait…", "rooms:wait", List.of(Prompt.Answer.option("A minute", "1m"))));
+			Prompt prompt = Prompt.builder()
+					.key("rooms:leaving.5")
+					.channel(5L)
+					.subject("5")
+					.dueAt(NOON)
+					.question(new Prompt.Question("Left", "What now?", answers, Answerers.check("rooms:owner"), null))
+					.build();
+			adapter.save(new PromptPersistence.Stored(prompt, true, 9L, 0));
+			reread();
+
+			assertEquals(List.of(new PromptPersistence.Stored(prompt, true, 9L, 0)), adapter.all());
 		}
 
 		@Test
@@ -123,7 +144,8 @@ class PromptPersistenceAdapterIntegrationTest {
 					.channel(3L)
 					.subject("3")
 					.dueAt(NOON)
-					.question(new Prompt.Question("Close?", "Close the ticket", List.of(new Prompt.Answer("Yes, close", "tickets:close")),
+					.question(new Prompt.Question("Close?", "Close the ticket",
+							List.of(Prompt.Answer.button("Yes, close", "tickets:close")),
 							answerers, null))
 					.build();
 		}

@@ -41,11 +41,19 @@ public class PluginPrompts implements Prompts {
 		if (question == null) return null;
 
 		List<Prompt.Answer> answers = question.getAnswers().stream()
-				.map(answer -> new Prompt.Answer(answer.getLabel(), ids.qualify(answer.getAction())))
+				.map(this::answer)
 				.toList();
 
 		return new Prompt.Question(question.getTitle(), question.getDescription(), answers, answerers(question.getAnswerers()),
 				question.getAsksAt());
+	}
+
+	private Prompt.@NotNull Answer answer(Prompt.@NotNull Answer answer) {
+		return switch (answer) {
+			case Prompt.Answer.Button button ->
+					new Prompt.Answer.Button(button.getLabel(), ids.qualify(button.getAction()), button.getValue());
+			case Prompt.Answer.Menu menu -> new Prompt.Answer.Menu(menu.getPlaceholder(), ids.qualify(menu.getAction()), menu.getOptions());
+		};
 	}
 
 	private @NotNull Answerers answerers(@NotNull Answerers answerers) {

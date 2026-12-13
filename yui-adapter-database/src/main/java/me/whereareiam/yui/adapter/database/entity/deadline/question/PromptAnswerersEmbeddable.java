@@ -1,4 +1,4 @@
-package me.whereareiam.yui.adapter.database.entity.deadline;
+package me.whereareiam.yui.adapter.database.entity.deadline.question;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;

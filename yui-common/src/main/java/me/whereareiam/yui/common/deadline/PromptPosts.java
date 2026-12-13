@@ -7,8 +7,10 @@ import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
-import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.components.actionrow.ActionRowChildComponent;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
+import net.dv8tion.jda.api.components.selections.SelectOption;
+import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -19,8 +21,8 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * What a prompt posts: its question as a warning with its answers as buttons under it, and its reminders as
- * information. What cannot be posted, its channel gone, is logged; the prompt still carries on.
+ * What a prompt posts: its question as a warning with its answers under it, buttons and menus in their order, and its
+ * reminders as information. What cannot be posted, its channel gone, is logged; the prompt still carries on.
  */
 @Slf4j
 @Component
@@ -30,6 +32,17 @@ class PromptPosts {
 	 * The listener path of an answer, whose key is {@code <answer>/<prompt key>}.
 	 */
 	static final String ANSWER = "prompt.answer";
+
+	/**
+	 * The listener path of a menu answer, whose key is {@code <answer>/<prompt key>} and whose options' values are their
+	 * places.
+	 */
+	static final String CHOICE = "prompt.choice";
+
+	/**
+	 * The most rows of answers under a question, as Discord allows.
+	 */
+	static final int MOST_ROWS = 5;
 
 	private static final int ROW = 5;
 
@@ -77,16 +90,59 @@ class PromptPosts {
 		found.deleteMessageById(message).queue(null, error -> log.debug("[Prompts] Could not take back a question in {}", channel, error));
 	}
 
-	private List<ActionRow> answers(String key, List<Prompt.Answer> answers) {
-		List<Button> buttons = new ArrayList<>();
-		for (int index = 0; index < answers.size(); index++)
-			buttons.add(interactions.createKeyedButton(ButtonStyle.SECONDARY, ANSWER, index + "/" + key, answers.get(index).getLabel()));
+	/**
+	 * How the answers are laid out: buttons that follow one another share a row of up to five, and a menu takes a row
+	 * of its own.
+	 *
+	 * @return the places of the answers in each row
+	 */
+	static @NotNull List<List<Integer>> rows(@NotNull List<Prompt.Answer> answers) {
+		List<List<Integer>> rows = new ArrayList<>();
+		List<Integer> buttons = new ArrayList<>();
+		for (int index = 0; index < answers.size(); index++) {
+			if (answers.get(index) instanceof Prompt.Answer.Button) {
+				if (buttons.size() == ROW) buttons = row(rows, buttons);
+				buttons.add(index);
+				continue;
+			}
 
-		List<ActionRow> rows = new ArrayList<>();
-		for (int from = 0; from < buttons.size(); from += ROW)
-			rows.add(ActionRow.of(buttons.subList(from, Math.min(buttons.size(), from + ROW))));
+			if (!buttons.isEmpty()) buttons = row(rows, buttons);
+			rows.add(List.of(index));
+		}
+		if (!buttons.isEmpty()) rows.add(buttons);
 
 		return rows;
+	}
+
+	private static List<Integer> row(List<List<Integer>> rows, List<Integer> buttons) {
+		rows.add(buttons);
+
+		return new ArrayList<>();
+	}
+
+	private List<ActionRow> answers(String key, List<Prompt.Answer> answers) {
+		return rows(answers).stream()
+				.map(row -> ActionRow.of(row.stream().map(index -> component(key, index, answers.get(index))).toList()))
+				.toList();
+	}
+
+	private ActionRowChildComponent component(String key, int index, Prompt.Answer answer) {
+		return switch (answer) {
+			case Prompt.Answer.Button button ->
+					interactions.createKeyedButton(ButtonStyle.SECONDARY, ANSWER, index + "/" + key, button.getLabel());
+			case Prompt.Answer.Menu menu -> menu(key, index, menu);
+		};
+	}
+
+	private StringSelectMenu menu(String key, int index, Prompt.Answer.Menu menu) {
+		List<SelectOption> options = new ArrayList<>();
+		for (int place = 0; place < menu.getOptions().size(); place++)
+			options.add(SelectOption.of(menu.getOptions().get(place).getLabel(), Integer.toString(place)));
+
+		return interactions.createKeyedStringSelectMenu(CHOICE, index + "/" + key)
+				.setPlaceholder(menu.getPlaceholder())
+				.addOptions(options)
+				.build();
 	}
 
 	private @Nullable MessageChannel channel(Prompt prompt) {
