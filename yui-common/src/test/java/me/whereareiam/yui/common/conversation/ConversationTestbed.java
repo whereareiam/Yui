@@ -59,7 +59,8 @@ final class ConversationTestbed {
 		StaticApplicationContext events = new StaticApplicationContext();
 		events.addApplicationListener((PayloadApplicationEvent<?> event) -> published.add(event.getPayload()));
 		events.refresh();
-		ConversationTranscript transcript = new ConversationTranscript(new RecordingAuditService(), mock(JDA.class), new KeyTextService());
+		ConversationTranscript transcript = new ConversationTranscript(new RecordingAuditService(), mock(JDA.class), new KeyTextService(),
+				clock);
 		ConversationWarning warning = new ConversationWarning(new DefaultClosingTexts(new KeyTextService()));
 		closing = new ConversationClosing(ledger, transcript, warning, prompts, deadlines, events, clock);
 		ConversationAccess access = new ConversationAccess(channelAccess);
