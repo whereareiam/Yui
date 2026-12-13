@@ -9,8 +9,18 @@ plugins {
 
 description = "Yui, the modular Discord bot: Yui.jar, which holds Yui's modules and loads its libraries as it starts."
 
+// The jar's Main-Class, at its root beside Spring Boot's loader: Spring Boot's launcher with a class loader Attache can add
+// libraries to. With a Main-Class of its own the jar gets Spring Boot's loader from here, not from the Boot plugin.
+val loader = sourceSets.create("loader")
+val bootLoader = configurations.resolvable("bootLoader") {
+    extendsFrom(configurations.getByName("loaderCompileOnly"))
+    isTransitive = false
+}
+
 // Yui.jar holds Yui's modules and Attache; Attache loads every other library at startup.
 dependencies {
+    "loaderCompileOnly"(libs.spring.boot.loader)
+
     implementation(projects.yuiApi)
     implementation(projects.yuiCommon)
     implementation(projects.yuiAdapterCommand)
@@ -33,8 +43,45 @@ dependencies {
 
 tasks.named<BootJar>("bootJar") {
     mainClass.set("me.whereareiam.yui.launcher.YuiLauncher")
+    from(loader.output)
+    from(bootLoader.map { files -> files.incoming.files.map { zipTree(it) } }) {
+        exclude("META-INF/**")
+    }
+    manifest.attributes("Main-Class" to "me.whereareiam.yui.launcher.YuiJarLauncher")
     archiveFileName.set("Yui.jar")
     destinationDirectory.set(rootProject.layout.buildDirectory.dir("libs"))
+}
+
+// Yui.jar is started as the image's build starts it: with --fetch-libraries in an empty folder, nothing but the jar and
+// the JDK, so that the launcher's path reaching a library before Attache loaded it fails the build, not the release.
+// The libraries it downloads are kept between runs.
+val fetchCheck = layout.buildDirectory.dir("fetch-check")
+val fetchLibraries = tasks.register<JavaExec>("checkFetchLibraries") {
+    group = "verification"
+    description = "Starts Yui.jar with --fetch-libraries in an empty folder, with nothing on the class path but the jar."
+
+    val jar = tasks.named<BootJar>("bootJar").flatMap { it.archiveFile }
+    inputs.file(jar)
+    outputs.file(fetchCheck.map { it.file("fetched") })
+
+    classpath(jar)
+    mainClass.set("me.whereareiam.yui.launcher.YuiJarLauncher")
+    args("--fetch-libraries")
+    workingDir(fetchCheck.map { it.dir("run") })
+    systemProperty("attache.library-path", fetchCheck.get().dir("libraries").asFile.absolutePath)
+
+    doFirst {
+        val run = fetchCheck.get().dir("run").asFile
+        run.deleteRecursively()
+        run.mkdirs()
+    }
+    doLast {
+        fetchCheck.get().file("fetched").asFile.writeText("Yui.jar fetched its libraries\n")
+    }
+}
+
+tasks.named("check") {
+    dependsOn(fetchLibraries)
 }
 
 // The plugins of this repository, as their jars, for YuiApplicationTest to start in Yui's context.

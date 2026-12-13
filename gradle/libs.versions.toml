@@ -70,6 +70,7 @@ semantica-processor = { group = "me.whereareiam.semantica", name = "semantica-pr
 spring-boot = { group = "org.springframework.boot", name = "spring-boot-starter", version.ref = "spring" }
 spring-boot-test = { group = "org.springframework.boot", name = "spring-boot-starter-test", version.ref = "spring" }
 spring-boot-data-jpa = { group = "org.springframework.boot", name = "spring-boot-starter-data-jpa", version.ref = "spring" }
+spring-boot-loader = { group = "org.springframework.boot", name = "spring-boot-loader", version.ref = "spring" }
 spring-tx = { group = "org.springframework", name = "spring-tx", version.ref = "spring-framework" }
 
 # cloud
