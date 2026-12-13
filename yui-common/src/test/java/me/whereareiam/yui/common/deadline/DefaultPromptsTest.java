@@ -13,6 +13,7 @@ import static me.whereareiam.yui.common.deadline.DeadlineTestbed.NOON;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DefaultPromptsTest {
@@ -23,7 +24,10 @@ class DefaultPromptsTest {
 	private static final Prompt.Reminder FIRST = new Prompt.Reminder(NOON.plus(HOUR), "Still there?", "first");
 	private static final Prompt.Reminder SECOND = new Prompt.Reminder(NOON.plus(HOUR.multipliedBy(2)), "Still there?", "second");
 	private static final Prompt.Question QUESTION = new Prompt.Question("Closing", "Soon",
-			List.of(new Prompt.Answer("Keep open", "answered")), Answerers.members(List.of(MARA)), NOON.plus(HOUR.multipliedBy(3)));
+			List.of(Prompt.Answer.button("Keep open", "answered")), Answerers.members(List.of(MARA)), NOON.plus(HOUR.multipliedBy(3)));
+
+	private static final Prompt.Answer PASS_TO = Prompt.Answer.menu("Pass it to…", "answered",
+			List.of(Prompt.Answer.option("Tomo", "789"), Prompt.Answer.option("Ren", "790")));
 
 	private final DeadlineTestbed testbed = new DeadlineTestbed();
 	private final DefaultPrompts prompts = testbed.getPrompts();
@@ -68,13 +72,42 @@ class DefaultPromptsTest {
 		prompts.ask(prompt());
 		testbed.pass(HOUR.multipliedBy(3));
 
-		assertEquals(DefaultPrompts.Press.ANSWERED, prompts.answered("rooms:idle.42", 0, MARA));
+		assertEquals(DefaultPrompts.Press.ANSWERED, prompts.answered("rooms:idle.42", 0, null, MARA));
 		testbed.getScheduler().runDue();
 
-		assertEquals(List.of(new Deadline("rooms:idle.42", "answered", "42", testbed.getClock().instant(), MARA)), testbed.getRan());
+		assertEquals(List.of(new Deadline("rooms:idle.42", "answered", "42", testbed.getClock().instant(), MARA, null)), testbed.getRan());
 		assertEquals(List.of(RecordingPromptPosts.MESSAGE), posts.getWithdrawn());
 		testbed.pass(HOUR);
 		assertEquals(1, testbed.getRan().size());
+	}
+
+	@Test
+	void answered_InAMenu_HandsTheActionTheChosenOptionsValue() {
+		prompts.ask(prompt(List.of(Prompt.Answer.button("Keep", "kept", "keep"), PASS_TO)));
+		testbed.pass(HOUR.multipliedBy(3));
+
+		assertEquals(DefaultPrompts.Press.ANSWERED, prompts.answered("rooms:idle.42", 1, 1, MARA));
+		testbed.getScheduler().runDue();
+
+		assertEquals(List.of(new Deadline("rooms:idle.42", "answered", "42", testbed.getClock().instant(), MARA, "790")), testbed.getRan());
+	}
+
+	@Test
+	void answered_WithAnOptionTheAnswerHasNot_ChangesNothing() {
+		prompts.ask(prompt(List.of(Prompt.Answer.button("Keep", "kept", "keep"), PASS_TO)));
+		testbed.pass(HOUR.multipliedBy(3));
+
+		assertEquals(DefaultPrompts.Press.ENDED, prompts.answered("rooms:idle.42", 1, 2, MARA));
+		assertEquals(DefaultPrompts.Press.ENDED, prompts.answered("rooms:idle.42", 0, 0, MARA));
+		assertEquals(DefaultPrompts.Press.ENDED, prompts.answered("rooms:idle.42", 1, null, MARA));
+		assertTrue(prompts.isAsked("rooms:idle.42"));
+	}
+
+	@Test
+	void ask_WithMoreAnswersThanFiveRowsHold_IsRefused() {
+		Prompt prompt = prompt(List.of(PASS_TO, PASS_TO, PASS_TO, PASS_TO, PASS_TO, Prompt.Answer.button("Keep", "kept")));
+
+		assertThrows(IllegalArgumentException.class, () -> prompts.ask(prompt));
 	}
 
 	@Test
@@ -82,7 +115,7 @@ class DefaultPromptsTest {
 		prompts.ask(prompt());
 		testbed.pass(HOUR.multipliedBy(3));
 
-		assertEquals(DefaultPrompts.Press.REFUSED, prompts.answered("rooms:idle.42", 0, INNA));
+		assertEquals(DefaultPrompts.Press.REFUSED, prompts.answered("rooms:idle.42", 0, null, INNA));
 		testbed.getScheduler().runDue();
 
 		assertEquals(List.of(), testbed.getRan());
@@ -95,10 +128,10 @@ class DefaultPromptsTest {
 		prompts.ask(prompt(Answerers.check("guests")));
 		testbed.pass(HOUR.multipliedBy(3));
 
-		assertEquals(DefaultPrompts.Press.REFUSED, prompts.answered("rooms:idle.42", 0, INNA));
+		assertEquals(DefaultPrompts.Press.REFUSED, prompts.answered("rooms:idle.42", 0, null, INNA));
 
 		testbed.getGuests().add(INNA);
-		assertEquals(DefaultPrompts.Press.ANSWERED, prompts.answered("rooms:idle.42", 0, INNA));
+		assertEquals(DefaultPrompts.Press.ANSWERED, prompts.answered("rooms:idle.42", 0, null, INNA));
 		testbed.getScheduler().runDue();
 		assertEquals(INNA, testbed.getRan().getFirst().getAnswerer());
 	}
@@ -108,7 +141,7 @@ class DefaultPromptsTest {
 		prompts.ask(prompt(Answerers.check("rooms:gone")));
 		testbed.pass(HOUR.multipliedBy(3));
 
-		assertEquals(DefaultPrompts.Press.REFUSED, prompts.answered("rooms:idle.42", 0, MARA));
+		assertEquals(DefaultPrompts.Press.REFUSED, prompts.answered("rooms:idle.42", 0, null, MARA));
 	}
 
 	@Test
@@ -116,7 +149,7 @@ class DefaultPromptsTest {
 		prompts.ask(prompt(Answerers.anyone()));
 		testbed.pass(HOUR.multipliedBy(3));
 
-		assertEquals(DefaultPrompts.Press.ANSWERED, prompts.answered("rooms:idle.42", 0, INNA));
+		assertEquals(DefaultPrompts.Press.ANSWERED, prompts.answered("rooms:idle.42", 0, null, INNA));
 	}
 
 	@Test
@@ -124,7 +157,7 @@ class DefaultPromptsTest {
 		prompts.ask(prompt());
 		testbed.pass(HOUR.multipliedBy(4));
 
-		assertEquals(DefaultPrompts.Press.ENDED, prompts.answered("rooms:idle.42", 0, MARA));
+		assertEquals(DefaultPrompts.Press.ENDED, prompts.answered("rooms:idle.42", 0, null, MARA));
 		assertEquals(1, testbed.getRan().size());
 		assertNull(testbed.getRan().getFirst().getAnswerer());
 	}
@@ -137,8 +170,8 @@ class DefaultPromptsTest {
 		DeadlineTestbed restarted = testbed.restarted();
 		restarted.getDeadlines().start();
 
-		assertEquals(DefaultPrompts.Press.REFUSED, restarted.getPrompts().answered("rooms:idle.42", 0, INNA));
-		assertEquals(DefaultPrompts.Press.ANSWERED, restarted.getPrompts().answered("rooms:idle.42", 0, MARA));
+		assertEquals(DefaultPrompts.Press.REFUSED, restarted.getPrompts().answered("rooms:idle.42", 0, null, INNA));
+		assertEquals(DefaultPrompts.Press.ANSWERED, restarted.getPrompts().answered("rooms:idle.42", 0, null, MARA));
 	}
 
 	@Test
@@ -172,8 +205,16 @@ class DefaultPromptsTest {
 	}
 
 	private static Prompt prompt(Answerers answerers) {
-		Prompt.Question question = new Prompt.Question(QUESTION.getTitle(), QUESTION.getDescription(), QUESTION.getAnswers(), answerers,
-				QUESTION.getAsksAt());
+		return prompt(QUESTION.getAnswers(), answerers);
+	}
+
+	private static Prompt prompt(List<Prompt.Answer> answers) {
+		return prompt(answers, QUESTION.getAnswerers());
+	}
+
+	private static Prompt prompt(List<Prompt.Answer> answers, Answerers answerers) {
+		Prompt.Question question =
+				new Prompt.Question(QUESTION.getTitle(), QUESTION.getDescription(), answers, answerers, QUESTION.getAsksAt());
 
 		return Prompt.builder()
 				.key("rooms:idle.42")

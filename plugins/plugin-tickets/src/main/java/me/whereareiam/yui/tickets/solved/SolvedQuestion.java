@@ -41,8 +41,8 @@ public class SolvedQuestion {
 	 */
 	public void ask(@NotNull TicketEntity ticket, long helper) {
 		long thread = ticket.getChannelId();
-		List<Prompt.Answer> answers = List.of(new Prompt.Answer(texts.resolve(MESSAGES.yes()), YES),
-				new Prompt.Answer(texts.resolve(MESSAGES.no()), NO));
+		List<Prompt.Answer> answers = List.of(Prompt.Answer.button(texts.resolve(MESSAGES.yes()), YES),
+				Prompt.Answer.button(texts.resolve(MESSAGES.no()), NO));
 		Prompt.Question question = new Prompt.Question(texts.resolve(MESSAGES.title()),
 				texts.resolve(MESSAGES.description("<@" + helper + ">")), answers, Answerers.members(ticket.getOpeners()), null);
 

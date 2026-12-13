@@ -12,8 +12,8 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * A question Yui asks in a channel, on a deadline: its answers are buttons under it, each running an action, and when
- * nobody answers by {@link #dueAt}, the default action runs. Only its {@link Answerers} may press an answer; anyone
+ * A question Yui asks in a channel, on a deadline: its answers are buttons and menus under it, each running an action,
+ * and when nobody answers by {@link #dueAt}, the default action runs. Only its {@link Answerers} may press an answer; anyone
  * else reads Yui's one refusal. Reminders may come before. The texts are resolved by whoever asks, in the reader's
  * language; Yui keeps them with the prompt, and who may answer, so it outlives a restart.
  *
@@ -24,7 +24,7 @@ import java.util.List;
  *         .subject("123")
  *         .dueAt(lastMessage.plus(idle))
  *         .defaultAction("rooms:close")
- *         .question(new Prompt.Question(title, description, List.of(new Prompt.Answer(keepLabel, "rooms:keep")),
+ *         .question(new Prompt.Question(title, description, List.of(Prompt.Answer.button(keepLabel, "rooms:keep")),
  *                 Answerers.check("rooms:guests"), lastMessage.plus(idle).minus(warn)))
  *         .reminder(new Prompt.Reminder(lastMessage.plus(idle).minus(Duration.ofHours(1)), stillThere, closesSoon))
  *         .build());
@@ -71,7 +71,7 @@ public class Prompt {
 	@NotNull List<Reminder> reminders;
 
 	/**
-	 * The question, as a warning with its answers as buttons under it, taken back once the prompt ends.
+	 * The question, as a warning with its answers under it, taken back once the prompt ends.
 	 */
 	@Value
 	public static class Question {
@@ -80,7 +80,7 @@ public class Prompt {
 
 		/**
 		 * The answers, in order; an answer ends the prompt and runs its action, which learns who answered from its
-		 * {@link Deadline#getAnswerer()}.
+		 * {@link Deadline#getAnswerer()} and the value they chose from its {@link Deadline#getAnswer()}.
 		 */
 		@NotNull List<Answer> answers;
 
@@ -96,12 +96,104 @@ public class Prompt {
 	}
 
 	/**
-	 * One answer: its button's label and the id of the {@link DeadlineAction} it runs.
+	 * One answer, drawn under the question in the order of the answers: a button, or a menu of options. Buttons that
+	 * follow one another share a row, up to five; a menu takes a row of its own, and a question has at most five rows.
+	 * Choosing one ends the prompt and runs its action with the value chosen, as its {@link Deadline#getAnswer()}.
+	 *
+	 * <pre>{@code
+	 * List.of(
+	 *         Prompt.Answer.button(keep, "rooms:keep"),
+	 *         Prompt.Answer.menu(passTo, "rooms:pass-to", List.of(
+	 *                 Prompt.Answer.option("Tomo", "789"),
+	 *                 Prompt.Answer.option("Ren", "790"))));
+	 * }</pre>
 	 */
-	@Value
-	public static class Answer {
-		@NotNull String label;
-		@NotNull String action;
+	public sealed interface Answer permits Answer.Button, Answer.Menu {
+		/**
+		 * The most options of a menu, as Discord allows.
+		 */
+		int MOST_OPTIONS = 25;
+
+		/**
+		 * @return the id of the {@link DeadlineAction} it runs
+		 */
+		@NotNull String getAction();
+
+		/**
+		 * @param label  the button's label, at most 80 characters
+		 * @param action the id of the action it runs
+		 * @return a button whose action gets no value
+		 */
+		static @NotNull Answer button(@NotNull String label, @NotNull String action) {
+			return new Button(label, action, null);
+		}
+
+		/**
+		 * @param label  the button's label, at most 80 characters
+		 * @param action the id of the action it runs
+		 * @param value  what its action gets as {@link Deadline#getAnswer()}, at most 100 characters
+		 * @return a button that hands its action a value
+		 */
+		static @NotNull Answer button(@NotNull String label, @NotNull String action, @NotNull String value) {
+			return new Button(label, action, value);
+		}
+
+		/**
+		 * @param placeholder what the menu shows before an option is chosen, at most 80 characters
+		 * @param action      the id of the action the chosen option runs
+		 * @param options     the options, in order, from 1 to {@link #MOST_OPTIONS}
+		 * @return a menu whose chosen option's value its action gets
+		 * @throws IllegalArgumentException when there are no options or too many
+		 */
+		static @NotNull Answer menu(@NotNull String placeholder, @NotNull String action, @NotNull List<Option> options) {
+			if (options.isEmpty() || options.size() > MOST_OPTIONS)
+				throw new IllegalArgumentException("A menu answer has 1 to " + MOST_OPTIONS + " options, not " + options.size());
+
+			return new Menu(placeholder, action, List.copyOf(options));
+		}
+
+		/**
+		 * @param label the option's label, at most 100 characters
+		 * @param value what the menu's action gets as {@link Deadline#getAnswer()} when it is chosen, at most 100
+		 *              characters
+		 * @return the option
+		 */
+		static @NotNull Option option(@NotNull String label, @NotNull String value) {
+			return new Option(label, value);
+		}
+
+		/**
+		 * A button.
+		 */
+		@Value
+		class Button implements Answer {
+			@NotNull String label;
+			@NotNull String action;
+
+			/**
+			 * What its action gets as {@link Deadline#getAnswer()}; none for a button that needs none.
+			 */
+			@Nullable String value;
+		}
+
+		/**
+		 * A menu of options, one of which is chosen.
+		 */
+		@Value
+		class Menu implements Answer {
+			@NotNull String placeholder;
+			@NotNull String action;
+			@NotNull List<Option> options;
+		}
+
+		/**
+		 * An option of a menu.
+		 */
+		@Value
+		class Option {
+			@NotNull String label;
+			@NotNull String value;
+		}
 	}
 
 	/**

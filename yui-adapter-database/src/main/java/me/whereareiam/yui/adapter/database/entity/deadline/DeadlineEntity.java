@@ -37,6 +37,9 @@ public class DeadlineEntity {
 	@Column
 	private @Nullable Long answerer;
 
+	@Column(length = 100)
+	private @Nullable String answer;
+
 	/**
 	 * @param deadline the deadline the row keeps
 	 */
@@ -46,12 +49,13 @@ public class DeadlineEntity {
 		this.subject = deadline.getSubject();
 		this.dueAt = deadline.getDueAt();
 		this.answerer = deadline.getAnswerer();
+		this.answer = deadline.getAnswer();
 	}
 
 	/**
 	 * @return the deadline the row keeps
 	 */
 	public @NotNull Deadline toDeadline() {
-		return new Deadline(key, action, subject, dueAt, answerer);
+		return new Deadline(key, action, subject, dueAt, answerer, answer);
 	}
 }

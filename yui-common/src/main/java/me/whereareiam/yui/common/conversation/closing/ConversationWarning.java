@@ -88,7 +88,7 @@ public class ConversationWarning {
 		ClosingTexts.Text warning = Objects.requireNonNullElseGet(own.warning(reader, warn.getSeconds()),
 				() -> defaults.warning(reader, warn.getSeconds()));
 		String label = Objects.requireNonNullElseGet(own.keepOpen(reader), () -> defaults.keepOpen(reader));
-		Prompt.Answer keepOpen = new Prompt.Answer(label, ConversationClosing.KEEP_OPEN);
+		Prompt.Answer keepOpen = Prompt.Answer.button(label, ConversationClosing.KEEP_OPEN);
 
 		return prompt.question(new Prompt.Question(warning.getTitle(), warning.getDescription(), List.of(keepOpen),
 				Answerers.check(ConversationClosing.MEMBERS), due.minusSeconds(warn.getSeconds())));

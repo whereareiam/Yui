@@ -81,8 +81,8 @@ class DeadlinePersistenceAdapterIntegrationTest {
 		}
 
 		@Test
-		void save_ADeadlineAnAnswerSetOff_ReadsBackWhoAnswered() {
-			Deadline answered = new Deadline("tickets:close.3", "tickets:close", "3", NOON, 7L);
+		void save_ADeadlineAnAnswerSetOff_ReadsBackWhoAnsweredAndWhatTheyChose() {
+			Deadline answered = new Deadline("tickets:close.3", "tickets:close", "3", NOON, 7L, "solved");
 			adapter.save(answered);
 			reread();
 
