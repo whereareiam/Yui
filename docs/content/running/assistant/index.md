@@ -121,7 +121,7 @@ chatty:
 | `standing` | How it regards each member; see below. | none |
 | `knowledge` | What it knows; see below. | none |
 
-The first agent of the file that answers a message wins. Bots' and webhooks' messages are never answered, and an answer pings nobody.
+The first agent of the file that answers a message wins. Bots' and webhooks' messages are never answered, and an answer pings nobody: `@everyone`, `@here` and mention codes in an answer are written out as plain text.
 
 ### Instructions in layers
 
@@ -226,6 +226,8 @@ chatty:
 | `listen-judge.threshold` | How likely, from 0 to 1, a message must be meant for the agent for it to answer. Higher answers less often. | `0.5` |
 | `listen-judge.lines` | How many messages before it the judge reads. | `8` |
 | `listen-judge.question` | What the judge is asked about the last message; `{name}` stands for Yui's name in your server. | see below |
+
+Each judgement is logged with its probability and whether the agent answers, such as `yui-chat judged a message meant for it with 0.42: stays silent`, so the threshold can be set from real messages.
 
 The question asked unless you write your own is: *Is the last message meant for {name}, the server's AI girl: addressed to her by name, a reply to her, or someone continuing their conversation with her? Not when people only talk to each other or about her.* With Jev at the default threshold it judged every one of 18 test scenes of a server's chat correctly.
 

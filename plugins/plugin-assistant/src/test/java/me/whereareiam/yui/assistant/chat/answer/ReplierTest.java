@@ -195,4 +195,16 @@ class ReplierTest {
 
 		return message;
 	}
+
+	@Test
+	void mentionsInAnAnswer_AreWrittenOut() {
+		assertEquals("Nein, @\u200Beveryone und @\u200Bhere schreibe ich nicht.",
+				Replier.harmless("Nein, @everyone und @here schreibe ich nicht."));
+		assertEquals("<\u200B@123> <\u200B@!45> <\u200B@&67> <\u200B#89>", Replier.harmless("<@123> <@!45> <@&67> <#89>"));
+	}
+
+	@Test
+	void anAnswerWithoutMentions_StaysAsItIs() {
+		assertEquals("mail@example.org and @hereford", Replier.harmless("mail@example.org and @hereford"));
+	}
 }
