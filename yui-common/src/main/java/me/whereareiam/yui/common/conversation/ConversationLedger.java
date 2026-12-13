@@ -7,6 +7,7 @@ import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
 import me.whereareiam.yui.api.limit.Limit;
 import me.whereareiam.yui.api.limit.Limits;
+import me.whereareiam.yui.api.limit.Subject;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.common.conversation.held.OpenConversation;
@@ -112,7 +113,8 @@ public class ConversationLedger {
 					.filter(conversation -> conversation.asConversation().partOf(member).map(ConversationPart::isCounted).orElse(false))
 					.count();
 			if (limit.getOpen() > 0 && count >= limit.getOpen()) return Optional.of(Reason.LIMIT);
-			if (cooldown.isPresent() && !limits.check(cooldown.get(), member).allowed()) return Optional.of(Reason.COOLDOWN);
+			boolean waiting = cooldown.isPresent() && !limits.check(cooldown.get(), Subject.member(member)).allowed();
+			if (waiting) return Optional.of(Reason.COOLDOWN);
 		}
 
 		return Optional.empty();
@@ -144,7 +146,7 @@ public class ConversationLedger {
 
 		cooldown(conversation.getPurpose(), conversation.getSetup().getLimit()).ifPresent(cooldown -> conversation.getPeople()
 				.forEach((person, part) -> {
-					if (part.isCounted()) limits.take(cooldown, person);
+					if (part.isCounted()) limits.take(cooldown, Subject.member(person));
 				}));
 
 		ConversationPersistence kept = persistence.getIfAvailable();

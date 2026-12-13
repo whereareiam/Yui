@@ -11,29 +11,30 @@ import org.jetbrains.annotations.Nullable;
 import java.time.Instant;
 
 /**
- * The rule of a limit's window: it starts with a use, counts the uses until it ends, and allows none past the limit's
- * number until then.
+ * The rule of a limit's window: it starts with a take, counts what is taken until it ends, and allows no take once
+ * the limit's amount is taken, until then. The take that reaches the amount counts whole, even past it.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class LimitWindows {
 	/**
 	 * @param window the subject's window, or none
-	 * @return whether a use is allowed now, or until when it is not
+	 * @return whether a take is allowed now, or until when it is not
 	 */
 	static @NotNull Allowance allowance(@NotNull Limit limit, @Nullable Window window, @NotNull Instant now) {
-		if (window == null || ended(window, now) || window.getUses() < limit.getUses()) return new Allowance.Allowed();
+		if (window == null || ended(window, now) || window.getTaken() < limit.getAmount()) return new Allowance.Allowed();
 
 		return new Allowance.Waiting(window.getEndsAt());
 	}
 
 	/**
 	 * @param window the subject's window, or none
-	 * @return the window with one more use: the same one while it lasts, else a new one from now
+	 * @param amount how much is taken
+	 * @return the window with the amount taken: the same one while it lasts, else a new one from now
 	 */
-	static @NotNull Window used(@NotNull Limit limit, @Nullable Window window, @NotNull Instant now) {
-		if (window == null || ended(window, now)) return new Window(now.plus(limit.getWindow()), 1);
+	static @NotNull Window taken(@NotNull Limit limit, @Nullable Window window, long amount, @NotNull Instant now) {
+		if (window == null || ended(window, now)) return new Window(now.plus(limit.getWindow()), amount);
 
-		return new Window(window.getEndsAt(), window.getUses() + 1);
+		return new Window(window.getEndsAt(), window.getTaken() + amount);
 	}
 
 	/**

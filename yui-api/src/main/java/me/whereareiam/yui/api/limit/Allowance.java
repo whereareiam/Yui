@@ -9,18 +9,18 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * What {@link Limits} answers: a use is allowed, or the subject waits until a moment.
+ * What {@link Limits} answers: a take is allowed, or the subject waits until a moment.
  */
 public sealed interface Allowance {
 	/**
-	 * @return whether a use is allowed
+	 * @return whether a take is allowed
 	 */
 	default boolean allowed() {
 		return this instanceof Allowed;
 	}
 
 	/**
-	 * A use is allowed; {@link Limits#take} counted it.
+	 * A take is allowed; {@link Limits#take} counted it.
 	 */
 	@ToString
 	@EqualsAndHashCode
@@ -28,12 +28,12 @@ public sealed interface Allowance {
 	}
 
 	/**
-	 * No use is allowed until the window ends.
+	 * Nothing is left until the window ends.
 	 */
 	@Value
 	class Waiting implements Allowance {
 		/**
-		 * When the window ends and uses are allowed again.
+		 * When the window ends and takes are allowed again.
 		 */
 		@NotNull Instant until;
 
