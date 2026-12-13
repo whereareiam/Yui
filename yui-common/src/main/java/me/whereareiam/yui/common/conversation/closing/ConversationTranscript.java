@@ -17,6 +17,8 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -34,11 +36,13 @@ public class ConversationTranscript {
 	static final String ENTRY = "conversation.transcript";
 	private static final int MESSAGES = 1000;
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+	private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm");
 	private static final ConversationMessages TEXTS = new GeneratedConversationMessages();
 
 	private final @NotNull AuditService audit;
 	private final @NotNull JDA jda;
 	private final @NotNull TextService texts;
+	private final @NotNull Clock clock;
 
 	@NotNull CompletableFuture<Void> send(@NotNull OpenConversation conversation) {
 		boolean toAudit = conversation.getSetup().getTranscript().isAudit() && audit.isPosted(AuditCategory.MODERATION, ENTRY);
@@ -74,8 +78,24 @@ public class ConversationTranscript {
 		return new MessageCreateBuilder()
 				.setContent(texts.resolve(TEXTS.transcript(conversation.getPurpose()))
 						+ " " + String.join(" ", readers(conversation).stream().map(member -> "<@" + member + ">").toList()))
-				.addFiles(FileUpload.fromData(text, conversation.getPurpose() + "-transcript.txt"))
+				.addFiles(FileUpload.fromData(text, fileName(conversation.getChannel().getName(), conversation.getPurpose(),
+						ZonedDateTime.now(clock))))
 				.build();
+	}
+
+	/**
+	 * The transcript's file name: the channel's name, which says whose conversation it was, and when it closed, such
+	 * as {@code room-mira-2026-12-13-1430.txt}; the purpose stands in for a name without a letter or digit.
+	 */
+	static @NotNull String fileName(@NotNull String channel, @NotNull String purpose, @NotNull ZonedDateTime closed) {
+		String name = channel.codePoints()
+				.map(point -> Character.isLetterOrDigit(point) ? Character.toLowerCase(point) : '-')
+				.collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
+				.toString()
+				.replaceAll("-{2,}", "-")
+				.replaceAll("^-|-$", "");
+
+		return (name.isEmpty() ? purpose : name) + "-" + FILE_TIME.format(closed) + ".txt";
 	}
 
 	private static List<Long> readers(OpenConversation conversation) {
