@@ -53,6 +53,8 @@ public final class DiscordTranscript implements Transcript {
 	}
 
 	private static Utterance utterance(Message message, long self) {
-		return new Utterance(speaker(message), message.getContentDisplay(), message.getAuthor().getIdLong() == self);
+		boolean fromAgent = message.getAuthor().getIdLong() == self;
+
+		return new Utterance(speaker(message), message.getContentDisplay(), fromAgent, message.getTimeCreated().toInstant());
 	}
 }

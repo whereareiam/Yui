@@ -22,6 +22,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -57,6 +58,20 @@ class ParleyMappingTest {
 		assertEquals("smart", settings.getChain());
 		assertEquals(12, settings.getHistoryLimit());
 		assertEquals("Rules\n\nYou are Yui.", settings.getInstructions());
+	}
+
+	@Test
+	void anAgentsHistoryAge_LimitsHowOldItsHistoryMayBe() {
+		AgentEntry entry = entry(AgentMode.CHAT);
+		entry.setHistoryAge(Duration.ofMinutes(15));
+
+		assertEquals(java.time.Duration.ofMinutes(15), ParleyMapping.agent("chatty", entry, "").getHistoryAge());
+	}
+
+	@Test
+	void anAgentWithoutAHistoryAge_ReadsItsHistoryWhateverItsAge() {
+		assertNull(ParleyMapping.agent("helper", entry(AgentMode.HELP), "").getHistoryAge());
+		assertNull(ParleyMapping.agent("chatty", entry(AgentMode.CHAT), "").getHistoryAge());
 	}
 
 	@Test

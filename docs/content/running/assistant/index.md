@@ -72,6 +72,7 @@ chatty:
   channels: [chat]
   chain: cheap
   persona: yui
+  history-age: 30m
   tools: [assistant:roll, assistant:pick, assistant:now]
   memory:
     notes: 10
@@ -112,6 +113,7 @@ chatty:
 | `topics` | What it helps with; it declines what lies outside them, and whole programs or homework. | none |
 | `max-reply` | The most tokens one of its answers may have, however it is asked. | `400` chat, `1500` help |
 | `history` | The most earlier messages it reads. | `30` |
+| `history-age` | How old an earlier message may be for it to read it, such as `15m`: it then reads the messages of the last 15 minutes, at most `history` of them, so a greeting in a quiet channel is not answered with a topic from hours earlier. The message it answers is always read. It holds for every `scope`. | any age |
 | `triggers` | Conditions that make a chat agent answer; see below. | a mention or a reply |
 | `listen` | How long a chat agent keeps listening to a channel after it was addressed there. | `3m` |
 | `standing` | How it regards each member; see below. | none |
