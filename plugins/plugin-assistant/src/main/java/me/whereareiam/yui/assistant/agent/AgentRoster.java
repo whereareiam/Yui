@@ -3,8 +3,10 @@ package me.whereareiam.yui.assistant.agent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.parley.Parley;
+import me.whereareiam.parley.ProviderProtocol;
 import me.whereareiam.parley.provider.anthropic.AnthropicProtocol;
 import me.whereareiam.parley.provider.openai.OpenAiProtocol;
+import me.whereareiam.parley.provider.typesafe.TypeSafeProtocol;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.assistant.model.AgentEntries;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
@@ -94,7 +96,8 @@ public class AgentRoster implements Reloadable {
 
 		agents.get().values().forEach(RunningAgent::close);
 
-		Parley parley = Parley.of(ParleyMapping.settings(current), List.of(new AnthropicProtocol(), new OpenAiProtocol()), clock);
+		List<ProviderProtocol> protocols = List.of(new AnthropicProtocol(), new OpenAiProtocol(), new TypeSafeProtocol());
+		Parley parley = Parley.of(ParleyMapping.settings(current), protocols, clock);
 		Home home = new Home(folder.get(), ZoneId.of(current.getTimeZone()));
 		Map<String, RunningAgent> built = new LinkedHashMap<>();
 		entries.getObject().getAgents().forEach((name, entry) -> built.put(name, factory.build(parley, name, entry, home)));

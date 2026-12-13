@@ -11,14 +11,18 @@ import me.whereareiam.parley.feature.standing.points.model.Band;
 import me.whereareiam.parley.feature.standing.points.model.PointsSettings;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
+import me.whereareiam.parley.model.judge.JudgeSettings;
+import me.whereareiam.parley.model.judge.ListenSettings;
 import me.whereareiam.parley.model.provider.ChainSettings;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
 import me.whereareiam.yui.assistant.model.config.HealthEntry;
+import me.whereareiam.yui.assistant.model.config.JudgeEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.SourceEntry;
 import me.whereareiam.yui.assistant.model.config.agent.standing.StandingEntry;
@@ -27,6 +31,7 @@ import org.jetbrains.annotations.NotNull;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Turns the plugin's files into Parley's settings: the one place where Yui's config meets Parley's models.
@@ -34,10 +39,11 @@ import java.util.List;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ParleyMapping {
 	/**
-	 * The providers, chains and health of {@code settings.yml}.
+	 * The providers, chains, judges and health of {@code settings.yml}.
 	 *
 	 * @param settings the file
 	 * @return Parley's settings
+	 * @throws IllegalArgumentException when a judge names neither or both of a model and a chain
 	 */
 	public static @NotNull ParleySettings settings(@NotNull AssistantSettings settings) {
 		List<ProviderSettings> providers = settings.getProviders().entrySet().stream()
@@ -47,7 +53,27 @@ public final class ParleyMapping {
 				.map(entry -> new ChainSettings(entry.getKey(), entry.getValue().stream().map(ModelReference::parse).toList()))
 				.toList();
 
-		return new ParleySettings(providers, chains, health(settings.getHealth()));
+		List<JudgeSettings> judges = settings.getJudges().entrySet().stream()
+				.map(entry -> judge(entry.getKey(), entry.getValue()))
+				.toList();
+
+		return new ParleySettings(providers, chains, judges, health(settings.getHealth()));
+	}
+
+	/**
+	 * A chat agent's {@code listen-judge}, for one server.
+	 *
+	 * @param entry its {@code listen-judge}
+	 * @param name  Yui's name in the server, which the question asks about
+	 * @return Parley's listen settings
+	 */
+	public static @NotNull ListenSettings listen(@NotNull ListenJudgeEntry entry, @NotNull String name) {
+		return ListenSettings.builder()
+				.judge(entry.getJudge())
+				.question(entry.getQuestion().replace("{name}", name))
+				.threshold(entry.getThreshold())
+				.lines(entry.getLines())
+				.build();
 	}
 
 	/**
@@ -130,6 +156,15 @@ public final class ParleyMapping {
 				.maxTokens(entry.getMaxTokens())
 				.balanceMarkers(entry.getBalanceMarkers())
 				.build();
+	}
+
+	private static JudgeSettings judge(String name, JudgeEntry entry) {
+		String model = entry.getModel();
+		if ((model == null) == (entry.getChain() == null))
+			throw new IllegalArgumentException("The judge " + name + " needs either a model or a chain, not both or neither");
+		if (model != null) return JudgeSettings.model(name, ModelReference.parse(model));
+
+		return JudgeSettings.chain(name, Objects.requireNonNull(entry.getChain()));
 	}
 
 	private static HealthSettings health(HealthEntry entry) {

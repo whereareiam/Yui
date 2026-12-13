@@ -1,13 +1,86 @@
 package me.whereareiam.yui.assistant.chat.answer;
 
+import me.whereareiam.parley.Parley;
+import me.whereareiam.parley.model.AgentSettings;
+import me.whereareiam.parley.model.ParleySettings;
+import me.whereareiam.parley.model.chat.ChatScope;
+import me.whereareiam.parley.model.judge.JudgeSettings;
+import me.whereareiam.parley.model.provider.ChainSettings;
+import me.whereareiam.parley.model.provider.HealthSettings;
+import me.whereareiam.parley.model.provider.ModelReference;
+import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.testing.MemoryTranscript;
+import me.whereareiam.parley.testing.ScriptedModel;
+import me.whereareiam.parley.testing.ScriptedProtocol;
+import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.message.KeyTextService;
+import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.permission.RequirementChecks;
+import me.whereareiam.yui.api.persistence.core.LimitPersistence;
+import me.whereareiam.yui.api.plugin.collection.PluginCollection;
+import me.whereareiam.yui.api.scheduler.ManualScheduler;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
+import me.whereareiam.yui.api.service.IdleInteractionService;
+import me.whereareiam.yui.api.service.InMemoryFluctlightService;
+import me.whereareiam.yui.assistant.agent.AgentParts;
+import me.whereareiam.yui.assistant.agent.RunningAgent;
+import me.whereareiam.yui.assistant.api.AssistantTool;
+import me.whereareiam.yui.assistant.chat.Addressing;
+import me.whereareiam.yui.assistant.chat.AgentLimits;
+import me.whereareiam.yui.assistant.chat.ChatMessages;
+import me.whereareiam.yui.assistant.chat.StaffButtons;
+import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
+import me.whereareiam.yui.assistant.type.AgentMode;
+import me.whereareiam.yui.common.limit.DefaultLimits;
+import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
+import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
+import net.dv8tion.jda.api.interactions.DiscordLocale;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.threeten.extra.MutableClock;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 class ReplierTest {
+	private static final long ANN = 2L;
+
+	private final ScriptedProtocol scripted = new ScriptedProtocol();
+	private final ScriptedModel answers = scripted.model("main", "answer");
+	private final ScriptedModel judge = scripted.model("main", "judge");
+	private static final ChatScope GENERAL = ChatScope.channel("100");
+
+	private final MessageChannelUnion general = ChatMessages.text("100");
+
+	private MutableClock clock;
+	private InMemoryFluctlightService fluctlights;
+	private RunningAgent agent;
+	private Replier replier;
+
+	@BeforeEach
+	void setUp() {
+		clock = MutableClock.of(Instant.parse("2026-12-13T12:00:00Z"), ZoneOffset.UTC);
+		fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
+		RequirementChecks checks = new DefaultRequirementChecks(new FixedHomeGuild(null), fluctlights);
+		DefaultLimits limits = new DefaultLimits(new StaticListableBeanFactory().getBeanProvider(LimitPersistence.class), clock);
+		MessageFeatures features = new MessageFeatures(fluctlights, checks, new PluginCollection<>(AssistantTool.class));
+		StaffButtons staff = new StaffButtons(new IdleInteractionService(), new KeyTextService(), MappedAtlas.empty());
+
+		agent = agent();
+		replier = new Replier(new ManualScheduler(clock), new KeyTextService(), new AgentLimits(limits, clock), features, staff);
+	}
+
 	@Test
 	void aShortAnswer_IsOneMessage() {
 		assertEquals(List.of("Hello Ann"), Replier.parts("Hello Ann"));
@@ -29,5 +102,97 @@ class ReplierTest {
 
 		assertEquals(3, parts.size());
 		assertTrue(parts.stream().allMatch(part -> part.length() <= Replier.MESSAGE_LENGTH));
+	}
+
+	@Test
+	void aTriggeringMessage_IsAnsweredWithoutTheJudge() {
+		answers.says("Hi Ann");
+		Message mention = message(10L, "@Yui hi", true);
+
+		replier.answer(mention, new Addressing.Address(agent, GENERAL, false), null);
+
+		assertEquals(List.of(), judge.requests());
+		assertEquals(1, answers.requests().size());
+		verify(mention).reply("Hi Ann");
+	}
+
+	@Test
+	void aListenedMessageJudgedNotMeant_StaysSilentWithoutAnAnswer() {
+		judge.says("no");
+		Message aside = message(11L, "Bob, lunch?", false);
+
+		replier.answer(aside, listening(), null);
+
+		assertEquals(1, judge.requests().size());
+		assertEquals(List.of(), answers.requests());
+		verify(aside, never()).reply(anyString());
+	}
+
+	@Test
+	void aListenedMessageJudgedMeant_IsAnswered() {
+		judge.says("yes");
+		answers.says("Pizza, of course");
+		Message question = message(11L, "what would you eat?", false);
+
+		replier.answer(question, listening(), null);
+
+		assertEquals(1, answers.requests().size());
+		verify(question).reply("Pizza, of course");
+	}
+
+	@Test
+	void theJudge_AsksAboutYuisNameInTheServer() {
+		judge.says("no");
+
+		replier.answer(message(11L, "Bob, lunch?", false), listening(), null);
+
+		String asked = judge.requests().getFirst().messages().getLast().toString();
+		assertTrue(asked.contains("member-2: Bob, lunch?"), asked);
+		assertTrue(asked.contains("Is the last message meant for Yui, the server's AI girl"), asked);
+	}
+
+	@Test
+	void aListenedMessageWhoseJudgeFails_StaysSilentWithoutAnAnswer() {
+		judge.fails(503, "overloaded");
+		Message question = message(11L, "what would you eat?", false);
+
+		replier.answer(question, listening(), null);
+
+		assertEquals(List.of(), answers.requests());
+		verify(question, never()).reply(anyString());
+	}
+
+	private Addressing.Address listening() {
+		return new Addressing.Address(agent, GENERAL, true);
+	}
+
+	// A chat agent with a judge over a chain of its own.
+	private RunningAgent agent() {
+		ProviderSettings main = ProviderSettings.builder().name("main").protocol("scripted").key("key").build();
+		List<ChainSettings> chains = List.of(new ChainSettings("smart", List.of(ModelReference.parse("main/answer"))),
+				new ChainSettings("cheap", List.of(ModelReference.parse("main/judge"))));
+		List<JudgeSettings> judges = List.of(JudgeSettings.chain("quick", "cheap"));
+		Parley parley = Parley.of(new ParleySettings(List.of(main), chains, judges, HealthSettings.defaults()), List.of(scripted), clock);
+
+		ListenJudgeEntry listen = new ListenJudgeEntry();
+		listen.setJudge("quick");
+		AgentEntry entry = new AgentEntry();
+		entry.setMode(AgentMode.CHAT);
+		entry.setChannels(List.of(ChannelRef.of("100")));
+		entry.setChain("smart");
+		entry.setReadFiles(false);
+		entry.setListenJudge(listen);
+
+		AgentSettings settings = AgentSettings.builder().name("chatty").chain("smart").instructions("You are Yui.").build();
+		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
+
+		return new RunningAgent("chatty", entry, parts, null, null, List.of());
+	}
+
+	private Message message(long id, String text, boolean mentionsYui) {
+		Message message = ChatMessages.message(id, general, ANN, text, mentionsYui);
+		fluctlights.put(Fluctlight.builder().user(message.getAuthor()).primaryLanguage(DiscordLocale.ENGLISH_US).build());
+
+		return message;
 	}
 }

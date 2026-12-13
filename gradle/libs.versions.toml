@@ -94,6 +94,7 @@ parley-bom = { group = "me.whereareiam.parley", name = "parley-bom", version.ref
 parley = { module = "me.whereareiam.parley:parley" }
 parley-anthropic = { module = "me.whereareiam.parley:parley-anthropic" }
 parley-openai = { module = "me.whereareiam.parley:parley-openai" }
+parley-typesafe = { module = "me.whereareiam.parley:parley-typesafe" }
 parley-standing = { module = "me.whereareiam.parley:parley-standing-points" }
 parley-sandbox = { module = "me.whereareiam.parley:parley-knowledge-sandbox" }
 parley-git = { module = "me.whereareiam.parley:parley-knowledge-source-git" }
@@ -148,6 +149,7 @@ parley = [
     "parley",
     "parley-anthropic",
     "parley-openai",
+    "parley-typesafe",
     "parley-standing",
     "parley-sandbox",
     "parley-git",

@@ -3,13 +3,14 @@ package me.whereareiam.yui.assistant.chat.answer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.parley.exception.ParleyException;
+import me.whereareiam.parley.judge.ListenJudge;
 import me.whereareiam.parley.model.answer.Reply;
 import me.whereareiam.parley.model.chat.Attachment;
 import me.whereareiam.parley.model.chat.Exchange;
+import me.whereareiam.parley.model.judge.Judgement;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.scheduler.ScheduledJob;
 import me.whereareiam.yui.api.scheduler.Scheduler;
-import me.whereareiam.yui.assistant.agent.AgentRoster;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.behaviour.Instructions;
 import me.whereareiam.yui.assistant.chat.Addressing;
@@ -32,10 +33,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Finds the agent that answers a message and runs its answer off Discord's thread, posting it as a reply. The
- * limits come first; text files attached are read; Yui shows that she is typing until the answer is posted, however
- * long the model takes; an answer longer than a message is posted in several, and nobody is pinged by it. When no
- * model could answer, an addressed agent says so in the member's language, and a listening one stays silent.
+ * Answers a message as the agent that it addresses, posting the answer as a reply. The limits come first; then, for an
+ * agent that only listens and has a listen judge, the judge decides whether the message is meant for it; text files
+ * attached are read; Yui shows that she is typing until the answer is posted, however long the model takes; an answer
+ * longer than a message is posted in several, and nobody is pinged by it. When no model could answer, an addressed
+ * agent says so in the member's language, and a listening one stays silent, as it does when its judge could not judge.
  */
 @Slf4j
 @Component
@@ -55,28 +57,19 @@ public class Replier {
 
 	private final @NotNull Scheduler scheduler;
 	private final @NotNull TextService texts;
-	private final @NotNull AgentRoster roster;
-	private final @NotNull Addressing addressing;
 	private final @NotNull AgentLimits limits;
 	private final @NotNull MessageFeatures features;
 	private final @NotNull StaffButtons staff;
 
 	/**
-	 * Finds the agent that answers a message, if any, and answers it, off Discord's thread.
+	 * Answers a message as the agent it addresses. It runs on the scheduler's thread, never Discord's, since it waits
+	 * for the judge, the pieces' conditions and the model.
 	 *
 	 * @param message the message
+	 * @param address the agent that answers it, its scope and whether it only listens
 	 * @param quiet   how quiet its channel was before it, or {@code null} when not known
 	 */
-	public void consider(@NotNull Message message, @Nullable Duration quiet) {
-		scheduler.run("consider a message", () -> addressing.of(message, roster.agents(), quiet)
-				.thenAccept(found -> found.ifPresent(address -> scheduler.run("answer a message", () -> run(message, address, quiet))))
-				.exceptionally(failure -> {
-					log.warn("[Assistant] Could not tell who answers a message", failure);
-					return null;
-				}));
-	}
-
-	private void run(Message message, Addressing.Address address, Duration quiet) {
+	public void answer(@NotNull Message message, @NotNull Addressing.Address address, @Nullable Duration quiet) {
 		RunningAgent agent = address.getAgent();
 		long member = message.getAuthor().getIdLong();
 		switch (limits.check(agent, member)) {
@@ -91,6 +84,8 @@ public class Replier {
 				// The agent answers below.
 			}
 		}
+		if (address.isListening() && !meant(message, address)) return;
+
 
 		ScheduledJob typed = address.isListening()
 				? null
@@ -98,7 +93,9 @@ public class Replier {
 		try {
 			// This runs on the scheduler's thread, never Discord's, so it may wait for the pieces' conditions.
 			BoundFeatures bound = features.of(agent, message, Addressing.heard(message, quiet)).join();
-			Reply reply = agent.agent(bound.getFeatures()).respond(exchange(message, address));
+			List<Attachment> files = agent.getEntry().isReadFiles() ? AttachedFiles.read(message) : List.of();
+			Reply reply = agent.agent(bound.getFeatures()).respond(exchange(message, address, files));
+
 			String answer = reply.getText().strip();
 			boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);
 			limits.spend(agent, member, reply.getUsage().total(), !silent);
@@ -114,9 +111,26 @@ public class Replier {
 		}
 	}
 
-	private static Exchange exchange(Message message, Addressing.Address address) {
-		List<Attachment> files = address.getAgent().getEntry().isReadFiles() ? AttachedFiles.read(message) : List.of();
+	// With a listen judge, a listening agent answers only what the judge holds meant for it. The judge's tokens count, not
+	// as an answer; when it cannot judge, the agent stays silent, as it does when its models cannot answer.
+	private boolean meant(Message message, Addressing.Address address) {
+		RunningAgent agent = address.getAgent();
+		Optional<ListenJudge> judge = agent.listenJudge(message.getGuild().getSelfMember().getEffectiveName());
+		if (judge.isEmpty()) return true;
 
+		try {
+			Judgement judgement = judge.get().judge(exchange(message, address, List.of()));
+			limits.spend(agent, message.getAuthor().getIdLong(), judgement.getUsage().total(), false);
+			log.debug("[Assistant] The judge of {} held a message meant for it with {}", agent.getName(), judgement.getProbability());
+
+			return judgement.isMeant();
+		} catch (ParleyException failure) {
+			log.warn("[Assistant] {} could not judge whether a message is meant for it: {}", agent.getName(), failure.getMessage());
+			return false;
+		}
+	}
+
+	private static Exchange exchange(Message message, Addressing.Address address, List<Attachment> files) {
 		return new Exchange(message.getId(), address.getScope(), DiscordTranscript.speaker(message), message.getContentDisplay(), files);
 	}
 

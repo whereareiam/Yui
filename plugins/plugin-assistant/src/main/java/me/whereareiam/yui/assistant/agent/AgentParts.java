@@ -5,14 +5,17 @@ import me.whereareiam.parley.Agent;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.Transcript;
+import me.whereareiam.parley.judge.ListenJudge;
 import me.whereareiam.parley.model.AgentSettings;
+import me.whereareiam.parley.model.judge.ListenSettings;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What Parley builds an agent of for each message: its chains, its settings, its history and what it always has.
+ * What Parley builds an agent of for each message: its chains and judges, its settings, its history and what it always
+ * has.
  */
 @Value
 public class AgentParts {
@@ -32,5 +35,16 @@ public class AgentParts {
 		all.addAll(bound);
 
 		return parley.agent(settings, transcript, all);
+	}
+
+	/**
+	 * Parley's listen judge of the agent for one message, which reads the agent's history.
+	 *
+	 * @param settings which judge, the question and the threshold
+	 * @return the listen judge
+	 * @throws IllegalArgumentException when the judge is unknown
+	 */
+	public @NotNull ListenJudge listenJudge(@NotNull ListenSettings settings) {
+		return parley.listenJudge(settings, transcript);
 	}
 }

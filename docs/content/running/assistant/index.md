@@ -3,7 +3,7 @@ title: Assistant
 description: AI agents that answer in help channels from given knowledge and talk in chat channels.
 ---
 
-Assistant puts AI agents into your server. A **help** agent answers every new post or question in its channels, from what it was given to know (your docs, your source code, your own notes), and then answers the follow-ups of whoever asked. A **chat** agent talks in chat channels when its **triggers** hold, by default when someone mentions Yui or replies to her, and keeps listening to that channel for a few minutes afterwards, answering only what is meant for it. Agents are built on [Parley](https://github.com/whereareiam/parley).
+Assistant puts AI agents into your server. A **help** agent answers every new post or question in its channels, from what it was given to know (your docs, your source code, your own notes), and then answers the follow-ups of whoever asked. A **chat** agent talks in chat channels when its **triggers** hold, by default when someone mentions Yui or replies to her, and keeps listening to that channel for a few minutes afterwards, answering only what is meant for it, which a cheap judge can decide before the agent answers. Agents are built on [Parley](https://github.com/whereareiam/parley).
 
 ## Providers and chains
 
@@ -29,12 +29,13 @@ chains:
 
 | Setting | Means | Default |
 | --- | --- | --- |
-| `providers.<name>.protocol` | The protocol its API speaks: `anthropic` for the Claude API, `openai` for OpenAI and every API compatible with it. | needed |
+| `providers.<name>.protocol` | The protocol its API speaks: `anthropic` for the Claude API, `openai` for OpenAI and every API compatible with it, `typesafe` for TypeSafe's judges ([Judging while listening](#judging-while-listening)). | needed |
 | `providers.<name>.url` | The API's address, when not the protocol's own. | the protocol's |
 | `providers.<name>.key` | The API key, always as `"${VARIABLE}"`, an environment variable Yui reads; never the key itself. | needed |
 | `providers.<name>.timeout`, `max-tokens` | How long one answer may take, and how long it may be. | `2m`, `4096` |
 | `providers.<name>.balance-markers` | Words in the provider's errors that mean its balance ran out, when it words that its own way. | none |
 | `chains.<name>` | Models written `provider/model`, asked in order. | needed |
+| `judges.<name>` | A judge that decides what a listening chat agent answers: `model`, a model of a `typesafe` provider written `provider/model`, or `chain`, a chain asked for yes or no. See [Judging while listening](#judging-while-listening). | none |
 | `time-zone` | The zone `assistant:now` answers in, unless the model asks for another. | `UTC` |
 | `health.down`, `rate-limited`, `out-of-balance` | How long a failed provider or model is skipped. | `1m`, `1m`, `30m` |
 
@@ -116,6 +117,7 @@ chatty:
 | `history-age` | How old an earlier message may be for it to read it, such as `15m`: it then reads the messages of the last 15 minutes, at most `history` of them, so a greeting in a quiet channel is not answered with a topic from hours earlier. The message it answers is always read. It holds for every `scope`. | any age |
 | `triggers` | Conditions that make a chat agent answer; see below. | a mention or a reply |
 | `listen` | How long a chat agent keeps listening to a channel after it was addressed there. | `3m` |
+| `listen-judge` | A judge of `settings.yml` that decides, while a chat agent listens, which messages are meant for it; see [Judging while listening](#judging-while-listening). | off |
 | `standing` | How it regards each member; see below. | none |
 | `knowledge` | What it knows; see below. | none |
 
@@ -189,6 +191,56 @@ triggers:
 
 Here a mention, the word *yui*, or, half the time, a question after half an hour of quiet wakes the agent, except for members with the muted role. An unknown condition stops the plugin with the path `agents.<name>.triggers`.
 
+### Judging while listening
+
+While a chat agent listens to a channel, it is not triggered, so it has to tell whether a message is meant for it at all. Without `listen-judge` the agent decides that itself: every message goes to its full answer, with its persona, history and chain, and the model answers or stays silent, so each message costs about a whole answer's tokens. With `listen-judge`, a much cheaper **judge** reads the last few messages and the new one first, and the agent answers only when the judge holds the message meant for it. Messages that trigger the agent (a mention, a reply, its trigger words) skip the judge.
+
+[TypeSafe](https://typesafe.ai)'s Jev is made for this. Put a provider with its key and a judge in `settings.yml`, and name the judge on the agent:
+
+```yaml
+# plugins/assistant/settings.yml
+providers:
+  typesafe:
+    protocol: typesafe
+    key: "${JEV_KEY}"
+
+judges:
+  jev:
+    model: typesafe/jev-latest
+```
+
+```yaml
+# plugins/assistant/agents/server.yml
+chatty:
+  mode: chat
+  channels: [chat]
+  chain: cheap
+  listen-judge:
+    judge: jev
+    threshold: 0.5
+```
+
+| Setting | Means | Default |
+| --- | --- | --- |
+| `listen-judge.judge` | The judge of `settings.yml`. | needed |
+| `listen-judge.threshold` | How likely, from 0 to 1, a message must be meant for the agent for it to answer. Higher answers less often. | `0.5` |
+| `listen-judge.lines` | How many messages before it the judge reads. | `8` |
+| `listen-judge.question` | What the judge is asked about the last message; `{name}` stands for Yui's name in your server. | see below |
+
+The question asked unless you write your own is: *Is the last message meant for {name}, the server's AI girl: addressed to her by name, a reply to her, or someone continuing their conversation with her? Not when people only talk to each other or about her.* With Jev at the default threshold it judged every one of 18 test scenes of a server's chat correctly.
+
+Jev costs $0.042 per million tokens it reads, and nothing for what it writes, while TypeSafe is in early access. A judgement reads the last messages and the new one, a few hundred tokens, so it costs a tiny fraction of an answer. Its tokens count towards the agent's daily `tokens-per-member` and `tokens-per-agent`, not as answers.
+
+Without a TypeSafe key, a judge can be a chain of chat models instead, asked for a plain yes or no; pick a small, cheap model:
+
+```yaml
+judges:
+  quick:
+    chain: cheap
+```
+
+When the judge cannot answer (its provider is down, the key is missing or refused), the log says so and the agent stays silent, as a listening agent does when its models fail.
+
 ### Standing
 
 With `standing`, an agent regards each member by points between `lowest` and `highest` (`-100` and `100`). With each answer it notes how the member's message came across, by at most `max-delta` (`5`) either way, and the band the points fall in sets its tone towards them. A band holds the points up to and including its `up-to`, and the bands must reach `highest`. Points are kept per agent in the table `assistant_standing`.
@@ -204,7 +256,7 @@ With `knowledge`, an agent reads a prepared folder, its **sandbox**, with tools 
 
 ## When no model can answer
 
-When every model of its chain failed, an addressed agent says in the member's language that it cannot answer right now (`messages/<locale>/assistant.yml`); a listening one stays silent. The log names each model and why it failed.
+When every model of its chain failed, an addressed agent says in the member's language that it cannot answer right now (`messages/<locale>/assistant.yml`); a listening one stays silent, as it does when its judge cannot answer. The log names each model and why it failed.
 
 ## /assistant sync
 
