@@ -22,11 +22,13 @@ import org.springframework.stereotype.Service;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.UnaryOperator;
 
 /**
  * Builds the actor of a check once for every caller: the user (asked of Discord without waiting when only their id is
  * known), their membership of Yui's guild (the one at hand when it is of Yui's guild, else Discord's cache, else asked
- * of Discord without waiting) and their fluctlight, then has the place check the situation.
+ * of Discord without waiting) and their fluctlight, then has the place check the situation, with the parts a caller
+ * adds to it.
  */
 @Service
 @RequiredArgsConstructor
@@ -53,10 +55,15 @@ public class DefaultRequirementChecks implements RequirementChecks {
 	}
 
 	@Override
-	public @NotNull CompletableFuture<Verdict> check(@NotNull DeferredPlace place, @NotNull Message message) {
+	public @NotNull CompletableFuture<Verdict> check(
+			@NotNull DeferredPlace place,
+			@NotNull Message message,
+			@NotNull UnaryOperator<Situation> parts
+	) {
 		Member member = message.isFromGuild() ? message.getMember() : null;
 
-		return actor(message.getAuthor(), member).thenCompose(actor -> check(place, Situation.of(PermissionParts.ACTOR, actor)));
+		return actor(message.getAuthor(), member)
+				.thenCompose(actor -> check(place, parts.apply(Situation.of(PermissionParts.ACTOR, actor))));
 	}
 
 	@Override

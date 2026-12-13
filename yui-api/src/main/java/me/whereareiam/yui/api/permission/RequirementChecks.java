@@ -1,6 +1,7 @@
 package me.whereareiam.yui.api.permission;
 
 import me.whereareiam.conditia.DeferredPlace;
+import me.whereareiam.conditia.model.Situation;
 import me.whereareiam.conditia.result.Verdict;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
@@ -8,12 +9,14 @@ import net.dv8tion.jda.api.interactions.Interaction;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.function.UnaryOperator;
 
 /**
  * Checks a place's requirements against who acts there. Yui builds the {@link Actor} (the user, their membership of
  * Yui's guild, also in a direct message or another server, and what Yui knows of them) and the situation of
  * {@link PermissionParts} in one way for every caller, and never waits on Discord: the result completes once the
- * member is found and the conditions answered.
+ * member is found and the conditions answered. A caller whose place has parts of its own adds them to the situation
+ * Yui built, beside the actor.
  *
  * <pre>{@code
  * checks.check(place, event).thenAccept(verdict -> {
@@ -50,7 +53,30 @@ public interface RequirementChecks {
 	 * @param message the message
 	 * @return the verdict; fails when Discord could not say whether the user is a member
 	 */
-	@NotNull CompletableFuture<Verdict> check(@NotNull DeferredPlace place, @NotNull Message message);
+	default @NotNull CompletableFuture<Verdict> check(@NotNull DeferredPlace place, @NotNull Message message) {
+		return check(place, message, UnaryOperator.identity());
+	}
+
+	/**
+	 * Checks the author of a message, wherever it was written, with parts of the caller's own beside the actor, such
+	 * as what the message said to the plugin.
+	 *
+	 * <pre>{@code
+	 * checks.check(triggers, message, situation -> situation.and(TriggerParts.HEARD, heard))
+	 *         .thenAccept(verdict -> { if (verdict.passed()) answer(message); });
+	 * }</pre>
+	 *
+	 * @param place   requirements bound with {@link PermissionParts#ACTOR} and the parts {@code parts} adds
+	 * @param message the message
+	 * @param parts   adds the caller's parts to the situation of the actor, through {@link Situation#and}, which
+	 *                refuses a part the situation has already
+	 * @return the verdict; fails when Discord could not say whether the user is a member, or when {@code parts} fails
+	 */
+	@NotNull CompletableFuture<Verdict> check(
+			@NotNull DeferredPlace place,
+			@NotNull Message message,
+			@NotNull UnaryOperator<Situation> parts
+	);
 
 	/**
 	 * Checks who used a command, button or menu, and where and how: the actor and the interaction.
