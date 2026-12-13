@@ -1,27 +1,37 @@
 package me.whereareiam.yui.common.dialog;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.dialog.Confirmation;
 import me.whereareiam.yui.api.dialog.Dialog;
+import me.whereareiam.yui.api.dialog.DialogHandle;
 import me.whereareiam.yui.api.dialog.DialogPage;
 import me.whereareiam.yui.api.dialog.DialogService;
+import me.whereareiam.yui.api.dialog.HostedDialog;
 import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.common.dialog.session.DialogKind;
+import me.whereareiam.yui.common.dialog.session.DialogSessions;
+import me.whereareiam.yui.common.dialog.session.RunningDialog;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
+import net.dv8tion.jda.api.utils.messages.MessageEditData;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 /**
- * Yui's {@link DialogService}: a dialog opens in a reply only its user sees, and {@link DialogControls} and
- * {@link DialogForms} take it from there. A confirmation is a dialog without pages, whose preview is its question.
+ * Yui's {@link DialogService}: a dialog opens in a reply only its user sees, a hosted dialog where its owner places it,
+ * and {@link DialogControls} and {@link DialogForms} take it from there. A confirmation is a dialog without pages,
+ * whose preview is its question.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DefaultDialogService implements DialogService {
@@ -34,9 +44,31 @@ public class DefaultDialogService implements DialogService {
 
 	@Override
 	public <S> void open(@NotNull IReplyCallback interaction, @NotNull Fluctlight user, @NotNull Dialog<S> dialog) {
-		RunningDialog<S> running = sessions.open(dialog, user);
+		RunningDialog<S> running = sessions.open(new DialogKind.Confirmed<>(dialog), user);
 
 		interaction.reply(view.render(running)).setEphemeral(true).queue();
+	}
+
+	@Override
+	public <S> @NotNull DialogHandle host(
+			@NotNull Function<MessageEditData, CompletableFuture<?>> place,
+			@NotNull Fluctlight user,
+			@NotNull HostedDialog<S> dialog
+	) {
+		RunningDialog<S> running = sessions.open(new DialogKind.Hosted<>(dialog), user);
+		if (running.current().isEmpty()) {
+			sessions.end(running, "has no page that applies");
+			throw new IllegalArgumentException("A hosted dialog needs a page that applies: " + running.name());
+		}
+
+		place.apply(MessageEditData.fromCreateData(view.render(running))).whenComplete((placed, failure) -> {
+			if (failure == null) return;
+
+			log.warn("[Dialogs] {} of {} could not be placed: {}", running.name(), user.getId(), failure.getMessage());
+			sessions.end(running, "could not be placed");
+		});
+
+		return () -> sessions.end(running, "was ended by its owner");
 	}
 
 	@Override

@@ -1,6 +1,7 @@
 step: "Schritt {step} von {steps}"
 preview: "Vorschau: Nur du siehst sie, bis du bestätigst."
 fill: "Ausfüllen"
+done: "Fertig"
 cancelled: "Abgebrochen"
 ended:
   title: "Dialog beendet"

@@ -12,11 +12,10 @@ import me.whereareiam.yui.onboarding.message.GeneratedSettingsMessages;
 import me.whereareiam.yui.onboarding.message.SettingsMessages;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
-import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.UserSnowflake;
+import net.dv8tion.jda.api.utils.messages.MessageEditData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
@@ -99,8 +98,8 @@ public class DefaultOnboardingService implements OnboardingService {
 	}
 
 	@Override
-	public @NotNull CompletableFuture<Boolean> show(long member, @NotNull MessageEmbed content, @NotNull List<ActionRow> components) {
-		return journeys.show(member, content, components);
+	public @NotNull CompletableFuture<Boolean> show(long member, @NotNull MessageEditData message) {
+		return journeys.show(member, message);
 	}
 
 	/**

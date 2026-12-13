@@ -43,7 +43,7 @@ ComponentAttributes attributes = ComponentAttributes.builder()
 		.build();
 ```
 
-Anyone else who uses it reads Yui's one refusal, `interactions.refused` in `messages/<locale>/interactions.yml`, in a reply only they see, and the listener is not called, so it needs no check of its own. `onlyFor` also takes a `ComponentCheck` of the event, for a rule other than one member. `JourneyKeys.forSession` makes a journey step's components its participant's, and a [dialog](../dialogs/index.md) or confirmation is always its user's alone.
+Anyone else who uses it reads Yui's one refusal, `interactions.refused` in `messages/<locale>/interactions.yml`, in a reply only they see, and the listener is not called, so it needs no check of its own. `onlyFor` also takes a `ComponentCheck` of the event, for a rule other than one member. `JourneyKeys.forSession` makes a journey step's components its participant's, and a [dialog](../dialogs/index.md), hosted or not, or a confirmation is always its user's alone.
 
 ## Replies
 

@@ -1,18 +1,21 @@
-package me.whereareiam.yui.common.dialog;
+package me.whereareiam.yui.common.dialog.session;
 
 import me.whereareiam.yui.api.dialog.Dialog;
 import me.whereareiam.yui.api.dialog.DialogPage;
+import me.whereareiam.yui.api.dialog.HostedDialog;
 import me.whereareiam.yui.api.model.Fluctlight;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
+import net.dv8tion.jda.api.utils.messages.MessageEditData;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -23,7 +26,8 @@ import static org.mockito.Mockito.mock;
 
 /**
  * A dialog's way through its pages: Next waits for the page to be complete, Back stops at the first page, pages that do
- * not apply are passed over, and after the last page comes the preview.
+ * not apply are passed over, and after the last page comes the preview; a hosted dialog stays on its last page, and
+ * moves off a page its saved answers leave out.
  */
 class RunningDialogTest {
 	private final Fluctlight user = Fluctlight.builder()
@@ -34,7 +38,7 @@ class RunningDialogTest {
 
 	@Test
 	void next_WaitsUntilThePageIsComplete() {
-		RunningDialog<Answers> running = new RunningDialog<>("1", new TwoPages(), user, Instant.EPOCH);
+		RunningDialog<Answers> running = confirmed(new TwoPages());
 
 		running.next();
 		assertEquals(0, running.getPage());
@@ -46,7 +50,7 @@ class RunningDialogTest {
 
 	@Test
 	void afterTheLastPage_ComesThePreview() {
-		RunningDialog<Answers> running = new RunningDialog<>("1", new TwoPages(), user, Instant.EPOCH);
+		RunningDialog<Answers> running = confirmed(new TwoPages());
 		running.getState().name = "Yui";
 
 		running.next();
@@ -58,7 +62,7 @@ class RunningDialogTest {
 
 	@Test
 	void back_StopsAtTheFirstPage() {
-		RunningDialog<Answers> running = new RunningDialog<>("1", new TwoPages(), user, Instant.EPOCH);
+		RunningDialog<Answers> running = confirmed(new TwoPages());
 
 		running.back();
 
@@ -69,7 +73,7 @@ class RunningDialogTest {
 	@Test
 	void aPageThatDoesNotApply_IsPassedOverBothWays_AndNotCounted() {
 		SkippingDialog dialog = new SkippingDialog();
-		RunningDialog<Answers> running = new RunningDialog<>("1", dialog, user, Instant.EPOCH);
+		RunningDialog<Answers> running = confirmed(dialog);
 		running.getState().name = "Yui";
 
 		assertEquals(2, running.count());
@@ -84,11 +88,66 @@ class RunningDialogTest {
 
 	@Test
 	void aFirstPageThatDoesNotApply_IsNotWhereTheDialogStarts() {
-		RunningDialog<Answers> running = new RunningDialog<>("1", new SkippedStart(), user, Instant.EPOCH);
+		RunningDialog<Answers> running = confirmed(new SkippedStart());
 
 		assertEquals(1, running.getPage());
 		assertTrue(running.first());
 		assertEquals(1, running.number());
+	}
+
+	@Test
+	void aHostedDialog_StaysOnItsLastPage() {
+		RunningDialog<Answers> running = hosted(new NamePage(), new Last());
+		running.getState().name = "Yui";
+
+		running.next();
+		assertTrue(running.last());
+		running.next();
+
+		assertEquals(1, running.getPage());
+		assertTrue(running.current().isPresent());
+		assertTrue(running.complete());
+	}
+
+	@Test
+	void settle_GoesOnFromAPageTheAnswersNowLeaveOut() {
+		RunningDialog<Answers> running = hosted(new OnlyWithoutName(), new NamePage());
+		assertEquals(0, running.getPage());
+
+		running.getState().name = "Yui";
+		running.settle();
+
+		assertEquals(1, running.getPage());
+	}
+
+	@Test
+	void settle_GoesBackWhenNoPageAfterApplies() {
+		RunningDialog<Answers> running = hosted(new Last(), new OnlyWithoutName());
+		running.next();
+		assertEquals(1, running.getPage());
+
+		running.getState().name = "Yui";
+		running.settle();
+
+		assertEquals(0, running.getPage());
+	}
+
+	@Test
+	void settle_KeepsAPageThatStillApplies() {
+		RunningDialog<Answers> running = hosted(new NamePage(), new Last());
+
+		running.settle();
+
+		assertEquals(0, running.getPage());
+	}
+
+	private RunningDialog<Answers> confirmed(Dialog<Answers> dialog) {
+		return new RunningDialog<>("1", new DialogKind.Confirmed<>(dialog), user, Instant.EPOCH);
+	}
+
+	@SafeVarargs
+	private RunningDialog<Answers> hosted(DialogPage<Answers>... pages) {
+		return new RunningDialog<>("1", new DialogKind.Hosted<>(new Hosted(List.of(pages))), user, Instant.EPOCH);
 	}
 
 	/**
@@ -235,6 +294,36 @@ class RunningDialogTest {
 		@Override
 		public boolean complete(@NotNull Answers state) {
 			return state.name != null;
+		}
+	}
+
+	/**
+	 * Asks nothing.
+	 */
+	private static final class Last implements DialogPage<Answers> {
+		@Override
+		public @NotNull MessageEmbed show(@NotNull Answers state, @NotNull Fluctlight user) {
+			return new EmbedBuilder().setDescription("Done").build();
+		}
+	}
+
+	/**
+	 * A hosted dialog of the given pages, which saves nothing.
+	 */
+	private record Hosted(List<DialogPage<Answers>> pages) implements HostedDialog<Answers> {
+		@Override
+		public @NotNull Answers start() {
+			return new Answers();
+		}
+
+		@Override
+		public @NotNull CompletableFuture<Void> save(@NotNull Answers state, @NotNull Fluctlight user) {
+			return CompletableFuture.completedFuture(null);
+		}
+
+		@Override
+		public @NotNull CompletableFuture<Optional<MessageEditData>> done(@NotNull Answers state, @NotNull Fluctlight user) {
+			return CompletableFuture.completedFuture(Optional.empty());
 		}
 	}
 }

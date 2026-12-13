@@ -19,6 +19,9 @@ public interface DialogMessages {
 	@Default("Fill in")
 	@NotNull Message fill();
 
+	@Default("Done")
+	@NotNull Message done();
+
 	@Default("Cancelled")
 	@NotNull Message cancelled();
 

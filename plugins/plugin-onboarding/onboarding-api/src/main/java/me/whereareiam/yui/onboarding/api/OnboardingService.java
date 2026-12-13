@@ -1,11 +1,9 @@
 package me.whereareiam.yui.onboarding.api;
 
-import net.dv8tion.jda.api.components.actionrow.ActionRow;
-import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.utils.messages.MessageEditData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -63,19 +61,20 @@ public interface OnboardingService {
 	void askOnce(@NotNull String step);
 
 	/**
-	 * Shows a step's content on the member's onboarding message, the one message every step of the journey edits,
-	 * whichever plugin the step comes from.
+	 * Shows a step's message on the member's onboarding message, the one message every step of the journey edits,
+	 * whichever plugin the step comes from: its text, embeds, menus and buttons replace what the step before showed. A
+	 * step that asks over several pages hosts a dialog on it, placed by this.
 	 *
 	 * <pre>{@code
-	 * onboarding.show(member, embed, List.of(ActionRow.of(menu), ActionRow.of(next)));
+	 * onboarding.show(member, new MessageEditBuilder().setEmbeds(embed).setComponents(ActionRow.of(next)).build());
+	 * dialogs.host(message -> onboarding.show(member, message), user, new BadgesDialog(member));
 	 * }</pre>
 	 *
-	 * @param member     the member's user id
-	 * @param content    what the step says
-	 * @param components its menus and buttons, or none
+	 * @param member  the member's user id
+	 * @param message what the step shows
 	 * @return false when the member is not in onboarding
 	 */
-	@NotNull CompletableFuture<Boolean> show(long member, @NotNull MessageEmbed content, @NotNull List<ActionRow> components);
+	@NotNull CompletableFuture<Boolean> show(long member, @NotNull MessageEditData message);
 
 	/**
 	 * What {@link #start} did.

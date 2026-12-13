@@ -17,9 +17,6 @@ public interface JourneyMessages {
 	 * A group's page.
 	 */
 	interface Page {
-		@Default("Pick…")
-		Message placeholder();
-
 		@Default("Pick at least {count} to go on.")
 		Message least(@NotNull String count);
 	}

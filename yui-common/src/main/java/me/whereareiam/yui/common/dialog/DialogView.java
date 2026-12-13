@@ -9,6 +9,9 @@ import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.InteractionService;
+import me.whereareiam.yui.common.dialog.session.DialogKind;
+import me.whereareiam.yui.common.dialog.session.DialogSessions;
+import me.whereareiam.yui.common.dialog.session.RunningDialog;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
@@ -30,7 +33,8 @@ import java.util.List;
 /**
  * Draws a dialog as it stands: the page with its menu and the buttons Yui adds (Fill in, Back, Next, Cancel), or the
  * preview with Back, the dialog's own confirm button and Cancel, without Back for a dialog without pages; and what is
- * left of it once it is over.
+ * left of it once it is over. A hosted dialog has no Cancel, since its answers are saved already, and its Next reads
+ * Done on the last page.
  */
 @Component
 @RequiredArgsConstructor
@@ -112,9 +116,8 @@ public class DialogView {
 			buttons.add(interactions.createButton(ButtonStyle.PRIMARY, FILL, texts.resolve(MESSAGES.fill(), user), attributes));
 
 		buttons.add(back(running, attributes));
-		buttons.add(interactions.createButton(ButtonStyle.PRIMARY, NEXT, texts.resolve(WORDS.next(), user), attributes)
-				.withDisabled(!running.complete()));
-		buttons.add(cancel(user, attributes));
+		buttons.add(next(running, attributes));
+		if (running.getKind() instanceof DialogKind.Confirmed<S>) buttons.add(cancel(user, attributes));
 		rows.add(ActionRow.of(buttons));
 
 		String step = texts.resolve(MESSAGES.step(running.number(), running.count()), user);
@@ -142,9 +145,12 @@ public class DialogView {
 	// A dialog without pages, a confirmation, asks its question alone: no preview line and nothing to go back to.
 	private <S> MessageCreateData preview(RunningDialog<S> running, ComponentAttributes attributes) {
 		Fluctlight user = running.getUser();
-		String label = shorten(running.getDialog().confirmLabel(running.getState(), user));
+		if (!(running.getKind() instanceof DialogKind.Confirmed<S> confirmed))
+			throw new IllegalStateException("A hosted dialog has no preview: " + running.name());
+
+		String label = shorten(confirmed.getDialog().confirmLabel(running.getState(), user));
 		Button confirm = interactions.createButton(ButtonStyle.SUCCESS, CONFIRM, label, attributes);
-		MessageCreateBuilder preview = new MessageCreateBuilder().setEmbeds(running.getDialog().preview(running.getState(), user));
+		MessageCreateBuilder preview = new MessageCreateBuilder().setEmbeds(confirmed.getDialog().preview(running.getState(), user));
 		if (running.getPages().isEmpty()) return preview.setComponents(ActionRow.of(confirm, cancel(user, attributes))).build();
 
 		return preview
@@ -157,6 +163,15 @@ public class DialogView {
 		String label = texts.resolve(WORDS.back(), running.getUser());
 
 		return interactions.createButton(ButtonStyle.SECONDARY, BACK, label, attributes).withDisabled(running.first());
+	}
+
+	// A hosted dialog's last page is the end, so its Next is Done.
+	private Button next(RunningDialog<?> running, ComponentAttributes attributes) {
+		boolean done = running.getKind() instanceof DialogKind.Hosted<?> && running.last();
+		String label = texts.resolve(done ? MESSAGES.done() : WORDS.next(), running.getUser());
+		ButtonStyle style = done ? ButtonStyle.SUCCESS : ButtonStyle.PRIMARY;
+
+		return interactions.createButton(style, NEXT, label, attributes).withDisabled(!running.complete());
 	}
 
 	private Button cancel(Fluctlight user, ComponentAttributes attributes) {
