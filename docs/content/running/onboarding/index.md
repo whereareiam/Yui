@@ -18,6 +18,11 @@ follow-up:
     after: 1d
     action: kick
 verified-role: verified
+welcome:
+  channel: chat
+  languages:
+    de: chat-de
+    ru: chat-ru
 ```
 
 | Setting | Meaning |
@@ -28,6 +33,13 @@ verified-role: verified
 | `follow-up.reminders` | how long after the member's last answer, a click or a message in their conversation, each reminder is posted there, in order |
 | `follow-up.deadline` | `after` that long without an answer, the conversation closes and the onboarding ends; `action: kick` kicks the member, `nothing` leaves them unverified |
 | `verified-role` | the role verified members hold, an [Atlas](../atlas/index.md) name or its id |
+| `welcome.languages` | where a member who just got verified is welcomed in public: the chat of each language of `languages.yml`, by its name there (`de`, `en-US`), as an Atlas name or an id |
+| `welcome.channel` | where members whose primary language has no chat in `welcome.languages` are welcomed; without it, they are not |
+| `welcome.earlier-members` | whether a member whose onboarding began as one of the earlier members is welcomed too; `false` without it |
+
+## Welcome
+
+Without `welcome`, nobody is welcomed. With it, a member who finishes onboarding and is verified gets a public welcome, "👋 Welcome: @member made it through verification and unlocked the chat. Welcome!", with the time. It is posted in the chat of their primary language, in that language, or else in `welcome.channel`, in `settings.yml`'s `locale`, and it pings only that member. Only a verification counts: a member who rejoins gets the role back without onboarding and is not welcomed again, a verified member asked a step again is not welcomed, and a member whose onboarding began as an earlier member is welcomed only with `welcome.earlier-members: true`. The texts are `welcome.title` and `welcome.description` of `settings.yml` in `plugins/onboarding/messages/<locale>/`.
 
 The follow-up is the onboarding conversation's own [closing](../conversations/index.md): its `idle` is the deadline and its `remind` the reminders, so `close` of `conversations.yml` does not apply to it. The last reminder names the deadline when one follows.
 
@@ -47,4 +59,4 @@ end:
     - "Lies bitte die Regeln in <#123456789012345678>."
 ```
 
-`journey.yml` also holds the reminders, which Onboarding brings to its conversation as its own (`reminder.title`, `reminder.description`, and `reminder.last` with `{deadline}`). `settings.yml` in that folder holds the kick reason (`deadline.kick`).
+`journey.yml` also holds the reminders, which Onboarding brings to its conversation as its own (`reminder.title`, `reminder.description`, and `reminder.last` with `{deadline}`). `settings.yml` in that folder holds the kick reason (`deadline.kick`) and the welcome (`welcome.title`, `welcome.description` with `{member}`).

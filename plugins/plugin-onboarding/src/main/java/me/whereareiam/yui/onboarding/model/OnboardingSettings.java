@@ -3,19 +3,23 @@ package me.whereareiam.yui.onboarding.model;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
+import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
+import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * {@code plugins/onboarding/settings.yml}: when onboarding starts, what happens to the members who were there before and
- * never finished, how a member who stops answering is followed up, and the role a verified member holds. Yui reads
+ * never finished, how a member who stops answering is followed up, the role a verified member holds, and where a newly
+ * verified member is welcomed. Yui reads
  * the file through the constructors marked {@code @JsonCreator}; the constructors without parameters hold the defaults.
  *
  * <pre>{@code
@@ -30,6 +34,11 @@ import java.util.List;
  *     after: 1d
  *     action: kick
  * verified-role: verified
+ * welcome:
+ *   channel: chat
+ *   languages:
+ *     de: chat-de
+ *     ru: chat-ru
  * }</pre>
  */
 @Getter
@@ -54,8 +63,13 @@ public class OnboardingSettings {
 	@JsonProperty("verified-role")
 	private final @Nullable RoleRef verifiedRole;
 
+	/**
+	 * Where a member who finished onboarding is welcomed in public.
+	 */
+	private final @NotNull Welcome welcome;
+
 	public OnboardingSettings() {
-		this(new Triggers(), EarlierMembers.ASK_ONCE, new FollowUp(), null);
+		this(new Triggers(), EarlierMembers.ASK_ONCE, new FollowUp(), null, new Welcome());
 	}
 
 	@JsonCreator
@@ -63,12 +77,14 @@ public class OnboardingSettings {
 			@JsonProperty("triggers") @NotNull Triggers triggers,
 			@JsonProperty("earlier-members") @NotNull EarlierMembers earlierMembers,
 			@JsonProperty("follow-up") @NotNull FollowUp followUp,
-			@JsonProperty("verified-role") @Nullable RoleRef verifiedRole
+			@JsonProperty("verified-role") @Nullable RoleRef verifiedRole,
+			@JsonProperty("welcome") @NotNull Welcome welcome
 	) {
 		this.triggers = triggers;
 		this.earlierMembers = earlierMembers;
 		this.followUp = followUp;
 		this.verifiedRole = verifiedRole;
+		this.welcome = welcome;
 	}
 
 	/**
@@ -151,6 +167,45 @@ public class OnboardingSettings {
 			this.enabled = enabled;
 			this.after = after;
 			this.action = action;
+		}
+	}
+
+	/**
+	 * Where a member who finished onboarding is welcomed: in the channel of their primary language, else in
+	 * {@code channel}; with neither, nowhere. A member whose onboarding began as one of an earlier member is welcomed only
+	 * with {@code earlier-members}.
+	 */
+	@Getter
+	public static class Welcome {
+		/**
+		 * The channel of members whose language has none of its own, an Atlas name or an id.
+		 */
+		private final @Nullable ChannelRef channel;
+
+		/**
+		 * The channel of each language's members, by Discord locale.
+		 */
+		private final @NotNull Map<DiscordLocale, ChannelRef> languages;
+
+		/**
+		 * Whether a member whose onboarding began as one of an earlier member is welcomed too.
+		 */
+		@JsonProperty("earlier-members")
+		private final boolean earlierMembers;
+
+		public Welcome() {
+			this(null, Map.of(), false);
+		}
+
+		@JsonCreator
+		public Welcome(
+				@JsonProperty("channel") @Nullable ChannelRef channel,
+				@JsonProperty("languages") @NotNull Map<DiscordLocale, ChannelRef> languages,
+				@JsonProperty("earlier-members") boolean earlierMembers
+		) {
+			this.channel = channel;
+			this.languages = Map.copyOf(languages);
+			this.earlierMembers = earlierMembers;
 		}
 	}
 }

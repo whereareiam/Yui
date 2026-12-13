@@ -26,6 +26,7 @@ import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.requests.restaction.CacheRestAction;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
 import java.util.List;
@@ -53,6 +54,9 @@ public final class OnboardingTestbed {
 	private final OnboardingJourneys journeys;
 	private final AskedSteps askedSteps = new AskedSteps(new Asked(), Clock.systemUTC());
 	private final User user = mock(User.class);
+	private final Guild guild = mock(Guild.class);
+	private final InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
+	private final VerifiedMembers verified;
 	private final DefaultOnboardingService service;
 
 	/**
@@ -60,9 +64,18 @@ public final class OnboardingTestbed {
 	 * @param channel    where every conversation is held
 	 */
 	public OnboardingTestbed(OnboardingSettings onboarding, MessageChannel channel) {
-		VerifiedMembers verified = new VerifiedMembers(members, facts, provider(onboarding), event -> {}, Clock.systemUTC());
+		this(onboarding, channel, event -> {
+		});
+	}
+
+	/**
+	 * @param onboarding Onboarding's settings
+	 * @param channel    where every conversation is held
+	 * @param events     where the verification of a member is published
+	 */
+	public OnboardingTestbed(OnboardingSettings onboarding, MessageChannel channel, ApplicationEventPublisher events) {
+		verified = new VerifiedMembers(members, facts, provider(onboarding), events, Clock.systemUTC());
 		HomeGuild home = home();
-		InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
 		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());
 		conversations = new InMemoryConversationService(channel);
 		journeys = new OnboardingJourneys(journeyService, conversations, fluctlights, provider(onboarding), new KeyTextService(),
@@ -95,7 +108,6 @@ public final class OnboardingTestbed {
 
 		CacheRestAction<Member> retrieval = mock(CacheRestAction.class);
 		when(retrieval.submit()).thenReturn(CompletableFuture.completedFuture(member));
-		Guild guild = mock(Guild.class);
 		when(guild.retrieveMemberById(MEMBER)).thenReturn(retrieval);
 
 		return new FixedHomeGuild(guild);
@@ -110,8 +122,11 @@ public final class OnboardingTestbed {
 		}
 	}
 
-	private static final class Asked extends InMemoryRepository<AskedStepEntity, AskedStepEntity.Key> implements AskedStepRepository {
-		private Asked() {
+	/**
+	 * {@code onboarding_asked_steps} in memory.
+	 */
+	static final class Asked extends InMemoryRepository<AskedStepEntity, AskedStepEntity.Key> implements AskedStepRepository {
+		Asked() {
 			super(step -> new AskedStepEntity.Key(step.getUserId(), step.getStep()));
 		}
 
