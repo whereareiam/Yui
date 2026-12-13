@@ -33,6 +33,17 @@ public interface RequirementChecks {
 	@NotNull CompletableFuture<Verdict> check(@NotNull DeferredPlace place, @NotNull Member member);
 
 	/**
+	 * Checks a member known only by their user id, such as one whose fact changed, the actor alone. A user who is not in
+	 * Yui's guild is checked without a membership.
+	 *
+	 * @param place  requirements bound with {@link PermissionParts#ACTOR}
+	 * @param member the member's user id
+	 * @return the verdict; fails when Yui is not in its guild, Discord does not know the user, or could not say whether
+	 * they are a member
+	 */
+	@NotNull CompletableFuture<Verdict> check(@NotNull DeferredPlace place, long member);
+
+	/**
 	 * Checks the author of a message, the actor alone, wherever it was written.
 	 *
 	 * @param place   requirements bound with {@link PermissionParts#ACTOR}

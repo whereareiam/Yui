@@ -78,4 +78,4 @@ checks.check(place, event).thenAccept(verdict -> {
 });
 ```
 
-`check` takes a member (the actor alone), a message (its author) or an interaction (the actor and the interaction), and completes once the conditions answered, without waiting on Discord; never `join()` it on a thread of JDA's.
+`check` takes a member or only their user id, such as of one whose fact changed (the actor alone; a user who is not in Yui's guild is checked without a membership), a message (its author) or an interaction (the actor and the interaction), and completes once the conditions answered, without waiting on Discord; never `join()` it on a thread of JDA's.

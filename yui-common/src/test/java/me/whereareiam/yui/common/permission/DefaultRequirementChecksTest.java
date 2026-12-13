@@ -7,12 +7,14 @@ import me.whereareiam.yui.api.permission.Actor;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
+import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
+import net.dv8tion.jda.api.requests.restaction.CacheRestAction;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,6 +70,33 @@ class DefaultRequirementChecksTest {
 		assertEquals(Optional.of(member), actor.member());
 		assertEquals(DiscordLocale.GERMAN, actor.getFluctlight().getPrimaryLanguage());
 		assertFalse(situation.has(PermissionParts.INTERACTION));
+	}
+
+	@Test
+	void aMemberKnownByTheirId_IsTheActorAlone() {
+		when(guild.getMemberById(USER)).thenReturn(member);
+
+		checks.check(place, USER).join();
+
+		Actor actor = place.checked.getFirst().get(PermissionParts.ACTOR);
+		assertSame(user, actor.getUser());
+		assertEquals(Optional.of(member), actor.member());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void anIdDiscordsCacheDoesNotHold_IsAskedOfDiscord() {
+		JDA jda = mock(JDA.class);
+		CacheRestAction<User> retrieved = mock(CacheRestAction.class);
+		when(retrieved.submit()).thenReturn(CompletableFuture.completedFuture(user));
+		when(jda.retrieveUserById(USER)).thenReturn(retrieved);
+		when(guild.getJDA()).thenReturn(jda);
+
+		checks.check(place, USER).join();
+
+		Actor actor = place.checked.getFirst().get(PermissionParts.ACTOR);
+		assertSame(user, actor.getUser());
+		assertEquals(Optional.of(member), actor.member());
 	}
 
 	@Test
