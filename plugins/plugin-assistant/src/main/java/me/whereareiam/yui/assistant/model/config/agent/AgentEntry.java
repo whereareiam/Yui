@@ -56,6 +56,12 @@ public class AgentEntry {
 	private @NotNull String instructions = "";
 	private int history = 30;
 
+	/**
+	 * How old an earlier message may be for it to read it, beside {@code history}, its count; without it, any age.
+	 */
+	@JsonProperty("history-age")
+	private @Nullable Duration historyAge;
+
 	@JsonProperty("tool-rounds")
 	private int toolRounds = 6;
 

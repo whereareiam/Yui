@@ -64,6 +64,7 @@ public final class ParleyMapping {
 				.chain(entry.getChain())
 				.instructions(instructions)
 				.historyLimit(entry.getHistory())
+				.historyAge(entry.getHistoryAge() == null ? null : Duration.ofSeconds(entry.getHistoryAge().getSeconds()))
 				.toolRounds(entry.getToolRounds())
 				.maxReply(entry.getMaxReply())
 				.build();

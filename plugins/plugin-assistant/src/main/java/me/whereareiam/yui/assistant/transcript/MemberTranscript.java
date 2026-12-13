@@ -11,7 +11,6 @@ import me.whereareiam.yui.assistant.repository.TurnRepository;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Limit;
 
-import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 
@@ -23,7 +22,6 @@ import java.util.Objects;
 public final class MemberTranscript implements Transcript {
 	private final @NotNull TurnRepository repository;
 	private final @NotNull String agent;
-	private final @NotNull Clock clock;
 
 	@Override
 	public @NotNull List<Utterance> recent(@NotNull Exchange exchange, int limit) {
@@ -35,12 +33,13 @@ public final class MemberTranscript implements Transcript {
 
 	@Override
 	public void record(@NotNull ChatScope scope, @NotNull Utterance utterance) {
-		repository.save(new TurnEntity(agent, scope.getId(), utterance, clock.instant()));
+		repository.save(new TurnEntity(agent, scope.getId(), utterance));
 	}
 
 	private static Utterance utterance(TurnEntity turn) {
 		Speaker speaker = new Speaker(Objects.requireNonNull(turn.getMemberId()), Objects.requireNonNull(turn.getSpeaker()));
+		String text = Objects.requireNonNull(turn.getText());
 
-		return new Utterance(speaker, Objects.requireNonNull(turn.getText()), turn.isFromAgent());
+		return new Utterance(speaker, text, turn.isFromAgent(), Objects.requireNonNull(turn.getWrittenAt()));
 	}
 }

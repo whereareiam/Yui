@@ -53,10 +53,9 @@ public class TurnEntity {
 	/**
 	 * @param agent     the agent's name
 	 * @param memberId  the member whose history it is
-	 * @param utterance what was written and by whom; its text is cut to {@link #TEXT_LENGTH}
-	 * @param writtenAt when
+	 * @param utterance what was written, by whom and when; its text is cut to {@link #TEXT_LENGTH}
 	 */
-	public TurnEntity(@NotNull String agent, @NotNull String memberId, @NotNull Utterance utterance, @NotNull Instant writtenAt) {
+	public TurnEntity(@NotNull String agent, @NotNull String memberId, @NotNull Utterance utterance) {
 		String written = utterance.getText();
 
 		this.agent = agent;
@@ -64,6 +63,6 @@ public class TurnEntity {
 		this.fromAgent = utterance.isFromAgent();
 		this.speaker = utterance.getSpeaker().getName();
 		this.text = written.length() > TEXT_LENGTH ? written.substring(0, TEXT_LENGTH) : written;
-		this.writtenAt = writtenAt;
+		this.writtenAt = utterance.getAt();
 	}
 }

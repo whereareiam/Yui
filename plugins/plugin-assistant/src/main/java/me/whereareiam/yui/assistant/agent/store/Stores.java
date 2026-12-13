@@ -13,8 +13,6 @@ import net.dv8tion.jda.api.JDA;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
-import java.time.Clock;
-
 /**
  * Where an agent keeps what lasts: its standing and notes in the database, and its history read from Discord or, for
  * scope {@code member}, kept in the database.
@@ -26,7 +24,6 @@ public class Stores {
 	private final @NotNull NoteRepository notes;
 	private final @NotNull TurnRepository turns;
 	private final @NotNull JDA jda;
-	private final @NotNull Clock clock;
 
 	/**
 	 * An agent's standing.
@@ -56,6 +53,6 @@ public class Stores {
 	 * @return its transcript
 	 */
 	public @NotNull Transcript transcript(@NotNull String agent, boolean member) {
-		return member ? new MemberTranscript(turns, agent, clock) : new DiscordTranscript(jda);
+		return member ? new MemberTranscript(turns, agent) : new DiscordTranscript(jda);
 	}
 }
