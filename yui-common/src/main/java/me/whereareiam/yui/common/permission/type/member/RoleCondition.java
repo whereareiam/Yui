@@ -9,20 +9,24 @@ import me.whereareiam.conditia.result.Outcome;
 import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.permission.Actor;
+import me.whereareiam.yui.api.permission.RoleBackedCondition;
 import net.dv8tion.jda.api.entities.Role;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
  * {@code role: staff}: the actor holds every listed role, each an Atlas name or an id; a name that stands for several
- * roles holds with any of them.
+ * roles holds with any of them. A condition of one role is its own role's to stand for; several roles must all be held,
+ * which no single role stands for.
  */
 @Component
 @RequiredArgsConstructor
-public final class RoleCondition implements ConditionType.Single<Actor, RoleCondition.Settings> {
+public final class RoleCondition implements ConditionType.Single<Actor, RoleCondition.Settings>,
+		RoleBackedCondition<RoleCondition.Settings> {
 	private final @NotNull Atlas atlas;
 
 	/**
@@ -62,5 +66,10 @@ public final class RoleCondition implements ConditionType.Single<Actor, RoleCond
 				.map(member -> member.getRoles().stream().map(Role::getIdLong).collect(Collectors.toSet()))
 				.map(held -> settings.getRoles().stream().allMatch(role -> atlas.ids(role).stream().anyMatch(held::contains)))
 				.orElse(false));
+	}
+
+	@Override
+	public @NotNull Optional<List<RoleRef>> roles(@NotNull Settings settings) {
+		return settings.getRoles().size() == 1 ? Optional.of(settings.getRoles()) : Optional.empty();
 	}
 }

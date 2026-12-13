@@ -8,7 +8,7 @@ import java.util.Set;
 /**
  * Keeps what Yui made and wrote for {@code channels/} and the channels plugins keep: which Discord channel each
  * declared key is, so Yui deletes only channels it made and finds a channel again after a restart, and which members'
- * permission overwrites it wrote, so it takes back only its own.
+ * and roles' permission overwrites it wrote, so it takes back only its own.
  */
 public interface AuthorityPersistence {
 	/**
@@ -48,7 +48,25 @@ public interface AuthorityPersistence {
 	void forgetOverwrites(long channel, @NotNull Set<Long> members);
 
 	/**
-	 * Forgets every overwrite Yui wrote on a channel, once it is deleted or let go.
+	 * @param channel a channel, by id
+	 * @return the roles whose overwrite on it Yui wrote
+	 */
+	@NotNull Set<Long> roleOverwrites(long channel);
+
+	/**
+	 * @param channel a channel, by id
+	 * @param roles   roles whose overwrite on it Yui wrote now
+	 */
+	void wroteRoleOverwrites(long channel, @NotNull Set<Long> roles);
+
+	/**
+	 * @param channel a channel, by id
+	 * @param roles   roles whose overwrite on it Yui removed, or let go
+	 */
+	void forgetRoleOverwrites(long channel, @NotNull Set<Long> roles);
+
+	/**
+	 * Forgets every overwrite Yui wrote on a channel, of members and of roles, once it is deleted or let go.
 	 *
 	 * @param channel the channel, by id
 	 */

@@ -1,10 +1,12 @@
 package me.whereareiam.yui.adapter.database.adapter;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.adapter.database.entity.AuthorityChannelEntity;
-import me.whereareiam.yui.adapter.database.entity.AuthorityOverwriteEntity;
-import me.whereareiam.yui.adapter.database.repository.AuthorityChannelRepository;
-import me.whereareiam.yui.adapter.database.repository.AuthorityOverwriteRepository;
+import me.whereareiam.yui.adapter.database.entity.authority.AuthorityChannelEntity;
+import me.whereareiam.yui.adapter.database.entity.authority.AuthorityOverwriteEntity;
+import me.whereareiam.yui.adapter.database.entity.authority.AuthorityRoleOverwriteEntity;
+import me.whereareiam.yui.adapter.database.repository.authority.AuthorityChannelRepository;
+import me.whereareiam.yui.adapter.database.repository.authority.AuthorityOverwriteRepository;
+import me.whereareiam.yui.adapter.database.repository.authority.AuthorityRoleOverwriteRepository;
 import me.whereareiam.yui.api.persistence.core.AuthorityPersistence;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
@@ -17,7 +19,7 @@ import java.util.stream.Collectors;
 
 /**
  * Keeps the channels Yui made in {@code yui_authority_channels} and the overwrites it wrote in
- * {@code yui_authority_overwrites}.
+ * {@code yui_authority_overwrites}, of members, and {@code yui_authority_role_overwrites}, of roles.
  */
 @Service
 @Transactional
@@ -25,6 +27,7 @@ import java.util.stream.Collectors;
 public class AuthorityPersistenceAdapter implements AuthorityPersistence {
 	private final @NotNull AuthorityChannelRepository channels;
 	private final @NotNull AuthorityOverwriteRepository overwrites;
+	private final @NotNull AuthorityRoleOverwriteRepository roleOverwrites;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -61,8 +64,25 @@ public class AuthorityPersistenceAdapter implements AuthorityPersistence {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
+	public @NotNull Set<Long> roleOverwrites(long channel) {
+		return roleOverwrites.findByChannelId(channel).stream().map(AuthorityRoleOverwriteEntity::getRoleId).collect(Collectors.toSet());
+	}
+
+	@Override
+	public void wroteRoleOverwrites(long channel, @NotNull Set<Long> roles) {
+		roleOverwrites.saveAll(roles.stream().map(role -> new AuthorityRoleOverwriteEntity(channel, role)).toList());
+	}
+
+	@Override
+	public void forgetRoleOverwrites(long channel, @NotNull Set<Long> roles) {
+		roleOverwrites.deleteAllById(roles.stream().map(role -> new AuthorityRoleOverwriteEntity.Key(channel, role)).toList());
+	}
+
+	@Override
 	public void forgetChannelOverwrites(long channel) {
 		overwrites.deleteByChannelId(channel);
+		roleOverwrites.deleteByChannelId(channel);
 	}
 
 	@Override

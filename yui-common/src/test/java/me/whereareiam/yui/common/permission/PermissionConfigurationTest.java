@@ -15,6 +15,7 @@ import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import me.whereareiam.yui.common.config.template.AudiencesTemplate;
 import me.whereareiam.yui.common.permission.type.interaction.ChannelTypeCondition;
 import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
@@ -58,8 +59,8 @@ class PermissionConfigurationTest {
 	void setUp() {
 		configura = ConfiguraConfiguration.build(ConfigurationType.YAML, () -> ATLAS);
 		conditions = new PermissionConfiguration().conditions(configura, List.of(
-				new PermissionCondition(), new RoleCondition(ATLAS), new LanguageCondition(), new ScopeCondition(),
-				new ChannelTypeCondition()
+				new PermissionCondition(), new RoleCondition(ATLAS), new LanguageCondition(new LanguagesProvider()),
+				new ScopeCondition(), new ChannelTypeCondition()
 		));
 		Audiences audiences = new AudiencesTemplate(configura).supply(new Audiences());
 		audiences.all().forEach(conditions::name);

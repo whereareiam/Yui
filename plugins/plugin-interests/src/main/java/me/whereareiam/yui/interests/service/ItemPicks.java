@@ -2,6 +2,7 @@ package me.whereareiam.yui.interests.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.fact.FactRole;
 import me.whereareiam.yui.api.fact.FactSource;
 import me.whereareiam.yui.api.fact.Facts;
@@ -20,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -59,6 +61,13 @@ public class ItemPicks implements FactSource {
 				.filter(item -> item.getValue().getRole() != null)
 				.map(item -> new FactRole(item.getValue().getRole(), active.contains(item.getKey()), item.getKey()))
 				.toList();
+	}
+
+	/**
+	 * @return the role of an item, empty when the item has none or no group offers it
+	 */
+	public @NotNull Optional<RoleRef> role(@NotNull String item) {
+		return groups.getObject().item(item).map(Item::getRole);
 	}
 
 	@Override

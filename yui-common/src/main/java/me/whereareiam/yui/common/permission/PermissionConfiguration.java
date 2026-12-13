@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import me.whereareiam.conditia.ConditionType;
 import me.whereareiam.conditia.Conditions;
+import me.whereareiam.conditia.SettingsReader;
 import me.whereareiam.conditia.adapter.configura.ConfiguraSettings;
 import me.whereareiam.conditia.common.ConditionsOptions;
 import me.whereareiam.conditia.common.DefaultConditions;
@@ -17,19 +18,25 @@ import java.util.Optional;
 /**
  * Yui's {@link Conditions}: every {@code requires:} is bound and checked through it. Core's condition types are
  * registered here, settings read with Yui's value types and enums in any case ({@code channel-type: text}), and
- * named lists are audiences ({@code audience: moderator}). Plugins register their types through their own scope.
+ * named lists are audiences ({@code audience: moderator}). Plugins register their types through their own scope. The
+ * settings reader is a bean of its own, so what reads a condition's settings outside Conditia reads them alike.
  */
 @Configuration
 public class PermissionConfiguration {
 	@Bean
 	public Conditions conditions(Configura configura, List<ConditionType<?>> types) {
 		Conditions conditions = new DefaultConditions(ConditionsOptions.builder()
-				.reader(new ConfiguraSettings(settingsMapper(configura)))
+				.reader(conditionSettings(configura))
 				.namedLists(Optional.of("audience"))
 				.build());
 		types.forEach(conditions::register);
 
 		return conditions;
+	}
+
+	@Bean
+	public SettingsReader conditionSettings(Configura configura) {
+		return new ConfiguraSettings(settingsMapper(configura));
 	}
 
 	@SuppressWarnings("deprecation")

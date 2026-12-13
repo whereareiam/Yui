@@ -3,7 +3,7 @@ title: Channels
 description: Declare your categories and channels in channels/, and let Yui make them, take over the ones you have and keep who may see each.
 ---
 
-Discord decides who sees a channel by role, and any one role is enough. "Speaks Russian **and** uses Socialismus" is two roles, so in Discord alone it cannot open a channel. In `channels/` you declare your categories and channels, and for each the `requires:` lists that let members in, the same lists [Permissions](../permissions/index.md) uses for commands. Yui makes the channels, or takes over the ones you already have, gives each member who passes a permission overwrite of their own, and checks again whenever something about a member changes.
+Discord decides who sees a channel by role, and any one role is enough. "Speaks Russian **and** uses Socialismus" is two roles, so in Discord alone it cannot open a channel. In `channels/` you declare your categories and channels, and for each the `requires:` lists that let members in, the same lists [Permissions](../permissions/index.md) uses for commands. Yui makes the channels, or takes over the ones you already have, lets in the members who pass, by the overwrite of a role where a role says the same as the entry and by a permission overwrite of their own where none does, and checks again whenever something about a member changes.
 
 ```yaml
 # channels/software/socialismus.yml
@@ -59,7 +59,7 @@ Every key is also an [Atlas](../atlas/index.md) name: a category's of a category
 
 ### Taking over a channel you have
 
-`id:` names an existing category or channel, by id or by a name of `atlas/`, for Yui to take over instead of making a new one. From then on Yui keeps it as declared: its name, topic, category and order. Where the channel has `access`, its role overwrites give way: Yui removes every role's overwrite but `@everyone`'s, and from then on only its access decides who sees it. Overwrites for single members stay. `id:` is read until Yui keeps the channel; afterwards Yui knows it by its key.
+`id:` names an existing category or channel, by id or by a name of `atlas/`, for Yui to take over instead of making a new one. From then on Yui keeps it as declared: its name, topic, category and order. Where the channel has `access`, its role overwrites give way: Yui removes every role's overwrite but `@everyone`'s, and from then on only its access decides who sees it, through the overwrites Yui writes for members and for the roles that stand for its entries. Overwrites for single members stay. `id:` is read until Yui keeps the channel; afterwards Yui knows it by its key.
 
 A channel's `type` is `text` (the default), `announcement`, `forum`, `voice` or `stage`. Discord cannot change a channel's type: a new type makes a new channel, and the old one waits for confirmation to be deleted.
 
@@ -93,20 +93,45 @@ Yui keeps each channel's name, topic and category as declared, the categories in
 
 An entry without `requires:` is for everyone: it becomes the channel's `@everyone` overwrite instead of one overwrite per member, such as `- level: read` for a channel everyone may read and only some may write in. A deny entry still reaches the members it names, since a member's overwrite wins over `@everyone`'s.
 
-A channel without `access` is kept with its category's entries. `access: []` leaves the channel's permissions to Discord, as does a category without entries. Where Yui keeps access and no entry is for everyone, `@everyone` cannot see the channel and only members who pass get an overwrite. No role is made, so nothing shows on members' profiles. Roles that follow facts, such as a language's role from `languages.yml`, stay as they are.
+A channel without `access` is kept with its category's entries. `access: []` leaves the channel's permissions to Discord, as does a category without entries. Where Yui keeps access and no entry is for everyone, `@everyone` cannot see the channel and only members who pass are let in. Yui makes no role, and never gives or takes one for a channel.
 
 A `requires:` list may name any condition about the member, Yui's and plugins': `language`, `role`, `permission`, `joined`, `onboarding:verified`, `interests:picked` and the rest. Conditions about where a command runs (`scope`, `channels`, `channel-type`) mean nothing here and stop Yui at startup, as an unknown condition does, naming the path.
 
+### Roles or members
+
+Where a role says the same as an entry, the entry becomes that role's overwrite instead of one overwrite per member. That is the case when the entry's `requires:` is a single condition that roles stand for:
+
+| Condition | The role that stands for it |
+| --- | --- |
+| `role: staff` | the role, or each role the Atlas name stands for; `role: [a, b]` asks for both, which no role says |
+| `language: [en-US, de, ru]` | the role of each language, from `languages.yml` |
+| `onboarding:verified: true` | `verified-role` of `onboarding.yml`; `false` has no role |
+| `interests:picked: [yui, templify]` | the role of each item |
+
+Every value must have a role, and the role must exist in Discord; otherwise the entry stays per member. A condition listing several values is one overwrite for each value's role, since Discord lets a member in by any role they hold. An entry of several conditions, such as `[ { language: ru }, { onboarding:verified: true } ]`, asks for all of them, which no role can say, so each member who passes gets an overwrite of their own, as does any member who passes a role's entry without holding its role. Members a role now lets in lose the overwrite Yui had written for them. An entry that denies what another role's entry allows also stays per member, because across roles Discord lets an allow win.
+
+```yaml
+access:
+  - level: read
+    requires: [ { language: [en-US, de, ru] } ]                    # three role overwrites
+  - level: write
+    requires: [ { language: ru }, { onboarding:verified: true } ]  # one overwrite per member who passes
+```
+
+A role's overwrite is the role's, not the member's: a member who holds the role is let in whether or not the fact is theirs, such as one given the role by hand. Yui takes over the overwrite of a role it needs, whoever wrote it, and takes it away once no entry needs the role any more. Overwrites of other roles stay as they are.
+
+Discord allows at most 100 overwrites on a channel, `@everyone`'s and Yui's own among them. When a check would leave a channel more than that, Yui changes nothing on it, keeps the access it has, and logs a warning that names the channel and the entries written per member. Make those entries ones a role stands for, or split the members over more channels.
+
 ## When Yui checks again
 
-Yui checks a member again when one of their facts changes (a language, being verified, a pick, a product), when they join, and when their roles change. It checks every member at startup, after `/yui reload`, and every `check-every` (default `1h`), which catches conditions that change with time, such as `joined: 7d`. When someone changes a kept channel's overwrites by hand, Yui puts back the ones it wrote and `@everyone`'s. Overwrites for roles, and for members Yui did not write, stay as they are. A member who leaves loses the overwrites Yui wrote for them.
+Yui checks a member again when one of their facts changes (a language, being verified, a pick, a product), when they join, and when their roles change. It checks every member at startup, after `/yui reload`, and every `check-every` (default `1h`), which catches conditions that change with time, such as `joined: 7d`. When someone changes a kept channel's overwrites by hand, Yui puts back the ones it wrote, of members and of roles, and `@everyone`'s. Overwrites of other roles, and of members Yui did not write, stay as they are. A member who leaves loses the overwrites Yui wrote for them.
 
 ## Confirmations
 
 Two kinds of change wait for an operator instead of happening at once:
 
 - deleting a category or channel Yui made or took over that left the files;
-- taking access from more members of one channel in one check than `mass-take` allows (default `10`). This guards against a file read wrong, or a plugin whose condition a channel names that has stopped: until it starts again, its condition lets nobody in.
+- taking access from more members of one channel in one check than `mass-take` allows (default `10`), counting the holders of a role whose overwrite would go and who would not be let in otherwise. This guards against a file read wrong, or a plugin whose condition a channel names that has stopped: until it starts again, its condition lets nobody in.
 
 When changes start waiting, Yui posts them in `authority.yml`'s `confirmations` channel, an Atlas name or an id, with a **Review** button. `/yui authority pending` opens the same review. It shows one change at a time: **Confirm** does it, **Decline** leaves it as it is and Yui stops keeping it, **Decide later** keeps it waiting. Who may decide is `confirmers`, a `requires:` list that defaults to operators. A change that is no longer wanted, such as a channel back in the files or a plugin started again, stops waiting by itself.
 
@@ -114,7 +139,7 @@ When changes start waiting, Yui posts them in `authority.yml`'s `confirmations` 
 | --- | --- | --- |
 | `confirmations` | none | Where waiting changes are posted, an Atlas name or an id; without it, only `/yui authority pending` lists them. |
 | `confirmers` | `- audience: operator` | Who may confirm or decline. |
-| `mass-take` | `10` | How many members may lose access to one channel in one check before it waits. |
+| `mass-take` | `10` | How many members may lose access to one channel in one check before it waits. A member whom a role now lets in does not count. |
 | `check-every` | `1h` | How often every member is checked again. |
 
 The settings are in `authority.yml`. The audit trail's `system` category gets `authority.channel-created`, `authority.channel-taken`, `authority.channel-deleted` and `authority.declined`.

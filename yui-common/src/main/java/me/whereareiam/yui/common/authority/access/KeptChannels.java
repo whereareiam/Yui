@@ -7,6 +7,7 @@ import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.conditia.exception.ConditionException;
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.permission.PermissionParts;
+import me.whereareiam.yui.common.authority.access.plan.Overwrite;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;

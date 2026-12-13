@@ -26,6 +26,7 @@ import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import me.whereareiam.yui.common.config.template.AudiencesTemplate;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
@@ -88,8 +89,8 @@ class DefaultActionServiceTest {
 	@BeforeEach
 	void setUp() {
 		Conditions conditions = new PermissionConfiguration().conditions(configura, List.of(
-				new PermissionCondition(), new RoleCondition(MappedAtlas.empty()), new LanguageCondition(), new ScopeCondition(),
-				new ChannelTypeCondition()
+				new PermissionCondition(), new RoleCondition(MappedAtlas.empty()), new LanguageCondition(new LanguagesProvider()),
+				new ScopeCondition(), new ChannelTypeCondition()
 		));
 		Audiences audiences = new AudiencesTemplate(configura).supply(new Audiences());
 		audiences.all().forEach(conditions::name);

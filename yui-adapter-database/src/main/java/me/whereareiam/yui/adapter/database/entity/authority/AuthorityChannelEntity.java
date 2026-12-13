@@ -1,4 +1,4 @@
-package me.whereareiam.yui.adapter.database.entity;
+package me.whereareiam.yui.adapter.database.entity.authority;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

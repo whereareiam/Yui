@@ -1,13 +1,17 @@
 package me.whereareiam.yui.common.authority.access;
 
 import me.whereareiam.conditia.Conditions;
+import me.whereareiam.conditia.SettingsReader;
 import me.whereareiam.conditia.exception.ConditionException;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.channels.AuthoritySettings;
+import me.whereareiam.yui.api.model.config.languages.Language;
+import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
@@ -17,9 +21,11 @@ import me.whereareiam.yui.common.authority.StoredAuthority;
 import me.whereareiam.yui.common.authority.pending.Pending;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import me.whereareiam.yui.common.config.template.AuthorityTemplate;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
+import me.whereareiam.yui.common.permission.RequirementRoles;
 import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
 import me.whereareiam.yui.common.scheduler.DefaultScheduler;
@@ -44,9 +50,12 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -63,8 +72,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Keeping a channel: its entries bound like any {@code requires:} list, and one check writing an overwrite for each
- * member who passes, keeping {@code @everyone} out and Yui in; a private thread gets its members instead; and a
- * member's level is the highest of the entries that let them in.
+ * member who passes, or for each role that stands for an entry, keeping {@code @everyone} out and Yui in; a private
+ * thread gets its members instead; and a member's level is the highest of the entries that let them in.
  */
 class DefaultChannelAccessTest {
 	private static final long GUILD = 1L;
@@ -73,6 +82,7 @@ class DefaultChannelAccessTest {
 	private static final long SELF = 100L;
 	private static final long ANNA = 7L;
 	private static final long BORIS = 8L;
+	private static final long RUSSIAN = 300L;
 
 	private Configura configura;
 	private StoredAuthority stored;
@@ -84,6 +94,7 @@ class DefaultChannelAccessTest {
 	private TextChannel channel;
 	private TextChannelManager manager;
 	private Role everyone;
+	private final Map<DiscordLocale, Language> languages = new LinkedHashMap<>();
 	private Conditions conditions;
 	private DefaultChannelAccess access;
 
@@ -91,7 +102,13 @@ class DefaultChannelAccessTest {
 	@SuppressWarnings("unchecked")
 	void setUp() {
 		configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
-		conditions = new PermissionConfiguration().conditions(configura, List.of(new LanguageCondition(), new ScopeCondition()));
+		LanguagesProvider listed = new LanguagesProvider() {
+			@Override
+			protected Languages load() {
+				return new Languages(languages);
+			}
+		};
+		conditions = new PermissionConfiguration().conditions(configura, List.of(new LanguageCondition(listed), new ScopeCondition()));
 		stored = new StoredAuthority();
 		pending = new PendingQueue(event -> {});
 		scheduler = DefaultScheduler.start(Clock.systemUTC());
@@ -143,7 +160,7 @@ class DefaultChannelAccessTest {
 	void aMemberWhoNoLongerPasses_LosesTheOverwriteYuiWrote() throws IOException {
 		stored.wroteOverwrites(CHANNEL, Set.of(BORIS));
 		PermissionOverride boris = override(BORIS, AccessLevel.WRITE.getPermissions());
-		when(channel.getMemberPermissionOverrides()).thenReturn(List.of(boris));
+		overwrites(boris);
 
 		access.keep(CHANNEL, "channels.channels.s-help-ru.access", List.of(entry(AccessLevel.WRITE, "- language: ru")));
 		settle();
@@ -158,13 +175,13 @@ class DefaultChannelAccessTest {
 		strict.setMassTake(0);
 		stored.wroteOverwrites(CHANNEL, Set.of(BORIS));
 		PermissionOverride boris = override(BORIS, AccessLevel.WRITE.getPermissions());
-		when(channel.getMemberPermissionOverrides()).thenReturn(List.of(boris));
+		overwrites(boris);
 
 		access(strict).keep(CHANNEL, "channels.channels.s-help-ru.access", List.of(entry(AccessLevel.WRITE, "- language: ru")));
 		settle();
 
 		verify(manager, never()).removePermissionOverride(anyLong());
-		assertEquals(List.of(new Pending.Take(CHANNEL, "s-help-ru", Set.of(BORIS))), pending.waiting());
+		assertEquals(List.of(new Pending.Take(CHANNEL, "s-help-ru", Set.of(BORIS), Set.of())), pending.waiting());
 		assertTrue(stored.overwrites(CHANNEL).contains(BORIS));
 	}
 
@@ -187,13 +204,71 @@ class DefaultChannelAccessTest {
 		strict.setMassTake(0);
 		stored.wroteOverwrites(CHANNEL, Set.of(BORIS));
 		PermissionOverride boris = override(BORIS, AccessLevel.WRITE.getPermissions());
-		when(channel.getMemberPermissionOverrides()).thenReturn(List.of(boris));
+		overwrites(boris);
 
 		access(strict).keep(CHANNEL, "rooms:rooms.10.access", List.of(entry(AccessLevel.WRITE, "- language: ru")), AccessChange.CHOSEN);
 		settle();
 
 		verify(manager).removePermissionOverride(BORIS);
 		assertTrue(pending.waiting().isEmpty());
+	}
+
+	@Test
+	void anEntryARoleStandsFor_IsTheRolesOverwriteAndTakesTheMembersItCovers() throws IOException {
+		Role russian = russianRole();
+		Member anna = guild.getMemberById(ANNA);
+		when(anna.getRoles()).thenReturn(List.of(russian));
+		stored.wroteOverwrites(CHANNEL, Set.of(ANNA));
+		PermissionOverride own = override(ANNA, AccessLevel.WRITE.getPermissions());
+		overwrites(own);
+
+		access.keep(CHANNEL, "channels.channels.s-help-ru.access", List.of(entry(AccessLevel.WRITE, "- language: ru")));
+		settle();
+
+		verify(manager).putRolePermissionOverride(RUSSIAN, AccessLevel.WRITE.getPermissions(), Set.of());
+		verify(manager).removePermissionOverride(ANNA);
+		assertEquals(Set.of(RUSSIAN), stored.roleOverwrites(CHANNEL));
+		assertEquals(Set.of(), stored.overwrites(CHANNEL));
+		assertTrue(pending.waiting().isEmpty());
+	}
+
+	@Test
+	void aMemberWhoPassesWithoutTheRole_KeepsAnOverwriteOfTheirOwn() throws IOException {
+		russianRole();
+
+		access.keep(CHANNEL, "channels.channels.s-help-ru.access", List.of(entry(AccessLevel.WRITE, "- language: ru")));
+		settle();
+
+		verify(manager).putRolePermissionOverride(RUSSIAN, AccessLevel.WRITE.getPermissions(), Set.of());
+		verify(manager).putMemberPermissionOverride(eq(ANNA), eq(AccessLevel.WRITE.getPermissions()), eq(Set.of()));
+	}
+
+	@Test
+	void anEntryOfTwoConditions_StaysPerMember() throws IOException {
+		Role russian = russianRole();
+		when(guild.getMemberById(ANNA).getRoles()).thenReturn(List.of(russian));
+
+		access.keep(CHANNEL, "channels.channels.s-help-ru.access",
+				List.of(entry(AccessLevel.WRITE, "- language: ru\n- language: [ru, de]")));
+		settle();
+
+		verify(manager, never()).putRolePermissionOverride(eq(RUSSIAN), anyCollection(), anyCollection());
+		verify(manager).putMemberPermissionOverride(eq(ANNA), eq(AccessLevel.WRITE.getPermissions()), eq(Set.of()));
+	}
+
+	@Test
+	void aChannelThatWouldPassDiscordsLimit_StaysAsItIs() throws IOException {
+		List<PermissionOverride> full = LongStream.range(1000, 1099)
+				.mapToObj(id -> override(id, Set.of(Permission.VIEW_CHANNEL)))
+				.toList();
+		when(channel.getPermissionOverrides()).thenReturn(full);
+
+		access.keep(CHANNEL, "channels.channels.s-help-ru.access", List.of(entry(AccessLevel.WRITE, "- language: ru")));
+		settle();
+
+		verify(manager, never()).putMemberPermissionOverride(anyLong(), anyCollection(), anyCollection());
+		verify(manager, never()).putRolePermissionOverride(anyLong(), anyCollection(), anyCollection());
+		assertTrue(stored.overwrites(CHANNEL).isEmpty());
 	}
 
 	@Test
@@ -278,9 +353,24 @@ class DefaultChannelAccessTest {
 		AccessWriter writer = new AccessWriter(stored, pending);
 		FixedHomeGuild home = new FixedHomeGuild(guild);
 		DefaultRequirementChecks requirements = new DefaultRequirementChecks(home, fluctlights);
-		AccessChecks checks = new AccessChecks(home, new FixedAuthority(file), requirements, kept, writer, worker);
+		SettingsReader settings = new PermissionConfiguration().conditionSettings(configura);
+		RequirementRoles roles = new RequirementRoles(conditions, settings, MappedAtlas.empty());
+		ChannelState state = new ChannelState(roles, writer);
+		AccessChecks checks = new AccessChecks(home, new FixedAuthority(file), requirements, kept, state, writer, worker);
 
 		return new DefaultChannelAccess(kept, checks, writer, worker);
+	}
+
+	// Russian has a role, which the guild has.
+	private Role russianRole() {
+		Language russian = new Language();
+		russian.setRole(RoleRef.of(String.valueOf(RUSSIAN)));
+		languages.put(DiscordLocale.RUSSIAN, russian);
+		Role role = mock(Role.class);
+		when(role.getIdLong()).thenReturn(RUSSIAN);
+		when(guild.getRoleById(RUSSIAN)).thenReturn(role);
+
+		return role;
 	}
 
 	private void settle() {
@@ -300,6 +390,12 @@ class DefaultChannelAccessTest {
 		when(member.getGuild()).thenReturn(guild);
 		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(language).build());
 		return member;
+	}
+
+	// The channel's overwrites, all of members.
+	private void overwrites(PermissionOverride... overrides) {
+		when(channel.getMemberPermissionOverrides()).thenReturn(List.of(overrides));
+		when(channel.getPermissionOverrides()).thenReturn(List.of(overrides));
 	}
 
 	private static PermissionOverride override(long member, Set<Permission> allow) {

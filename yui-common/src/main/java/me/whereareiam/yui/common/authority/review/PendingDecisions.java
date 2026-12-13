@@ -63,7 +63,7 @@ class PendingDecisions {
 			}
 			case Pending.Take take -> {
 				if (decision == Decision.CONFIRM) access.confirmTake(take.getChannel(), take.getMembers());
-				else access.declineTake(take.getChannel(), take.getMembers());
+				else access.declineTake(take.getChannel(), take.getMembers(), take.getRoles());
 			}
 		}
 

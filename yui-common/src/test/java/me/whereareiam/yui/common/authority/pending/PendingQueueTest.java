@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PendingQueueTest {
 	private static final Pending.Deletion OLD_HELP =
 			new Pending.Deletion(new ChannelLayout.Leftover(DeclaredKey.channel("old-help"), 1L, "old-help"));
-	private static final Pending.Take SOCIALISMUS = new Pending.Take(2L, "s-help-ru", Set.of(7L, 8L));
+	private static final Pending.Take SOCIALISMUS = new Pending.Take(2L, "s-help-ru", Set.of(7L, 8L), Set.of());
 
 	private final List<PendingQueue.Started> announced = new ArrayList<>();
 	private PendingQueue queue;
@@ -64,7 +64,7 @@ class PendingQueueTest {
 	@Test
 	void aTakeThatChanged_IsNoLongerTheOneShown() {
 		queue.take(2L, SOCIALISMUS);
-		queue.take(2L, new Pending.Take(2L, "s-help-ru", Set.of(7L, 8L, 9L)));
+		queue.take(2L, new Pending.Take(2L, "s-help-ru", Set.of(7L, 8L, 9L), Set.of()));
 
 		assertFalse(queue.waits(SOCIALISMUS));
 	}
