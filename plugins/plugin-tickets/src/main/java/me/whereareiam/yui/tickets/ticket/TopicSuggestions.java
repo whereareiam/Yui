@@ -10,6 +10,7 @@ import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.permission.RequirementChecks;
 import me.whereareiam.yui.tickets.model.Topic;
 import me.whereareiam.yui.tickets.model.Topics;
+import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.interactions.Interaction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -21,11 +22,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 /**
  * Suggests a ticket's topic: the first topic, in the file's order, whose {@code suggest} holds for the member and where
- * they ask. Each list is bound once for the topics as read, and again when {@code /reload} reads other topics; an
- * unknown condition stops the plugin with the topic's path.
+ * they ask, with a command or a button or in a message to an agent of Assistant. Each list is bound once for the topics
+ * as read, and again when {@code /reload} reads other topics; an unknown condition stops the plugin with the topic's
+ * path.
  */
 @Component
 @RequiredArgsConstructor
@@ -47,8 +50,20 @@ public class TopicSuggestions {
 	 * @return the suggested topic's id, empty when none holds
 	 */
 	public @NotNull CompletableFuture<Optional<String>> suggest(@NotNull Interaction interaction) {
+		return suggest(place -> checks.check(place, interaction));
+	}
+
+	/**
+	 * @param message where the member asks, and who they are: its author
+	 * @return the suggested topic's id, empty when none holds
+	 */
+	public @NotNull CompletableFuture<Optional<String>> suggest(@NotNull Message message) {
+		return suggest(place -> checks.check(place, message));
+	}
+
+	private CompletableFuture<Optional<String>> suggest(Function<DeferredPlace, CompletableFuture<Verdict>> check) {
 		List<Map.Entry<String, CompletableFuture<Verdict>>> checked = places().entrySet().stream()
-				.map(place -> Map.entry(place.getKey(), checks.check(place.getValue(), interaction)))
+				.map(place -> Map.entry(place.getKey(), check.apply(place.getValue())))
 				.toList();
 
 		return CompletableFuture.allOf(checked.stream().map(Map.Entry::getValue).toArray(CompletableFuture[]::new))
@@ -74,7 +89,7 @@ public class TopicSuggestions {
 				if (!topic.getValue().isSuggested()) continue;
 
 				places.put(topic.getKey(), conditions.deferredPlace("topics.yml at " + topic.getKey() + ".suggest",
-						topic.getValue().getSuggest(), PermissionParts.ACTOR, PermissionParts.INTERACTION));
+						topic.getValue().getSuggest(), PermissionParts.ACTOR, PermissionParts.LOCATION));
 			}
 		} catch (ConditionException exception) {
 			places.values().forEach(DeferredPlace::close);

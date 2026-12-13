@@ -37,7 +37,7 @@ class ConditionsPartTest {
 			Requirements requires = configura.mapper().readValue("- audience: onboarding:staff", Requirements.class);
 
 			assertDoesNotThrow(
-					() -> conditions.deferredPlace("test.requires", requires, PermissionParts.ACTOR, PermissionParts.INTERACTION)
+					() -> conditions.deferredPlace("test.requires", requires, PermissionParts.ACTOR, PermissionParts.LOCATION)
 			);
 		}
 	}

@@ -1,11 +1,13 @@
 package me.whereareiam.yui.api.conversation;
 
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
+import me.whereareiam.yui.api.exception.ConversationRefusedException;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,14 +20,15 @@ import java.util.function.Function;
  * Conversations without Discord: each opens on the channel the test gives, as an {@link InMemoryVoiceConversation} when
  * the options name {@link ConversationType#VOICE} and as a thread otherwise, and stays open until it is closed or
  * nobody it is for is left in it. {@link #refuseOpening()} makes every later one fail to open, as when Discord refuses
- * the channel; {@link #reopen} holds a new thread the same way, and a thread's rename changes nothing. Nothing is kept
+ * the channel, and {@link #refuseOpening(ConversationRefusedException.Reason)} as when a limit of its purpose keeps it
+ * closed; {@link #reopen} holds a new thread the same way, and a thread's rename changes nothing. Nothing is kept
  * over a restart, so {@link #resume} takes up nothing, and nothing closes on its own, so closing on quiet or on standing
  * empty is not counted.
  */
 public final class InMemoryConversationService implements ConversationService {
 	private final MessageChannel channel;
 	private final List<InMemoryConversation> conversations = new ArrayList<>();
-	private boolean refusing;
+	private @Nullable RuntimeException refusal;
 
 	/**
 	 * @param channel the channel every conversation is held in
@@ -40,7 +43,7 @@ public final class InMemoryConversationService implements ConversationService {
 			@NotNull Map<Long, ConversationPart> people,
 			@NotNull ConversationOptions options
 	) {
-		if (refusing) return CompletableFuture.failedFuture(new IllegalStateException("No conversation opens"));
+		if (refusal != null) return CompletableFuture.failedFuture(refusal);
 
 		boolean voice = options.getVia() != null && options.getVia().contains(ConversationType.VOICE);
 		InMemoryConversation held = voice ? new InMemoryVoiceConversation(purpose, people, channel, options) : new Held(purpose, people);
@@ -64,7 +67,7 @@ public final class InMemoryConversationService implements ConversationService {
 			@NotNull Map<Long, ConversationPart> people,
 			@NotNull ConversationOptions options
 	) {
-		if (refusing) return CompletableFuture.failedFuture(new IllegalStateException("No conversation opens"));
+		if (refusal != null) return CompletableFuture.failedFuture(refusal);
 
 		Held held = new Held(purpose, people);
 		conversations.add(held);
@@ -100,7 +103,16 @@ public final class InMemoryConversationService implements ConversationService {
 	 * Makes every conversation opened from now on fail to open.
 	 */
 	public void refuseOpening() {
-		refusing = true;
+		refusal = new IllegalStateException("No conversation opens");
+	}
+
+	/**
+	 * Makes every conversation opened from now on refused, as when a limit of its purpose keeps it closed.
+	 *
+	 * @param reason the limit that keeps it closed
+	 */
+	public void refuseOpening(@NotNull ConversationRefusedException.Reason reason) {
+		refusal = new ConversationRefusedException(reason, "No conversation now: " + reason);
 	}
 
 	private final class Held extends InMemoryConversation implements ThreadConversation {

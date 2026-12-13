@@ -13,6 +13,7 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import net.dv8tion.jda.api.requests.restaction.CacheRestAction;
@@ -73,7 +74,7 @@ class DefaultRequirementChecksTest {
 		assertSame(user, actor.getUser());
 		assertEquals(Optional.of(member), actor.member());
 		assertEquals(DiscordLocale.GERMAN, actor.getFluctlight().getPrimaryLanguage());
-		assertFalse(situation.has(PermissionParts.INTERACTION));
+		assertFalse(situation.has(PermissionParts.LOCATION));
 	}
 
 	@Test
@@ -104,7 +105,7 @@ class DefaultRequirementChecksTest {
 	}
 
 	@Test
-	void anInteractionInADirectMessage_HasTheMembershipOfYuisGuild() {
+	void anInteractionInADirectMessage_HasTheMembershipOfYuisGuild_AndIsOutsideAServer() {
 		IReplyCallback interaction = mock(IReplyCallback.class);
 		when(interaction.getUser()).thenReturn(user);
 
@@ -112,7 +113,7 @@ class DefaultRequirementChecksTest {
 
 		Situation situation = place.checked.getFirst();
 		assertEquals(Optional.of(member), situation.get(PermissionParts.ACTOR).member());
-		assertSame(interaction, situation.get(PermissionParts.INTERACTION));
+		assertFalse(situation.get(PermissionParts.LOCATION).inServer());
 	}
 
 	@Test
@@ -131,14 +132,19 @@ class DefaultRequirementChecksTest {
 	}
 
 	@Test
-	void aMessageWithPartsOfTheCallers_HasThemBesideTheActor() {
+	void aMessageWithPartsOfTheCallers_HasThemBesideTheActorAndWhereItWasWritten() {
 		Message message = mock(Message.class);
+		MessageChannelUnion channel = mock(MessageChannelUnion.class);
 		when(message.getAuthor()).thenReturn(user);
+		when(message.isFromGuild()).thenReturn(true);
+		when(message.getChannel()).thenReturn(channel);
 
 		checks.check(place, message, situation -> situation.and(HEARD, "hello")).join();
 
 		Situation situation = place.checked.getFirst();
 		assertSame(user, situation.get(PermissionParts.ACTOR).getUser());
+		assertTrue(situation.get(PermissionParts.LOCATION).inServer());
+		assertEquals(Optional.of(channel), situation.get(PermissionParts.LOCATION).channel());
 		assertEquals("hello", situation.get(HEARD));
 	}
 

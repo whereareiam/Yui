@@ -1,6 +1,7 @@
 import me.whereareiam.toolkit.architecture.model.ArchitectureExtension
 
 plugins {
+    `java-test-fixtures`
     id("module-java")
     id("packaging-publication")
 }
@@ -15,3 +16,8 @@ extensions.configure<ArchitectureExtension> {
 dependencies {
     api(projects.yuiApi)
 }
+
+// The test fixtures are fakes of the API for the tests of Yui's own plugins' tools, not a part of what is published.
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }

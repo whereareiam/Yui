@@ -73,6 +73,8 @@ public class QuestionKind implements TicketKind {
 }
 ```
 
+An offering plugin the dependent can also do without is listed under `optionalDependencies` instead, and the beans of its type carry `@WithPlugin("tickets")`: they exist only while Tickets runs, and their classes, which use Tickets' API, are not loaded without it. See [Tools for Assistant's agents](../assistant-tools/index.md) for one.
+
 Only a plugin's own beans are collected, and only into the collections of the plugins it depends on directly. The offering plugin's own beans of the type, which its dependents also see, are not in its collection; a plugin depending on Faq brings nothing to Tickets unless it depends on Tickets too.
 
 A plugin never calls `register` or `unregister` on a collection: Yui does, as each dependent starts and stops. In Yui's own repository `verifyRegistration` refuses such a call outside a plugin part.

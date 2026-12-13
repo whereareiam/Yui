@@ -26,13 +26,15 @@ A command without `requires` is open to everyone. A command whose list comes dow
 | `language: [de, fr]` | the member speaks one of the languages, as primary or additional |
 | `joined: 7d` | the member joined the server at least that long ago |
 | `account: 30d` | the member's Discord account is at least that old |
-| `scope: guild` | the command runs in the server; `direct` in a direct message |
-| `channels: support` | the command runs in one of the listed channels |
-| `categories: socialismus` | the command runs in a channel of one of the listed categories; in a thread, its channel's category counts |
-| `channel-type: [text, thread]` | the command runs in a channel of one of the kinds |
+| `scope: guild` | the member acts in the server; `direct` in a direct message |
+| `channels: support` | the member acts in one of the listed channels |
+| `categories: socialismus` | the member acts in a channel of one of the listed categories; in a thread, its channel's category counts |
+| `channel-type: [text, thread]` | the member acts in a channel of one of the kinds |
 | `any: [ … ]` | at least one of the nested conditions holds |
 | `not: { … }` | the nested condition does not hold |
 | `audience: moderator` | the named list holds, see below |
+
+The last four are about where the member acts: where they use a command or a button, or, for an [Assistant](../assistant/index.md) agent's `triggers` and `behaviour` and a [ticket's](../tickets/index.md) suggested topic, where they write. A condition about the member alone, such as who may see a channel, has no place to check them against.
 
 Roles, users, channels and categories are [Atlas](../atlas/index.md) names or ids; a name Atlas does not know stops Yui at startup with its path.
 

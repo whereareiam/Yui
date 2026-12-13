@@ -35,10 +35,22 @@ class PluginToolsFeatureTest {
 		Tool tool = new PluginToolsFeature(List.of("tickets:open_ticket", "tickets:gone"), registry, context)
 				.contribute(EXCHANGE).getTools().getFirst();
 
-		assertEquals("open_ticket", tool.getSpecification().name());
+		assertEquals("tickets_open_ticket", tool.getSpecification().name());
 		assertEquals("Opened for helper: crash", tool.getAction().run(new TestArguments(Map.of("subject", "crash"))));
 		registry.unregister("tickets");
 		assertEquals(List.of(), new PluginToolsFeature(List.of("tickets:open_ticket"), registry, context).contribute(EXCHANGE).getTools());
+	}
+
+	@Test
+	void twoPluginsToolsOfOneName_AreToldApart() {
+		registry.register("tickets", List.of(new OpenTicket()));
+		registry.register("support", List.of(new OpenTicket()));
+
+		List<Tool> tools = new PluginToolsFeature(List.of("tickets:open_ticket", "support:open_ticket"), registry, context)
+				.contribute(EXCHANGE).getTools();
+
+		List<String> names = tools.stream().map(tool -> tool.getSpecification().name()).toList();
+		assertEquals(List.of("tickets_open_ticket", "support_open_ticket"), names);
 	}
 
 	@Test

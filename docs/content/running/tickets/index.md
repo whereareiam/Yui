@@ -27,6 +27,19 @@ socialismus-help:
         topic: socialismus
 ```
 
+### Opening through Assistant
+
+An agent of [Assistant](../assistant/index.md) that names `tickets:open` in its `tools` opens a ticket when a member needs a human, such as when its knowledge does not cover their question:
+
+```yaml
+# plugins/assistant/agents/server.yml
+helper:
+  mode: help
+  tools: [tickets:open]
+```
+
+The agent offers it, says about what, and opens it only once the member says yes. The ticket is always the member's own, the author of the message it answers, never someone else's: about the topic the agent names, or the topic suggested where the member wrote, with a description it writes from the conversation. It opens the way `/ticket` does, under the same thread parent and within `limit.open` and `limit.cooldown`; the agent tells the member where the ticket is, or why it did not open. Tickets works without Assistant; with it installed, it offers this tool. Assistant installed or switched on while Tickets runs offers it after `/yui plugin reload tickets`.
+
 ## Topics
 
 `plugins/tickets/topics.yml` names the topics, in the order they are offered and suggested:

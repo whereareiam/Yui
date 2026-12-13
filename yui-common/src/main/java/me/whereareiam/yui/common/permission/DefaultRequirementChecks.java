@@ -5,6 +5,7 @@ import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.conditia.model.Situation;
 import me.whereareiam.conditia.result.Verdict;
 import me.whereareiam.yui.api.permission.Actor;
+import me.whereareiam.yui.api.permission.Location;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.permission.RequirementChecks;
 import me.whereareiam.yui.api.service.FluctlightService;
@@ -27,8 +28,8 @@ import java.util.function.UnaryOperator;
 /**
  * Builds the actor of a check once for every caller: the user (asked of Discord without waiting when only their id is
  * known), their membership of Yui's guild (the one at hand when it is of Yui's guild, else Discord's cache, else asked
- * of Discord without waiting) and their fluctlight, then has the place check the situation, with the parts a caller
- * adds to it.
+ * of Discord without waiting) and their fluctlight, then has the place check the situation, with where they act, for
+ * a message or an interaction, and the parts a caller adds to it.
  */
 @Service
 @RequiredArgsConstructor
@@ -63,13 +64,14 @@ public class DefaultRequirementChecks implements RequirementChecks {
 		Member member = message.isFromGuild() ? message.getMember() : null;
 
 		return actor(message.getAuthor(), member)
-				.thenCompose(actor -> check(place, parts.apply(Situation.of(PermissionParts.ACTOR, actor))));
+				.thenCompose(actor -> check(place, parts.apply(Situation.of(PermissionParts.ACTOR, actor)
+						.and(PermissionParts.LOCATION, Location.of(message)))));
 	}
 
 	@Override
 	public @NotNull CompletableFuture<Verdict> check(@NotNull DeferredPlace place, @NotNull Interaction interaction) {
 		return actor(interaction.getUser(), interaction.getMember()).thenCompose(actor -> check(place,
-				Situation.of(PermissionParts.ACTOR, actor).and(PermissionParts.INTERACTION, interaction)));
+				Situation.of(PermissionParts.ACTOR, actor).and(PermissionParts.LOCATION, Location.of(interaction))));
 	}
 
 	private static CompletableFuture<Verdict> check(DeferredPlace place, Situation situation) {

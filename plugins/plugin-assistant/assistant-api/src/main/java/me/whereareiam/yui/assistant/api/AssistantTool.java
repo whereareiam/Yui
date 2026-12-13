@@ -9,11 +9,14 @@ import java.util.List;
 
 /**
  * A tool a plugin offers Assistant's agents, such as opening a ticket. An agent may call it once its entry in
- * an agent in {@code agents/} names it as {@code <plugin id>:<name>}.
+ * an agent in {@code agents/} names it as {@code <plugin id>:<name>}. A plugin that also runs without Assistant lists it
+ * under {@code optionalDependencies} and marks its tools {@code @WithPlugin("assistant")}.
  *
  * <pre>{@code
+ * @Component
+ * @WithPlugin("assistant")
  * public final class OpenTicketTool implements AssistantTool {
- *     public String name() { return "open_ticket"; }
+ *     public String name() { return "open"; }
  *     public String description() { return "Opens a ticket for the member, when they ask for staff help."; }
  *     public List<ToolParameter> parameters() { return List.of(ToolParameter.text("subject", "What it is about")); }
  *     public String run(ToolCall call) {
@@ -25,7 +28,8 @@ import java.util.List;
  */
 public interface AssistantTool {
 	/**
-	 * The tool's name, in lower case with underscores, unique within its plugin.
+	 * The tool's name, in lower case with underscores, unique within its plugin. Agents name it {@code <plugin id>:<name>},
+	 * and the model knows it as {@code <plugin id>_<name>}.
 	 *
 	 * @return the name
 	 */

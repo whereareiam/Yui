@@ -1,26 +1,26 @@
-package me.whereareiam.yui.common.permission.type.interaction;
+package me.whereareiam.yui.common.permission.type.location;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import me.whereareiam.conditia.ConditionType;
 import me.whereareiam.conditia.result.Outcome;
-import net.dv8tion.jda.api.interactions.Interaction;
+import me.whereareiam.yui.api.permission.Location;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 /**
- * {@code scope: guild}: the interaction happened in Yui's guild, or in a direct message ({@code direct}).
+ * {@code scope: guild}: the member acts in a server, or in a direct message ({@code direct}).
  */
 @Component
-public final class ScopeCondition implements ConditionType.Single<Interaction, ScopeCondition.Settings> {
+public final class ScopeCondition implements ConditionType.Single<Location, ScopeCondition.Settings> {
 	/**
 	 * The condition's settings, as Conditia reads them from its line.
 	 */
 	@Getter
 	public static final class Settings {
 		/**
-		 * Where the interaction has to happen.
+		 * Where the member has to act.
 		 */
 		private final @NotNull Scope scope;
 
@@ -31,7 +31,7 @@ public final class ScopeCondition implements ConditionType.Single<Interaction, S
 	}
 
 	/**
-	 * Where an interaction happens.
+	 * Where a member acts.
 	 */
 	public enum Scope {
 		GUILD,
@@ -44,8 +44,8 @@ public final class ScopeCondition implements ConditionType.Single<Interaction, S
 	}
 
 	@Override
-	public @NotNull Class<Interaction> subject() {
-		return Interaction.class;
+	public @NotNull Class<Location> subject() {
+		return Location.class;
 	}
 
 	@Override
@@ -54,7 +54,7 @@ public final class ScopeCondition implements ConditionType.Single<Interaction, S
 	}
 
 	@Override
-	public @NotNull Outcome holds(@NotNull Interaction subject, @NotNull Settings settings) {
-		return Outcome.when(settings.getScope() == (subject.isFromGuild() ? Scope.GUILD : Scope.DIRECT));
+	public @NotNull Outcome holds(@NotNull Location subject, @NotNull Settings settings) {
+		return Outcome.when(settings.getScope() == (subject.inServer() ? Scope.GUILD : Scope.DIRECT));
 	}
 }

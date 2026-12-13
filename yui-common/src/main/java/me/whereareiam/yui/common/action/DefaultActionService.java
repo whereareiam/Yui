@@ -95,7 +95,7 @@ public class DefaultActionService implements ActionService {
 			}
 
 			DeferredPlace requires = conditions.deferredPlace(binding.getPlace() + ".requires", control.getRequires(),
-					PermissionParts.ACTOR, PermissionParts.INTERACTION);
+					PermissionParts.ACTOR, PermissionParts.LOCATION);
 			binding.checked(requires);
 		} catch (ConditionException problem) {
 			IllegalArgumentException named = new IllegalArgumentException(problem.getMessage(), problem);

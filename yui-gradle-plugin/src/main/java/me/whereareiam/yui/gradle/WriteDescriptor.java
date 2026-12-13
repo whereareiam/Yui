@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Writes {@code yui-plugin.yml}, the descriptor Yui reads from a plugin's jar.
@@ -32,6 +33,9 @@ public abstract class WriteDescriptor extends DefaultTask {
 
 	@Input
 	public abstract ListProperty<String> getDependencies();
+
+	@Input
+	public abstract ListProperty<String> getOptionalDependencies();
 
 	@Input
 	public abstract ListProperty<String> getExports();
@@ -52,13 +56,24 @@ public abstract class WriteDescriptor extends DefaultTask {
 				.append("id: ").append(getId().get()).append('\n')
 				.append("version: ").append(quoted(semantic(getVersion().get()))).append('\n')
 				.append("main: ").append(getMain().get()).append('\n');
-		list(yaml, "dependencies", getDependencies().get().stream().map(id -> "id: " + id).toList());
+		list(yaml, "dependencies", dependencies());
 		list(yaml, "exports", getExports().get());
 		updates(yaml);
 
 		Path file = getOutput().get().getAsFile().toPath().resolve("yui-plugin.yml");
 		Files.createDirectories(file.getParent());
 		Files.writeString(file, yaml);
+	}
+
+	// The plugins it needs, then those it uses when they are installed; a plugin is one or the other.
+	private List<String> dependencies() {
+		List<String> optional = getOptionalDependencies().get();
+		List<String> both = getDependencies().get().stream().filter(optional::contains).toList();
+		if (!both.isEmpty())
+			throw new GradleException("yuiPlugin lists " + String.join(", ", both) + " in both dependencies and optionalDependencies");
+
+		return Stream.concat(getDependencies().get().stream().map(id -> "id: " + id),
+				optional.stream().map(id -> "{ id: " + id + ", optional: true }")).toList();
 	}
 
 	private void updates(StringBuilder yaml) {

@@ -23,6 +23,11 @@ public abstract class YuiPluginExtension {
 	public abstract ListProperty<String> getDependencies();
 
 	/**
+	 * @return the ids of the plugins it uses when they are installed: they start first, and it starts without them
+	 */
+	public abstract ListProperty<String> getOptionalDependencies();
+
+	/**
 	 * @return the packages plugins that depend on it see, such as its -api's
 	 */
 	public abstract ListProperty<String> getExports();

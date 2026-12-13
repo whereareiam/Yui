@@ -11,14 +11,15 @@ import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.config.Audiences;
 import me.whereareiam.yui.api.permission.Actor;
+import me.whereareiam.yui.api.permission.Location;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import me.whereareiam.yui.common.config.template.AudiencesTemplate;
-import me.whereareiam.yui.common.permission.type.interaction.ChannelTypeCondition;
-import me.whereareiam.yui.common.permission.type.interaction.ScopeCondition;
+import me.whereareiam.yui.common.permission.type.location.ChannelTypeCondition;
+import me.whereareiam.yui.common.permission.type.location.ScopeCondition;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
 import me.whereareiam.yui.common.permission.type.member.PermissionCondition;
 import me.whereareiam.yui.common.permission.type.member.RoleCondition;
@@ -121,7 +122,7 @@ class PermissionConfigurationTest {
 	private DeferredPlace place(String yaml) throws IOException {
 		Requirements requires = configura.mapper().readValue(yaml, Requirements.class);
 
-		return conditions.deferredPlace("commands.test.requires", requires, PermissionParts.ACTOR, PermissionParts.INTERACTION);
+		return conditions.deferredPlace("commands.test.requires", requires, PermissionParts.ACTOR, PermissionParts.LOCATION);
 	}
 
 	private static Verdict check(DeferredPlace place, Member member, ChannelType type) {
@@ -135,7 +136,7 @@ class PermissionConfigurationTest {
 		Fluctlight fluctlight = Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.GERMAN).build();
 		Actor actor = new Actor(user, member, fluctlight);
 
-		return place.check(Situation.of(PermissionParts.ACTOR, actor).and(PermissionParts.INTERACTION, interaction))
+		return place.check(Situation.of(PermissionParts.ACTOR, actor).and(PermissionParts.LOCATION, Location.of(interaction)))
 				.toCompletableFuture().join();
 	}
 

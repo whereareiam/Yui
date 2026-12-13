@@ -3,7 +3,7 @@ title: Plugins
 description: Add plugins to Yui, switch them on and off, and give them their files.
 ---
 
-A plugin is a jar in `plugins/`. Yui loads every jar there at startup, after the plugins it needs, and gives each a folder of its own, `plugins/<id>/`, for its files:
+A plugin is a jar in `plugins/`. Yui loads every jar there at startup, after the plugins it needs and those it can use, and gives each a folder of its own, `plugins/<id>/`, for its files:
 
 ```text
 plugins/

@@ -41,6 +41,7 @@ class YuiPluginBuildTest {
 				    id.set("greeting")
 				    main.set("org.example.Greeting")
 				    dependencies.add("onboarding")
+				    optionalDependencies.add("assistant")
 				    exports.add("org.example.api")
 				    updates.set("GITHUB:example/greeting")
 				}
@@ -60,6 +61,7 @@ class YuiPluginBuildTest {
 					main: org.example.Greeting
 					dependencies:
 					  - id: onboarding
+					  - { id: assistant, optional: true }
 					exports:
 					  - org.example.api
 					updater:
@@ -118,6 +120,25 @@ class YuiPluginBuildTest {
 		String output = GradleRunner.create().withProjectDir(project.toFile()).withPluginClasspath().withArguments("yuiPluginDescriptor").buildAndFail().getOutput();
 
 		assertTrue(output.contains("A plugin's version is a semantic version"), output);
+	}
+
+	@Test
+	void aPluginBothNeededAndOptional_StopsTheBuild() throws IOException {
+		write("settings.gradle.kts", "rootProject.name = \"greeting\"");
+		write("build.gradle.kts", """
+				plugins { id("me.whereareiam.yui.plugin") }
+				version = "1.2.0"
+				yuiPlugin {
+				    id.set("greeting")
+				    main.set("org.example.Greeting")
+				    dependencies.add("assistant")
+				    optionalDependencies.add("assistant")
+				}
+				""");
+
+		String output = GradleRunner.create().withProjectDir(project.toFile()).withPluginClasspath().withArguments("yuiPluginDescriptor").buildAndFail().getOutput();
+
+		assertTrue(output.contains("lists assistant in both dependencies and optionalDependencies"), output);
 	}
 
 	private void write(String path, String content) throws IOException {

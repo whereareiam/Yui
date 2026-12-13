@@ -11,10 +11,11 @@ import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
-import me.whereareiam.yui.common.permission.type.interaction.CategoriesCondition;
-import me.whereareiam.yui.common.permission.type.interaction.ChannelsCondition;
+import me.whereareiam.yui.common.permission.type.location.CategoriesCondition;
+import me.whereareiam.yui.common.permission.type.location.ChannelsCondition;
 import me.whereareiam.yui.tickets.model.Topic;
 import me.whereareiam.yui.tickets.model.Topics;
+import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
@@ -70,6 +71,22 @@ class TopicSuggestionsTest {
 		assertEquals(Optional.empty(), suggestions.suggest(in(70L, 3L)).join());
 	}
 
+	@Test
+	void whereAMessageIsWritten_SuggestsLikeAnInteraction() throws IOException {
+		TopicSuggestions suggestions = suggestions("""
+				socialismus:
+				  suggest:
+				    - categories: [socialismus]
+				identica:
+				  suggest:
+				    - channels: ["61"]
+				""");
+
+		assertEquals(Optional.of("socialismus"), suggestions.suggest(written(SOCIALISMUS, 1L)).join());
+		assertEquals(Optional.of("identica"), suggestions.suggest(written(0L, BETA)).join());
+		assertEquals(Optional.empty(), suggestions.suggest(written(70L, 3L)).join());
+	}
+
 	private TopicSuggestions suggestions(String yaml) throws IOException {
 		Map<String, Topic> read = new LinkedHashMap<>();
 		Map<?, ?> raw = configura.mapper().readValue(yaml, Map.class);
@@ -86,14 +103,32 @@ class TopicSuggestionsTest {
 	}
 
 	private static Interaction in(long category, long channel) {
+		MessageChannelUnion text = channel(category, channel);
+		User user = mock(User.class);
+		Interaction interaction = mock(Interaction.class);
+		when(interaction.getUser()).thenReturn(user);
+		when(interaction.isFromGuild()).thenReturn(true);
+		when(interaction.getChannel()).thenReturn(text);
+
+		return interaction;
+	}
+
+	private static Message written(long category, long channel) {
+		MessageChannelUnion text = channel(category, channel);
+		User author = mock(User.class);
+		Message message = mock(Message.class);
+		when(message.getAuthor()).thenReturn(author);
+		when(message.isFromGuild()).thenReturn(true);
+		when(message.getChannel()).thenReturn(text);
+
+		return message;
+	}
+
+	private static MessageChannelUnion channel(long category, long channel) {
 		TextChannel text = mock(TextChannel.class, withSettings().extraInterfaces(MessageChannelUnion.class));
 		when(text.getParentCategoryIdLong()).thenReturn(category);
 		when(text.getIdLong()).thenReturn(channel);
-		Interaction interaction = mock(Interaction.class);
-		when(interaction.getUser()).thenReturn(mock(User.class));
-		when(interaction.getGuildChannel()).thenReturn(text);
-		when(interaction.getChannel()).thenReturn((MessageChannelUnion) text);
 
-		return interaction;
+		return (MessageChannelUnion) text;
 	}
 }
