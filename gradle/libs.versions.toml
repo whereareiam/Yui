@@ -22,7 +22,7 @@ conditia = "dev-3090ccb"
 semantica = "0.0.1-dev.61+e30438f"
 attache = "2.0.0-dev.13+89523b1"
 chassis = "0.0.1-dev.32+eb686de"
-parley = "0.0.1-dev.14+c4a29d0"
+parley = "0.0.1-dev.14+a26d3cd"
 
 # spring
 spring = "4.1.2"
