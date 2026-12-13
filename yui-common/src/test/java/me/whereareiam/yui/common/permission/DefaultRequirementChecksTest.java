@@ -1,6 +1,7 @@
 package me.whereareiam.yui.common.permission;
 
 import me.whereareiam.conditia.DeferredPlace;
+import me.whereareiam.conditia.model.Part;
 import me.whereareiam.conditia.model.Situation;
 import me.whereareiam.conditia.result.Verdict;
 import me.whereareiam.yui.api.permission.Actor;
@@ -25,21 +26,24 @@ import java.util.List;
 import java.util.Optional;
 import java.util.SequencedMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
  * The actor of every check is built one way: the user, their membership of Yui's guild wherever they act, and their
- * fluctlight; an interaction is a part of the situation too.
+ * fluctlight; an interaction is a part of the situation too, and a caller adds parts of its own beside the actor.
  */
 class DefaultRequirementChecksTest {
 	private static final long USER = 42L;
+	private static final Part<String> HEARD = Part.of("heard", String.class);
 
 	private final Place place = new Place();
 	private Guild guild;
@@ -124,6 +128,31 @@ class DefaultRequirementChecksTest {
 		checks.check(place, message).join();
 
 		assertEquals(Optional.of(member), place.checked.getFirst().get(PermissionParts.ACTOR).member());
+	}
+
+	@Test
+	void aMessageWithPartsOfTheCallers_HasThemBesideTheActor() {
+		Message message = mock(Message.class);
+		when(message.getAuthor()).thenReturn(user);
+
+		checks.check(place, message, situation -> situation.and(HEARD, "hello")).join();
+
+		Situation situation = place.checked.getFirst();
+		assertSame(user, situation.get(PermissionParts.ACTOR).getUser());
+		assertEquals("hello", situation.get(HEARD));
+	}
+
+	@Test
+	void aCallersPart_NeverReplacesTheActor() {
+		Message message = mock(Message.class);
+		when(message.getAuthor()).thenReturn(user);
+		Actor stranger = new Actor(mock(User.class), null, new InMemoryFluctlightService(DiscordLocale.FRENCH).get(user));
+
+		CompletableFuture<Verdict> check = checks.check(place, message, situation -> situation.and(PermissionParts.ACTOR, stranger));
+
+		CompletionException failure = assertThrows(CompletionException.class, check::join);
+		assertTrue(failure.getCause() instanceof IllegalArgumentException);
+		assertTrue(place.checked.isEmpty());
 	}
 
 	/** A place every situation passes, which notes the situations. */

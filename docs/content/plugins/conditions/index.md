@@ -79,3 +79,14 @@ checks.check(place, event).thenAccept(verdict -> {
 ```
 
 `check` takes a member or only their user id, such as of one whose fact changed (the actor alone; a user who is not in Yui's guild is checked without a membership), a message (its author) or an interaction (the actor and the interaction), and completes once the conditions answered, without waiting on Discord; never `join()` it on a thread of JDA's.
+
+A place bound with parts of the plugin's own, beside the actor, checks a message with them: Yui builds the actor, and the plugin adds its parts to that situation. A part the situation has already, the actor among them, is refused, and the check fails.
+
+```java
+DeferredPlace triggers = conditions.deferredPlace("assistant.agents.helper.triggers", entry.getTriggers(),
+		PermissionParts.ACTOR, TriggerParts.HEARD);
+
+checks.check(triggers, message, situation -> situation.and(TriggerParts.HEARD, heard)).thenAccept(verdict -> {
+	if (verdict.passed()) answer(message);
+});
+```
