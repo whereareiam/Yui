@@ -40,7 +40,7 @@ public class Overview {
 	private final InteractionService interactions;
 	private final ObjectProvider<Groups> groups;
 	private final ItemPicks picks;
-	private final GroupPage page;
+	private final GroupNames names;
 	private final TextService texts;
 	private final Embeds embeds;
 
@@ -60,7 +60,7 @@ public class Overview {
 					.filter(item -> picked.contains(item.getKey()))
 					.map(item -> link(member, group, item.getKey(), item.getValue()))
 					.collect(Collectors.joining(", "));
-			embed.addField(page.title(member, group), items.isEmpty() ? texts.resolve(text.none(), member) : items, false);
+			embed.addField(names.title(member, group), items.isEmpty() ? texts.resolve(text.none(), member) : items, false);
 		}
 
 		return embed.build();
@@ -73,7 +73,7 @@ public class Overview {
 	 */
 	public @NotNull List<ActionRow> rows(@NotNull Fluctlight member, @NotNull List<String> shown) {
 		List<SelectOption> options = shown.stream()
-				.map(group -> SelectOption.of(page.title(member, group), group))
+				.map(group -> SelectOption.of(names.title(member, group), group))
 				.toList();
 		if (options.isEmpty()) return List.of();
 
@@ -84,7 +84,7 @@ public class Overview {
 	}
 
 	private String link(Fluctlight member, String group, String id, Item item) {
-		String name = page.name(member, group, id);
+		String name = names.name(member, group, id);
 
 		return item.getLink() == null || item.getLink().isBlank() ? name : "[" + name + "](" + item.getLink() + ")";
 	}

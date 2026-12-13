@@ -5,7 +5,7 @@ description: Ask members what they are here for in groups of items, each group a
 
 Interests asks members what they are here for. You write groups of items; each group is a question, and a member is asked a group when its conditions hold for them. The first group usually asks everyone why they came, and later groups follow from the answers: someone here for development is asked which of your software they use, and someone here only to play is not.
 
-Interests adds a step to [Onboarding](../onboarding/index.md), after the languages: a page for each group shown to the member, in order, with Back and Next between them. Later, `/interests` shows what they picked in each group and lets them change one.
+Interests adds a step to [Onboarding](../onboarding/index.md), after the languages: a page for each group shown to the member, in order, with Back and Next between them and Done on the last. Each pick is saved as it is made, so a group that follows from it appears or drops out at once. Later, `/interests` shows what they picked in each group and lets them change one.
 
 ## Groups
 
@@ -38,7 +38,7 @@ items:
 | --- | --- |
 | `order` | where the group is asked among the others, lowest first; groups of the same order follow their files' names |
 | `requires` | who is asked the group, a [requires list](../permissions/index.md) of any member conditions; without one, everyone |
-| `min` | how many items a member must pick before Next goes on; 0 without it |
+| `min` | how many items a member must pick before Next or Done goes on; 0 without it |
 | `max` | how many items a member may pick at most; all of them without it |
 | `items` | the items, at most 25, in the order they are offered |
 | `items.<id>.role` | the role a member holds while the item is picked, an [Atlas](../atlas/index.md) name or its id; without one, picking it gives no role |
@@ -66,7 +66,7 @@ items:
     description: "A Discord bot with plugins"
 ```
 
-Without a title, the page shows the group's id; without an item's name, its id; without a description, none. `messages/<locale>/journey.yml` holds what a page adds, such as the menu's placeholder, and `commands.yml` the texts of `/interests`.
+Without a title, the page shows the group's id; without an item's name, its id; without a description, none. `messages/<locale>/journey.yml` holds what a page adds, the least a member must pick, and `commands.yml` the texts of `/interests`. The buttons under a page are Yui's, in its `dialogs.yml`.
 
 ## Members who were there before
 
@@ -79,6 +79,6 @@ earlier-members: ask-once
 
 ## The command
 
-`/interests` shows what the member picked in each group shown to them, with a menu to change a group; the group's page replaces the overview, saves each pick at once, and Back returns to it. By default it needs `audience: onboarding:verified`; change it in `plugins/interests/commands.yml`.
+`/interests` shows what the member picked in each group shown to them, with a menu to change a group; the group's page replaces the overview, saves each pick at once, and Done returns to it with what changed. By default it needs `audience: onboarding:verified`; change it in `plugins/interests/commands.yml`.
 
 A member who leaves and rejoins gets the roles of their picks back; `/yui clear` forgets their picks.

@@ -1,9 +1,8 @@
-package me.whereareiam.yui.common.dialog;
+package me.whereareiam.yui.common.dialog.session;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.api.dialog.Dialog;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.Key;
@@ -22,8 +21,9 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The open dialogs, by id. A dialog left for longer than Discord keeps its reply ends, looked for once a minute, and
- * so does every dialog at a restart: they are kept in memory only.
+ * The open dialogs, by id. A dialog in a reply left for longer than Discord keeps the reply ends, looked for once a
+ * minute; a hosted dialog lasts as long as its message, so it ends only when its user is done or its owner ends it.
+ * Every dialog ends at a restart: they are kept in memory only.
  */
 @Slf4j
 @Component
@@ -32,12 +32,12 @@ public class DialogSessions {
 	/**
 	 * What every component of a dialog carries: the dialog's id.
 	 */
-	static final Key<String> DIALOG = Key.of("dialog", String.class);
+	public static final Key<String> DIALOG = Key.of("dialog", String.class);
 
 	/**
 	 * Discord keeps an interaction's reply editable for 15 minutes.
 	 */
-	static final Duration IDLE = Duration.ofMinutes(15);
+	public static final Duration IDLE = Duration.ofMinutes(15);
 
 	private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -51,11 +51,11 @@ public class DialogSessions {
 		scheduler.every("end dialogs left for too long", Duration.ofMinutes(1), this::sweep);
 	}
 
-	<S> @NotNull RunningDialog<S> open(@NotNull Dialog<S> dialog, @NotNull Fluctlight user) {
+	public <S> @NotNull RunningDialog<S> open(@NotNull DialogKind<S> kind, @NotNull Fluctlight user) {
 		String id = Long.toString(RANDOM.nextLong() & Long.MAX_VALUE, 36);
-		RunningDialog<S> running = new RunningDialog<>(id, dialog, user, clock.instant());
+		RunningDialog<S> running = new RunningDialog<>(id, kind, user, clock.instant());
 		open.put(id, running);
-		log.debug("[Dialogs] Opened {} for {}", dialog.getClass().getSimpleName(), user.getId());
+		log.debug("[Dialogs] Opened {} for {}", running.name(), user.getId());
 
 		return running;
 	}
@@ -64,7 +64,7 @@ public class DialogSessions {
 	 * @param event a click on one of a dialog's components, which only the dialog's user gets this far with
 	 * @return the dialog it belongs to, when it is still open
 	 */
-	@NotNull Optional<RunningDialog<?>> of(@NotNull GenericComponentInteractionCreateEvent event) {
+	public @NotNull Optional<RunningDialog<?>> of(@NotNull GenericComponentInteractionCreateEvent event) {
 		return interactions.getAttributes(event).get(DIALOG).flatMap(this::of);
 	}
 
@@ -72,7 +72,7 @@ public class DialogSessions {
 	 * @param id a dialog's id
 	 * @return the dialog, when it is still open; using it counts as activity
 	 */
-	@NotNull Optional<RunningDialog<?>> of(@NotNull String id) {
+	public @NotNull Optional<RunningDialog<?>> of(@NotNull String id) {
 		Optional<RunningDialog<?>> running = Optional.ofNullable(open.get(id));
 		running.ifPresent(found -> found.touch(clock.instant()));
 
@@ -83,7 +83,7 @@ public class DialogSessions {
 	 * @param running a dialog
 	 * @return what its next components carry, for its user alone; the ones it showed before are forgotten
 	 */
-	@NotNull ComponentAttributes attributes(@NotNull RunningDialog<?> running) {
+	public @NotNull ComponentAttributes attributes(@NotNull RunningDialog<?> running) {
 		interactions.unbindAllByAttribute(DIALOG, running.getId());
 
 		return ComponentAttributes.builder()
@@ -92,15 +92,20 @@ public class DialogSessions {
 				.build();
 	}
 
-	void end(@NotNull RunningDialog<?> running, @NotNull String how) {
-		open.remove(running.getId());
+	/**
+	 * Ends a dialog, once: a dialog that is over already stays as it is.
+	 */
+	public void end(@NotNull RunningDialog<?> running, @NotNull String how) {
+		if (open.remove(running.getId()) == null) return;
+
 		interactions.unbindAllByAttribute(DIALOG, running.getId());
-		log.debug("[Dialogs] {} of {} {}", running.getDialog().getClass().getSimpleName(), running.getUser().getId(), how);
+		log.debug("[Dialogs] {} of {} {}", running.name(), running.getUser().getId(), how);
 	}
 
 	private void sweep() {
 		Instant cutoff = clock.instant().minus(IDLE);
 		open.values().stream()
+				.filter(running -> running.getKind() instanceof DialogKind.Confirmed<?>)
 				.filter(running -> running.getTouchedAt().isBefore(cutoff))
 				.toList()
 				.forEach(running -> end(running, "was left for too long"));

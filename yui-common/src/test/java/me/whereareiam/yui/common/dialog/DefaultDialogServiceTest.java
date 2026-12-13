@@ -1,11 +1,16 @@
 package me.whereareiam.yui.common.dialog;
 
 import me.whereareiam.yui.api.dialog.Confirmation;
+import me.whereareiam.yui.api.dialog.DialogHandle;
+import me.whereareiam.yui.api.dialog.DialogPage;
+import me.whereareiam.yui.api.dialog.HostedDialog;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.service.IdleInteractionService;
+import me.whereareiam.yui.common.dialog.session.DialogSessions;
+import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
@@ -14,16 +19,21 @@ import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import net.dv8tion.jda.api.requests.restaction.interactions.ReplyCallbackAction;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
+import net.dv8tion.jda.api.utils.messages.MessageEditData;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
@@ -32,7 +42,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * A confirmation asks its question alone, with the confirm button and Cancel, in a reply only its user sees and only
- * they may use.
+ * they may use; a hosted dialog is placed where its owner says, without Cancel, and its owner may end it.
  */
 class DefaultDialogServiceTest {
 	private static final long USER = 42L;
@@ -87,6 +97,44 @@ class DefaultDialogServiceTest {
 		assertFalse(check.allows(clicked("dialog.confirm", 7L)));
 	}
 
+	@Test
+	void host_PlacesItsFirstPage_WithBackAndDone_ButNoCancel() {
+		List<MessageEditData> placed = new ArrayList<>();
+
+		dialogs.host(message -> {
+			placed.add(message);
+			return CompletableFuture.completedFuture(null);
+		}, user, new OnePage(true));
+
+		List<Button> buttons = placed.getFirst().getComponents().getFirst().asActionRow().getButtons();
+		assertEquals(List.of("dialog.back", "dialog.next"), buttons.stream().map(Button::getCustomId).toList());
+		assertEquals("dialogs.done", buttons.getLast().getLabel());
+		assertTrue(buttons.getFirst().isDisabled());
+	}
+
+	@Test
+	void host_RefusesADialogWithoutAPageThatApplies() {
+		assertThrows(IllegalArgumentException.class,
+				() -> dialogs.host(message -> CompletableFuture.completedFuture(null), user, new OnePage(false)));
+	}
+
+	@Test
+	void host_EndedByItsOwner_StopsItsButtons() {
+		DialogHandle handle = dialogs.host(message -> CompletableFuture.completedFuture(null), user, new OnePage(true));
+		assertTrue(interactions.getAttributes(clicked("dialog.next")).get(DialogSessions.DIALOG).isPresent());
+
+		handle.end();
+
+		assertTrue(interactions.getAttributes(clicked("dialog.next")).get(DialogSessions.DIALOG).isEmpty());
+	}
+
+	@Test
+	void host_ThatCouldNotBePlaced_Ends() {
+		dialogs.host(message -> CompletableFuture.failedFuture(new IllegalStateException("gone")), user, new OnePage(true));
+
+		assertTrue(interactions.getAttributes(clicked("dialog.next")).get(DialogSessions.DIALOG).isEmpty());
+	}
+
 	private MessageCreateData confirm(Confirmation confirmation) {
 		IReplyCallback interaction = mock(IReplyCallback.class);
 		ArgumentCaptor<MessageCreateData> reply = ArgumentCaptor.forClass(MessageCreateData.class);
@@ -125,5 +173,40 @@ class DefaultDialogServiceTest {
 		when(user.getIdLong()).thenReturn(id);
 
 		return user;
+	}
+
+	/**
+	 * A hosted dialog of one page, which applies or not.
+	 */
+	private record OnePage(boolean applies) implements HostedDialog<Object> {
+		@Override
+		public @NotNull Object start() {
+			return new Object();
+		}
+
+		@Override
+		public @NotNull List<DialogPage<Object>> pages() {
+			return List.of(new DialogPage<>() {
+				@Override
+				public @NotNull MessageEmbed show(@NotNull Object state, @NotNull Fluctlight user) {
+					return new EmbedBuilder().setDescription("Pick").build();
+				}
+
+				@Override
+				public boolean applies(@NotNull Object state) {
+					return applies;
+				}
+			});
+		}
+
+		@Override
+		public @NotNull CompletableFuture<Void> save(@NotNull Object state, @NotNull Fluctlight user) {
+			return CompletableFuture.completedFuture(null);
+		}
+
+		@Override
+		public @NotNull CompletableFuture<Optional<MessageEditData>> done(@NotNull Object state, @NotNull Fluctlight user) {
+			return CompletableFuture.completedFuture(Optional.empty());
+		}
 	}
 }

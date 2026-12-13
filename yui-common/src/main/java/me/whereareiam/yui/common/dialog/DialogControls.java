@@ -3,6 +3,9 @@ package me.whereareiam.yui.common.dialog;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.annotation.ComponentListener;
+import me.whereareiam.yui.common.dialog.session.DialogKind;
+import me.whereareiam.yui.common.dialog.session.DialogSessions;
+import me.whereareiam.yui.common.dialog.session.RunningDialog;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
@@ -18,8 +21,8 @@ import java.util.function.Consumer;
 
 /**
  * The buttons and the menus Yui adds to every dialog: Back, Next, Cancel, the menu and the member menu of a page, and
- * the preview's confirm button. They are the dialog's user's alone, and a click on a dialog that is over says that it
- * ended.
+ * the preview's confirm button; on a hosted dialog's last page Next is Done. They are the dialog's user's alone, and a
+ * click on a dialog that is over says that it ended.
  */
 @Slf4j
 @Component
@@ -27,6 +30,7 @@ import java.util.function.Consumer;
 public class DialogControls {
 	private final @NotNull DialogSessions sessions;
 	private final @NotNull DialogView view;
+	private final @NotNull DialogAnswers answers;
 
 	@ComponentListener(DialogView.BACK)
 	public void onBack(@NotNull ButtonInteractionEvent event) {
@@ -35,18 +39,24 @@ public class DialogControls {
 
 	@ComponentListener(DialogView.NEXT)
 	public void onNext(@NotNull ButtonInteractionEvent event) {
-		step(event, RunningDialog::next);
+		open(event).ifPresent(running -> next(event, running));
 	}
 
 	@ComponentListener(DialogView.CHOOSE)
 	public void onChoose(@NotNull StringSelectInteractionEvent event) {
-		step(event, running -> choose(running, event.getValues()));
+		open(event).ifPresent(running -> {
+			choose(running, event.getValues());
+			answers.answered(event, running);
+		});
 	}
 
 	@ComponentListener(DialogView.PICK)
 	public void onPick(@NotNull EntitySelectInteractionEvent event) {
 		List<Long> people = event.getMentions().getUsers().stream().map(User::getIdLong).toList();
-		step(event, running -> pick(running, people));
+		open(event).ifPresent(running -> {
+			pick(running, people);
+			answers.answered(event, running);
+		});
 	}
 
 	@ComponentListener(DialogView.CANCEL)
@@ -68,7 +78,9 @@ public class DialogControls {
 	}
 
 	private <S> void confirm(ButtonInteractionEvent event, RunningDialog<S> running) {
-		running.getDialog().confirm(running.getState(), running.getUser()).whenComplete((text, failure) -> {
+		if (!(running.getKind() instanceof DialogKind.Confirmed<S> confirmed)) return;
+
+		confirmed.getDialog().confirm(running.getState(), running.getUser()).whenComplete((text, failure) -> {
 			if (failure == null) {
 				sessions.end(running, "was confirmed");
 				event.getHook().editOriginal(view.done(text)).queue();
@@ -76,10 +88,20 @@ public class DialogControls {
 			}
 
 			String reason = failure.getCause() != null ? failure.getCause().getMessage() : failure.getMessage();
-			log.warn("[Dialogs] {} of {} could not be confirmed: {}",
-					running.getDialog().getClass().getSimpleName(), running.getUser().getId(), reason);
+			log.warn("[Dialogs] {} of {} could not be confirmed: {}", running.name(), running.getUser().getId(), reason);
 			event.getHook().editOriginal(view.failed(running, String.valueOf(reason))).queue();
 		});
+	}
+
+	// Done on a hosted dialog's last page, once it is complete; otherwise the next page.
+	private <S> void next(ButtonInteractionEvent event, RunningDialog<S> running) {
+		if (running.getKind() instanceof DialogKind.Hosted<S> hosted && running.last() && running.complete()) {
+			answers.done(event, running, hosted);
+			return;
+		}
+
+		running.next();
+		event.editMessage(MessageEditData.fromCreateData(view.render(running))).queue();
 	}
 
 	private static <S> void pick(RunningDialog<S> running, List<Long> people) {

@@ -9,9 +9,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One page of a {@link Dialog}: what it shows, and what it asks through a form, a menu, a member menu, or several. Yui
- * adds Back, Next and Cancel under it. A page may apply only to some answers, such as a page that picks roles only once
- * the user chose to limit something to roles; Back and Next pass over a page that does not apply.
+ * One page of a {@link Dialog} or a {@link HostedDialog}: what it shows, and what it asks through a form, a menu, a
+ * member menu, or several. Yui adds Back, Next and Cancel under it. A page may apply only to some answers, such as a
+ * page that picks roles only once the user chose to limit something to roles; Back and Next pass over a page that does
+ * not apply. A hosted dialog saves the answers after each change, so a page's {@code answered}, {@code chosen} and
+ * {@code picked} only fill the state, and saving is the dialog's.
  *
  * @param <S> the dialog's state, which each page reads and fills
  */

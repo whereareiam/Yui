@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.dialog.DialogField;
 import me.whereareiam.yui.api.dialog.DialogPage;
+import me.whereareiam.yui.common.dialog.session.DialogSessions;
+import me.whereareiam.yui.common.dialog.session.RunningDialog;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.label.Label;
 import net.dv8tion.jda.api.components.textinput.TextInput;
@@ -13,7 +15,6 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.modals.ModalMapping;
 import net.dv8tion.jda.api.modals.Modal;
-import net.dv8tion.jda.api.utils.messages.MessageEditData;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Component;
@@ -24,8 +25,8 @@ import java.util.stream.Collectors;
 
 /**
  * A dialog page's form: Fill in opens it as a Discord pop-up with the answers given so far, and sending it hands the
- * texts to the page and draws the dialog again. Only the dialog's user may use Fill in, and Discord lets only the one
- * it opened for send a pop-up.
+ * texts to the page and draws the dialog again, a hosted one once it saved them. Only the dialog's user may use Fill
+ * in, and Discord lets only the one it opened for send a pop-up.
  */
 @Component
 @RequiredArgsConstructor
@@ -36,6 +37,7 @@ public class DialogForms implements InitializingBean {
 	private final @NotNull JDA jda;
 	private final @NotNull DialogSessions sessions;
 	private final @NotNull DialogView view;
+	private final @NotNull DialogAnswers answers;
 
 	@Override
 	public void afterPropertiesSet() {
@@ -94,7 +96,7 @@ public class DialogForms implements InitializingBean {
 				.collect(Collectors.toMap(ModalMapping::getCustomId, ModalMapping::getAsString));
 		running.current().ifPresent(page -> page.answered(running.getState(), values));
 
-		event.editMessage(MessageEditData.fromCreateData(view.render(running))).queue();
+		answers.answered(event, running);
 	}
 
 	private static String shorten(String title) {
