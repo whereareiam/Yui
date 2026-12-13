@@ -3,7 +3,6 @@ package me.whereareiam.yui.assistant.behaviour;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.type.AgentMode;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -17,9 +16,9 @@ import java.util.stream.Stream;
 
 /**
  * An agent's instructions in their layers: the house rules of {@code rules.md} that every agent follows, then its
- * persona from {@code personas/<name>.md}, then its own {@code instructions} and {@code topics}, and for a chat agent how it
- * stays silent.
- * Without {@code rules.md} the plugin's own rules apply.
+ * persona from {@code personas/<name>.md}, then its own {@code instructions} and {@code topics}. Without {@code rules.md}
+ * the plugin's own rules apply. How a chat agent stays silent on a message it only listens to joins for that message
+ * ({@link ListeningFeature}).
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Instructions {
@@ -45,12 +44,6 @@ public final class Instructions {
 			- No hate, harassment or sexual content; keep the chat friendly for everyone.""";
 
 	/**
-	 * Told to chat agents, which also hear messages not meant for them while they listen.
-	 */
-	static final String LISTENING = "You also read messages in this chat that may not be meant for you. When the last message "
-			+ "is not meant for you and needs no answer from you, answer with only " + SKIP + ".";
-
-	/**
 	 * Composes an agent's instructions.
 	 *
 	 * @param folder the plugin's folder, which holds {@code rules.md} and {@code personas/}
@@ -66,9 +59,8 @@ public final class Instructions {
 		Optional<String> own = Optional.of(entry.getInstructions().strip()).filter(text -> !text.isEmpty());
 		Optional<String> topics = Optional.of(entry.getTopics()).filter(list -> !list.isEmpty())
 				.map(list -> "Your topics: " + String.join(", ", list) + ".");
-		Optional<String> listening = Optional.of(LISTENING).filter(text -> entry.getMode() == AgentMode.CHAT);
 
-		return Stream.of(Optional.of(Files.exists(rules) ? read(rules) : RULES), persona, own, topics, listening)
+		return Stream.of(Optional.of(Files.exists(rules) ? read(rules) : RULES), persona, own, topics)
 				.flatMap(Optional::stream)
 				.collect(Collectors.joining("\n\n"));
 	}

@@ -152,7 +152,7 @@ A persona named without its file stops the plugin and names the file.
 | `assistant:now` | the date and time, in `time-zone` or one the model names |
 | `assistant:roll` | dice, written `2d6`, `d20` or `3d6+2` |
 | `assistant:pick` | one of a list, by chance |
-| `assistant:react` | adds an emoji reaction, a unicode emoji or one of the server's own by name, to the message it answers and no other, at most two per answer; it may answer in words as well, or only react |
+| `assistant:react` | adds an emoji reaction, a unicode emoji or one of the server's own by name, to the message it answers and no other, at most two per answer; it answers in words as well, or, on a message it only listens to, may only react |
 | `assistant:member_info` | what Yui knows about the member who wrote or one they mention: languages, when they joined, roles, account age |
 | `tickets:open` | opens a [ticket](../tickets/index.md#opening-through-assistant) for the member who wrote, once they agree |
 | `interests:pick` | changes the [interests](../interests/index.md#picking-through-assistant) the member who wrote picked in one group, once they agree |
@@ -199,7 +199,7 @@ Here a mention, the word *yui*, or, half the time, a question after half an hour
 
 ### Judging while listening
 
-While a chat agent listens to a channel, it is not triggered, so it has to tell whether a message is meant for it at all. Without `listen-judge` the agent decides that itself: every message goes to its full answer, with its persona, history and chain, and the model answers or stays silent, so each message costs about a whole answer's tokens. With `listen-judge`, a much cheaper **judge** reads the last few messages and the new one first, and the agent answers only when the judge holds the message meant for it. Messages that trigger the agent (a mention, a reply, its trigger words) skip the judge.
+While a chat agent listens to a channel, it is not triggered, so it has to tell whether a message is meant for it at all. Without `listen-judge` the agent decides that itself: every message goes to its full answer, with its persona, history and chain, and the model answers or stays silent, so each message costs about a whole answer's tokens. With `listen-judge`, a much cheaper **judge** reads the last few messages and the new one first, and the agent answers only when the judge holds the message meant for it. Messages that trigger the agent (a mention, a reply, its trigger words) skip the judge, and the agent is told it may stay silent only on a message it listens to: a message that triggered it is always answered. Should its model still leave one unanswered, the log says so, as it does for a message left unanswered because the member was already told the day's limit is reached; neither line quotes the message.
 
 [TypeSafe](https://typesafe.ai)'s Jev is made for this. Put a provider with its key and a judge in `settings.yml`, and name the judge on the agent:
 

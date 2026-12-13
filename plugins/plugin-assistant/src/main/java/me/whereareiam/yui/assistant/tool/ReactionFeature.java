@@ -19,8 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Reactions for one message: the tool {@code react} adds an emoji to the message the agent answers, and never to
- * another, at most {@link #MOST} times. The agent may answer in words as well, or answer with only
- * {@link Instructions#SKIP} and stay silent but for the reaction.
+ * another, at most {@link #MOST} times. The agent answers in words as well; on a message it only listens to, it may
+ * answer with only {@link Instructions#SKIP} and stay silent but for the reaction.
  */
 @RequiredArgsConstructor
 public final class ReactionFeature implements AgentFeature {
@@ -43,8 +43,8 @@ public final class ReactionFeature implements AgentFeature {
 	@Override
 	public @NotNull Contribution contribute(@NotNull Exchange exchange) {
 		Tool react = Tool.named("react")
-				.describedAs("Adds one emoji reaction to the message you are answering. Answer in words as well, or answer with only "
-						+ Instructions.SKIP + " to react without words. At most " + MOST + " reactions per answer.")
+				.describedAs("Adds one emoji reaction to the message you are answering. Answer in words as well. At most " + MOST
+						+ " reactions per answer.")
 				.text("emoji", "A unicode emoji, such as 👍, or the name of one of the server's own emojis")
 				.action(arguments -> react(arguments.text("emoji").strip()));
 

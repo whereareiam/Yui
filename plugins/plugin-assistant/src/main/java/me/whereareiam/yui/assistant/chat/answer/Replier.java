@@ -91,13 +91,13 @@ public class Replier {
 				: scheduler.every("keep typing", Duration.ZERO, TYPING, () -> message.getChannel().sendTyping().queue());
 		try {
 			// This runs on the scheduler's thread, never Discord's, so it may wait for the pieces' conditions.
-			BoundFeatures bound = features.of(agent, message, Addressing.heard(message, quiet)).join();
+			BoundFeatures bound = features.of(address, message, Addressing.heard(message, quiet)).join();
 			List<Attachment> files = agent.getEntry().isReadFiles() ? AttachedFiles.read(message) : List.of();
 			Reply reply = agent.agent(bound.getFeatures()).respond(exchange(message, address, files));
 
 			if (bound.getStanding() != null) bound.getStanding().answered();
 			String answer = reply.getText().strip();
-			boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);
+			boolean silent = silent(answer, address, bound.reacted());
 			limits.spend(agent, member, reply.getUsage().total(), !silent || bound.reacted());
 			if (silent) return;
 
@@ -111,6 +111,17 @@ public class Replier {
 		}
 	}
 
+	// Whether an answer stays unposted, being empty or only SKIP. A message that addressed the agent should have been
+	// answered, so leaving it unanswered, without even a reaction, is logged, without the message.
+	private static boolean silent(String answer, Addressing.Address address, boolean reacted) {
+		boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);
+		if (silent && !reacted && !address.isListening())
+			log.info("[Assistant] {} left a message addressed to it unanswered: {}", address.getAgent().getName(),
+					answer.isEmpty() ? "its answer was empty" : "it answered " + Instructions.SKIP);
+
+		return silent;
+	}
+
 	// Whether the agent answers now, by its limits: within the cooldown the message is held, past a day's limit the
 	// member is told once (unless the agent only listens).
 	private boolean allowed(Message message, Addressing.Address address, @Nullable Duration quiet) {
@@ -120,7 +131,9 @@ public class Replier {
 				if (!address.isListening()) send(message, List.of(texts.resolve(MESSAGES.spent(), message.getAuthor().getIdLong())), null);
 			}
 			case WAIT -> {
-				// Already told the day's limit is reached.
+				if (!address.isListening())
+					log.info("[Assistant] {} leaves a message of {} unanswered: the day's limit is reached and they were told",
+							address.getAgent().getName(), message.getAuthor().getIdLong());
 			}
 			case ANSWER -> {
 				return true;

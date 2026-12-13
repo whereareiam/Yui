@@ -46,7 +46,10 @@ import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.requests.RestAction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.threeten.extra.MutableClock;
 
 import java.time.Duration;
@@ -55,6 +58,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -63,6 +67,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(OutputCaptureExtension.class)
 class ReplierTest {
 	private static final long ANN = 2L;
 
@@ -131,16 +136,69 @@ class ReplierTest {
 	}
 
 	@Test
-	void reactingAndAnsweringWithOnlySkip_PostsNothing() {
+	void reactingToAListenedMessageAndAnsweringWithOnlySkip_PostsNothing(CapturedOutput output) {
 		agent.getEntry().setTools(List.of("assistant:react"));
+		judge.says("yes");
 		answers.calls("react", "{\"emoji\": \"👍\"}").says("[skip]");
-		Message thanks = message(12L, "@Yui thanks!", true);
+		Message thanks = message(12L, "yui is the best", false);
 		when(thanks.addReaction(any())).thenReturn(mock(RestAction.class));
 
-		replier.answer(thanks, new Addressing.Address(agent, GENERAL, false), null);
+		replier.answer(thanks, listening(), null);
 
 		verify(thanks).addReaction(Emoji.fromUnicode("👍"));
 		verify(thanks, never()).reply(anyString());
+		assertFalse(output.getOut().contains("unanswered"), output.getOut());
+	}
+
+	@Test
+	void aTriggeringMessage_IsNeverOfferedToStaySilent_AndASkipAnywayIsLogged(CapturedOutput output) {
+		answers.says("[skip]");
+		Message named = message(10L, "Юи почему игноришь пурпурку", false);
+
+		replier.answer(named, new Addressing.Address(agent, GENERAL, false), null);
+
+		String asked = answers.requests().getFirst().messages().getFirst().toString();
+		assertFalse(asked.contains("answer with only [skip]"), asked);
+		verify(named, never()).reply(anyString());
+		assertTrue(output.getOut().contains("chatty left a message addressed to it unanswered: it answered [skip]"), output.getOut());
+		assertFalse(output.getOut().contains("пурпурку"));
+	}
+
+	@Test
+	void anEmptyAnswerToATriggeringMessage_IsLogged(CapturedOutput output) {
+		answers.says("");
+
+		replier.answer(message(10L, "@Yui hi", true), new Addressing.Address(agent, GENERAL, false), null);
+
+		assertTrue(output.getOut().contains("chatty left a message addressed to it unanswered: its answer was empty"), output.getOut());
+	}
+
+	@Test
+	void aListenedMessage_MayStaySilentWithoutBeingLogged(CapturedOutput output) {
+		judge.says("yes");
+		answers.says("[skip]");
+		Message aside = message(11L, "nice weather", false);
+
+		replier.answer(aside, listening(), null);
+
+		String asked = answers.requests().getFirst().messages().getFirst().toString();
+		assertTrue(asked.contains("answer with only [skip]"), asked);
+		verify(aside, never()).reply(anyString());
+		assertFalse(output.getOut().contains("unanswered"), output.getOut());
+	}
+
+	@Test
+	void aMessagePastTheDaysLimitAlreadyTold_IsLogged(CapturedOutput output) {
+		agent.getEntry().getLimits().setPerMember(1);
+		answers.says("Hi Ann");
+
+		for (long id = 10L; id <= 12L; id++) {
+			replier.answer(message(id, "@Yui hi", true), new Addressing.Address(agent, GENERAL, false), null);
+			clock.add(Duration.ofMinutes(1));
+		}
+
+		assertTrue(output.getOut().contains("chatty leaves a message of 2 unanswered: the day's limit is reached and they were told"),
+				output.getOut());
 	}
 
 	@Test
