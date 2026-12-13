@@ -85,11 +85,13 @@ Yui keeps each channel's name, topic and category as declared, the categories in
 | Level | Lets members |
 | --- | --- |
 | `read` | see the channel and read its history |
-| `write` | read, send messages, react, attach files, embed links, use external emoji, start and write in threads |
-| `voice` | see, connect, speak, stream, use voice activity, and write in the channel's chat |
+| `write` | read, send messages, react, attach files, embed links, use external emoji and stickers, send voice messages, create polls, use slash commands and apps, start and write in threads |
+| `voice` | write, and connect, speak, stream and use voice activity |
 | `moderate` | all of the above, and manage messages and threads, mute, deafen and move members |
 
 `allow` and `deny` take Discord's permissions by JDA's names, such as `MESSAGE_MANAGE` or `MESSAGE_ATTACH_FILES`. A member several entries let in gets everything they allow; a permission any of them denies is denied.
+
+Each level builds on the one before it. Where no entry is for everyone, Yui's `@everyone` overwrite only takes away seeing the channel, besides what it denied before; what a level gives a member is written on their own overwrite or their role's, which Discord applies over `@everyone`'s, so nothing a level lets is lost.
 
 An entry without `requires:` is for everyone: it becomes the channel's `@everyone` overwrite instead of one overwrite per member, such as `- level: read` for a channel everyone may read and only some may write in. A deny entry still reaches the members it names, since a member's overwrite wins over `@everyone`'s.
 

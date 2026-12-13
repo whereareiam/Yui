@@ -63,6 +63,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
@@ -154,6 +155,22 @@ class DefaultChannelAccessTest {
 		verify(manager).putRolePermissionOverride(eq(GUILD), anyCollection(), eq(EnumSet.of(Permission.VIEW_CHANNEL)));
 		verify(manager).putMemberPermissionOverride(eq(SELF), anyCollection(), anyCollection());
 		assertEquals(Set.of(ANNA), stored.overwrites(CHANNEL));
+	}
+
+	@Test
+	void theEveryoneOverwrite_KeepsOutWithoutTakingWhatWriteGives() throws IOException {
+		PermissionOverride before = mock(PermissionOverride.class);
+		when(before.getAllowed()).thenReturn(EnumSet.noneOf(Permission.class));
+		when(before.getDenied()).thenReturn(EnumSet.of(Permission.MESSAGE_SEND_POLLS));
+		when(channel.getPermissionOverride(everyone)).thenReturn(before);
+
+		access.keep(CHANNEL, "channels.channels.russian.access", List.of(entry(AccessLevel.WRITE, "- language: ru")));
+		settle();
+
+		verify(manager).putRolePermissionOverride(GUILD, EnumSet.noneOf(Permission.class),
+				EnumSet.of(Permission.MESSAGE_SEND_POLLS, Permission.VIEW_CHANNEL));
+		verify(manager).putMemberPermissionOverride(eq(ANNA), argThat(allowed -> allowed.containsAll(Set.of(
+				Permission.USE_APPLICATION_COMMANDS, Permission.MESSAGE_SEND_POLLS, Permission.MESSAGE_EXT_STICKER))), eq(Set.of()));
 	}
 
 	@Test
