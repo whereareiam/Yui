@@ -39,11 +39,17 @@ import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import me.whereareiam.yui.common.limit.DefaultLimits;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
+import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.SelfMember;
+import net.dv8tion.jda.api.entities.channel.unions.GuildMessageChannelUnion;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
+import net.dv8tion.jda.api.entities.sticker.GuildSticker;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.requests.RestAction;
+import net.dv8tion.jda.api.requests.restaction.MessageCreateAction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -133,6 +139,33 @@ class ReplierTest {
 		assertEquals(List.of(), judge.requests());
 		assertEquals(1, answers.requests().size());
 		verify(mention).reply("Hi Ann");
+	}
+
+	@Test
+	void aStickerAlone_IsAnAnswer(CapturedOutput output) {
+		agent.getEntry().setTools(List.of("assistant:sticker"));
+		answers.calls("assistant_sticker", "{\"name\": \"Baka\"}").says("");
+		Message teasing = message(14L, "@Yui you are silly", true);
+		GuildSticker baka = mock(GuildSticker.class);
+		when(baka.getName()).thenReturn("Baka");
+		when(baka.isAvailable()).thenReturn(true);
+		GuildMessageChannelUnion here = mock(GuildMessageChannelUnion.class);
+		Guild guild = teasing.getGuild();
+		SelfMember self = guild.getSelfMember();
+		when(teasing.isFromGuild()).thenReturn(true);
+		when(teasing.getGuildChannel()).thenReturn(here);
+		when(guild.getStickers()).thenReturn(List.of(baka));
+		when(self.hasPermission(here, Permission.MESSAGE_SEND)).thenReturn(true);
+		MessageCreateAction sent = mock(MessageCreateAction.class);
+		when(sent.mentionRepliedUser(false)).thenReturn(sent);
+		when(sent.setAllowedMentions(List.of())).thenReturn(sent);
+		when(teasing.replyStickers(baka)).thenReturn(sent);
+
+		replier.answer(teasing, new Addressing.Address(agent, GENERAL, false), null);
+
+		verify(sent).queue();
+		verify(teasing, never()).reply(anyString());
+		assertFalse(output.getOut().contains("unanswered"), output.getOut());
 	}
 
 	@Test

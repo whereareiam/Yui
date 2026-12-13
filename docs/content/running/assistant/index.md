@@ -110,6 +110,7 @@ chatty:
 | `instructions` | Its own job, after the house rules and the persona. | none |
 | `behaviour` | Paragraphs that join its instructions while their conditions hold; see below. | none |
 | `tools` | The general tools it may call; see below. | none |
+| `emojis` | Which of the server's own emojis it may write, as `:name:`, which becomes the emoji, animated ones included: `include` (only these names), `exclude` (never these) and `describe` (what one shows, told to it beside its name). At most 50 are told. A name it does not know, and anything in code, stays as written. | every emoji of the server |
 | `memory.notes` | It keeps short notes about members and reads this many of a member's latest. | off |
 | `limits` | `cooldown` between a member's questions; answers a day `per-member` and `per-agent`; tokens a day `tokens-per-member` and `tokens-per-agent`. A day starts with the first use and is kept over restarts. | `5s`, `100`, `5000`, `50000`, `2000000` |
 | `staff.role` | A help agent offers a button that calls this role, an Atlas name or an id, when its knowledge does not cover a question. | off |
@@ -153,6 +154,7 @@ A persona named without its file stops the plugin and names the file.
 | `assistant:roll` | dice, written `2d6`, `d20` or `3d6+2` |
 | `assistant:pick` | one of a list, by chance |
 | `assistant:react` | adds an emoji reaction, a unicode emoji or one of the server's own by name, to the message it answers and no other, at most two per answer; it answers in words as well, or, on a message it only listens to, may only react |
+| `assistant:sticker` | sends one of the server's stickers with the answer, by name, at most one; the model reads each sticker's name, description and related emoji. A sticker alone is an answer too |
 | `assistant:version` | Yui's own version, as the running build says it; nothing about the AI model behind the agent |
 | `assistant:member_info` | what Yui knows about the member who wrote or one they mention: languages, when they joined, roles, account age |
 | `tickets:open` | opens a [ticket](../tickets/index.md#opening-through-assistant) for the member who wrote, once they agree |
