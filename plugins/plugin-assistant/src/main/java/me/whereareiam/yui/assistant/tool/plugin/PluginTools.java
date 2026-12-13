@@ -1,4 +1,4 @@
-package me.whereareiam.yui.assistant.tool;
+package me.whereareiam.yui.assistant.tool.plugin;
 
 import me.whereareiam.yui.api.plugin.collection.CollectedBean;
 import me.whereareiam.yui.api.plugin.collection.PluginCollection;

@@ -32,7 +32,11 @@ public enum OwnTool {
 	/**
 	 * {@code assistant:react}: an emoji reaction to the message the agent answers.
 	 */
-	REACT("assistant:react", "react");
+	REACT("assistant:react", "react"),
+	/**
+	 * {@code assistant:version}: Yui's own version.
+	 */
+	VERSION("assistant:version", "assistant_version");
 
 	/**
 	 * The id agents name it with.

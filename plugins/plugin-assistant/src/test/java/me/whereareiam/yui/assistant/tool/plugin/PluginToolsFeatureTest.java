@@ -1,4 +1,4 @@
-package me.whereareiam.yui.assistant.tool;
+package me.whereareiam.yui.assistant.tool.plugin;
 
 import me.whereareiam.parley.exception.ToolArgumentException;
 import me.whereareiam.parley.model.chat.ChatScope;

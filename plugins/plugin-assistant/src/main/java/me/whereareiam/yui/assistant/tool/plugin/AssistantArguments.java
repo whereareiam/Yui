@@ -1,4 +1,4 @@
-package me.whereareiam.yui.assistant.tool;
+package me.whereareiam.yui.assistant.tool.plugin;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.model.feature.Tool;
