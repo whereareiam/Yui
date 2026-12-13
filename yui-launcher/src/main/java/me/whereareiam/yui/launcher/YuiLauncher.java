@@ -4,6 +4,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import me.whereareiam.attache.common.logging.adapter.JDKLoggingHelper;
 import me.whereareiam.attache.platform.standalone.StandaloneLibraryManager;
+import me.whereareiam.chassis.exception.ExtensionException;
 import me.whereareiam.yui.YuiApplication;
 
 import java.io.IOException;
@@ -23,7 +24,7 @@ import java.util.logging.Logger;
 public final class YuiLauncher {
 	private static final String FETCH_LIBRARIES = "--fetch-libraries";
 
-	static void main(String[] args) throws IOException {
+	static void main(String[] args) throws IOException, ExtensionException {
 		StandaloneLibraryManager libraries = preloadRuntimeDependencies();
 		if (List.of(args).contains(FETCH_LIBRARIES)) {
 			YuiApplication.fetchPluginLibraries();

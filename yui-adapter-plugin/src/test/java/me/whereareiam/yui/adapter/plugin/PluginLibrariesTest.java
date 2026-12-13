@@ -1,5 +1,6 @@
 package me.whereareiam.yui.adapter.plugin;
 
+import me.whereareiam.chassis.exception.ExtensionException;
 import me.whereareiam.chassis.testing.ExtensionJar;
 import org.example.greeting.Greeter;
 import org.example.greeting.GreetingPlugin;
@@ -14,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The libraries of Yui's plugins, downloaded without a plugin starting: each lands where the plugin's start looks for
- * it, and a jar that is no plugin stops the download.
+ * The libraries of Yui's plugins, downloaded without a plugin starting, on the loaders their starts give them: each
+ * lands where the plugin's start looks for it, and a jar that is no plugin or a missing dependency stops the download.
  */
 class PluginLibrariesTest {
 	@TempDir
@@ -51,9 +52,27 @@ class PluginLibrariesTest {
 	}
 
 	@Test
+	void aPluginWhoseDependencyIsMissingStopsTheDownload() throws Exception {
+		// The download prepares each plugin on the loaders of its dependencies, as its start would; without the
+		// dependency there is no loader to prepare it on, and an image built so would not start it.
+		ExtensionJar.of("yui-plugin.yml", """
+						id: greeting
+						version: 1.0.0
+						main: org.example.greeting.GreetingPlugin
+						dependencies:
+						  - id: onboarding
+						    version: "^1"
+						""")
+				.with(GreetingPlugin.class)
+				.write(folder.resolve("plugins/greeting.jar"));
+
+		assertThrows(ExtensionException.class, () -> new PluginLibraries(folder).fetch(folder.resolve("plugins")));
+	}
+
+	@Test
 	void aJarThatIsNoPluginStopsTheDownload() throws Exception {
 		ExtensionJar.of("other.yml", "id: other").write(folder.resolve("plugins/other.jar"));
 
-		assertThrows(IllegalStateException.class, () -> new PluginLibraries(folder).fetch(folder.resolve("plugins")));
+		assertThrows(ExtensionException.class, () -> new PluginLibraries(folder).fetch(folder.resolve("plugins")));
 	}
 }
