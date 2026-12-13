@@ -80,22 +80,7 @@ public class Replier {
 	public void answer(@NotNull Message message, @NotNull Addressing.Address address, @Nullable Duration quiet) {
 		RunningAgent agent = address.getAgent();
 		long member = message.getAuthor().getIdLong();
-		switch (limits.check(agent, member)) {
-			case HOLD -> {
-				hold(message, address, quiet);
-				return;
-			}
-			case WAIT -> {
-				return;
-			}
-			case TELL -> {
-				if (!address.isListening()) send(message, List.of(texts.resolve(MESSAGES.spent(), message.getAuthor().getIdLong())), null);
-				return;
-			}
-			case ANSWER -> {
-				// The agent answers below.
-			}
-		}
+		if (!allowed(message, address, quiet)) return;
 		if (address.isListening() && !meant(message, address)) return;
 
 
@@ -121,6 +106,25 @@ public class Replier {
 		} finally {
 			if (typed != null) typed.cancel();
 		}
+	}
+
+	// Whether the agent answers now, by its limits: within the cooldown the message is held, past a day's limit the
+	// member is told once (unless the agent only listens).
+	private boolean allowed(Message message, Addressing.Address address, @Nullable Duration quiet) {
+		switch (limits.check(address.getAgent(), message.getAuthor().getIdLong())) {
+			case HOLD -> hold(message, address, quiet);
+			case TELL -> {
+				if (!address.isListening()) send(message, List.of(texts.resolve(MESSAGES.spent(), message.getAuthor().getIdLong())), null);
+			}
+			case WAIT -> {
+				// Already told the day's limit is reached.
+			}
+			case ANSWER -> {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// Within a member's cooldown their latest message waits for it to end and is answered then; an earlier one waiting
