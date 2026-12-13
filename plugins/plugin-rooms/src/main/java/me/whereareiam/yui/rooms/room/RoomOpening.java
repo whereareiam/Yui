@@ -13,7 +13,6 @@ import me.whereareiam.yui.rooms.model.Setup;
 import me.whereareiam.yui.rooms.panel.RoomPanel;
 import me.whereareiam.yui.rooms.persistence.SetupStore;
 import net.dv8tion.jda.api.entities.Member;
-import net.dv8tion.jda.api.entities.channel.concrete.Category;
 import net.dv8tion.jda.api.entities.channel.middleman.AudioChannel;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -27,9 +26,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Opens rooms as voice conversations of their owner: through a door, in the door's category, or through {@code /room}
- * and {@code rooms:open}, in the category of {@link RoomDoors}; from the member's last setup, a preset, or the server's
- * defaults for a first room. A member who owns a room is taken to it instead.
+ * Opens rooms as voice conversations of their owner, through a door, {@code /room} or {@code rooms:open}, in the category
+ * {@link RoomDoors} names for each; from the member's last setup, a preset, or the server's defaults for a first room. A
+ * member who owns a room is taken to it instead.
  */
 @Slf4j
 @Component
@@ -46,7 +45,7 @@ public class RoomOpening {
 	private final @NotNull ObjectProvider<RoomSettings> settings;
 
 	/**
-	 * A member joined a door: they are moved to the room they own, or one opens for them in the door's category.
+	 * A member joined a door: they are moved to the room they own, or one opens for them.
 	 *
 	 * @param member the member
 	 * @param door   the door
@@ -58,8 +57,7 @@ public class RoomOpening {
 			return;
 		}
 
-		Category category = door.getParentCategory();
-		open(member, start(member.getIdLong()), category == null ? null : CategoryRef.of(category.getId()));
+		open(member, start(member.getIdLong()), doors.category(door).orElse(null));
 	}
 
 	/**
