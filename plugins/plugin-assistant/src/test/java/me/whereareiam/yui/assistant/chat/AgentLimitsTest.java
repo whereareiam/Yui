@@ -21,6 +21,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AgentLimitsTest {
 	private MutableClock clock;
@@ -45,7 +46,8 @@ class AgentLimitsTest {
 	void aMember_WaitsOutTheCooldownBetweenAnswers() {
 		limits.spend(agent, 1L, 100, true);
 
-		assertEquals(AgentLimits.Decision.WAIT, limits.check(agent, 1L));
+		assertEquals(AgentLimits.Decision.HOLD, limits.check(agent, 1L));
+		assertTrue(limits.cooldownUntil(agent, 1L).isPresent());
 		assertEquals(AgentLimits.Decision.ANSWER, limits.check(agent, 2L));
 		clock.add(java.time.Duration.ofSeconds(11));
 		assertEquals(AgentLimits.Decision.ANSWER, limits.check(agent, 1L));
