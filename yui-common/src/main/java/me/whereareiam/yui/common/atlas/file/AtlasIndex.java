@@ -1,8 +1,11 @@
 package me.whereareiam.yui.common.atlas.file;
 
 import lombok.Value;
+import me.whereareiam.yui.api.atlas.AtlasKind;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -39,5 +42,15 @@ public class AtlasIndex {
 		 * Its ids, under each kind's name as the file wrote it.
 		 */
 		@NotNull Map<String, Set<Long>> ids;
+
+		/**
+		 * @return its ids of the kind, written under the kind's singular or plural name
+		 */
+		public @NotNull Set<Long> ids(@NotNull AtlasKind kind) {
+			Set<Long> found = new LinkedHashSet<>(ids.getOrDefault(kind.singular(), Set.of()));
+			found.addAll(ids.getOrDefault(kind.plural(), Set.of()));
+
+			return Collections.unmodifiableSet(found);
+		}
 	}
 }
