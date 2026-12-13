@@ -56,6 +56,27 @@ public class Overwrite {
 		return Optional.of(new Overwrite(allow, deny));
 	}
 
+	/**
+	 * One overwrite of several, such as a role's that more than one entry is written by: all they allow, less what any of
+	 * them denies.
+	 *
+	 * @param overwrites the overwrites
+	 * @return the overwrite, empty when there is none
+	 */
+	public static @NotNull Optional<Overwrite> combined(@NotNull Collection<Overwrite> overwrites) {
+		if (overwrites.isEmpty()) return Optional.empty();
+
+		EnumSet<Permission> allow = EnumSet.noneOf(Permission.class);
+		EnumSet<Permission> deny = EnumSet.noneOf(Permission.class);
+		for (Overwrite overwrite : overwrites) {
+			allow.addAll(overwrite.getAllow());
+			deny.addAll(overwrite.getDeny());
+		}
+		allow.removeAll(deny);
+
+		return Optional.of(new Overwrite(allow, deny));
+	}
+
 	private static EnumSet<Permission> copy(Set<Permission> permissions) {
 		return permissions.isEmpty() ? EnumSet.noneOf(Permission.class) : EnumSet.copyOf(permissions);
 	}

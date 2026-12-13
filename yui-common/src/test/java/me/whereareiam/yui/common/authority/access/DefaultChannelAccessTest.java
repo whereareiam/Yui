@@ -28,6 +28,7 @@ import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.RequirementRoles;
 import me.whereareiam.yui.common.permission.type.location.ScopeCondition;
 import me.whereareiam.yui.common.permission.type.member.LanguageCondition;
+import me.whereareiam.yui.common.permission.type.member.RoleCondition;
 import me.whereareiam.yui.common.scheduler.DefaultScheduler;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
@@ -37,9 +38,11 @@ import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.SelfMember;
 import net.dv8tion.jda.api.entities.ThreadMember;
 import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.entities.channel.concrete.Category;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
+import net.dv8tion.jda.api.managers.channel.concrete.CategoryManager;
 import net.dv8tion.jda.api.managers.channel.concrete.TextChannelManager;
 import net.dv8tion.jda.api.requests.RestAction;
 import net.dv8tion.jda.api.requests.restaction.pagination.ThreadMemberPaginationAction;
@@ -84,6 +87,8 @@ class DefaultChannelAccessTest {
 	private static final long ANNA = 7L;
 	private static final long BORIS = 8L;
 	private static final long RUSSIAN = 300L;
+	private static final long VERIFIED = 400L;
+	private static final long CATEGORY = 500L;
 
 	private Configura configura;
 	private StoredAuthority stored;
@@ -109,7 +114,8 @@ class DefaultChannelAccessTest {
 				return new Languages(languages);
 			}
 		};
-		conditions = new PermissionConfiguration().conditions(configura, List.of(new LanguageCondition(listed), new ScopeCondition()));
+		conditions = new PermissionConfiguration().conditions(configura,
+				List.of(new LanguageCondition(listed), new ScopeCondition(), new RoleCondition(MappedAtlas.empty())));
 		stored = new StoredAuthority();
 		pending = new PendingQueue(event -> {});
 		scheduler = DefaultScheduler.start(Clock.systemUTC());
@@ -250,6 +256,56 @@ class DefaultChannelAccessTest {
 	}
 
 	@Test
+	void anEntryOfTwoConditions_IsLaidOverTheEntryOfOne_AndItsMembersMoveToRolesWithoutWaiting() throws IOException {
+		AuthoritySettings strict = new AuthorityTemplate(configura).supply(new AuthoritySettings());
+		strict.setMassTake(0);
+		Role russian = russianRole();
+		Role verified = verifiedRole();
+		Member anna = guild.getMemberById(ANNA);
+		when(anna.getRoles()).thenReturn(List.of(russian, verified));
+		when(guild.getMembersWithRoles(russian)).thenReturn(List.of(anna));
+		when(guild.getMembersWithRoles(verified)).thenReturn(List.of(anna));
+		stored.wroteOverwrites(CHANNEL, Set.of(ANNA));
+		overwrites(override(ANNA, AccessLevel.WRITE.getPermissions()));
+
+		access(strict).keep(CHANNEL, "channels.channels.russian.access", List.of(
+				entry(AccessLevel.READ, "- language: ru"),
+				entry(AccessLevel.WRITE, "- language: ru\n- role: \"" + VERIFIED + "\"")));
+		settle();
+
+		EnumSet<Permission> layer = EnumSet.copyOf(AccessLevel.WRITE.getPermissions());
+		layer.removeAll(AccessLevel.READ.getPermissions());
+		verify(manager).putRolePermissionOverride(RUSSIAN, AccessLevel.READ.getPermissions(), Set.of());
+		verify(manager).putRolePermissionOverride(VERIFIED, layer, Set.of());
+		verify(manager).removePermissionOverride(ANNA);
+		assertTrue(pending.waiting().isEmpty());
+		assertEquals(Set.of(RUSSIAN, VERIFIED), stored.roleOverwrites(CHANNEL));
+	}
+
+	@Test
+	void aCategory_IsLaidOverTheSameWay() throws IOException {
+		russianRole();
+		verifiedRole();
+		Category category = mock(Category.class);
+		CategoryManager categories = mock(CategoryManager.class, RETURNS_SELF);
+		when(category.getIdLong()).thenReturn(CATEGORY);
+		when(category.getName()).thenReturn("russian");
+		when(category.getManager()).thenReturn(categories);
+		when(category.getMemberPermissionOverrides()).thenReturn(List.of());
+		when(guild.getGuildChannelById(CATEGORY)).thenReturn(category);
+
+		access.keep(CATEGORY, "channels.categories.russian.access", List.of(
+				entry(AccessLevel.READ, "- language: ru"),
+				entry(AccessLevel.WRITE, "- language: ru\n- role: \"" + VERIFIED + "\"")));
+		settle();
+
+		EnumSet<Permission> layer = EnumSet.copyOf(AccessLevel.WRITE.getPermissions());
+		layer.removeAll(AccessLevel.READ.getPermissions());
+		verify(categories).putRolePermissionOverride(RUSSIAN, AccessLevel.READ.getPermissions(), Set.of());
+		verify(categories).putRolePermissionOverride(VERIFIED, layer, Set.of());
+	}
+
+	@Test
 	void aMemberWhoPassesWithoutTheRole_KeepsAnOverwriteOfTheirOwn() throws IOException {
 		russianRole();
 
@@ -376,6 +432,15 @@ class DefaultChannelAccessTest {
 		AccessChecks checks = new AccessChecks(home, new FixedAuthority(file), requirements, kept, state, writer, worker);
 
 		return new DefaultChannelAccess(kept, checks, writer, worker);
+	}
+
+	// Verified members hold a role, which the guild has.
+	private Role verifiedRole() {
+		Role role = mock(Role.class);
+		when(role.getIdLong()).thenReturn(VERIFIED);
+		when(guild.getRoleById(VERIFIED)).thenReturn(role);
+
+		return role;
 	}
 
 	// Russian has a role, which the guild has.
