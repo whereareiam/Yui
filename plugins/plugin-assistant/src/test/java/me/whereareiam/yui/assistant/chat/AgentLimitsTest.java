@@ -6,11 +6,14 @@ import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.testing.MemoryTranscript;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.api.persistence.core.LimitPersistence;
 import me.whereareiam.yui.assistant.agent.AgentParts;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.common.limit.DefaultLimits;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.threeten.extra.MutableClock;
 
 import java.time.Instant;
@@ -19,15 +22,16 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class LimitsTest {
+class AgentLimitsTest {
 	private MutableClock clock;
-	private Limits limits;
+	private AgentLimits limits;
 	private RunningAgent agent;
 
 	@BeforeEach
 	void setUp() {
 		clock = MutableClock.of(Instant.parse("2026-12-12T12:00:00Z"), ZoneOffset.UTC);
-		limits = new Limits(clock);
+		DefaultLimits core = new DefaultLimits(new StaticListableBeanFactory().getBeanProvider(LimitPersistence.class), clock);
+		limits = new AgentLimits(core, clock);
 		AgentEntry entry = new AgentEntry();
 		entry.getLimits().setCooldown(Duration.ofSeconds(10));
 		entry.getLimits().setPerMember(2);
@@ -39,36 +43,36 @@ class LimitsTest {
 
 	@Test
 	void aMember_WaitsOutTheCooldownBetweenAnswers() {
-		limits.spend(agent, "1", 100, true);
+		limits.spend(agent, 1L, 100, true);
 
-		assertEquals(Limits.Decision.WAIT, limits.check(agent, "1"));
-		assertEquals(Limits.Decision.ANSWER, limits.check(agent, "2"));
+		assertEquals(AgentLimits.Decision.WAIT, limits.check(agent, 1L));
+		assertEquals(AgentLimits.Decision.ANSWER, limits.check(agent, 2L));
 		clock.add(java.time.Duration.ofSeconds(11));
-		assertEquals(Limits.Decision.ANSWER, limits.check(agent, "1"));
+		assertEquals(AgentLimits.Decision.ANSWER, limits.check(agent, 1L));
 	}
 
 	@Test
 	void aMemberWhoseQuestionsTookTheDaysTokens_IsToldOnce() {
 		agent.getEntry().getLimits().setTokensPerMember(1000);
 
-		limits.spend(agent, "1", 600, false);
-		assertEquals(Limits.Decision.ANSWER, limits.check(agent, "1"));
-		limits.spend(agent, "1", 600, false);
+		limits.spend(agent, 1L, 600, false);
+		assertEquals(AgentLimits.Decision.ANSWER, limits.check(agent, 1L));
+		limits.spend(agent, 1L, 600, false);
 
-		assertEquals(Limits.Decision.TELL, limits.check(agent, "1"));
-		assertEquals(Limits.Decision.ANSWER, limits.check(agent, "2"));
+		assertEquals(AgentLimits.Decision.TELL, limits.check(agent, 1L));
+		assertEquals(AgentLimits.Decision.ANSWER, limits.check(agent, 2L));
 	}
 
 	@Test
 	void aMemberPastTheDaysAnswers_IsToldOnceAndAnsweredAgainTheNextDay() {
-		limits.spend(agent, "1", 100, true);
+		limits.spend(agent, 1L, 100, true);
 		clock.add(java.time.Duration.ofMinutes(1));
-		limits.spend(agent, "1", 100, true);
+		limits.spend(agent, 1L, 100, true);
 		clock.add(java.time.Duration.ofMinutes(1));
 
-		assertEquals(Limits.Decision.TELL, limits.check(agent, "1"));
-		assertEquals(Limits.Decision.WAIT, limits.check(agent, "1"));
+		assertEquals(AgentLimits.Decision.TELL, limits.check(agent, 1L));
+		assertEquals(AgentLimits.Decision.WAIT, limits.check(agent, 1L));
 		clock.add(java.time.Duration.ofDays(1));
-		assertEquals(Limits.Decision.ANSWER, limits.check(agent, "1"));
+		assertEquals(AgentLimits.Decision.ANSWER, limits.check(agent, 1L));
 	}
 }

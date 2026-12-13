@@ -2,7 +2,7 @@ package me.whereareiam.yui.assistant.agent;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.Conditions;
-import me.whereareiam.conditia.Place;
+import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.Parley;
@@ -109,19 +109,20 @@ public class AgentFactory {
 		return features;
 	}
 
-	private Place triggers(String name, AgentEntry entry) {
+	private DeferredPlace triggers(String name, AgentEntry entry) {
 		if (entry.getMode() != AgentMode.CHAT) return null;
 
 		Requirements requires = entry.getTriggers() == null ? reader.parse(DEFAULT_TRIGGERS, Requirements.class) : entry.getTriggers();
 
-		return conditions.place("agents." + name + ".triggers", requires, PermissionParts.ACTOR, TriggerParts.HEARD);
+		return conditions.deferredPlace("agents." + name + ".triggers", requires, PermissionParts.ACTOR, TriggerParts.HEARD);
 	}
 
 	private List<Piece> pieces(String name, AgentEntry entry) {
 		List<Piece> pieces = new ArrayList<>();
 		for (int index = 0; index < entry.getBehaviour().size(); index++) {
 			String path = "agents." + name + ".behaviour[" + index + "].when";
-			Place when = conditions.place(path, entry.getBehaviour().get(index).getWhen(), PermissionParts.ACTOR, TriggerParts.HEARD);
+			Requirements requires = entry.getBehaviour().get(index).getWhen();
+			DeferredPlace when = conditions.deferredPlace(path, requires, PermissionParts.ACTOR, TriggerParts.HEARD);
 			pieces.add(new Piece(when, entry.getBehaviour().get(index).getSay()));
 		}
 

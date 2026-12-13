@@ -1,13 +1,10 @@
 package me.whereareiam.yui.assistant.chat.answer;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.conditia.model.Situation;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.feature.profile.tool.ProfileFeature;
-import me.whereareiam.parley.feature.trigger.conditia.TriggerParts;
 import me.whereareiam.parley.feature.trigger.model.Heard;
-import me.whereareiam.yui.api.permission.Actor;
-import me.whereareiam.yui.api.permission.PermissionParts;
+import me.whereareiam.yui.api.permission.RequirementChecks;
 import me.whereareiam.yui.api.plugin.collection.PluginCollection;
 import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
@@ -24,7 +21,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * What an agent has for one message only: its situational pieces checked against the message and its author, the
@@ -34,6 +31,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class MessageFeatures {
 	private final @NotNull FluctlightService fluctlights;
+	private final @NotNull RequirementChecks checks;
 	private final @NotNull PluginCollection<AssistantTool> tools;
 
 	/**
@@ -42,16 +40,15 @@ public class MessageFeatures {
 	 * @param agent   the agent
 	 * @param message the message, by a member of the server
 	 * @param heard   the message as its triggers judge it
-	 * @return the features
+	 * @return completes with the features once the agent's pieces were checked
 	 */
-	public @NotNull BoundFeatures of(@NotNull RunningAgent agent, @NotNull Message message, @NotNull Heard heard) {
+	public @NotNull CompletableFuture<BoundFeatures> of(@NotNull RunningAgent agent, @NotNull Message message, @NotNull Heard heard) {
+		return SituationalFeature.of(agent.getPieces(), checks, message, heard).thenApply(pieces -> bound(agent, message, pieces));
+	}
+
+	private BoundFeatures bound(RunningAgent agent, Message message, SituationalFeature pieces) {
 		List<AgentFeature> features = new ArrayList<>();
-		Optional<Actor> actor = fluctlights.get(message.getAuthor().getIdLong())
-				.map(fluctlight -> new Actor(message.getAuthor(), message.getMember(), fluctlight));
-		if (!agent.getPieces().isEmpty() && actor.isPresent()) {
-			Situation situation = Situation.of(PermissionParts.ACTOR, actor.get()).and(TriggerParts.HEARD, heard);
-			features.add(new SituationalFeature(agent.getPieces(), situation));
-		}
+		features.add(pieces);
 
 		List<String> named = agent.getEntry().getTools();
 		if (named.contains(OwnTool.MEMBER_INFO.getId())) features.add(new ProfileFeature(new DiscordProfiles(message, fluctlights)));

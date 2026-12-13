@@ -1,7 +1,7 @@
 package me.whereareiam.yui.assistant.agent;
 
 import lombok.Value;
-import me.whereareiam.conditia.Place;
+import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.parley.Agent;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.feature.knowledge.sandbox.FolderSandbox;
@@ -27,7 +27,7 @@ public class RunningAgent {
 	/**
 	 * What addresses it, for a chat agent; closed when the agents are built again.
 	 */
-	@Nullable Place triggers;
+	@Nullable DeferredPlace triggers;
 
 	/**
 	 * Its situational pieces; closed when the agents are built again.

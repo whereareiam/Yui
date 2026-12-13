@@ -8,7 +8,8 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code limits} of an agent: how often a member may ask it, and how many answers and tokens a day it gives a member
- * and in all, counted from midnight UTC. Messages it only listens to and stays silent on count only their tokens.
+ * and in all, a day starting with the first use and kept over restarts. Messages it only listens to and stays silent
+ * on count only their tokens.
  */
 @Getter
 @Setter

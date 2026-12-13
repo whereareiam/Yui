@@ -106,7 +106,7 @@ chatty:
 | `behaviour` | Paragraphs that join its instructions while their conditions hold; see below. | none |
 | `tools` | The general tools it may call; see below. | none |
 | `memory.notes` | It keeps short notes about members and reads this many of a member's latest. | off |
-| `limits` | `cooldown` between a member's questions; answers a day `per-member` and `per-agent`; tokens a day `tokens-per-member` and `tokens-per-agent`, from midnight UTC. | `5s`, `100`, `5000`, `50000`, `2000000` |
+| `limits` | `cooldown` between a member's questions; answers a day `per-member` and `per-agent`; tokens a day `tokens-per-member` and `tokens-per-agent`. A day starts with the first use and is kept over restarts. | `5s`, `100`, `5000`, `50000`, `2000000` |
 | `staff.role` | A help agent offers a button that calls this role, an Atlas name or an id, when its knowledge does not cover a question. | off |
 | `read-files` | It reads `.txt` and `.log` files up to 200 KB attached to a message, such as crash logs. | `true` |
 | `topics` | What it helps with; it declines what lies outside them, and whole programs or homework. | none |
@@ -162,7 +162,7 @@ Agents are kept from being used for unrelated or oversized work in three ways:
 
 - **Topics and size**: an agent helps with its `topics` only, with explanations and snippets of up to about 30 lines; it declines whole programs, unrelated code and homework kindly. A small add-on for one of its topics is fine.
 - **A cap per answer**: `max-reply` is a hard limit the provider enforces, so no answer runs long however it is asked.
-- **Daily limits**: a member waits `cooldown` between answers and gets at most `per-member` answers and `tokens-per-member` tokens a day; the agent gives at most `per-agent` answers and `tokens-per-agent` tokens. Tokens count what the model really read and wrote, tools included, so one huge task uses up a budget fast. Past a daily limit the member is told once (`messages/<locale>/assistant.yml`). Messages it only listens to and stays silent on count their tokens, not as answers.
+- **Daily limits**: a member waits `cooldown` between answers and gets at most `per-member` answers and `tokens-per-member` tokens a day; the agent gives at most `per-agent` answers and `tokens-per-agent` tokens. Tokens count what the model really read and wrote, tools included, so one huge task uses up a budget fast. Each day starts with the member's (or the agent's) first answer, and Yui keeps the days in its database, so a restart forgets none. Past a daily limit the member is told once until that day ends (`messages/<locale>/assistant.yml`). Messages it only listens to and stays silent on count their tokens, not as answers.
 
 ### Triggers
 
