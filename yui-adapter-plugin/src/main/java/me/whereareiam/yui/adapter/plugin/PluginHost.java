@@ -53,7 +53,20 @@ public class PluginHost implements PluginManager {
 			@NotNull @Qualifier("pluginsPath") Path plugins,
 			@NotNull @Qualifier("dataPath") Path data
 	) {
-		HostOptions options = HostOptions.builder()
+		this.host = new ChassisHost<>(options(plugins, data), YuiPlugin.class, Fields.class, (base, fields) -> base,
+				new SpringExtensionFactory(yui));
+	}
+
+	/**
+	 * How Yui loads its plugins, for their start and for downloading their libraries before it ({@link PluginLibraries}),
+	 * so both build the same class loaders.
+	 *
+	 * @param plugins the folder of plugin jars
+	 * @param data    Yui's data folder
+	 * @return the host's options
+	 */
+	static @NotNull HostOptions options(@NotNull Path plugins, @NotNull Path data) {
+		return HostOptions.builder()
 				.kind("plugin")
 				.folder(plugins)
 				.descriptorFile(PluginLibraries.DESCRIPTOR)
@@ -64,7 +77,6 @@ public class PluginHost implements PluginManager {
 				.exportLayer(new ExportLayer(PluginHost.class.getClassLoader(), EXPORTS))
 				.preparation(new PluginLibraries(data).preparation())
 				.build();
-		this.host = new ChassisHost<>(options, YuiPlugin.class, Fields.class, (base, fields) -> base, new SpringExtensionFactory(yui));
 	}
 
 	/**
