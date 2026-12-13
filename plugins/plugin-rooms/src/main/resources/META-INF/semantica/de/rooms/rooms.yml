@@ -1,0 +1,38 @@
+name: "Raum · {name}"
+admissions:
+  everyone: "Alle"
+  roles: "Mitglieder mit einer Rolle…"
+  roles-of: "Mitglieder mit {roles}"
+  languages: "Mitglieder, die … sprechen"
+  languages-of: "Wer {languages} spricht"
+  invited: "Nur Eingeladene"
+departures:
+  keep: "Er bleibt, wem er gehört"
+  pass-on: "Er geht an wen, der am längsten drin ist"
+  pass-to: "Er geht an {member}"
+  close: "Er schließt für alle"
+  ask: "Yui fragt nach, was passieren soll"
+opening:
+  title: "Du hast noch keinen Raum"
+  description: "Tritt einer Tür wie {door} bei oder erstell hier einen."
+  no-door: "Erstell hier einen."
+  from-preset: "Aus einer Vorlage erstellen…"
+  created: "Dein Raum {room} ist bereit. Tritt ihm innerhalb von {time} bei, sonst schließt er."
+  ready: "Dein Raum {room} ist bereit."
+notices:
+  invited: "{members}, {owner} hat dich hierher eingeladen. Tritt dem Sprachkanal oben bei."
+  kicked: "Rausgeworfen und ausgesperrt: {members}. Eine Einladung lässt sie wieder rein."
+  handed-over: "{member} gehört jetzt dieser Raum."
+leaving:
+  title: "{owner}, du hast deinen Raum verlassen"
+  description: "Andere sind noch drin. Antwortest du nicht innerhalb von {time}: {fallback}."
+  keep: "Er bleibt meiner"
+  pass-on: "Weitergeben"
+  close: "Schließen"
+  pass-to: "Weitergeben an …"
+problems:
+  not-owner: "Nur {owner} kann diesen Raum ändern."
+  no-room: "Du hast keinen Raum."
+  not-opened: "Yui konnte keinen Raum öffnen. Bitte das Team des Servers, rooms.yml und conversations.yml anzusehen."
+  owns: "Dieses Mitglied hat schon einen Raum."
+  not-member: "Wähl ein Mitglied dieses Servers, keinen Bot."

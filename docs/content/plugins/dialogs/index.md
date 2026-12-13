@@ -3,7 +3,7 @@ title: Dialogs
 description: Ask a user something over several pages, with forms, menus, Back, Next and a preview, or ask them to confirm, in a reply only they see.
 ---
 
-A dialog asks one user something over a few pages, in a reply only they see. You write the pages; Yui adds the rest: **Back**, **Next** and **Cancel** under every page, **Fill in** for a page's form, and after the last page a preview with your confirm button. Yui's own [`/embed`](../../running/panels/index.md#embed) is one.
+A dialog asks one user something over a few pages, in a reply only they see. You write the pages; Yui adds the rest: **Back**, **Next** and **Cancel** under every page, **Fill in** for a page's form, and after the last page a preview with your confirm button. Yui's own [`/embed`](../../running/panels/index.md#embed) and the Settings of [Rooms](../../running/rooms/index.md) are dialogs.
 
 A dialog has a state, the answers, which each page reads and fills:
 

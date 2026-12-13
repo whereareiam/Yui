@@ -3,14 +3,11 @@ package me.whereareiam.yui.api.conversation;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
 import me.whereareiam.yui.api.type.ConversationType;
-import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import org.jetbrains.annotations.NotNull;
 
-import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,15 +15,16 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 /**
- * Conversations without Discord threads: each opens as a thread on the channel the test gives, and stays open until it
- * is closed or nobody it is for is left in it. {@link #refuseOpening()} makes every later one fail to open, as when
- * Discord refuses the thread; {@link #reopen} holds a new one the same way, and a rename changes nothing. Nothing is
- * kept over a restart, so {@link #resume} takes up nothing, and nothing closes on its own, so closing on quiet is not
- * counted.
+ * Conversations without Discord: each opens on the channel the test gives, as an {@link InMemoryVoiceConversation} when
+ * the options name {@link ConversationType#VOICE} and as a thread otherwise, and stays open until it is closed or
+ * nobody it is for is left in it. {@link #refuseOpening()} makes every later one fail to open, as when Discord refuses
+ * the channel; {@link #reopen} holds a new thread the same way, and a thread's rename changes nothing. Nothing is kept
+ * over a restart, so {@link #resume} takes up nothing, and nothing closes on its own, so closing on quiet or on standing
+ * empty is not counted.
  */
 public final class InMemoryConversationService implements ConversationService {
 	private final MessageChannel channel;
-	private final List<Held> conversations = new ArrayList<>();
+	private final List<InMemoryConversation> conversations = new ArrayList<>();
 	private boolean refusing;
 
 	/**
@@ -44,7 +42,11 @@ public final class InMemoryConversationService implements ConversationService {
 	) {
 		if (refusing) return CompletableFuture.failedFuture(new IllegalStateException("No conversation opens"));
 
-		return CompletableFuture.completedFuture(hold(purpose, people));
+		boolean voice = options.getVia() != null && options.getVia().contains(ConversationType.VOICE);
+		InMemoryConversation held = voice ? new InMemoryVoiceConversation(purpose, people, channel, options) : new Held(purpose, people);
+		conversations.add(held);
+
+		return CompletableFuture.completedFuture((Conversation) held);
 	}
 
 	@Override
@@ -64,38 +66,34 @@ public final class InMemoryConversationService implements ConversationService {
 	) {
 		if (refusing) return CompletableFuture.failedFuture(new IllegalStateException("No conversation opens"));
 
-		return CompletableFuture.completedFuture(hold(purpose, people));
+		Held held = new Held(purpose, people);
+		conversations.add(held);
+
+		return CompletableFuture.completedFuture(held);
 	}
 
 	@Override
 	public @NotNull Optional<Conversation> find(long member, @NotNull String purpose) {
 		return conversations.stream()
-				.filter(conversation -> conversation.open && conversation.purpose.equals(purpose))
-				.filter(conversation -> conversation.partOf(member).map(ConversationPart::isCounted).orElse(false))
+				.filter(conversation -> conversation.isOpen() && conversation.getPurpose().equals(purpose))
 				.map(Conversation.class::cast)
+				.filter(conversation -> conversation.partOf(member).map(ConversationPart::isCounted).orElse(false))
 				.findFirst();
 	}
 
 	@Override
 	public @NotNull Optional<Conversation> findByChannel(long channel) {
 		return conversations.stream()
-				.filter(conversation -> conversation.open && this.channel.getIdLong() == channel)
+				.filter(conversation -> conversation.isOpen() && this.channel.getIdLong() == channel)
 				.map(Conversation.class::cast)
 				.findFirst();
 	}
 
 	@Override
 	public @NotNull CompletableFuture<Void> close(@NotNull Conversation conversation) {
-		conversations.stream().filter(held -> held == conversation).forEach(held -> held.open = false);
+		conversations.stream().filter(held -> held == conversation).forEach(InMemoryConversation::close);
 
 		return CompletableFuture.completedFuture(null);
-	}
-
-	private Held hold(String purpose, Map<Long, ConversationPart> people) {
-		Held conversation = new Held(purpose, people);
-		conversations.add(conversation);
-
-		return conversation;
 	}
 
 	/**
@@ -105,25 +103,9 @@ public final class InMemoryConversationService implements ConversationService {
 		refusing = true;
 	}
 
-	private final class Held implements ThreadConversation {
-		private final String purpose;
-		private final Map<Long, ConversationPart> people;
-		private boolean paused;
-		private boolean open = true;
-
+	private final class Held extends InMemoryConversation implements ThreadConversation {
 		private Held(String purpose, Map<Long, ConversationPart> people) {
-			this.purpose = purpose;
-			this.people = new LinkedHashMap<>(people);
-		}
-
-		@Override
-		public @NotNull String getPurpose() {
-			return purpose;
-		}
-
-		@Override
-		public @NotNull Map<Long, ConversationPart> getPeople() {
-			return Map.copyOf(people);
+			super(purpose, people, channel);
 		}
 
 		@Override
@@ -132,60 +114,8 @@ public final class InMemoryConversationService implements ConversationService {
 		}
 
 		@Override
-		public @NotNull MessageChannel getChannel() {
-			return channel;
-		}
-
-		@Override
-		public @NotNull CompletableFuture<Message> send(@NotNull String content) {
-			return channel.sendMessage(content).submit();
-		}
-
-		@Override
-		public @NotNull CompletableFuture<Void> add(long user, @NotNull ConversationPart part) {
-			people.put(user, part);
-			return CompletableFuture.completedFuture(null);
-		}
-
-		@Override
-		public @NotNull CompletableFuture<Void> remove(long user) {
-			people.remove(user);
-			if (people.values().stream().noneMatch(ConversationPart::isCounted)) open = false;
-
-			return CompletableFuture.completedFuture(null);
-		}
-
-		@Override
 		public @NotNull CompletableFuture<Void> rename(@NotNull String name) {
 			return CompletableFuture.completedFuture(null);
-		}
-
-		@Override
-		public void pauseClosing() {
-			paused = true;
-		}
-
-		@Override
-		public void resumeClosing() {
-			paused = false;
-		}
-
-		@Override
-		public boolean isClosingPaused() {
-			return paused;
-		}
-
-		@Override
-		public void closeIfQuiet(@NotNull Duration within) {
-		}
-
-		@Override
-		public void touch() {
-		}
-
-		@Override
-		public boolean isOpen() {
-			return open;
 		}
 	}
 }

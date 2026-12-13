@@ -1,0 +1,14 @@
+open:
+  label: "Создать комнату"
+settings:
+  label: "Настройки"
+invite:
+  label: "Пригласить"
+kick:
+  label: "Выгнать и не пускать"
+lock:
+  label: "Закрыть"
+hand-over:
+  label: "Передать"
+preset:
+  label: "Шаблоны"

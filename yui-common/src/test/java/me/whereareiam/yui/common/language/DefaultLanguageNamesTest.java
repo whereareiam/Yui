@@ -38,6 +38,12 @@ class DefaultLanguageNamesTest {
 	}
 
 	@Test
+	void theServersName_FallsBackTheSameWay() {
+		assertEquals("languages.de.name", names(new KeyTextService()).name(DiscordLocale.GERMAN));
+		assertEquals("Deutsch", names(new NoTexts()).name(DiscordLocale.GERMAN));
+	}
+
+	@Test
 	void emoji_IsTheOneOfLanguagesYml() {
 		assertEquals(Emoji.fromUnicode("🇩🇪"), names(new KeyTextService()).emoji(DiscordLocale.GERMAN).orElseThrow());
 	}

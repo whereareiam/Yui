@@ -79,7 +79,7 @@ class YuiApplicationTest {
 				.flatMap(reloadable -> reloadable instanceof CommandFile file ? Stream.of(file.id()) : Stream.empty())
 				.collect(Collectors.toSet());
 
-		assertEquals(Set.of(CommandTexts.CORE, "onboarding", "interests", "tickets"), commandFiles);
+		assertEquals(Set.of(CommandTexts.CORE, "onboarding", "interests", "tickets", "rooms"), commandFiles);
 		assertEquals(all.stream().sorted(Comparator.comparing(Reloadable::stage)).toList(), all);
 	}
 

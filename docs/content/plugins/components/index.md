@@ -72,4 +72,4 @@ public void onLanguage(@NotNull Fluctlight member, @NotNull ButtonInteractionEve
 }
 ```
 
-`offered` gives the languages `languages.yml` offers that pass the filter, and `picked` the language a button carries. To show a language anywhere else, `LanguageNames` gives its name and emoji by the same rule.
+`offered` gives the languages `languages.yml` offers that pass the filter, and `picked` the language a button carries. To show a language anywhere else, `LanguageNames` gives its name and emoji by the same rule: `name(language, reader)` in the reader's language, `name(language)` in the server's, for what everyone reads alike, such as a panel.
