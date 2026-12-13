@@ -14,8 +14,8 @@ import java.io.Serializable;
 import java.time.Instant;
 
 /**
- * A step of onboarding a member was asked, in their onboarding or asked again later, and whether a journey that asks it
- * again runs now.
+ * A step of onboarding a member was asked, in their onboarding or asked again later, whether a journey that asks it
+ * again runs now, and, for the welcome step, whether their onboarding began as one of an earlier member.
  */
 @Getter
 @Entity
@@ -40,6 +40,12 @@ public class AskedStepEntity {
 	 */
 	@Column(name = "running", nullable = false)
 	private boolean running;
+
+	/**
+	 * Whether the member was asked it as an earlier member, there before Yui asked them to onboard.
+	 */
+	@Column(name = "earlier", nullable = false)
+	private boolean earlier;
 
 	@Getter
 	@EqualsAndHashCode

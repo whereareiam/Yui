@@ -56,7 +56,8 @@ class DefaultOnboardingServiceTest {
 				EarlierMembers.ASK_ONCE,
 				new OnboardingSettings.FollowUp(List.of(),
 						new OnboardingSettings.Deadline(true, Duration.ofDays(1), DeadlineAction.NOTHING)),
-				VERIFIED_ROLE
+				VERIFIED_ROLE,
+				new OnboardingSettings.Welcome()
 		);
 		OnboardingTestbed testbed = new OnboardingTestbed(onboarding, mock(MessageChannel.class));
 		members = testbed.getMembers();

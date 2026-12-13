@@ -118,7 +118,9 @@ public class DefaultOnboardingService implements OnboardingService {
 							.filter(member -> journeys.position(member.getIdLong()).isEmpty())
 							.toList();
 					if (!earlier.isEmpty()) log.info("[Onboarding] Asking {} earlier members once, who never finished", earlier.size());
-					earlier.forEach(member -> start(member, null));
+					earlier.forEach(member -> start(member, null).thenAccept(start -> {
+						if (start == Start.STARTED) steps.askedAsEarlier(member.getIdLong());
+					}));
 				})
 				.onError(error -> log.warn("[Onboarding] Could not load the members: {}", error.getMessage()));
 	}

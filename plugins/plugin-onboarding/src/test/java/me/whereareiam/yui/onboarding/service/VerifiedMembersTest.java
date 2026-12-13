@@ -39,7 +39,8 @@ class VerifiedMembersTest {
 				EarlierMembers.ASK_ONCE,
 				new OnboardingSettings.FollowUp(List.of(),
 						new OnboardingSettings.Deadline(true, Duration.ofDays(1), DeadlineAction.NOTHING)),
-				VERIFIED_ROLE
+				VERIFIED_ROLE,
+				new OnboardingSettings.Welcome()
 		);
 		verified = new VerifiedMembers(new OnboardingTestbed.Members(), facts, OnboardingTestbed.provider(settings), published::add,
 				Clock.systemUTC());

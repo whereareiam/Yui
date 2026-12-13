@@ -1,2 +1,5 @@
 deadline:
   kick: "Onboarding nicht rechtzeitig abgeschlossen"
+welcome:
+  title: "👋 Willkommen"
+  description: "{member} hat die Verifizierung geschafft und den Chat freigeschaltet. Willkommen!"
