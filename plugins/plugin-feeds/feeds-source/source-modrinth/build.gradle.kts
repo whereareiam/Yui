@@ -1,5 +1,4 @@
 plugins {
-    alias(libs.plugins.attache)
     id("me.whereareiam.yui.plugin")
     id("module-plugin")
     id("packaging-plugin")
@@ -12,7 +11,7 @@ dependencies {
 
     compileOnly(projects.plugins.pluginFeeds.feedsApi)
 
-    attache(libs.jackson.databind)
+    compileOnly(libs.jackson.databind)
 
     testImplementation(projects.plugins.pluginFeeds.feedsApi)
     testImplementation(projects.plugins.pluginFeeds.feedsSource.sourceCommon)
@@ -38,8 +37,4 @@ yuiPlugin {
     main.set("me.whereareiam.yui.feeds.source.modrinth.ModrinthFeed")
     dependencies.add("feeds")
     updates.set("GITHUB:whereareiam/Yui")
-}
-
-attache {
-    transitive.set(true)
 }

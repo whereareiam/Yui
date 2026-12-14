@@ -34,13 +34,15 @@ import java.util.Optional;
 @Slf4j
 @Component
 public class PluginHost implements PluginManager {
-	// What plugins see of Yui: its API and the libraries it hands them.
-	private static final List<String> EXPORTS = List.of(
+	// What plugins see of Yui: its API and the libraries it hands them, each library whole, never a package of it alone.
+	static final List<String> EXPORTS = List.of(
 			"me.whereareiam.yui.api", "me.whereareiam.chassis", "me.whereareiam.conditia", "me.whereareiam.semantica",
-			"org.springframework", "net.dv8tion.jda", "org.jetbrains.annotations", "jakarta.persistence",
-			"jakarta.annotation", "org.slf4j",
-			// Jackson's annotations, also those of a model read through its builder (Lombok's @Jacksonized).
-			"com.fasterxml.jackson.annotation", "com.fasterxml.jackson.databind.annotation",
+			"org.springframework", "net.dv8tion.jda", "jakarta.persistence", "jakarta.annotation", "org.slf4j",
+			// JetBrains' annotations: the jar holds both packages.
+			"org.jetbrains.annotations", "org.intellij.lang.annotations",
+			// Jackson: a plugin's models carry its annotations (also Lombok's @Jacksonized), and Yui's mapper reads them, so a
+			// plugin that reads JSON itself does it with the same Jackson.
+			"com.fasterxml.jackson",
 			// Proxies made in a plugin's own loader: Hibernate's of its entities, Spring's (AOP Alliance's interfaces) of
 			// its repositories.
 			"org.hibernate", "org.aopalliance"
