@@ -200,7 +200,9 @@ public class Replier {
 	}
 
 	private static Exchange exchange(Message message, Addressing.Address address, List<Attachment> files) {
-		return new Exchange(message.getId(), address.getScope(), DiscordTranscript.speaker(message), MessageText.of(message), files);
+		String text = MessageText.of(message, message.getJDA().getSelfUser().getIdLong());
+
+		return new Exchange(message.getId(), address.getScope(), DiscordTranscript.speaker(message), text, files);
 	}
 
 	// The staff buttons, when the agent offered staff help in this answer.

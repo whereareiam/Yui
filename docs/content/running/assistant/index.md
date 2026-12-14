@@ -123,7 +123,7 @@ chatty:
 | `standing` | How it regards each member; see below. | none |
 | `knowledge` | What it knows; see below. | none |
 
-An agent reads a reply with whom it replies to and an excerpt of what they said, and a forwarded message with what it forwards (its text, or else its embeds' title and description); mentions in such text are written out. A message with nothing to read, such as a bare image, is left out. The first agent of the file that answers a message wins. Bots' and webhooks' messages are never answered, and an answer pings nobody: `@everyone`, `@here` and mention codes in an answer are written out as plain text.
+An agent reads a reply with a note, on a line of its own in square brackets, of whom it replies to and an excerpt of what they said, and a forwarded message with a note of what it forwards (its text, or else its embeds' title and description); mentions in such text are written out. A note is about the message, not part of what its author wrote, and the agent's own messages carry none, so it has no note of its own to copy into an answer. A message with nothing to read, such as a bare image, is left out. The first agent of the file that answers a message wins. Bots' and webhooks' messages are never answered, and an answer pings nobody: `@everyone`, `@here` and mention codes in an answer are written out as plain text.
 
 ### Instructions in layers
 
