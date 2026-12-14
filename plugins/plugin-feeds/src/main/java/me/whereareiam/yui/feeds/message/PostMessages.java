@@ -26,12 +26,13 @@ public interface PostMessages {
 
 	/**
 	 * @param sha     the commit's id, shortened
+	 * @param url     where the commit is
 	 * @param message the first line of its message
 	 * @param author  who wrote it
-	 * @return one line of a push
+	 * @return one line of a push, its id linking the commit
 	 */
-	@Default("`{sha}` {message} · {author}")
-	@NotNull Message commit(@NotNull String sha, @NotNull String message, @NotNull String author);
+	@Default("[`{sha}`]({url}) {message} · {author}")
+	@NotNull Message commit(@NotNull String sha, @NotNull String url, @NotNull String message, @NotNull String author);
 
 	/**
 	 * @param count how many commits of the push the post leaves out
@@ -122,8 +123,28 @@ public interface PostMessages {
 		@Default("🔁 Reopened {subject}")
 		@NotNull Message reopened(@NotNull String subject);
 
-		@Default("🟣 Merged {subject}")
-		@NotNull Message merged(@NotNull String subject);
+		/**
+		 * @param reference how the service refers to the pull request, {@code #42}
+		 * @return the title of a merged pull request whose target branch is not known; its own title is the post's text
+		 */
+		@Default("🟣 Merged {reference}")
+		@NotNull Message merged(@NotNull String reference);
+
+		/**
+		 * @param reference how the service refers to the pull request, {@code #42}
+		 * @param base      the branch it was merged into
+		 * @return the title of a merged pull request; its own title is the post's text
+		 */
+		@Default("🟣 Merged {reference} into {base}")
+		@NotNull Message mergedInto(@NotNull String reference, @NotNull String base);
+
+		/**
+		 * @param head the pull request's own branch
+		 * @param base the branch it merges into
+		 * @return the branches a merged pull request's footer shows after who merged it
+		 */
+		@Default("{head} → {base}")
+		@NotNull Message branches(@NotNull String head, @NotNull String base);
 
 		@Default("✅ Approved {subject}")
 		@NotNull Message approved(@NotNull String subject);

@@ -28,6 +28,6 @@ public final class SourceCondition implements ConditionType.Single<FeedEvent, Na
 
 	@Override
 	public @NotNull Outcome holds(@NotNull FeedEvent subject, @NotNull NamePatterns settings) {
-		return Outcome.when(settings.match(subject.getSource()));
+		return Outcome.when(settings.match(subject.getSource().getKey()));
 	}
 }

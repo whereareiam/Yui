@@ -1,7 +1,7 @@
 package me.whereareiam.yui.feeds.digest;
 
 import me.whereareiam.yui.api.message.KeyTextService;
-import me.whereareiam.yui.api.message.PlainEmbeds;
+import me.whereareiam.yui.feeds.FeedsTestbed;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.entity.DigestEntryEntity;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Sums up a route's gathered entries, an embed for each project and a line for each kind.
  */
 class DigestViewTest {
-	private final DigestView view = new DigestView(new KeyTextService(), new PlainEmbeds());
+	private final DigestView view = new DigestView(new KeyTextService(), FeedsTestbed.embeds());
 
 	@Test
 	void eachProject_HasALineForEachKind_WithTheFirstFewNames() {

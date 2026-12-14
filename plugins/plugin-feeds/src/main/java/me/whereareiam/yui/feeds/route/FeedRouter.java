@@ -51,7 +51,7 @@ public class FeedRouter implements FeedPublisher {
 		if (!fits) throw new IllegalArgumentException("A " + event.getKind().getKey() + " event cannot be " + action);
 		if (settings.getObject().ignores(event.getSender())) return;
 
-		lane.run("route a " + event.getKind().getKey() + " event of " + event.getSource(), () -> route(event));
+		lane.run("route a " + event.getKind().getKey() + " event of " + event.getSource().getKey(), () -> route(event));
 	}
 
 	/**

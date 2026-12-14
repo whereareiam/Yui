@@ -8,7 +8,7 @@ import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.deadline.InMemoryDeadlines;
 import me.whereareiam.yui.api.message.KeyTextService;
-import me.whereareiam.yui.api.message.PlainEmbeds;
+import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.persistence.InMemoryRepository;
 import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.type.ConfigurationType;
@@ -17,6 +17,7 @@ import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
+import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
@@ -32,15 +33,26 @@ import me.whereareiam.yui.feeds.model.FeedRoutes;
 import me.whereareiam.yui.feeds.model.FeedSettings;
 import me.whereareiam.yui.feeds.model.RouteSettings;
 import me.whereareiam.yui.feeds.post.AnnouncementView;
+import me.whereareiam.yui.feeds.post.ChannelWebhooks;
 import me.whereareiam.yui.feeds.post.EventView;
 import me.whereareiam.yui.feeds.post.FeedPosts;
+import me.whereareiam.yui.feeds.post.PostEmbeds;
 import me.whereareiam.yui.feeds.repository.DigestEntryRepository;
 import me.whereareiam.yui.feeds.route.FeedRouter;
 import me.whereareiam.yui.feeds.route.Routes;
 import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.SelfMember;
+import net.dv8tion.jda.api.entities.SelfUser;
+import net.dv8tion.jda.api.entities.Webhook;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
+import net.dv8tion.jda.api.requests.RestAction;
 import net.dv8tion.jda.api.requests.restaction.MessageCreateAction;
+import net.dv8tion.jda.api.requests.restaction.WebhookAction;
+import net.dv8tion.jda.api.requests.restaction.WebhookMessageCreateAction;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
@@ -56,15 +68,18 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
  * Feeds as it runs, from one file of {@code routes/}: its routes bound with its conditions to an Atlas that knows the
  * channels {@code announcements} (10), {@code development} (20) and {@code news} (30) and the role {@code identica}
- * (40), and Discord's channels recording the posts sent to them.
+ * (40), and Discord's channels recording the posts sent to them, as Yui or through its webhook as a service.
  */
 @Getter
 public final class FeedsTestbed {
@@ -72,12 +87,17 @@ public final class FeedsTestbed {
 	public static final long DEVELOPMENT = 20;
 	public static final long NEWS = 30;
 	public static final long IDENTICA = 40;
+	/**
+	 * GitHub, the source of {@link #event}.
+	 */
+	public static final FeedSource GITHUB = FeedSource.builder().key("github").name("GitHub").icon("https://github.test/logo.png").build();
 
 	private final MutableClock clock = MutableClock.of(Instant.parse("2026-12-13T10:00:00Z"), ZoneOffset.UTC);
 	private final ManualScheduler scheduler = new ManualScheduler(clock);
 	private final InMemoryDeadlines deadlines = new InMemoryDeadlines();
 	private final Entries entries = new Entries();
 	private final Map<Long, List<MessageCreateData>> sent = new HashMap<>();
+	private final Map<Long, List<String>> authors = new HashMap<>();
 	private final Routes routes;
 	private final FeedRouter router;
 	private final DigestPosting digestPosting;
@@ -96,14 +116,14 @@ public final class FeedsTestbed {
 		ConditionScope scope = conditions.scope("feeds");
 		List.of(new SourceCondition(), new ProjectCondition(), new SenderCondition(), new VisibilityCondition()).forEach(scope::register);
 
-		FeedPosts posts = new FeedPosts(discord(), new EventView(new KeyTextService(), new PlainEmbeds()),
-				new AnnouncementView(new KeyTextService()));
+		FeedPosts posts = new FeedPosts(discord(), new EventView(new KeyTextService(), embeds()),
+				new AnnouncementView(new KeyTextService()), new ChannelWebhooks());
 		this.routes = new Routes(provider(new FeedRoutes(Map.of("main", read(configura, routes)))), conditions, atlas);
 		this.routes.start();
 
 		Digests digests = new Digests(entries, deadlines, clock);
 		router = new FeedRouter(provider(new FeedSettings()), this.routes, scheduler, posts, digests);
-		digestPosting = new DigestPosting(entries, this.routes, new DigestView(new KeyTextService(), new PlainEmbeds()), posts);
+		digestPosting = new DigestPosting(entries, this.routes, new DigestView(new KeyTextService(), embeds()), posts);
 	}
 
 	/**
@@ -120,6 +140,14 @@ public final class FeedsTestbed {
 	 */
 	public List<MessageCreateData> posts(long channel) {
 		return sent.getOrDefault(channel, List.of());
+	}
+
+	/**
+	 * @param channel a channel's id
+	 * @return whom each post sent to it shows as its author, oldest first: {@code Yui} or the service's name
+	 */
+	public List<String> authors(long channel) {
+		return authors.getOrDefault(channel, List.of());
 	}
 
 	/**
@@ -142,7 +170,7 @@ public final class FeedsTestbed {
 	 */
 	public static FeedEvent.FeedEventBuilder event(EventKind kind, @Nullable EventAction action) {
 		return FeedEvent.builder()
-				.source("github")
+				.source(GITHUB)
 				.kind(kind)
 				.action(action)
 				.project(project("whereareiam/Yui", Visibility.PUBLIC))
@@ -159,19 +187,70 @@ public final class FeedsTestbed {
 		return FeedProject.builder().name(name).url("https://github.com/" + name).visibility(visibility).build();
 	}
 
+	/**
+	 * @return the embeds of posts in the default colours, of the default palette
+	 */
+	public static PostEmbeds embeds() {
+		return new PostEmbeds(provider(new FeedSettings()), provider(new Palette()));
+	}
+
 	private JDA discord() {
 		JDA jda = mock(JDA.class);
+		SelfUser self = mock(SelfUser.class);
+		when(jda.getSelfUser()).thenReturn(self);
 		for (long id : List.of(ANNOUNCEMENTS, DEVELOPMENT, NEWS)) {
-			GuildMessageChannel channel = mock(GuildMessageChannel.class);
+			TextChannel channel = mock(TextChannel.class);
+			when(channel.getIdLong()).thenReturn(id);
+			when(channel.getJDA()).thenReturn(jda);
 			when(channel.sendMessage(any(MessageCreateData.class))).thenAnswer(invocation -> {
-				sent.computeIfAbsent(id, ignored -> new ArrayList<>()).add(invocation.getArgument(0));
+				record(id, invocation.getArgument(0), "Yui");
 
 				return mock(MessageCreateAction.class);
 			});
+			webhook(channel, id);
 			when(jda.getChannelById(GuildMessageChannel.class, id)).thenReturn(channel);
 		}
 
 		return jda;
+	}
+
+	// The channel has no webhook until Yui makes one, which then records what is sent through it under its name.
+	@SuppressWarnings("unchecked")
+	private void webhook(TextChannel channel, long id) {
+		Guild guild = mock(Guild.class);
+		SelfMember member = mock(SelfMember.class);
+		when(channel.getGuild()).thenReturn(guild);
+		when(guild.getSelfMember()).thenReturn(member);
+		when(member.hasPermission(channel, Permission.MANAGE_WEBHOOKS)).thenReturn(true);
+
+		RestAction<List<Webhook>> none = mock(RestAction.class);
+		when(none.submit()).thenReturn(CompletableFuture.completedFuture(List.of()));
+		when(channel.retrieveWebhooks()).thenReturn(none);
+
+		Webhook webhook = mock(Webhook.class);
+		WebhookAction making = mock(WebhookAction.class, RETURNS_SELF);
+		when(making.submit()).thenReturn(CompletableFuture.completedFuture(webhook));
+		when(channel.createWebhook(anyString())).thenReturn(making);
+
+		when(webhook.sendMessage(any(MessageCreateData.class))).thenAnswer(invocation -> {
+			String[] name = new String[1];
+			WebhookMessageCreateAction<?> sending = mock(WebhookMessageCreateAction.class, RETURNS_SELF);
+			when(sending.setUsername(anyString())).thenAnswer(named -> {
+				name[0] = named.getArgument(0);
+				return sending;
+			});
+			when(sending.submit()).thenAnswer(submitted -> {
+				record(id, invocation.getArgument(0), name[0]);
+				return CompletableFuture.completedFuture(null);
+			});
+
+			return sending;
+		});
+	}
+
+	private void record(long channel, MessageCreateData post, String author) {
+		sent.computeIfAbsent(channel, ignored -> new ArrayList<>()).add(post);
+		authors.computeIfAbsent(channel, ignored -> new ArrayList<>()).add(author);
 	}
 
 	private static Map<String, RouteSettings> read(Configura configura, String routes) {

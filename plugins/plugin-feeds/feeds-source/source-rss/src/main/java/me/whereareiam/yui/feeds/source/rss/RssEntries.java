@@ -4,6 +4,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
+import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
 import me.whereareiam.yui.feeds.source.rss.model.NewsEntry;
@@ -26,7 +27,7 @@ import java.util.regex.Pattern;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class RssEntries {
 	/**
-	 * The name {@code feeds:source} matches.
+	 * The key {@code feeds:source} matches.
 	 */
 	static final String SOURCE = "rss";
 
@@ -48,7 +49,7 @@ final class RssEntries {
 				.build();
 
 		return FeedEvent.builder()
-				.source(SOURCE)
+				.source(FeedSource.builder().key(SOURCE).name(name).build())
 				.kind(EventKind.ENTRY)
 				.project(project)
 				.sender(entry.getAuthor())

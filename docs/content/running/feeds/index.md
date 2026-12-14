@@ -46,17 +46,22 @@ reviews:
 development:
   events: [push, pull_request, issue, comment, workflow_failed]
   channel: development
+  as: service
 stars:
   events: [star, fork]
   channel: development
   digest: 1d
 ```
 
-`plugins/feeds/settings.yml` holds whose events nobody reads:
+`plugins/feeds/settings.yml` holds whose events nobody reads, and the colours of the posts (see [What posts look like](#what-posts-look-like)):
 
 ```yaml
 # plugins/feeds/settings.yml
 ignored-senders: ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"]
+colors:
+  released: "#3FB950"
+  merged: "#A371F7"
+  failed: "#F85149"
 ```
 
 | Setting | Means | Default |
@@ -67,7 +72,9 @@ ignored-senders: ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"]
 | `digest` | For stars, forks and watches: sum them up for this long, then post them at once. | each is posted |
 | `look` | How the route posts: `embed`, or `announcement` for a route that takes releases alone (see [Announcements](#announcements)). | `embed` |
 | `mention` | A role its posts ping, an Atlas name or an id. Only this role is pinged, whatever a post's text says. | nobody |
+| `as` | Whom its posts show as their author: `yui`, or `service` for the service each event comes from, such as GitHub with its logo (see [Posting as the service](#posting-as-the-service)). | `yui` |
 | `ignored-senders` | Whose events are posted nowhere, by their name at the service, in any case. | the three bots above |
+| `colors` | The colours of `released`, `merged` and `failed` posts, and of `other` posts and digests, each a [palette](../configuration/index.md#style) name or a hex value. | as above; `other` has none |
 
 Each channel gets an event once: of the routes that post to one channel, the first that takes the event posts it. The routes are in the order of their files' paths (`development.yml` before `releases.yml`, `products/identica.yml` after both), then in the order of each file. Above, a merged pull request of `whereareiam/Yui` is posted by `reviews` and not again by `development`; one of another account is posted by `development`. An Identica release is posted by `identica` and not again by `releases`. A route's name is taken once across all files. A route that names a channel, a role or a condition that does not exist stops Feeds from starting, and `/yui reload` keeps the routes that ran.
 
@@ -107,7 +114,13 @@ A route with `digest` gathers the stars, forks and watches it takes and posts th
 
 ## What posts look like
 
-An `embed` post is an embed headed by its project and linking it, titled by what happened and linking it, with a few lines of the subject's own words or the commits of a push, and who did it below. Its colour is the [style](../configuration/index.md#style) of its kind: `success` for releases and merged or approved pull requests, `error` for failed workflows, `info` for issues and discussions, `warning` for changes asked for, `secondary` for comments and closed pull requests, `primary` for the rest. The texts are in `plugins/feeds/messages/<locale>/posts.yml` and `digests.yml`, in `settings.yml`'s `locale`, since everyone in a channel reads them.
+An `embed` post is an embed headed by its project and linking it, titled by what happened and linking it, with a few lines of the subject's own words or the commits of a push, and who did it below. Each commit's id links the commit. A merged pull request is titled by its number and the branch it went into, `Merged #67 into dev`, tells its own title, and shows the branch it came from beside who merged it.
+
+Only an outcome has a colour, so that it stands out of the rest: a release is green, a merged pull request purple and a failed workflow red. Every other post, and a digest, has no colour of its own, and Discord draws its grey; set `colors.other` to give them one. The embeds of Yui's own [style](../configuration/index.md#style) are not used, since a post tells what happened at the service. The texts are in `plugins/feeds/messages/<locale>/posts.yml` and `digests.yml`, in `settings.yml`'s `locale`, since everyone in a channel reads them.
+
+### Posting as the service
+
+A route with `as: service` posts each event under the name and logo of the service it comes from, such as GitHub, instead of Yui's. Yui posts through a webhook of its own in the channel, named `Feeds`, which it makes the first time and makes again when someone deletes it. It needs the permission to manage the channel's webhooks: give Yui's role *Manage Webhooks*, on the server or in the channel. Without it, the post is lost and the log says why. A digest sums up what Yui counted, so Yui posts it either way. A news feed's entries are posted under the feed's name; Forgejo and news feeds have no logo, so they show the webhook's own picture.
 
 ### Announcements
 

@@ -1,5 +1,6 @@
 package me.whereareiam.yui.feeds.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -13,6 +14,7 @@ import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.type.PostLook;
+import me.whereareiam.yui.feeds.type.Speaker;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,6 +70,13 @@ public class RouteSettings {
 	 * the post says.
 	 */
 	private final @Nullable RoleRef mention;
+	/**
+	 * Whom its posts show as their author: Yui, or the service each event comes from. A digest sums up Yui's count, so
+	 * Yui posts it either way.
+	 */
+	@Builder.Default
+	@JsonProperty("as")
+	private final @NotNull Speaker speaker = Speaker.YUI;
 
 	/**
 	 * @return what is wrong with the route, so that it cannot route: no events, no channel, or an announcement of

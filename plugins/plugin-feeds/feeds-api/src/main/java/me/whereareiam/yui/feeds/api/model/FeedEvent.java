@@ -16,7 +16,7 @@ import java.util.List;
  *
  * <pre>{@code
  * FeedEvent.builder()
- *         .source("github")
+ *         .source(FeedSource.builder().key("github").name("GitHub").build())
  *         .kind(EventKind.PULL_REQUEST)
  *         .action(EventAction.MERGED)
  *         .project(FeedProject.builder().name("whereareiam/Yui").url(repository).visibility(Visibility.PUBLIC).build())
@@ -30,11 +30,7 @@ import java.util.List;
 @Getter
 @Builder(toBuilder = true)
 public final class FeedEvent {
-	/**
-	 * The source's name, which {@code feeds:source} matches: {@code github}, {@code forgejo}, {@code modrinth},
-	 * {@code rss}.
-	 */
-	private final @NotNull String source;
+	private final @NotNull FeedSource source;
 	private final @NotNull EventKind kind;
 	/**
 	 * What happened, one of the kind's {@link EventKind#getActions() actions}; {@code null} for a kind without any.
@@ -74,9 +70,13 @@ public final class FeedEvent {
 	 */
 	private final @Nullable String changes;
 	/**
-	 * The branch pushed to, or the one a workflow ran on.
+	 * The branch pushed to, the one a workflow ran on, or a pull request's own.
 	 */
 	private final @Nullable String branch;
+	/**
+	 * The branch a pull request merges into; null for another kind, or when the source does not know it.
+	 */
+	private final @Nullable String base;
 	/**
 	 * The commits of a push, oldest first; none for another kind.
 	 */

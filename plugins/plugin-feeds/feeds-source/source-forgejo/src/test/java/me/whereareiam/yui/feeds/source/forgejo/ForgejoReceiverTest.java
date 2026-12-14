@@ -80,6 +80,20 @@ class ForgejoReceiverTest {
 	}
 
 	@Test
+	void aClosedPullRequestThatWasMerged_IsMerged_FromItsBranchIntoItsBase() {
+		receive("pull_request", """
+				{"action": "closed", "pull_request": {"number": 7, "title": "Add feeds", "merged": true,
+				"head": {"ref": "feature/feeds"}, "base": {"ref": "main"}}, %s}
+				""".formatted(REPOSITORY));
+
+		FeedEvent merged = published.getFirst();
+		assertEquals(EventAction.MERGED, merged.getAction());
+		assertEquals("feature/feeds", merged.getBranch());
+		assertEquals("main", merged.getBase());
+		assertEquals("forgejo", merged.getSource().getKey());
+	}
+
+	@Test
 	void anApprovedPullRequest_AndACommentOnOne_AreTheirActions() {
 		receive("pull_request_approved", """
 				{"action": "reviewed", "pull_request": {"number": 7, "title": "Add feeds"}, "review": {"content": "LGTM"}, %s}

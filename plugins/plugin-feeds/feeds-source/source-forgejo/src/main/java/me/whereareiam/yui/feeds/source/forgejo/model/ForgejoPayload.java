@@ -38,6 +38,12 @@ public final class ForgejoPayload {
 	private final boolean isPull;
 
 	/**
+	 * A side of a pull request: the branch it comes from ({@code head}) or merges into ({@code base}).
+	 */
+	public record Branch(@Nullable String ref) {
+	}
+
+	/**
 	 * Someone at the instance.
 	 */
 	public record Account(@Nullable String login) {
@@ -89,6 +95,14 @@ public final class ForgejoPayload {
 		private final @Nullable String htmlUrl;
 		private final @Nullable String body;
 		private final boolean merged;
+		/**
+		 * A pull request's own branch; null for an issue.
+		 */
+		private final @Nullable Branch head;
+		/**
+		 * The branch a pull request merges into; null for an issue.
+		 */
+		private final @Nullable Branch base;
 	}
 
 	/**

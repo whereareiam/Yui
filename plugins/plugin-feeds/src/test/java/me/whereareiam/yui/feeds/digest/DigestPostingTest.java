@@ -23,6 +23,7 @@ class DigestPostingTest {
 			  events: [star, fork]
 			  channel: development
 			  digest: 1d
+			  as: service
 			""";
 
 	private final FeedsTestbed feeds = new FeedsTestbed(ROUTES);
@@ -38,6 +39,15 @@ class DigestPostingTest {
 
 		assertEquals(List.of(10, 2), feeds.posts(DEVELOPMENT).stream().map(post -> post.getEmbeds().size()).toList());
 		assertTrue(feeds.getEntries().findAll().isEmpty());
+	}
+
+	@Test
+	void aDigest_IsYuis_EvenOfARouteThatPostsAsTheService() {
+		feeds.publish(event(EventKind.STAR, null).build());
+
+		feeds.getDigestPosting().run(due());
+
+		assertEquals(List.of("Yui"), feeds.authors(DEVELOPMENT));
 	}
 
 	@Test
