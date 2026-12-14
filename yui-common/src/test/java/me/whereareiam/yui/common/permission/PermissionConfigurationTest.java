@@ -35,6 +35,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -59,7 +62,7 @@ class PermissionConfigurationTest {
 	@BeforeEach
 	void setUp() {
 		configura = ConfiguraConfiguration.build(ConfigurationType.YAML, () -> ATLAS);
-		conditions = new PermissionConfiguration().conditions(configura, List.of(
+		conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(), List.of(
 				new PermissionCondition(), new RoleCondition(ATLAS), new LanguageCondition(new LanguagesProvider()),
 				new ScopeCondition(), new ChannelTypeCondition()
 		));
@@ -117,6 +120,34 @@ class PermissionConfigurationTest {
 	@Test
 	void anUnknownType_StopsBinding() {
 		assertThrows(ConditionException.class, () -> place("- owns: product"));
+	}
+
+	@Test
+	void aTimeAcrossMidnight_HoldsInTheServersZone() throws IOException {
+		String night = "- time: { from: \"23:00\", to: \"06:00\" }";
+
+		assertTrue(holdsInBerlin(night, "2026-12-14T04:29:00Z"));
+		assertFalse(holdsInBerlin(night, "2026-12-14T05:29:00Z"));
+		assertTrue(holdsInBerlin(night, "2026-12-13T22:30:00Z"));
+	}
+
+	@Test
+	void aDate_TurnsAtTheServersMidnight() throws IOException {
+		String christmas = "- date: { from: 2026-12-25, to: 2026-12-26 }";
+
+		assertTrue(holdsInBerlin(christmas, "2026-12-24T23:30:00Z"));
+		assertFalse(holdsInBerlin(christmas, "2026-12-24T22:30:00Z"));
+		assertFalse(holdsInBerlin(christmas, "2026-12-26T23:30:00Z"));
+	}
+
+	// Whether the requires holds at the instant, with the server in Berlin.
+	private boolean holdsInBerlin(String yaml, String instant) throws IOException {
+		Clock berlin = Clock.fixed(Instant.parse(instant), ZoneId.of("Europe/Berlin"));
+		Conditions zoned = new PermissionConfiguration().conditions(configura, berlin, List.of());
+		Requirements requires = configura.mapper().readValue(yaml, Requirements.class);
+		DeferredPlace place = zoned.deferredPlace("commands.test.requires", requires, PermissionParts.ACTOR, PermissionParts.LOCATION);
+
+		return check(place, member(), ChannelType.TEXT).passed();
 	}
 
 	private DeferredPlace place(String yaml) throws IOException {

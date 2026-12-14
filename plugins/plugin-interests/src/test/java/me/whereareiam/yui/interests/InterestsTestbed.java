@@ -34,6 +34,7 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,7 @@ public final class InterestsTestbed {
 
 	public InterestsTestbed() {
 		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
-		Conditions conditions = new PermissionConfiguration().conditions(configura,
+		Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(),
 				List.of(new LanguageCondition(new LanguagesProvider())));
 		Map<String, Group> files = new LinkedHashMap<>();
 		files.put("reasons", group(configura, 10, 0, null, "[]", "development", "oraylen"));

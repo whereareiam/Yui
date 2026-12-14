@@ -10,6 +10,7 @@ import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 import org.springframework.stereotype.Component;
 
+import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -31,6 +32,7 @@ public class SettingsTemplate implements DefaultsProvider<Settings> {
 				GatewayIntent.SCHEDULED_EVENTS
 		));
 		settings.setLocale(DiscordLocale.ENGLISH_US);
+		settings.setTimeZone(ZoneOffset.UTC);
 		settings.setUpdater(updater());
 
 		return settings;

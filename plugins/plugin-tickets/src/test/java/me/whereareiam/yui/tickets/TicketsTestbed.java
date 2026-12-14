@@ -82,7 +82,8 @@ public final class TicketsTestbed {
 	public TicketsTestbed() {
 		when(channel.getIdLong()).thenReturn(THREAD);
 		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
-		Conditions conditions = new PermissionConfiguration().conditions(configura, List.of(new ChannelsCondition(MappedAtlas.empty())));
+		Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(),
+				List.of(new ChannelsCondition(MappedAtlas.empty())));
 		StaticListableBeanFactory beans = new StaticListableBeanFactory();
 		Map<String, Topic> read = new LinkedHashMap<>();
 		read.put("socialismus", new Topic(null, null, List.of()));

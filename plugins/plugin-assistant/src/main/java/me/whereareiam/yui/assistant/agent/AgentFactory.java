@@ -28,7 +28,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -53,12 +52,13 @@ public class AgentFactory {
 	 * @param parley the chains it asks
 	 * @param name   its name
 	 * @param entry  its entry
-	 * @param place  where it lives: the plugin's folder and the server's time zone
+	 * @param folder the plugin's folder, which holds {@code rules.md}, {@code personas/}, {@code notes/} and
+	 *               {@code sandbox/}
 	 * @return the running agent
 	 * @throws UncheckedIOException     when a file of it cannot be read or its sandbox opened
 	 * @throws IllegalArgumentException when its chain, persona, standing, knowledge, triggers or pieces are not valid
 	 */
-	public @NotNull RunningAgent build(@NotNull Parley parley, @NotNull String name, @NotNull AgentEntry entry, @NotNull Home place) {
+	public @NotNull RunningAgent build(@NotNull Parley parley, @NotNull String name, @NotNull AgentEntry entry, @NotNull Path folder) {
 		List<AgentFeature> features = new ArrayList<>();
 		PointsStanding standing = entry.getStanding() == null
 				? null
@@ -67,15 +67,15 @@ public class AgentFactory {
 		if (entry.getMemory() != null) features.add(new NotesFeature(stores.notes(name), clock, entry.getMemory().getNotes(), 200));
 
 		KnowledgeEntry knowledge = entry.getKnowledge();
-		FolderSandbox sandbox = knowledge == null ? null : sandbox(name, knowledge, place.getFolder());
+		FolderSandbox sandbox = knowledge == null ? null : sandbox(name, knowledge, folder);
 		if (knowledge != null) {
 			SandboxSettings settings = SandboxSettings.builder().promptFiles(knowledge.getPromptFiles()).build();
 			features.add(new SandboxFeature(sandbox, settings));
 		}
-		features.addAll(general(entry, place.getZone()));
+		features.addAll(general(entry));
 
 		Transcript transcript = stores.transcript(name, entry.getScope() == ScopeKind.MEMBER);
-		String instructions = Instructions.compose(place.getFolder(), name, entry);
+		String instructions = Instructions.compose(folder, name, entry);
 
 		AgentParts parts = new AgentParts(parley, ParleyMapping.agent(name, entry, instructions), transcript, List.copyOf(features));
 
@@ -83,10 +83,10 @@ public class AgentFactory {
 	}
 
 	// The general tools the entry names: Parley's clock, and the dice and choice of chance, and Yui's version.
-	private List<AgentFeature> general(AgentEntry entry, ZoneId zone) {
+	private List<AgentFeature> general(AgentEntry entry) {
 		List<AgentFeature> features = new ArrayList<>();
 		Set<OwnTool> own = entry.getTools().stream().map(OwnTool::of).flatMap(Optional::stream).collect(Collectors.toSet());
-		if (own.contains(OwnTool.NOW)) features.add(new ClockFeature(clock, zone));
+		if (own.contains(OwnTool.NOW)) features.add(new ClockFeature(clock, clock.getZone()));
 		if (own.contains(OwnTool.VERSION)) features.add(new VersionFeature());
 
 		Set<String> chance = own.stream()

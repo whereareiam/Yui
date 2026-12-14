@@ -114,7 +114,7 @@ class DefaultChannelAccessTest {
 				return new Languages(languages);
 			}
 		};
-		conditions = new PermissionConfiguration().conditions(configura,
+		conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(),
 				List.of(new LanguageCondition(listed), new ScopeCondition(), new RoleCondition(MappedAtlas.empty())));
 		stored = new StoredAuthority();
 		pending = new PendingQueue(event -> {});

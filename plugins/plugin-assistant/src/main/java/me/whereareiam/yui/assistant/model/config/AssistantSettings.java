@@ -1,6 +1,5 @@
 package me.whereareiam.yui.assistant.model.config;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
@@ -38,10 +37,4 @@ public class AssistantSettings {
 	private @NotNull Map<String, JudgeEntry> judges = new HashMap<>();
 
 	private @NotNull HealthEntry health = new HealthEntry();
-
-	/**
-	 * The time zone the tool {@code assistant:now} answers in unless the model names another.
-	 */
-	@JsonProperty("time-zone")
-	private @NotNull String timeZone = "UTC";
 }

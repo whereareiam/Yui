@@ -18,6 +18,7 @@ import org.springframework.context.annotation.Import;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -30,7 +31,7 @@ class ConditionsPartTest {
 	void aPluginsAudiences_AreNamedUnderItsId() throws Exception {
 		Files.writeString(folder.resolve("audiences.yml"), "staff:\n  - permission: MANAGE_ROLES\n");
 		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
-		Conditions conditions = new PermissionConfiguration().conditions(configura, List.of(new PermissionCondition()));
+		Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(), List.of(new PermissionCondition()));
 
 		try (PluginStage plugins = new PluginStage(new ConditionsPart(conditions, configura), folder)) {
 			plugins.start(new PluginStage.Plugin("onboarding", Onboarding.class, List.of(), List.of()));

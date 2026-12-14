@@ -16,7 +16,6 @@ import org.springframework.stereotype.Component;
 
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,9 +97,8 @@ public class AgentRoster implements Reloadable {
 
 		List<ProviderProtocol> protocols = List.of(new AnthropicProtocol(), new OpenAiProtocol(), new TypeSafeProtocol());
 		Parley parley = Parley.of(ParleyMapping.settings(current), protocols, clock);
-		Home home = new Home(folder.get(), ZoneId.of(current.getTimeZone()));
 		Map<String, RunningAgent> built = new LinkedHashMap<>();
-		entries.getObject().getAgents().forEach((name, entry) -> built.put(name, factory.build(parley, name, entry, home)));
+		entries.getObject().getAgents().forEach((name, entry) -> built.put(name, factory.build(parley, name, entry, folder.get())));
 		agents.set(built);
 
 		keeper.keep(List.copyOf(built.values()));

@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.threeten.extra.MutableClock;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Collection;
@@ -79,7 +80,7 @@ class CommandAdmissionTest {
 				.build();
 		definitions.put("clear", new ProvidedDefinition("yui", Source.INTERNAL, definition));
 
-		Conditions conditions = new PermissionConfiguration().conditions(configura, List.of(new PermissionCondition()));
+		Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(), List.of(new PermissionCondition()));
 		CommandPlaces places = new CommandPlaces(conditions, definitions);
 		DefaultRequirementChecks checks = new DefaultRequirementChecks(new FixedHomeGuild(guild),
 				new InMemoryFluctlightService(DiscordLocale.ENGLISH_US));
