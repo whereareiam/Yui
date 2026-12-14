@@ -57,7 +57,7 @@ A plugin never compiles against `me.whereareiam.yui:common`, Yui's implementatio
 | `exports` | packages plugins that depend on it may use, such as its own `-api`; see [Extension points](./extension-points/index.md) |
 | `updates` | where its releases are, `GITHUB:owner/repository`, for Yui's updater |
 
-Modules listed under `bundled` in `dependencies { }` are packed into the jar; a plugin's own `-api` goes there. Yui's API, JDA, Spring, Conditia, Semantica and Jakarta Persistence are provided by Yui and are never packed. The Gradle plugin also runs Semantica's processor, of the Semantica the Yui it was released with uses, which checks the plugin's [texts](./texts/index.md) and packs their defaults.
+Modules listed under `bundled` in `dependencies { }` are packed into the jar; a plugin's own `-api` goes there. Yui's API, JDA, Spring, Jackson, Hibernate, Conditia, Semantica, Jakarta Persistence and SLF4J are provided by Yui: take them `compileOnly`, and never pack them or load them through Attache, since a plugin always gets Yui's copy of them. A plugin that reads JSON itself does it with Yui's Jackson, the same that reads its configuration. The Gradle plugin also runs Semantica's processor, of the Semantica the Yui it was released with uses, which checks the plugin's [texts](./texts/index.md) and packs their defaults.
 
 ## The main class
 

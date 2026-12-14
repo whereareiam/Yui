@@ -1,5 +1,8 @@
 package me.whereareiam.yui.adapter.plugin;
 
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.chassis.testing.ExtensionJar;
 import me.whereareiam.chassis.testing.LeakCheck;
@@ -30,12 +33,20 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
 
+import java.io.File;
+import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -116,6 +127,47 @@ class PluginHostTest {
 
 		assertEquals(YuiPlugin.class, plugin.loadClass(YuiPlugin.class.getName()));
 		assertThrows(ClassNotFoundException.class, () -> plugin.loadClass(PluginHost.class.getName()));
+	}
+
+	@Test
+	void aPlugin_ReadsJsonWithYuisJackson() throws Exception {
+		host.start();
+		ClassLoader plugin = registrations.loader;
+
+		// A model's annotations and the mapper that reads them are one Jackson: Yui's.
+		assertEquals(ObjectMapper.class, plugin.loadClass(ObjectMapper.class.getName()));
+		assertEquals(JsonDeserializer.class, plugin.loadClass(JsonDeserializer.class.getName()));
+		assertEquals(JsonDeserialize.class, plugin.loadClass(JsonDeserialize.class.getName()));
+	}
+
+	@Test
+	void noExportedPackage_SplitsALibrary() throws IOException {
+		List<String> split = new ArrayList<>();
+		for (String entry : System.getProperty("java.class.path").split(File.pathSeparator)) {
+			if (!entry.endsWith(".jar") || !Files.isRegularFile(Path.of(entry))) continue;
+
+			Set<String> packages = packages(Path.of(entry));
+			List<String> exported = packages.stream().filter(PluginHostTest::exported).toList();
+			List<String> kept = packages.stream().filter(name -> !exported(name)).toList();
+			if (!exported.isEmpty() && !kept.isEmpty())
+				split.add(Path.of(entry).getFileName() + " exports " + exported.getFirst() + " but keeps " + kept);
+		}
+
+		assertEquals(List.of(), split, "A library is shared with plugins whole or not at all");
+	}
+
+	private static boolean exported(String name) {
+		return PluginHost.EXPORTS.stream().anyMatch(export -> name.equals(export) || name.startsWith(export + "."));
+	}
+
+	// The packages of a jar's classes, leaving out its metadata, such as a multi-release jar's versions.
+	private static Set<String> packages(Path jar) throws IOException {
+		try (JarFile file = new JarFile(jar.toFile()); Stream<JarEntry> entries = file.stream()) {
+			return entries.map(JarEntry::getName)
+					.filter(name -> name.endsWith(".class") && name.contains("/") && !name.startsWith("META-INF/"))
+					.map(name -> name.substring(0, name.lastIndexOf('/')).replace('/', '.'))
+					.collect(TreeSet::new, Set::add, Set::addAll);
+		}
 	}
 
 	// Records what Yui is told, as DefaultPluginRegistrations would act on it; a plugin names its beans by their class.
