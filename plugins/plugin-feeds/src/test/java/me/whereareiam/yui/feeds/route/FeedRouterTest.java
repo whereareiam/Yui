@@ -3,6 +3,7 @@ package me.whereareiam.yui.feeds.route;
 import me.whereareiam.yui.api.deadline.Deadline;
 import me.whereareiam.yui.feeds.FeedsTestbed;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
+import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
@@ -45,7 +46,7 @@ class FeedRouterTest {
 			""";
 	private static final String RELEASED = "feeds.posts.release.published #42 Add feeds";
 	private static final String OPENED = "feeds.posts.pull-request.opened #42 Add feeds";
-	private static final String MERGED = "feeds.posts.pull-request.merged #42 Add feeds";
+	private static final String MERGED = "feeds.posts.pull-request.merged #42";
 
 	private final FeedsTestbed feeds = new FeedsTestbed(ROUTES);
 
@@ -116,7 +117,7 @@ class FeedRouterTest {
 
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).build());
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).project(project("someone/else", Visibility.PUBLIC)).build());
-		named.publish(event(EventKind.ISSUE, EventAction.OPENED).source("rss").build());
+		named.publish(event(EventKind.ISSUE, EventAction.OPENED).source(FeedSource.builder().key("rss").name("News").build()).build());
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).sender("kirito").build());
 
 		assertEquals(List.of("feeds.posts.issue.opened #42 Add feeds"), named.titles(NEWS));

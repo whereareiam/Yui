@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.feeds.api.model.FeedCommit;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
+import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
@@ -27,9 +28,13 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class GitHubEvents {
 	/**
-	 * The name {@code feeds:source} matches.
+	 * GitHub, with its logo.
 	 */
-	static final String SOURCE = "github";
+	static final FeedSource SOURCE = FeedSource.builder()
+			.key("github")
+			.name("GitHub")
+			.icon("https://avatars.githubusercontent.com/u/9919?s=256")
+			.build();
 
 	private static final String BRANCHES = "refs/heads/";
 

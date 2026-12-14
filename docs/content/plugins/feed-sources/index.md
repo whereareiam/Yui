@@ -22,6 +22,12 @@ yuiPlugin {
 @Component
 @RequiredArgsConstructor
 public class GitLabReceiver implements WebhookReceiver {
+	private static final FeedSource GITLAB = FeedSource.builder()
+			.key("gitlab")
+			.name("GitLab")
+			.icon("https://gitlab.com/uploads/-/system/group/avatar/9970/project_avatar.png")
+			.build();
+
 	private final FeedPublisher feeds;
 
 	@Override
@@ -29,7 +35,7 @@ public class GitLabReceiver implements WebhookReceiver {
 		GitLabPayload payload = read(request.getBody());
 
 		feeds.publish(FeedEvent.builder()
-				.source("gitlab")
+				.source(GITLAB)
 				.kind(EventKind.RELEASE)
 				.action(EventAction.PUBLISHED)
 				.project(FeedProject.builder().name(payload.project()).url(payload.projectUrl()).visibility(Visibility.PUBLIC).build())
@@ -44,13 +50,14 @@ public class GitLabReceiver implements WebhookReceiver {
 
 | Field | Means |
 | --- | --- |
-| `source` | Your source's name, which `feeds:source` matches. |
+| `source` | Your service: its key, which `feeds:source` matches, its name, and where its logo is (PNG, JPEG, GIF or WebP), which a route that posts `as: service` signs its posts with. Keep one `FeedSource` for every event, such as `FeedSource.builder().key("gitlab").name("GitLab").icon(logo).build()`. |
 | `kind`, `action` | What happened, of the kinds and actions in the [events table](../../running/feeds/index.md#events). A kind without actions takes none; `publish` refuses an action its kind does not have. |
 | `project` | Where it happened: its name, which `feeds:project` matches, its page, whether it is `PUBLIC` or `PRIVATE`, and its own site (`homepage`), which an announcement's download button links. |
 | `sender` | Who did it, by their name at the service; `ignored-senders` and `feeds:sender` match it. |
 | `reference`, `title`, `url` | How the service refers to the subject (`#42`, `v1.2.0`), its title and its page, which head the post. |
 | `summary` | The subject's own words, such as a release's notes; a post shows the first of them. |
 | `previous`, `changes` | For a release: how the service refers to the release before it, and the page of the changes since, which an announcement links. Leave them out when the service shows no such page. |
-| `branch`, `commits` | A push's branch and commits, a failed workflow's branch. |
+| `branch`, `commits` | A push's branch and commits, a failed workflow's branch, a pull request's own branch. |
+| `base` | The branch a pull request merges into, which the post of a merged one names. |
 
 `publish` returns at once: Feeds routes the event on a lane of its own, one at a time in the order they came. Use a webhook (see [Webhooks](../webhooks/index.md)) for a service that sends them, or your `Scheduler` to look at one that does not, remembering in a table of yours what you already handed on.

@@ -1,6 +1,7 @@
 package me.whereareiam.yui.feeds.post;
 
 import me.whereareiam.yui.api.message.KeyTextService;
+import me.whereareiam.yui.feeds.FeedsTestbed;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
 import me.whereareiam.yui.feeds.api.type.EventAction;
@@ -90,7 +91,7 @@ class AnnouncementViewTest {
 
 	private static FeedEvent.FeedEventBuilder release(EventAction action, String notes, String homepage) {
 		return FeedEvent.builder()
-				.source("github")
+				.source(FeedsTestbed.GITHUB)
 				.kind(EventKind.RELEASE)
 				.action(action)
 				.project(FeedProject.builder()

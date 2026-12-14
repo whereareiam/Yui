@@ -67,6 +67,8 @@ public class ForgejoConversations {
 				.title(subject.getTitle())
 				.url(subject.getHtmlUrl())
 				.summary(action == EventAction.OPENED ? subject.getBody() : null)
+				.branch(subject.getHead() == null ? null : subject.getHead().ref())
+				.base(subject.getBase() == null ? null : subject.getBase().ref())
 				.build();
 	}
 

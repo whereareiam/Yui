@@ -2,12 +2,13 @@ package me.whereareiam.yui.feeds.digest;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.semantica.Message;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.entity.DigestEntryEntity;
 import me.whereareiam.yui.feeds.message.DigestMessages;
 import me.whereareiam.yui.feeds.message.GeneratedDigestMessages;
+import me.whereareiam.yui.feeds.model.PostColors;
+import me.whereareiam.yui.feeds.post.PostEmbeds;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -37,7 +38,7 @@ public class DigestView {
 	private static final DigestMessages MESSAGES = new GeneratedDigestMessages();
 
 	private final @NotNull TextService texts;
-	private final @NotNull Embeds embeds;
+	private final @NotNull PostEmbeds embeds;
 
 	/**
 	 * @param entries what a route gathered, oldest first
@@ -61,7 +62,7 @@ public class DigestView {
 		List<String> lines = new ArrayList<>();
 		kinds.forEach((kind, gathered) -> lines.add(texts.resolve(line(kind, gathered.size(), names(gathered)))));
 
-		return embeds.primary()
+		return embeds.start(PostColors::getOther)
 				.setAuthor(first.getProjectName(), first.getProjectUrl())
 				.setDescription(String.join("\n", lines))
 				.build();

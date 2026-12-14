@@ -9,11 +9,13 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * {@code plugins/feeds/settings.yml}: the senders whose events nobody reads. The routes are the files of
- * {@code routes/}, see {@link FeedRoutes}.
+ * {@code plugins/feeds/settings.yml}: the senders whose events nobody reads, and the colours of the posts. The routes
+ * are the files of {@code routes/}, see {@link FeedRoutes}.
  *
  * <pre>{@code
  * ignored-senders: ["dependabot[bot]", "renovate[bot]"]
+ * colors:
+ *   merged: "#A371F7"
  * }</pre>
  */
 @Getter
@@ -24,14 +26,19 @@ public class FeedSettings {
 	 * Senders whose events are dropped, by name at their service, in any case.
 	 */
 	private final @NotNull List<String> ignoredSenders;
+	private final @NotNull PostColors colors;
 
 	public FeedSettings() {
-		this(null);
+		this(null, null);
 	}
 
 	@JsonCreator
-	public FeedSettings(@JsonProperty("ignored-senders") @Nullable List<String> ignoredSenders) {
+	public FeedSettings(
+			@JsonProperty("ignored-senders") @Nullable List<String> ignoredSenders,
+			@JsonProperty("colors") @Nullable PostColors colors
+	) {
 		this.ignoredSenders = List.copyOf(ignoredSenders == null ? BOTS : ignoredSenders);
+		this.colors = colors == null ? new PostColors() : colors;
 	}
 
 	/**

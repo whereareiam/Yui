@@ -30,7 +30,7 @@ final class EventTitles {
 		return switch (event.getKind()) {
 			case RELEASE -> release(action(event), subject);
 			case PUSH -> MESSAGES.push(event.getCommits().size(), Objects.requireNonNullElse(event.getBranch(), "?"));
-			case PULL_REQUEST -> pullRequest(action(event), subject);
+			case PULL_REQUEST -> pullRequest(event, subject);
 			case ISSUE -> issue(action(event), subject);
 			case COMMENT -> MESSAGES.comment(subject);
 			case STAR -> MESSAGES.star();
@@ -63,18 +63,25 @@ final class EventTitles {
 		return action == EventAction.PRERELEASED ? MESSAGES.release().prereleased(subject) : MESSAGES.release().published(subject);
 	}
 
-	private static Message pullRequest(EventAction action, String subject) {
+	private static Message pullRequest(FeedEvent event, String subject) {
 		PostMessages.PullRequest texts = MESSAGES.pullRequest();
 
-		return switch (action) {
+		return switch (action(event)) {
 			case CLOSED -> texts.closed(subject);
 			case REOPENED -> texts.reopened(subject);
-			case MERGED -> texts.merged(subject);
+			case MERGED -> merged(texts, event);
 			case APPROVED -> texts.approved(subject);
 			case CHANGES_REQUESTED -> texts.changesRequested(subject);
 			case REVIEWED -> texts.reviewed(subject);
 			default -> texts.opened(subject);
 		};
+	}
+
+	// A merged pull request is told by its number and the branch it went into; its title is the post's text.
+	private static Message merged(PostMessages.PullRequest texts, FeedEvent event) {
+		String reference = Objects.requireNonNullElse(event.getReference(), event.getProject().getName());
+
+		return event.getBase() == null ? texts.merged(reference) : texts.mergedInto(reference, event.getBase());
 	}
 
 	private static Message issue(EventAction action, String subject) {

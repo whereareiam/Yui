@@ -3,6 +3,7 @@ package me.whereareiam.yui.feeds.source;
 import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
+import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
@@ -77,7 +78,7 @@ class ReleaseHistoryTest {
 
 	private static FeedEvent event(EventKind kind, EventAction action, Visibility visibility) {
 		return FeedEvent.builder()
-				.source("github")
+				.source(FeedSource.builder().key("github").name("GitHub").build())
 				.kind(kind)
 				.action(action)
 				.project(FeedProject.builder().name("whereareiam/Identica").url("https://github.com/whereareiam/Identica")

@@ -4,6 +4,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
+import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
@@ -21,9 +22,13 @@ import java.util.Objects;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ModrinthReleases {
 	/**
-	 * The name {@code feeds:source} matches.
+	 * Modrinth, with its logo.
 	 */
-	static final String SOURCE = "modrinth";
+	static final FeedSource SOURCE = FeedSource.builder()
+			.key("modrinth")
+			.name("Modrinth")
+			.icon("https://avatars.githubusercontent.com/u/67560307?s=256")
+			.build();
 
 	private static final String SITE = "https://modrinth.com/project/";
 

@@ -96,13 +96,16 @@ class GitHubReceiverTest {
 	void aClosedPullRequestThatWasMerged_IsMerged() {
 		receive("pull_request", """
 				{"action": "closed", "pull_request": {"number": 42, "title": "Add feeds", "html_url": "https://github.com/p/42",
-				"merged": true}, %s}
+				"merged": true, "head": {"ref": "feature/feeds"}, "base": {"ref": "dev"}}, %s}
 				""".formatted(REPOSITORY.replace("\"private\": false", "\"private\": true")));
 
 		FeedEvent merged = only();
 		assertEquals(EventKind.PULL_REQUEST, merged.getKind());
 		assertEquals(EventAction.MERGED, merged.getAction());
 		assertEquals("#42", merged.getReference());
+		assertEquals("feature/feeds", merged.getBranch());
+		assertEquals("dev", merged.getBase());
+		assertEquals("GitHub", merged.getSource().getName());
 		assertEquals(Visibility.PRIVATE, merged.getProject().getVisibility());
 	}
 

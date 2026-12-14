@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.feeds.api.model.FeedCommit;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
+import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
@@ -26,9 +27,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ForgejoEvents {
 	/**
-	 * The name {@code feeds:source} matches.
+	 * Forgejo. Its logo is an SVG, which Discord cannot show as an avatar, so it has none.
 	 */
-	static final String SOURCE = "forgejo";
+	static final FeedSource SOURCE = FeedSource.builder().key("forgejo").name("Forgejo").build();
 
 	private static final String BRANCHES = "refs/heads/";
 
