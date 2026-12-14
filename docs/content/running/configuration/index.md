@@ -32,6 +32,7 @@ Durations are written `30s`, `15m`, `2h`, `1d` or combined, `1h30m`. Roles, chan
 token: "${DISCORD_TOKEN}"
 guild: "123456789012345678"
 locale: "en-US"
+time-zone: "Europe/Berlin"
 intents: [GUILD_MESSAGES, MESSAGE_CONTENT, GUILD_MEMBERS, GUILD_PRESENCES, GUILD_VOICE_STATES, GUILD_EXPRESSIONS, SCHEDULED_EVENTS]
 updater:
   interval: 1d
@@ -44,6 +45,7 @@ updater:
 | `token` | none | The bot's token. |
 | `guild` | none | The id of the one server Yui serves. |
 | `locale` | `en-US` | The language of members who have not said theirs, and of the audit trail. |
+| `time-zone` | `UTC` | The server's time zone, such as `Europe/Berlin`: conditions about the time and the date (`time:`, `date:`) hold in it, Assistant's `assistant:now` tells the time in it, and transcripts are named by it. |
 | `intents` | as above | The gateway intents Yui asks Discord for. With `GUILD_PRESENCES`, Yui also knows who is online. |
 | `updater.interval` | `1d` | How often Yui looks for new versions. |
 | `updater.check` | `yui`, `plugins` | What it looks for. |

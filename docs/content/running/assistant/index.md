@@ -11,8 +11,6 @@ Assistant puts AI agents into your server. A **help** agent answers every new po
 
 ```yaml
 # plugins/assistant/settings.yml
-time-zone: Europe/Berlin
-
 providers:
   claude:
     protocol: anthropic
@@ -36,7 +34,6 @@ chains:
 | `providers.<name>.balance-markers` | Words in the provider's errors that mean its balance ran out, when it words that its own way. | none |
 | `chains.<name>` | Models written `provider/model`, asked in order. | needed |
 | `judges.<name>` | A judge that decides what a listening chat agent answers: `model`, a model of a `typesafe` provider written `provider/model`, or `chain`, a chain asked for yes or no. See [Judging while listening](#judging-while-listening). | none |
-| `time-zone` | The zone `assistant:now` answers in, unless the model asks for another. | `UTC` |
 | `health.down`, `rate-limited`, `out-of-balance` | How long a failed provider or model is skipped. | `1m`, `1m`, `30m` |
 
 Without providers, no agent answers.
@@ -150,7 +147,7 @@ A persona named without its file stops the plugin and names the file.
 
 | Tool | Does |
 | --- | --- |
-| `assistant:now` | the date and time, in `time-zone` or one the model names |
+| `assistant:now` | the date and time, in the server's `time-zone` of Yui's [`settings.yml`](../configuration/index.md#settingsyml) or one the model names |
 | `assistant:roll` | dice, written `2d6`, `d20` or `3d6+2` |
 | `assistant:pick` | one of a list, by chance |
 | `assistant:react` | adds an emoji reaction, a unicode emoji or one of the server's own by name, to the message it answers and no other, at most two per answer; it answers in words as well, or, on a message it only listens to, may only react |
@@ -179,7 +176,7 @@ Agents are kept from being used for unrelated or oversized work in three ways:
 
 ### Triggers
 
-`triggers` is a list of conditions, like any `requires:` of Yui: all must hold, and `any:` holds when one does. Besides Yui's conditions about the member who wrote (`role`, `permission`, `audience`, ...), about where they wrote (`channels`, `categories`, `scope`, `channel-type`), and Conditia's `chance`, `time` and `date`, these are about the message:
+`triggers` is a list of conditions, like any `requires:` of Yui: all must hold, and `any:` holds when one does. Besides Yui's conditions about the member who wrote (`role`, `permission`, `audience`, ...), about where they wrote (`channels`, `categories`, `scope`, `channel-type`), and Conditia's `chance`, `time` and `date` (in the server's `time-zone` of `settings.yml`), these are about the message:
 
 | Condition | Holds when the message | Example |
 | --- | --- | --- |

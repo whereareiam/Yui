@@ -56,6 +56,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.GenericApplicationContext;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -88,7 +89,7 @@ class DefaultActionServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		Conditions conditions = new PermissionConfiguration().conditions(configura, List.of(
+		Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(), List.of(
 				new PermissionCondition(), new RoleCondition(MappedAtlas.empty()), new LanguageCondition(new LanguagesProvider()),
 				new ScopeCondition(), new ChannelTypeCondition()
 		));

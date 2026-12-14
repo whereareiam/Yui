@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,7 +47,7 @@ class RequirementRolesTest {
 			}
 		};
 		PermissionConfiguration configuration = new PermissionConfiguration();
-		Conditions conditions = configuration.conditions(configura,
+		Conditions conditions = configuration.conditions(configura, Clock.systemUTC(),
 				List.of(new PermissionCondition(), new RoleCondition(ATLAS), new LanguageCondition(languages)));
 		roles = new RequirementRoles(conditions, configuration.conditionSettings(configura), ATLAS);
 	}

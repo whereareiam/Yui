@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.common.scheduler.DefaultScheduler;
+import me.whereareiam.yui.common.service.ServerClock;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.requests.GatewayIntent;
@@ -66,7 +67,7 @@ public class CommonConfiguration {
 
 	@Bean
 	public Clock clock() {
-		return Clock.systemUTC();
+		return new ServerClock(settingsProvider);
 	}
 
 	@Bean(destroyMethod = "close")

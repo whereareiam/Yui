@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +49,7 @@ class TopicSuggestionsTest {
 			.with("socialismus", DiscordKind.CATEGORY, SOCIALISMUS)
 			.with("identica", DiscordKind.CATEGORY, IDENTICA);
 	private final Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, () -> atlas);
-	private final Conditions conditions = new PermissionConfiguration().conditions(configura,
+	private final Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(),
 			List.of(new CategoriesCondition(atlas), new ChannelsCondition(atlas)));
 
 	@Test

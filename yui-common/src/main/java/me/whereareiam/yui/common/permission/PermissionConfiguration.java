@@ -12,21 +12,24 @@ import me.whereareiam.configura.Configura;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * Yui's {@link Conditions}: every {@code requires:} is bound and checked through it. Core's condition types are
- * registered here, settings read with Yui's value types and enums in any case ({@code channel-type: text}), and
- * named lists are audiences ({@code audience: moderator}). Plugins register their types through their own scope. The
+ * registered here, settings read with Yui's value types and enums in any case ({@code channel-type: text}), named
+ * lists are audiences ({@code audience: moderator}), and {@code time} and {@code date} read Yui's clock, in the server's
+ * zone. Plugins register their types through their own scope. The
  * settings reader is a bean of its own, so what reads a condition's settings outside Conditia reads them alike.
  */
 @Configuration
 public class PermissionConfiguration {
 	@Bean
-	public Conditions conditions(Configura configura, List<ConditionType<?>> types) {
+	public Conditions conditions(Configura configura, Clock clock, List<ConditionType<?>> types) {
 		Conditions conditions = new DefaultConditions(ConditionsOptions.builder()
 				.reader(conditionSettings(configura))
+				.clock(clock)
 				.namedLists(Optional.of("audience"))
 				.build());
 		types.forEach(conditions::register);

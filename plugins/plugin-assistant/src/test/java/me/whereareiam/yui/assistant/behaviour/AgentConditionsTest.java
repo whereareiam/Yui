@@ -23,6 +23,7 @@ import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 
@@ -35,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class AgentConditionsTest {
 	private final Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
-	private final Conditions conditions = new PermissionConfiguration().conditions(configura,
+	private final Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(),
 			List.of(new ChannelsCondition(MappedAtlas.empty())));
 	private final DefaultRequirementChecks checks = new DefaultRequirementChecks(new FixedHomeGuild(null),
 			new InMemoryFluctlightService(DiscordLocale.ENGLISH_US));

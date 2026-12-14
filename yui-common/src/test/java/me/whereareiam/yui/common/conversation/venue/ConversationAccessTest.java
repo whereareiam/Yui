@@ -25,6 +25,7 @@ import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 
@@ -65,7 +66,7 @@ class ConversationAccessTest {
 	void entries_LetInThePeopleAndTheStaffAndNobodyElse() {
 		List<AccessEntry> entries = ConversationAccess.entries(Set.of(7L, 9L), List.of(RoleRef.of("staff")), List.of(), AccessLevel.WRITE);
 		Conditions conditions = new PermissionConfiguration().conditions(ConfiguraConfiguration.build(ConfigurationType.YAML, () -> ATLAS),
-				List.of(new UserCondition(ATLAS), new RoleCondition(ATLAS)));
+				Clock.systemUTC(), List.of(new UserCondition(ATLAS), new RoleCondition(ATLAS)));
 		DeferredPlace people = conditions.deferredPlace("people", entries.get(0).getRequires(), PermissionParts.ACTOR);
 		DeferredPlace staff = conditions.deferredPlace("staff", entries.get(1).getRequires(), PermissionParts.ACTOR);
 
