@@ -296,7 +296,7 @@ class ReplierTest {
 		replier.answer(reply, new Addressing.Address(agent, GENERAL, false), null);
 
 		String asked = answers.requests().getFirst().messages().getLast().toString();
-		assertTrue(asked.contains("(replying to Yui: \"Try the blue launcher.\") @Yui which one?"), asked);
+		assertTrue(asked.contains("[a reply to Yui, who wrote: \"Try the blue launcher.\"]\n@Yui which one?"), asked);
 	}
 
 	@Test

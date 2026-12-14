@@ -38,7 +38,7 @@ public final class DiscordTranscript implements Transcript {
 		long self = jda.getSelfUser().getIdLong();
 
 		return messages.reversed().stream()
-				.map(message -> new Utterance(speaker(message), MessageText.of(message), message.getAuthor().getIdLong() == self,
+				.map(message -> new Utterance(speaker(message), MessageText.of(message, self), message.getAuthor().getIdLong() == self,
 						message.getTimeCreated().toInstant()))
 				.filter(utterance -> !utterance.getText().isBlank())
 				.toList();

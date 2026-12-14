@@ -28,6 +28,19 @@ class DiscordTranscriptTest {
 	private static final long YUI = 1L;
 
 	@Test
+	void theAgentsOwnRepliesInTheHistory_CarryNoNote() {
+		Message question = message(2L, "purpurcof", "не ебу");
+		Message answer = message(YUI, "Yui", "Даниил, я не люблю такие слова.");
+		when(answer.getReferencedMessage()).thenReturn(question);
+
+		List<Utterance> read = transcript(List.of(answer, question))
+				.recent(new Exchange("10", ChatScope.channel("100"), new Speaker("2", "purpurcof"), "?"), 30);
+
+		assertEquals("Даниил, я не люблю такие слова.", read.getLast().getText());
+		assertTrue(read.stream().filter(Utterance::isFromAgent).noneMatch(line -> line.getText().startsWith("[")));
+	}
+
+	@Test
 	void aReplyInTheHistory_AndAForwardWithoutText_AreRead() {
 		Message answer = message(YUI, "Yui", "Try the blue launcher.");
 		Message reply = message(2L, "mira", "which one?");
@@ -41,8 +54,8 @@ class DiscordTranscriptTest {
 		List<Utterance> read = transcript(List.of(image, forward, reply, answer))
 				.recent(new Exchange("10", ChatScope.channel("100"), new Speaker("2", "mira"), "?"), 30);
 
-		assertEquals(List.of("Try the blue launcher.", "(replying to Yui: \"Try the blue launcher.\") which one?",
-				"forwarded: \"server is down\""), read.stream().map(Utterance::getText).toList());
+		assertEquals(List.of("Try the blue launcher.", "[a reply to Yui, who wrote: \"Try the blue launcher.\"]\nwhich one?",
+				"[forwarded from elsewhere: \"server is down\"]"), read.stream().map(Utterance::getText).toList());
 		assertTrue(read.getFirst().isFromAgent());
 	}
 
