@@ -1,20 +1,24 @@
 package me.whereareiam.yui.feeds.source.github;
 
 import me.whereareiam.yui.api.exception.WebhookRefusedException;
+import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.web.WebhookRequest;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
+import me.whereareiam.yui.feeds.source.ReleaseHistory;
 import me.whereareiam.yui.feeds.source.WebhookSignature;
 import me.whereareiam.yui.feeds.source.github.model.GitHubSettings;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -34,7 +38,8 @@ class GitHubReceiverTest {
 			""";
 
 	private final List<FeedEvent> published = new ArrayList<>();
-	private final GitHubReceiver receiver = new GitHubReceiver(settings(), new GitHubEvents(new GitHubConversations()), published::add);
+	private final GitHubReceiver receiver = new GitHubReceiver(settings(), new GitHubEvents(new GitHubConversations()), published::add,
+			new ReleaseHistory(new ManualScheduler(Clock.systemUTC()), GitHubFeed.ID, project -> Optional.empty()));
 
 	@Test
 	void aRequestNotSignedWithTheSecret_IsRefused() {
@@ -163,5 +168,18 @@ class GitHubReceiverTest {
 		when(settings.getObject()).thenReturn(new GitHubSettings(SECRET));
 
 		return settings;
+	}
+
+	@Test
+	void aRepositorysWebsite_IsItsHomepage_AndAnEmptyOneIsNone() {
+		receive("star", """
+				{"action": "created", %s}
+				""".formatted(REPOSITORY.replace("\"private\": false", "\"private\": false, \"homepage\": \"https://yui.example\"")));
+		receive("star", """
+				{"action": "created", %s}
+				""".formatted(REPOSITORY.replace("\"private\": false", "\"private\": false, \"homepage\": \"\"")));
+
+		assertEquals("https://yui.example", published.get(0).getProject().getHomepage());
+		assertNull(published.get(1).getProject().getHomepage());
 	}
 }

@@ -66,7 +66,7 @@ public class FeedRouter implements FeedPublisher {
 
 			taken.add(route.getChannel());
 			if (route.getSettings().digests(event)) digests.gather(route, event);
-			else posts.post(route.getChannel(), event);
+			else posts.post(route, event);
 		}
 	}
 

@@ -1,6 +1,12 @@
 release:
   published: "🚀 Выпущен {subject}"
   prereleased: "🧪 Выпущена предварительная версия {subject}"
+announcement:
+  published: "# 🚀 {project} {subject}"
+  prereleased: "# 🧪 {project} {subject}"
+  download: "Скачать"
+  changes: "Изменения с {previous}"
+  notes: "Примечания к выпуску"
 push: "📦 {count, plural, one {# новый коммит} few {# новых коммита} many {# новых коммитов} other {# новых коммита}} в {branch}"
 commit: "`{sha}` {message} · {author}"
 more-commits: "… и ещё {count, plural, one {# коммит} few {# коммита} many {# коммитов} other {# коммита}}"

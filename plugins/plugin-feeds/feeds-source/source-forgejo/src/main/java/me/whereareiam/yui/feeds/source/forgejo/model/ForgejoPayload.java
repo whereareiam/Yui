@@ -62,7 +62,8 @@ public final class ForgejoPayload {
 	}
 
 	/**
-	 * A repository, by its owner and name; an {@code internal} one is seen only by the instance's members.
+	 * A repository, by its owner and name, with its website when it names one; an {@code internal} one is seen only by
+	 * the instance's members.
 	 */
 	@Getter
 	@Builder
@@ -73,6 +74,7 @@ public final class ForgejoPayload {
 		@JsonProperty("private")
 		private final boolean hidden;
 		private final boolean internal;
+		private final @Nullable String website;
 	}
 
 	/**

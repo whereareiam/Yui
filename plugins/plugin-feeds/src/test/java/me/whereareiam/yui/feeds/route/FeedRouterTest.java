@@ -6,10 +6,12 @@ import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
+import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static me.whereareiam.yui.feeds.FeedsTestbed.ANNOUNCEMENTS;
 import static me.whereareiam.yui.feeds.FeedsTestbed.DEVELOPMENT;
@@ -24,29 +26,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Routes an event to the channels of the routes that take it, the first route of each channel alone.
  */
 class FeedRouterTest {
-	private static final String SETTINGS = """
-			routes:
-			  releases:
-			    when:
-			      - feeds:visibility: public
-			    events: [release]
-			    channel: announcements
-			  merged:
-			    events: [pull_request.merged]
-			    channel: announcements
-			  development:
-			    events: [release, pull_request, push]
-			    channel: development
-			  stars:
-			    events: [star, fork]
-			    channel: development
-			    digest: 1d
+	private static final String ROUTES = """
+			releases:
+			  when:
+			    - feeds:visibility: public
+			  events: [release]
+			  channel: announcements
+			merged:
+			  events: [pull_request.merged]
+			  channel: announcements
+			development:
+			  events: [release, pull_request, push]
+			  channel: development
+			stars:
+			  events: [star, fork]
+			  channel: development
+			  digest: 1d
 			""";
 	private static final String RELEASED = "feeds.posts.release.published #42 Add feeds";
 	private static final String OPENED = "feeds.posts.pull-request.opened #42 Add feeds";
 	private static final String MERGED = "feeds.posts.pull-request.merged #42 Add feeds";
 
-	private final FeedsTestbed feeds = new FeedsTestbed(SETTINGS);
+	private final FeedsTestbed feeds = new FeedsTestbed(ROUTES);
 
 	@Test
 	void anEvent_IsPostedOnceInEachChannelWhoseRouteTakesIt() {
@@ -104,14 +105,13 @@ class FeedRouterTest {
 	@Test
 	void theConditionsOfSourceProjectAndSender_HoldForTheEventsTheyName() {
 		FeedsTestbed named = new FeedsTestbed("""
-				routes:
-				  ours:
-				    when:
-				      - feeds:source: [github, forgejo]
-				      - feeds:project: ["whereareiam/*"]
-				      - feeds:sender: [asuna]
-				    events: [issue]
-				    channel: news
+				ours:
+				  when:
+				    - feeds:source: [github, forgejo]
+				    - feeds:project: ["whereareiam/*"]
+				    - feeds:sender: [asuna]
+				  events: [issue]
+				  channel: news
 				""");
 
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).build());
@@ -120,5 +120,51 @@ class FeedRouterTest {
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).sender("kirito").build());
 
 		assertEquals(List.of("feeds.posts.issue.opened #42 Add feeds"), named.titles(NEWS));
+	}
+
+	@Test
+	void anAnnouncementRoute_PostsTheReleaseAsAMessage_ThatPingsItsRoleAlone() {
+		FeedsTestbed announcing = new FeedsTestbed("""
+				identica:
+				  events: [release]
+				  channel: announcements
+				  look: announcement
+				  mention: identica
+				""");
+
+		announcing.publish(event(EventKind.RELEASE, EventAction.PUBLISHED).summary("# Update 1.0\n\nFirst. @everyone").build());
+
+		MessageCreateData post = announcing.posts(ANNOUNCEMENTS).getFirst();
+		assertEquals("# Update 1.0\n\nFirst. @everyone\n\n<@&40>", post.getContent());
+		assertEquals(Set.of("40"), post.getMentionedRoles());
+		assertTrue(post.getAllowedMentions().isEmpty());
+	}
+
+	@Test
+	void anEmbedRoute_WithAMention_PingsItsRoleOverTheEmbed() {
+		FeedsTestbed mentioning = new FeedsTestbed("""
+				releases:
+				  events: [release]
+				  channel: announcements
+				  mention: identica
+				""");
+
+		mentioning.publish(event(EventKind.RELEASE, EventAction.PUBLISHED).build());
+
+		MessageCreateData post = mentioning.posts(ANNOUNCEMENTS).getFirst();
+		assertEquals("<@&40>", post.getContent());
+		assertEquals(List.of(RELEASED), mentioning.titles(ANNOUNCEMENTS));
+	}
+
+	@Test
+	void anAnnouncementOfOtherEventsThanReleases_StopsTheStart_NamingItsRoute() {
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> new FeedsTestbed("""
+				identica:
+				  events: [release, push]
+				  channel: announcements
+				  look: announcement
+				"""));
+
+		assertTrue(refused.getMessage().startsWith("routes/main at identica has the look announcement"));
 	}
 }

@@ -68,6 +68,7 @@ public class ForgejoEvents {
 				.name(Objects.requireNonNullElse(repository.getFullName(), "?"))
 				.url(Objects.requireNonNullElse(repository.getHtmlUrl(), ""))
 				.visibility(repository.isHidden() || repository.isInternal() ? Visibility.PRIVATE : Visibility.PUBLIC)
+				.homepage(repository.getWebsite() == null || repository.getWebsite().isBlank() ? null : repository.getWebsite())
 				.build();
 
 		return FeedEvent.builder()

@@ -66,9 +66,10 @@ public class GitHubEvents {
 	) {
 		GitHubPayload.Repository repository = Objects.requireNonNull(payload.getRepository());
 		FeedProject project = FeedProject.builder()
-				.name(Objects.requireNonNullElse(repository.fullName(), "?"))
-				.url(Objects.requireNonNullElse(repository.htmlUrl(), "https://github.com"))
-				.visibility(repository.hidden() ? Visibility.PRIVATE : Visibility.PUBLIC)
+				.name(Objects.requireNonNullElse(repository.getFullName(), "?"))
+				.url(Objects.requireNonNullElse(repository.getHtmlUrl(), "https://github.com"))
+				.visibility(repository.isHidden() ? Visibility.PRIVATE : Visibility.PUBLIC)
+				.homepage(repository.getHomepage() == null || repository.getHomepage().isBlank() ? null : repository.getHomepage())
 				.build();
 
 		return FeedEvent.builder()
@@ -120,7 +121,7 @@ public class GitHubEvents {
 		GitHubPayload.Repository fork = payload.getForkee();
 		if (fork == null) return null;
 
-		return base(payload, EventKind.FORK, null).title(fork.fullName()).url(fork.htmlUrl()).build();
+		return base(payload, EventKind.FORK, null).title(fork.getFullName()).url(fork.getHtmlUrl()).build();
 	}
 
 	private static @Nullable FeedEvent workflow(GitHubPayload payload) {

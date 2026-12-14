@@ -12,7 +12,7 @@ import org.springframework.beans.factory.ObjectProvider;
  * Feeds, a plugin of Yui: posts what happens at outside services into channels. Its sources are plugins of their own,
  * {@code feeds-github}, {@code feeds-forgejo}, {@code feeds-modrinth} and {@code feeds-rss}, which hand it events
  * through {@link me.whereareiam.yui.feeds.api.FeedPublisher}; its folder {@code plugins/feeds/} holds
- * {@code settings.yml}, the routes that decide which channel posts which events.
+ * {@code settings.yml} and {@code routes/}, the routes that decide which channel posts which events.
  */
 @Plugin
 @Tables

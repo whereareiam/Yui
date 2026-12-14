@@ -1,32 +1,42 @@
 package me.whereareiam.yui.feeds.model;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.Singular;
+import lombok.extern.jackson.Jacksonized;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.type.EventKind;
+import me.whereareiam.yui.feeds.type.PostLook;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
- * One route of {@code settings.yml}: which events it takes and the channel it posts them to.
+ * One route of a file in {@code routes/}: which events it takes, the channel it posts them to and how.
  *
  * <pre>{@code
  * when:
- *   - feeds:visibility: public
- * events: [release, pull_request.merged]
+ *   - feeds:project: [whereareiam/Identica]
+ * events: [release.published]
  * channel: announcements
+ * look: announcement
+ * mention: identica
  * }</pre>
  */
 @Getter
+@Builder
+@Jacksonized
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class RouteSettings {
 	/**
 	 * The kinds a digest sums up instead of posting each event.
@@ -36,30 +46,40 @@ public class RouteSettings {
 	/**
 	 * The conditions about the event, all of which hold for the route to take it; none for every event.
 	 */
-	private final @NotNull Requirements when;
+	@Builder.Default
+	private final @NotNull Requirements when = Requirements.none();
+	@Singular
 	private final @NotNull List<EventFilter> events;
 	/**
-	 * Where it posts, by Atlas name or id.
+	 * Where it posts, by Atlas name or id; a route without one is {@link #fault() at fault}.
 	 */
-	private final @NotNull ChannelRef channel;
+	private final @Nullable ChannelRef channel;
 	/**
 	 * How long stars, forks and watches are summed up before one post tells them; null to post each.
 	 */
 	private final @Nullable Duration digest;
+	/**
+	 * How it posts; an {@link PostLook#ANNOUNCEMENT announcement} only for a route that takes releases alone.
+	 */
+	@Builder.Default
+	private final @NotNull PostLook look = PostLook.EMBED;
+	/**
+	 * The role its posts mention, by Atlas name or id; null to mention nobody. Only this role is pinged, whatever else
+	 * the post says.
+	 */
+	private final @Nullable RoleRef mention;
 
-	@JsonCreator
-	public RouteSettings(
-			@JsonProperty("when") @Nullable Requirements when,
-			@JsonProperty("events") @Nullable List<EventFilter> events,
-			@JsonProperty("channel") @Nullable ChannelRef channel,
-			@JsonProperty("digest") @Nullable Duration digest
-	) {
-		if (events == null || events.isEmpty()) throw new IllegalArgumentException("A route names no events");
+	/**
+	 * @return what is wrong with the route, so that it cannot route: no events, no channel, or an announcement of
+	 * something else than releases; empty when nothing is
+	 */
+	public @NotNull Optional<String> fault() {
+		if (events.isEmpty()) return Optional.of("names no events");
+		if (channel == null) return Optional.of("names no channel");
+		if (look == PostLook.ANNOUNCEMENT && events.stream().anyMatch(filter -> filter.getKind() != EventKind.RELEASE))
+			return Optional.of("has the look announcement, which takes releases alone, not " + events);
 
-		this.when = when == null ? Requirements.none() : when;
-		this.events = List.copyOf(events);
-		this.channel = Objects.requireNonNull(channel, "A route names no channel");
-		this.digest = digest;
+		return Optional.empty();
 	}
 
 	/**

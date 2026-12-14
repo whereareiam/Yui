@@ -28,7 +28,7 @@ import java.util.List;
  * }</pre>
  */
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public final class FeedEvent {
 	/**
 	 * The source's name, which {@code feeds:source} matches: {@code github}, {@code forgejo}, {@code modrinth},
@@ -62,6 +62,17 @@ public final class FeedEvent {
 	 * A few lines of what the subject says, such as a release's notes; the post shortens it.
 	 */
 	private final @Nullable String summary;
+	/**
+	 * How the service refers to the release before this one, such as {@code v1.1.0}: for a release the last release
+	 * before it, pre-releases left out, and for a pre-release the last one before it of either kind; null for another
+	 * kind, or when the source does not know it.
+	 */
+	private final @Nullable String previous;
+	/**
+	 * Where the changes since {@link #previous} are, such as a comparison of the two tags; null when there is no
+	 * previous release or the service shows no such page.
+	 */
+	private final @Nullable String changes;
 	/**
 	 * The branch pushed to, or the one a workflow ran on.
 	 */

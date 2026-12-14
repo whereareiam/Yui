@@ -1,6 +1,12 @@
 release:
   published: "🚀 {subject} veröffentlicht"
   prereleased: "🧪 Vorabversion {subject} veröffentlicht"
+announcement:
+  published: "# 🚀 {project} {subject}"
+  prereleased: "# 🧪 {project} {subject}"
+  download: "Herunterladen"
+  changes: "Änderungen seit {previous}"
+  notes: "Versionshinweise"
 push: "📦 {count, plural, one {# neuer Commit} other {# neue Commits}} auf {branch}"
 commit: "`{sha}` {message} · {author}"
 more-commits: "… und {count, plural, one {# weiterer Commit} other {# weitere Commits}}"

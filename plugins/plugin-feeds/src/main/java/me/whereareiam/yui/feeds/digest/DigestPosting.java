@@ -58,6 +58,6 @@ public class DigestPosting implements DeadlineAction {
 
 		List<MessageEmbed> embeds = view.render(gathered);
 		for (int from = 0; from < embeds.size(); from += EMBEDS)
-			posts.send(route.get().getChannel(), embeds.subList(from, Math.min(from + EMBEDS, embeds.size())));
+			posts.send(route.get(), embeds.subList(from, Math.min(from + EMBEDS, embeds.size())));
 	}
 }

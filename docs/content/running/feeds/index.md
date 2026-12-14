@@ -3,7 +3,7 @@ title: Feeds
 description: Post releases, pull requests, pushes and news from GitHub, Forgejo, Modrinth and news feeds into your channels.
 ---
 
-Feeds posts what happens elsewhere into your channels: a release on GitHub, a pull request merged on Forgejo, a new version on Modrinth, an article in a news feed. You set it up once, in one file: routes that say which events go to which channel. Where an event comes from is a source, each a plugin of its own beside Feeds:
+Feeds posts what happens elsewhere into your channels: a release on GitHub, a pull request merged on Forgejo, a new version on Modrinth, an article in a news feed. You set it up with routes that say which events go to which channel, and how they are posted. Where an event comes from is a source, each a plugin of its own beside Feeds:
 
 ```text
 plugins/
@@ -18,29 +18,45 @@ Add Feeds and the sources you use. GitHub and Forgejo send their events to Yui, 
 
 ## Routes
 
-`plugins/feeds/settings.yml` names the routes:
+Routes are the files in `plugins/feeds/routes/`. Split them into as many files and subfolders as you like and name them as you like: Yui reads them all, each file a list of routes by name.
+
+```yaml
+# plugins/feeds/routes/releases.yml
+identica:
+  when:
+    - feeds:project: [whereareiam/Identica]
+  events: [release.published]
+  channel: announcements
+  look: announcement
+  mention: identica
+releases:
+  when:
+    - feeds:visibility: public
+  events: [release]
+  channel: announcements
+```
+
+```yaml
+# plugins/feeds/routes/development.yml
+reviews:
+  when:
+    - feeds:project: ["whereareiam/*"]
+  events: [pull_request.merged, pull_request.changes_requested]
+  channel: development
+development:
+  events: [push, pull_request, issue, comment, workflow_failed]
+  channel: development
+stars:
+  events: [star, fork]
+  channel: development
+  digest: 1d
+```
+
+`plugins/feeds/settings.yml` holds whose events nobody reads:
 
 ```yaml
 # plugins/feeds/settings.yml
 ignored-senders: ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"]
-routes:
-  releases:
-    when:
-      - feeds:visibility: public
-    events: [release]
-    channel: announcements
-  reviews:
-    when:
-      - feeds:project: ["whereareiam/*"]
-    events: [pull_request.merged, pull_request.changes_requested]
-    channel: development
-  development:
-    events: [push, pull_request, issue, comment, workflow_failed]
-    channel: development
-  stars:
-    events: [star, fork]
-    channel: development
-    digest: 1d
 ```
 
 | Setting | Means | Default |
@@ -49,9 +65,11 @@ routes:
 | `channel` | Where it posts, an [Atlas](../atlas/index.md) name or an id. | required |
 | `when` | Conditions about the event, all of which hold for the route to take it. | every event |
 | `digest` | For stars, forks and watches: sum them up for this long, then post them at once. | each is posted |
+| `look` | How the route posts: `embed`, or `announcement` for a route that takes releases alone (see [Announcements](#announcements)). | `embed` |
+| `mention` | A role its posts ping, an Atlas name or an id. Only this role is pinged, whatever a post's text says. | nobody |
 | `ignored-senders` | Whose events are posted nowhere, by their name at the service, in any case. | the three bots above |
 
-Each channel gets an event once: of the routes that post to one channel, the first in the file that takes the event posts it. Above, a merged pull request of `whereareiam/Yui` is posted by `reviews` and not again by `development`; one of another account is posted by `development`. A route that names a channel or a condition that does not exist stops Feeds from starting, and `/yui reload` keeps the routes that ran.
+Each channel gets an event once: of the routes that post to one channel, the first that takes the event posts it. The routes are in the order of their files' paths (`development.yml` before `releases.yml`, `products/identica.yml` after both), then in the order of each file. Above, a merged pull request of `whereareiam/Yui` is posted by `reviews` and not again by `development`; one of another account is posted by `development`. An Identica release is posted by `identica` and not again by `releases`. A route's name is taken once across all files. A route that names a channel, a role or a condition that does not exist stops Feeds from starting, and `/yui reload` keeps the routes that ran.
 
 ### Events
 
@@ -89,7 +107,26 @@ A route with `digest` gathers the stars, forks and watches it takes and posts th
 
 ## What posts look like
 
-A post is an embed headed by its project and linking it, titled by what happened and linking it, with a few lines of the subject's own words or the commits of a push, and who did it below. Its colour is the [style](../configuration/index.md#style) of its kind: `success` for releases and merged or approved pull requests, `error` for failed workflows, `info` for issues and discussions, `warning` for changes asked for, `secondary` for comments and closed pull requests, `primary` for the rest. The texts are in `plugins/feeds/messages/<locale>/posts.yml` and `digests.yml`, in `settings.yml`'s `locale`, since everyone in a channel reads them.
+An `embed` post is an embed headed by its project and linking it, titled by what happened and linking it, with a few lines of the subject's own words or the commits of a push, and who did it below. Its colour is the [style](../configuration/index.md#style) of its kind: `success` for releases and merged or approved pull requests, `error` for failed workflows, `info` for issues and discussions, `warning` for changes asked for, `secondary` for comments and closed pull requests, `primary` for the rest. The texts are in `plugins/feeds/messages/<locale>/posts.yml` and `digests.yml`, in `settings.yml`'s `locale`, since everyone in a channel reads them.
+
+### Announcements
+
+A route with `look: announcement` posts a release the way you would announce it yourself, as a message:
+
+```text
+# Update 3.0.1 - Fixes for Logins, Clusters and SQLite
+
+Identica 3.0.1 fixes players left without a prompt or reason on the auth server, …
+
+@Identica
+[Download]  [Changes since 3.0.0]  [Release notes]
+```
+
+- The heading is the release notes' own when they open with one (`# …`); otherwise it is the project's name and the release, as `announcement` in `posts.yml` writes it.
+- Below it is the notes' first paragraph, shortened to 1500 characters. HTML comments in the notes are left out.
+- **Download** links the repository's website, as GitHub or Forgejo know it; without one there is no such button.
+- **Changes since** compares the release with the one before it, which Yui asks GitHub or Forgejo for: for a release the last release before it, pre-releases left out, and for a pre-release the last one of either kind. Only a public repository is asked, without a token; when there is no release before it, or the service cannot be asked, there is no such button and the log says why.
+- **Release notes** links the release, where its full notes and files are.
 
 ## Receiving webhooks
 

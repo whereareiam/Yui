@@ -5,9 +5,10 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.yui.feeds.model.RouteSettings;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * A route of {@code settings.yml} ready to route: its channel found and its {@code when} bound.
+ * A route of {@code routes/} ready to route: its channel and the role it mentions found, and its {@code when} bound.
  */
 @Getter
 @RequiredArgsConstructor
@@ -18,5 +19,9 @@ public final class Route {
 	 * The channel it posts to, by id.
 	 */
 	private final long channel;
+	/**
+	 * The role its posts mention, by id; null when they mention nobody.
+	 */
+	private final @Nullable Long mention;
 	private final @NotNull DeferredPlace when;
 }
