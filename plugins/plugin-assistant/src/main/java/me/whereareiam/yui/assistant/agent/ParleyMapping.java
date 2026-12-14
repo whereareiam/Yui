@@ -160,6 +160,7 @@ public final class ParleyMapping {
 				.key(entry.getKey())
 				.timeout(Duration.ofSeconds(entry.getTimeout().getSeconds()))
 				.maxTokens(entry.getMaxTokens())
+				.thinking(entry.getThinking())
 				.balanceMarkers(entry.getBalanceMarkers())
 				.build();
 	}
