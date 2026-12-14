@@ -7,6 +7,7 @@ import me.whereareiam.yui.api.web.WebhookReceiver;
 import me.whereareiam.yui.api.web.WebhookRequest;
 import me.whereareiam.yui.feeds.api.FeedPublisher;
 import me.whereareiam.yui.feeds.source.FeedJson;
+import me.whereareiam.yui.feeds.source.ReleaseHistory;
 import me.whereareiam.yui.feeds.source.WebhookSignature;
 import me.whereareiam.yui.feeds.source.github.model.GitHubPayload;
 import me.whereareiam.yui.feeds.source.github.model.GitHubSettings;
@@ -19,7 +20,8 @@ import java.util.Optional;
 
 /**
  * Receives the GitHub App's webhooks at {@code /webhooks/feeds-github}: refuses one whose {@code X-Hub-Signature-256}
- * is not its body's under the App's secret, and hands Feeds the event of every other.
+ * is not its body's under the App's secret, and hands Feeds the event of every other, a release with the one before it
+ * ({@link GitHubReleases}).
  */
 @Component
 @RequiredArgsConstructor
@@ -29,6 +31,7 @@ public class GitHubReceiver implements WebhookReceiver {
 	private final @NotNull ObjectProvider<GitHubSettings> settings;
 	private final @NotNull GitHubEvents events;
 	private final @NotNull FeedPublisher feeds;
+	private final @NotNull ReleaseHistory releases;
 
 	@Override
 	public void receive(@NotNull WebhookRequest request) {
@@ -43,6 +46,6 @@ public class GitHubReceiver implements WebhookReceiver {
 		if (payload.isEmpty()) throw new WebhookRefusedException(Reason.MALFORMED, "The body is no event GitHub sends");
 
 		GitHubEvent event = GitHubEvent.of(request.header("X-GitHub-Event").orElse(null));
-		events.map(event, payload.get()).ifPresent(feeds::publish);
+		events.map(event, payload.get()).ifPresent(mapped -> releases.publish(mapped, feeds));
 	}
 }

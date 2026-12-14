@@ -1,5 +1,6 @@
 package me.whereareiam.yui.feeds;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.Getter;
 import me.whereareiam.conditia.ConditionScope;
 import me.whereareiam.conditia.Conditions;
@@ -27,7 +28,10 @@ import me.whereareiam.yui.feeds.digest.DigestPosting;
 import me.whereareiam.yui.feeds.digest.DigestView;
 import me.whereareiam.yui.feeds.digest.Digests;
 import me.whereareiam.yui.feeds.entity.DigestEntryEntity;
+import me.whereareiam.yui.feeds.model.FeedRoutes;
 import me.whereareiam.yui.feeds.model.FeedSettings;
+import me.whereareiam.yui.feeds.model.RouteSettings;
+import me.whereareiam.yui.feeds.post.AnnouncementView;
 import me.whereareiam.yui.feeds.post.EventView;
 import me.whereareiam.yui.feeds.post.FeedPosts;
 import me.whereareiam.yui.feeds.repository.DigestEntryRepository;
@@ -37,6 +41,7 @@ import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.requests.restaction.MessageCreateAction;
+import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.threeten.extra.MutableClock;
@@ -46,57 +51,59 @@ import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Feeds as it runs, from a {@code settings.yml}: its routes bound with its conditions to an Atlas that knows the
- * channels {@code announcements} (10), {@code development} (20) and {@code news} (30), and Discord's channels recording
- * the posts sent to them.
+ * Feeds as it runs, from one file of {@code routes/}: its routes bound with its conditions to an Atlas that knows the
+ * channels {@code announcements} (10), {@code development} (20) and {@code news} (30) and the role {@code identica}
+ * (40), and Discord's channels recording the posts sent to them.
  */
 @Getter
 public final class FeedsTestbed {
 	public static final long ANNOUNCEMENTS = 10;
 	public static final long DEVELOPMENT = 20;
 	public static final long NEWS = 30;
+	public static final long IDENTICA = 40;
 
 	private final MutableClock clock = MutableClock.of(Instant.parse("2026-12-13T10:00:00Z"), ZoneOffset.UTC);
 	private final ManualScheduler scheduler = new ManualScheduler(clock);
 	private final InMemoryDeadlines deadlines = new InMemoryDeadlines();
 	private final Entries entries = new Entries();
-	private final Map<Long, List<List<MessageEmbed>>> sent = new HashMap<>();
+	private final Map<Long, List<MessageCreateData>> sent = new HashMap<>();
 	private final Routes routes;
 	private final FeedRouter router;
 	private final DigestPosting digestPosting;
 
 	/**
-	 * @param settings the content of {@code settings.yml}
+	 * @param routes the content of a file in {@code routes/}
 	 */
-	public FeedsTestbed(String settings) {
+	public FeedsTestbed(String routes) {
 		MappedAtlas atlas = MappedAtlas.empty()
 				.with("announcements", DiscordKind.CHANNEL, ANNOUNCEMENTS)
 				.with("development", DiscordKind.CHANNEL, DEVELOPMENT)
-				.with("news", DiscordKind.CHANNEL, NEWS);
+				.with("news", DiscordKind.CHANNEL, NEWS)
+				.with("identica", DiscordKind.ROLE, IDENTICA);
 		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, () -> atlas);
 		Conditions conditions = new PermissionConfiguration().conditions(configura, clock, List.of());
 		ConditionScope scope = conditions.scope("feeds");
 		List.of(new SourceCondition(), new ProjectCondition(), new SenderCondition(), new VisibilityCondition()).forEach(scope::register);
 
-		ObjectProvider<FeedSettings> provider = provider(read(configura, settings));
-		FeedPosts posts = new FeedPosts(discord(), new EventView(new KeyTextService(), new PlainEmbeds()));
-		routes = new Routes(provider, conditions, atlas);
-		routes.start();
+		FeedPosts posts = new FeedPosts(discord(), new EventView(new KeyTextService(), new PlainEmbeds()),
+				new AnnouncementView(new KeyTextService()));
+		this.routes = new Routes(provider(new FeedRoutes(Map.of("main", read(configura, routes)))), conditions, atlas);
+		this.routes.start();
 
 		Digests digests = new Digests(entries, deadlines, clock);
-		router = new FeedRouter(provider, routes, scheduler, posts, digests);
-		digestPosting = new DigestPosting(entries, routes, new DigestView(new KeyTextService(), new PlainEmbeds()), posts);
+		router = new FeedRouter(provider(new FeedSettings()), this.routes, scheduler, posts, digests);
+		digestPosting = new DigestPosting(entries, this.routes, new DigestView(new KeyTextService(), new PlainEmbeds()), posts);
 	}
 
 	/**
@@ -109,9 +116,9 @@ public final class FeedsTestbed {
 
 	/**
 	 * @param channel a channel's id
-	 * @return the posts sent to it, each its embeds, oldest first
+	 * @return the posts sent to it, oldest first
 	 */
-	public List<List<MessageEmbed>> posts(long channel) {
+	public List<MessageCreateData> posts(long channel) {
 		return sent.getOrDefault(channel, List.of());
 	}
 
@@ -120,7 +127,7 @@ public final class FeedsTestbed {
 	 * @return the titles of the embeds sent to it, oldest first
 	 */
 	public List<String> titles(long channel) {
-		return posts(channel).stream().flatMap(List::stream).map(MessageEmbed::getTitle).toList();
+		return posts(channel).stream().flatMap(post -> post.getEmbeds().stream()).map(MessageEmbed::getTitle).toList();
 	}
 
 	/**
@@ -156,9 +163,8 @@ public final class FeedsTestbed {
 		JDA jda = mock(JDA.class);
 		for (long id : List.of(ANNOUNCEMENTS, DEVELOPMENT, NEWS)) {
 			GuildMessageChannel channel = mock(GuildMessageChannel.class);
-			when(channel.sendMessageEmbeds(anyCollection())).thenAnswer(invocation -> {
-				Collection<MessageEmbed> embeds = invocation.getArgument(0);
-				sent.computeIfAbsent(id, ignored -> new ArrayList<>()).add(List.copyOf(embeds));
+			when(channel.sendMessage(any(MessageCreateData.class))).thenAnswer(invocation -> {
+				sent.computeIfAbsent(id, ignored -> new ArrayList<>()).add(invocation.getArgument(0));
 
 				return mock(MessageCreateAction.class);
 			});
@@ -168,9 +174,9 @@ public final class FeedsTestbed {
 		return jda;
 	}
 
-	private static FeedSettings read(Configura configura, String settings) {
+	private static Map<String, RouteSettings> read(Configura configura, String routes) {
 		try {
-			return configura.mapper().readValue(settings, FeedSettings.class);
+			return configura.mapper().readValue(routes, new TypeReference<LinkedHashMap<String, RouteSettings>>() {});
 		} catch (IOException malformed) {
 			throw new UncheckedIOException(malformed);
 		}

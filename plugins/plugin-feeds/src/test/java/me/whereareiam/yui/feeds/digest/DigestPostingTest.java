@@ -18,15 +18,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Posts what a route gathered once its digest is due, and forgets it.
  */
 class DigestPostingTest {
-	private static final String SETTINGS = """
-			routes:
-			  stars:
-			    events: [star, fork]
-			    channel: development
-			    digest: 1d
+	private static final String ROUTES = """
+			stars:
+			  events: [star, fork]
+			  channel: development
+			  digest: 1d
 			""";
 
-	private final FeedsTestbed feeds = new FeedsTestbed(SETTINGS);
+	private final FeedsTestbed feeds = new FeedsTestbed(ROUTES);
 
 	@Test
 	void aDueDigest_PostsAnEmbedForEachProject_TenToAPost() {
@@ -37,7 +36,7 @@ class DigestPostingTest {
 
 		feeds.getDigestPosting().run(due());
 
-		assertEquals(List.of(10, 2), feeds.posts(DEVELOPMENT).stream().map(List::size).toList());
+		assertEquals(List.of(10, 2), feeds.posts(DEVELOPMENT).stream().map(post -> post.getEmbeds().size()).toList());
 		assertTrue(feeds.getEntries().findAll().isEmpty());
 	}
 

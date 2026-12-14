@@ -1,20 +1,24 @@
 package me.whereareiam.yui.feeds.source.forgejo;
 
 import me.whereareiam.yui.api.exception.WebhookRefusedException;
+import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.web.WebhookRequest;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
+import me.whereareiam.yui.feeds.source.ReleaseHistory;
 import me.whereareiam.yui.feeds.source.WebhookSignature;
 import me.whereareiam.yui.feeds.source.forgejo.model.ForgejoSettings;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -34,7 +38,8 @@ class ForgejoReceiverTest {
 			""";
 
 	private final List<FeedEvent> published = new ArrayList<>();
-	private final ForgejoReceiver receiver = new ForgejoReceiver(settings(), new ForgejoEvents(new ForgejoConversations()), published::add);
+	private final ForgejoReceiver receiver = new ForgejoReceiver(settings(), new ForgejoEvents(new ForgejoConversations()), published::add,
+			new ReleaseHistory(new ManualScheduler(Clock.systemUTC()), ForgejoFeed.ID, project -> Optional.empty()));
 
 	@Test
 	void aRequestNotSignedWithTheSecret_IsRefused() {

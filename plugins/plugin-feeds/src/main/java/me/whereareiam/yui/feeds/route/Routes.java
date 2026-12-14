@@ -6,9 +6,8 @@ import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.conditia.exception.ConditionException;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.atlas.Atlas;
-import me.whereareiam.yui.api.config.ConfigId;
 import me.whereareiam.yui.feeds.condition.FeedParts;
-import me.whereareiam.yui.feeds.model.FeedSettings;
+import me.whereareiam.yui.feeds.model.FeedRoutes;
 import me.whereareiam.yui.feeds.model.RouteSettings;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
@@ -17,13 +16,15 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * The routes of {@code settings.yml}, in its order, bound as the plugin starts and again on {@code /yui reload}: each
- * channel found through Atlas and each {@code when} bound to the event. A route that names a channel or a condition
- * that does not exist stops the start or the reload with its path.
+ * The routes of {@code routes/}, in their order, bound as the plugin starts and again on {@code /yui reload}: each
+ * channel and mentioned role found through Atlas and each {@code when} bound to the event. A route that is at
+ * {@link me.whereareiam.yui.feeds.model.RouteSettings#fault() fault}, or names a channel, a role or a condition that
+ * does not exist, stops the start or the reload with its path.
  */
 @Component
 @RequiredArgsConstructor
@@ -31,7 +32,7 @@ public class Routes implements Reloadable {
 	private final AtomicReference<List<Route>> bound = new AtomicReference<>(List.of());
 	private final AtomicReference<Boolean> running = new AtomicReference<>(false);
 
-	private final @NotNull ObjectProvider<FeedSettings> settings;
+	private final @NotNull ObjectProvider<FeedRoutes> settings;
 	private final @NotNull Conditions conditions;
 	private final @NotNull Atlas atlas;
 
@@ -57,7 +58,7 @@ public class Routes implements Reloadable {
 	}
 
 	/**
-	 * @return the routes, in the order of {@code settings.yml}
+	 * @return the routes, in the order of {@code routes/}
 	 */
 	public @NotNull List<Route> all() {
 		return bound.get();
@@ -74,8 +75,9 @@ public class Routes implements Reloadable {
 	private void bind() {
 		List<Route> routes = new ArrayList<>();
 		try {
-			for (Map.Entry<ConfigId, RouteSettings> entry : settings.getObject().getRoutes().entrySet())
-				routes.add(bind(entry.getKey().toString(), entry.getValue()));
+			FeedRoutes files = settings.getObject();
+			for (Map.Entry<String, RouteSettings> entry : files.getRoutes().entrySet())
+				routes.add(bind(files.getFiles().get(entry.getKey()), entry.getKey(), entry.getValue()));
 		} catch (IllegalArgumentException | ConditionException refused) {
 			close(routes);
 			throw refused;
@@ -84,11 +86,17 @@ public class Routes implements Reloadable {
 		close(bound.getAndSet(List.copyOf(routes)));
 	}
 
-	private Route bind(String name, RouteSettings route) {
-		long channel = atlas.id(route.getChannel());
-		DeferredPlace when = conditions.deferredPlace("routes." + name + ".when", route.getWhen(), FeedParts.EVENT);
+	private Route bind(String file, String name, RouteSettings route) {
+		String path = "routes/" + file + " at " + name;
+		route.fault().ifPresent(fault -> {
+			throw new IllegalArgumentException(path + " " + fault);
+		});
 
-		return new Route(name, route, channel, when);
+		long channel = atlas.id(Objects.requireNonNull(route.getChannel()));
+		Long mention = route.getMention() == null ? null : atlas.id(route.getMention());
+		DeferredPlace when = conditions.deferredPlace(path + ".when", route.getWhen(), FeedParts.EVENT);
+
+		return new Route(name, route, channel, mention, when);
 	}
 
 	private static void close(List<Route> routes) {

@@ -41,9 +41,17 @@ public final class GitHubPayload {
 	private final @Nullable Repository forkee;
 
 	/**
-	 * A repository, by its owner and name.
+	 * A repository, by its owner and name, with its website when it names one.
 	 */
-	public record Repository(@Nullable String fullName, @Nullable String htmlUrl, @JsonProperty("private") boolean hidden) {
+	@Getter
+	@Builder
+	@Jacksonized
+	public static final class Repository {
+		private final @Nullable String fullName;
+		private final @Nullable String htmlUrl;
+		@JsonProperty("private")
+		private final boolean hidden;
+		private final @Nullable String homepage;
 	}
 
 	/**

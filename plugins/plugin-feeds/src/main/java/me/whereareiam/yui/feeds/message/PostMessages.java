@@ -14,6 +14,8 @@ import org.jetbrains.annotations.NotNull;
 public interface PostMessages {
 	@NotNull Release release();
 
+	@NotNull Announcement announcement();
+
 	/**
 	 * @param count  how many commits were pushed
 	 * @param branch the branch they were pushed to
@@ -87,6 +89,27 @@ public interface PostMessages {
 
 		@Default("🧪 Pre-released {subject}")
 		@NotNull Message prereleased(@NotNull String subject);
+	}
+
+	/**
+	 * A release posted as an announcement: its heading, when the release notes open with none of their own, and its
+	 * buttons. A {@code project} is the project's own name, the repository's without its owner.
+	 */
+	interface Announcement {
+		@Default("# 🚀 {project} {subject}")
+		@NotNull Message published(@NotNull String project, @NotNull String subject);
+
+		@Default("# 🧪 {project} {subject}")
+		@NotNull Message prereleased(@NotNull String project, @NotNull String subject);
+
+		@Default("Download")
+		@NotNull Message download();
+
+		@Default("Changes since {previous}")
+		@NotNull Message changes(@NotNull String previous);
+
+		@Default("Release notes")
+		@NotNull Message notes();
 	}
 
 	interface PullRequest {
