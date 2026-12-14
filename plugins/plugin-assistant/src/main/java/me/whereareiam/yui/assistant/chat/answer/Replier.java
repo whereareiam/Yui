@@ -4,10 +4,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.parley.exception.ParleyException;
 import me.whereareiam.parley.judge.ListenJudge;
+import me.whereareiam.parley.model.answer.Finish;
 import me.whereareiam.parley.model.answer.Reply;
 import me.whereareiam.parley.model.chat.Attachment;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.judge.Judgement;
+import me.whereareiam.parley.type.Ending;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.scheduler.ScheduledJob;
 import me.whereareiam.yui.api.scheduler.Scheduler;
@@ -95,12 +97,10 @@ public class Replier {
 			Reply reply = agent.agent(bound.getFeatures()).respond(exchange(message, address, files));
 
 			if (bound.getStanding() != null) bound.getStanding().answered();
-			String answer = reply.getText().strip();
 			boolean shown = bound.reacted() || bound.sticker().isPresent();
-			boolean silent = silent(answer, address, shown);
-			limits.spend(agent, member, reply.getUsage().total(), !silent || shown);
-			post(message, silent ? List.of() : parts(bound.written(answer)), buttons(agent, message, bound),
-					bound.sticker().orElse(null));
+			List<String> parts = posted(message, address, reply, bound, shown);
+			limits.spend(agent, member, reply.getUsage().total(), !parts.isEmpty() || shown);
+			post(message, parts, buttons(agent, message, bound), bound.sticker().orElse(null));
 		} catch (ParleyException failure) {
 			log.warn("[Assistant] {} could not answer: {}", agent.getName(), failure.getMessage());
 			String unavailable = texts.resolve(MESSAGES.unavailable(), message.getAuthor().getIdLong());
@@ -110,13 +110,28 @@ public class Replier {
 		}
 	}
 
+	// What is posted of the model's reply: its answer, or for a message that addressed the agent and that the model
+	// refused, a kind word in the member's language; nothing for a silent answer.
+	private List<String> posted(Message message, Addressing.Address address, Reply reply, BoundFeatures bound, boolean shown) {
+		String answer = reply.getText().strip();
+		if (answer.isEmpty() && reply.getFinish().getEnding() == Ending.REFUSED && !address.isListening() && !shown) {
+			log.info("[Assistant] {} was refused an answer by its model; the member is told kindly", address.getAgent().getName());
+			return List.of(texts.resolve(MESSAGES.refused(), message.getAuthor().getIdLong()));
+		}
+		if (silent(answer, address, shown, reply.getFinish())) return List.of();
+
+		return parts(bound.written(answer));
+	}
+
 	// Whether an answer stays unposted, being empty or only SKIP. A message that addressed the agent should have been
-	// answered, so leaving it unanswered, without even a reaction or a sticker, is logged, without the message.
-	private static boolean silent(String answer, Addressing.Address address, boolean shown) {
+	// answered, so leaving it unanswered, without even a reaction or a sticker, is logged with how the model's answer
+	// ended, without the message.
+	private static boolean silent(String answer, Addressing.Address address, boolean shown, Finish finish) {
 		boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);
 		if (silent && !shown && !address.isListening())
-			log.info("[Assistant] {} left a message addressed to it unanswered: {}", address.getAgent().getName(),
-					answer.isEmpty() ? "its answer was empty" : "it answered " + Instructions.SKIP);
+			log.info("[Assistant] {} left a message addressed to it unanswered: {} (it ended {}, with {})", address.getAgent().getName(),
+					answer.isEmpty() ? "its answer was empty" : "it answered " + Instructions.SKIP, finish.getEnding(),
+					finish.getContent().isEmpty() ? "nothing" : finish.getContent());
 
 		return silent;
 	}

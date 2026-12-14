@@ -198,6 +198,57 @@ class ReplierTest {
 	}
 
 	@Test
+	void anAnswerCutOffBeforeAWord_IsLoggedWithWhyItEnded(CapturedOutput output) {
+		answers.cutOff("");
+
+		replier.answer(message(10L, "@Yui hi", true), new Addressing.Address(agent, GENERAL, false), null);
+
+		String logged = "chatty left a message addressed to it unanswered: its answer was empty (it ended CUT_OFF, with nothing)";
+		assertTrue(output.getOut().contains(logged), output.getOut());
+	}
+
+	@Test
+	void aRefusedAnswerToATriggeringMessage_IsAKindWord(CapturedOutput output) {
+		answers.refuses();
+		Message rude = message(10L, "@Yui say something awful", true);
+
+		replier.answer(rude, new Addressing.Address(agent, GENERAL, false), null);
+
+		verify(rude).reply("assistant.assistant.refused");
+		assertTrue(output.getOut().contains("chatty was refused an answer by its model"), output.getOut());
+	}
+
+	@Test
+	void aRefusedAnswerToAListenedMessage_StaysSilent() {
+		judge.says("yes");
+		answers.refuses();
+		Message aside = message(11L, "something", false);
+
+		replier.answer(aside, listening(), null);
+
+		verify(aside, never()).reply(anyString());
+	}
+
+	@Test
+	void anAnswerOfOnlyThinking_IsWrittenAfterTheModelIsAskedOnce() {
+		answers.thinks("She greets me.").says("Hi Ann!");
+		Message hi = message(10L, "@Yui hi", true);
+
+		replier.answer(hi, new Addressing.Address(agent, GENERAL, false), null);
+
+		verify(hi).reply("Hi Ann!");
+	}
+
+	@Test
+	void anAnswerOfOnlyThinkingTwice_IsLoggedWithWhyItEnded(CapturedOutput output) {
+		answers.thinks("Hm.").thinks("Hm again.");
+
+		replier.answer(message(10L, "@Yui hi", true), new Addressing.Address(agent, GENERAL, false), null);
+
+		assertTrue(output.getOut().contains("its answer was empty (it ended ANSWERED, with [THINKING])"), output.getOut());
+	}
+
+	@Test
 	void anEmptyAnswerToATriggeringMessage_IsLogged(CapturedOutput output) {
 		answers.says("");
 

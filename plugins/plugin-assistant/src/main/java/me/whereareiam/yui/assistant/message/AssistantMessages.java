@@ -17,6 +17,9 @@ public interface AssistantMessages {
 	@Default("You've asked me a lot today. Let's talk again tomorrow!")
 	@NotNull Message spent();
 
+	@Default("I'd rather not answer that one. Let's talk about something else?")
+	@NotNull Message refused();
+
 	@Default("Call staff")
 	@NotNull Message callStaff();
 
