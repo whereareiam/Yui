@@ -9,7 +9,7 @@ import me.whereareiam.parley.feature.standing.Standing;
 import me.whereareiam.parley.judge.ListenJudge;
 import me.whereareiam.yui.assistant.behaviour.Piece;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
+import me.whereareiam.yui.assistant.model.config.agent.MessageJudgeEntry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,7 +18,7 @@ import java.util.Optional;
 
 /**
  * An agent as it runs: its entry of {@code agents/}, the parts Parley builds it of, its sandbox, its standing, its
- * triggers when it chats, and its situational pieces. What depends on one message, such as the member's profile, joins when it answers
+ * triggers, and its situational pieces. What depends on one message, such as the member's profile, joins when it answers
  * that message.
  */
 @Value
@@ -34,9 +34,9 @@ public class RunningAgent {
 	@Nullable Standing standing;
 
 	/**
-	 * What addresses it, for a chat agent; closed when the agents are built again.
+	 * What addresses it; closed when the agents are built again.
 	 */
-	@Nullable DeferredPlace triggers;
+	@NotNull DeferredPlace triggers;
 
 	/**
 	 * Its situational pieces; closed when the agents are built again.
@@ -54,24 +54,25 @@ public class RunningAgent {
 	}
 
 	/**
-	 * Parley's listen judge for one message, when its entry has a {@code listen-judge}.
+	 * Parley's judge for one message that did not trigger the agent, when its entry has one: a chat agent's
+	 * {@code listen-judge} or a help agent's {@code request-judge}.
 	 *
-	 * @param name Yui's name in the message's server, which the judge's question asks about
-	 * @return the listen judge, or empty when the agent decides itself what it answers while it listens
+	 * @param name Yui's name in the message's server, which the judge's question may ask about
+	 * @return the judge, or empty when the agent decides itself whether it answers
 	 * @throws IllegalArgumentException when the judge is unknown
 	 */
-	public @NotNull Optional<ListenJudge> listenJudge(@NotNull String name) {
-		ListenJudgeEntry judge = entry.getListenJudge();
+	public @NotNull Optional<ListenJudge> judge(@NotNull String name) {
+		MessageJudgeEntry judge = entry.judge();
 		if (judge == null) return Optional.empty();
 
-		return Optional.of(parts.listenJudge(ParleyMapping.listen(judge, name)));
+		return Optional.of(parts.listenJudge(ParleyMapping.judge(judge, entry, name)));
 	}
 
 	/**
 	 * Closes its triggers and pieces, as the agents are built again.
 	 */
 	void close() {
-		if (triggers != null) triggers.close();
+		triggers.close();
 		pieces.forEach(piece -> piece.getWhen().close());
 	}
 }

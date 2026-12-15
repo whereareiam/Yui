@@ -3,7 +3,7 @@ title: Assistant
 description: AI agents that answer in help channels from given knowledge and talk in chat channels.
 ---
 
-Assistant puts AI agents into your server. A **help** agent answers every new post or question in its channels, from what it was given to know (your docs, your source code, your own notes), and then answers the follow-ups of whoever asked. A **chat** agent talks in chat channels when its **triggers** hold, by default when someone mentions Yui or replies to her, and keeps listening to that channel for a few minutes afterwards, answering only what is meant for it, which a cheap judge can decide before the agent answers. Agents are built on [Parley](https://github.com/whereareiam/parley).
+Assistant puts AI agents into your server. Every agent answers when its **triggers** hold, by default when someone mentions Yui or replies to her. A **help** agent also answers the other messages in its channels that ask for help with its topics, from what it was given to know (your docs, your source code, your own notes), and leaves chat, thanks and remarks to others alone; a cheap judge can tell them apart before the agent answers. A **chat** agent talks in chat channels and, once triggered, keeps listening to that channel for a few minutes afterwards, answering only what is meant for it, which a cheap judge can decide before the agent answers. Agents are built on [Parley](https://github.com/whereareiam/parley).
 
 ## Providers and chains
 
@@ -34,7 +34,7 @@ chains:
 | `providers.<name>.thinking` | How many tokens its models may think before they answer, on top of the answer's length (an agent's `max-reply` stays the answer's own); for the `anthropic` protocol. Without it, models do not think. | `0` |
 | `providers.<name>.balance-markers` | Words in the provider's errors that mean its balance ran out, when it words that its own way. | none |
 | `chains.<name>` | Models written `provider/model`, asked in order. | needed |
-| `judges.<name>` | A judge that decides what a listening chat agent answers: `model`, a model of a `typesafe` provider written `provider/model`, or `chain`, a chain asked for yes or no. See [Judging while listening](#judging-while-listening). | none |
+| `judges.<name>` | A judge that decides what an agent answers of the messages that did not trigger it: `model`, a model of a `typesafe` provider written `provider/model`, or `chain`, a chain asked for yes or no. See [Judging while listening](#judging-while-listening) and [Judging help requests](#judging-help-requests). | none |
 | `health.down`, `rate-limited`, `out-of-balance` | How long a failed provider or model is skipped. | `1m`, `1m`, `30m` |
 
 Without providers, no agent answers.
@@ -100,8 +100,8 @@ chatty:
 
 | Setting | Means | Default |
 | --- | --- | --- |
-| `mode` | `help`: answers every new post or message in its channels and the asker's follow-ups. `chat`: answers when its triggers hold, then listens. | `chat` |
-| `channels` | The channels, as [Atlas](../atlas/index.md) names or ids: text channels, or forums whose posts it answers. A chat agent also talks in their threads. | none |
+| `mode` | `help`: answers when its triggers hold, and the other messages in its channels that ask for help with its topics. `chat`: answers when its triggers hold, then listens. | `chat` |
+| `channels` | The channels, as [Atlas](../atlas/index.md) names or ids: text channels, or forums whose posts it answers. It also speaks in their threads. | none |
 | `chain` | The chain of `settings.yml` it asks. | needed |
 | `scope` | Whose history it sees: `thread` (the post or channel the message is in), `channel` (everyone in the channel), `member` (the member's own talk with it, wherever). | `thread` for help, `channel` for chat |
 | `persona` | The persona whose file in `personas/` its instructions start with, after the house rules. | none |
@@ -113,13 +113,14 @@ chatty:
 | `limits` | `cooldown` between a member's questions; answers a day `per-member` and `per-agent`; tokens a day `tokens-per-member` and `tokens-per-agent`. A day starts with the first use and is kept over restarts. | `5s`, `100`, `5000`, `50000`, `2000000` |
 | `staff.role` | A help agent offers a button that calls this role, an Atlas name or an id, when its knowledge does not cover a question. | off |
 | `read-files` | It reads `.txt` and `.log` files up to 200 KB attached to a message, such as crash logs. | `true` |
-| `topics` | What it helps with; it declines what lies outside them, and whole programs or homework. | none |
+| `topics` | What it helps with; it declines what lies outside them, and whole programs or homework. A help agent's `request-judge` asks about them. | none |
 | `max-reply` | The most tokens one of its answers may have, however it is asked. | `400` chat, `1500` help |
 | `history` | The most earlier messages it reads. | `30` |
 | `history-age` | How old an earlier message may be for it to read it, such as `15m`: it then reads the messages of the last 15 minutes, at most `history` of them, so a greeting in a quiet channel is not answered with a topic from hours earlier. The message it answers is always read. It holds for every `scope`. A reply always shows whom it replies to and the first 200 characters of what they said, however old that message is, so a reply to the agent after hours still carries what it said. | any age |
-| `triggers` | Conditions that make a chat agent answer; see below. | a mention or a reply |
+| `triggers` | Conditions that make the agent answer, whatever its mode; see below. | a mention or a reply |
 | `listen` | How long a chat agent keeps listening to a channel after it was addressed there. | `3m` |
 | `listen-judge` | A judge of `settings.yml` that decides, while a chat agent listens, which messages are meant for it; see [Judging while listening](#judging-while-listening). | off |
+| `request-judge` | A judge of `settings.yml` that decides which messages that did not trigger a help agent ask for help with its topics; see [Judging help requests](#judging-help-requests). | off |
 | `standing` | How it regards each member; see below. | none |
 | `knowledge` | What it knows; see below. | none |
 
@@ -173,7 +174,7 @@ Agents are kept from being used for unrelated or oversized work in three ways:
 
 - **Topics and size**: an agent helps with its `topics` only, with explanations and snippets of up to about 30 lines; it declines whole programs, unrelated code and homework kindly. A small add-on for one of its topics is fine.
 - **A cap per answer**: `max-reply` is a hard limit the provider enforces, so no answer runs long however it is asked.
-- **Daily limits**: a member waits `cooldown` between answers (a message within it is held and answered when it ends; of several, the latest) and gets at most `per-member` answers and `tokens-per-member` tokens a day; the agent gives at most `per-agent` answers and `tokens-per-agent` tokens. Tokens count what the model really read and wrote, tools included, so one huge task uses up a budget fast. Each day starts with the member's (or the agent's) first answer, and Yui keeps the days in its database, so a restart forgets none. Past a daily limit the member is told once until that day ends (`messages/<locale>/assistant.yml`). Messages it only listens to and stays silent on count their tokens, not as answers.
+- **Daily limits**: a member waits `cooldown` between answers (a message within it is held and answered when it ends; of several, the latest) and gets at most `per-member` answers and `tokens-per-member` tokens a day; the agent gives at most `per-agent` answers and `tokens-per-agent` tokens. Tokens count what the model really read and wrote, tools included, so one huge task uses up a budget fast. Each day starts with the member's (or the agent's) first answer, and Yui keeps the days in its database, so a restart forgets none. Past a daily limit the member is told once until that day ends (`messages/<locale>/assistant.yml`). Messages that did not trigger it and that it stays silent on count their tokens, not as answers.
 
 ### Triggers
 
@@ -196,7 +197,7 @@ triggers:
   - not: { role: [muted] }
 ```
 
-Here a mention, the word *yui*, or, half the time, a question after half an hour of quiet wakes the agent, except for members with the muted role. An unknown condition stops the plugin with the path `agents.<name>.triggers`.
+Here a mention, the word *yui*, or, half the time, a question after half an hour of quiet wakes the agent, except for members with the muted role. An unknown condition stops the plugin with the path `agents.<name>.triggers`. Help agents take the same triggers: a message that triggers one is always answered, and its judge decides about the rest.
 
 ### Judging while listening
 
@@ -250,6 +251,28 @@ judges:
 
 When the judge cannot answer (its provider is down, the key is missing or refused), the log says so and the agent stays silent, as a listening agent does when its models fail.
 
+### Judging help requests
+
+A help agent answers a message in its channels, or in their threads and forum posts, when it triggers the agent (a mention, a reply to Yui, its trigger words) or when it asks for help with the agent's `topics`: a real question or request about them. Chat, thanks and remarks to other members, such as a "try again" in reply to someone else, stay unanswered. That holds for the member who asked, too: their reply to Yui triggers her, and their other messages are judged like everyone's.
+
+Without `request-judge` the agent decides that itself, at the price of a whole answer per message: it is told it may answer with only `[skip]` when the message does not ask for help with its topics. With `request-judge`, a cheap judge decides first, as `listen-judge` does for a chat agent, with the same judges of `settings.yml`:
+
+```yaml
+# plugins/assistant/agents/server.yml
+helper:
+  mode: help
+  channels: [help]
+  chain: smart
+  topics: [Yui, its plugins and their configuration]
+  request-judge:
+    judge: jev
+    threshold: 0.5
+```
+
+`request-judge` takes `judge`, `threshold`, `lines` and `question` as `listen-judge` does. Its question, unless you write your own, is: *Does the last message ask for help with {topics}: a real question or request about it? Not when it is chat, thanks, or a remark to someone else.* `{topics}` stands for the agent's `topics`, so an agent whose judge asks about them needs some, or the plugin stops. A help agent with a `listen-judge`, or a chat agent with a `request-judge`, stops the plugin too, since neither would ever be asked.
+
+Each judgement is logged with its probability, such as `helper judged a message a request for help with 0.12: stays silent`.
+
 ### Standing
 
 With `standing`, an agent regards each member by points between `lowest` and `highest` (`-100` and `100`). With each answer it notes how the member's message came across, by at most `max-delta` (`5`) either way, and the band the points fall in sets its tone towards them. A band holds the points up to and including its `up-to`, and the bands must reach `highest`. Points are kept per agent in the table `assistant_standing`.
@@ -269,7 +292,7 @@ With `knowledge`, an agent reads a prepared folder, its **sandbox**, with tools 
 
 ## When no model can answer
 
-When every model of its chain failed, an addressed agent says in the member's language that it cannot answer right now (`messages/<locale>/assistant.yml`); a listening one stays silent, as it does when its judge cannot answer. The log names each model and why it failed.
+When every model of its chain failed, an agent that was triggered says in the member's language that it cannot answer right now (`messages/<locale>/assistant.yml`); one answering a message that did not trigger it stays silent, as it does when its judge cannot answer. The log names each model and why it failed.
 
 ## /assistant sync
 

@@ -5,11 +5,12 @@ package me.whereareiam.yui.assistant.type;
  */
 public enum AgentMode {
 	/**
-	 * It answers every new post or question in its channels, and the follow-ups of whoever asked.
+	 * It answers when its triggers hold, and every other message in its channels and their threads that asks for help
+	 * with its topics.
 	 */
 	HELP,
 	/**
-	 * It answers when mentioned, replied to or named by a trigger word, and keeps listening for a while after.
+	 * It answers when its triggers hold, and keeps listening for a while after, answering what is meant for it.
 	 */
 	CHAT
 }

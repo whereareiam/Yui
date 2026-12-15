@@ -10,7 +10,7 @@ import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.api.AssistantTool;
 import me.whereareiam.yui.assistant.api.model.ToolContext;
-import me.whereareiam.yui.assistant.behaviour.ListeningFeature;
+import me.whereareiam.yui.assistant.behaviour.OverheardFeature;
 import me.whereareiam.yui.assistant.behaviour.SituationalFeature;
 import me.whereareiam.yui.assistant.chat.Addressing;
 import me.whereareiam.yui.assistant.chat.StandingAlerts;
@@ -47,7 +47,7 @@ public class MessageFeatures {
 	/**
 	 * The features of an agent bound to a message.
 	 *
-	 * @param address the agent and whether it only listens to the message
+	 * @param address the agent and whether it only overheard the message
 	 * @param message the message, by a member of the server
 	 * @param heard   the message as its triggers judge it
 	 * @return completes with the features once the agent's pieces were checked
@@ -62,7 +62,7 @@ public class MessageFeatures {
 		RunningAgent agent = address.getAgent();
 		List<AgentFeature> features = new ArrayList<>();
 		features.add(pieces);
-		if (address.isListening()) features.add(new ListeningFeature());
+		if (address.isOverheard()) features.add(new OverheardFeature(agent.getEntry().getMode()));
 
 		List<String> named = agent.getEntry().getTools();
 		if (named.contains(OwnTool.MEMBER_INFO.getId())) features.add(new ProfileFeature(new DiscordProfiles(message, fluctlights)));

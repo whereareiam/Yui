@@ -22,11 +22,12 @@ import me.whereareiam.yui.assistant.model.config.HealthEntry;
 import me.whereareiam.yui.assistant.model.config.JudgeEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
+import me.whereareiam.yui.assistant.model.config.agent.MessageJudgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.SourceEntry;
 import me.whereareiam.yui.assistant.model.config.agent.standing.AlertEntry;
 import me.whereareiam.yui.assistant.model.config.agent.standing.StandingEntry;
+import me.whereareiam.yui.assistant.type.AgentMode;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;
@@ -62,18 +63,23 @@ public final class ParleyMapping {
 	}
 
 	/**
-	 * A chat agent's {@code listen-judge}, for one server.
+	 * The judge of an agent's messages that did not trigger it, for one server: its {@code listen-judge} or
+	 * {@code request-judge}.
 	 *
-	 * @param entry its {@code listen-judge}
-	 * @param name  Yui's name in the server, which the question asks about
+	 * @param judge its judge
+	 * @param entry the agent's entry, whose mode gives the question when the judge names none, and whose topics it asks
+	 *              about
+	 * @param name  Yui's name in the server, which the question may ask about
 	 * @return Parley's listen settings
 	 */
-	public static @NotNull ListenSettings listen(@NotNull ListenJudgeEntry entry, @NotNull String name) {
+	public static @NotNull ListenSettings judge(@NotNull MessageJudgeEntry judge, @NotNull AgentEntry entry, @NotNull String name) {
+		String question = judge.question(entry.getMode());
+
 		return ListenSettings.builder()
-				.judge(entry.getJudge())
-				.question(entry.getQuestion().replace("{name}", name))
-				.threshold(entry.getThreshold())
-				.lines(entry.getLines())
+				.judge(judge.getJudge())
+				.question(question.replace("{name}", name).replace("{topics}", String.join(", ", entry.getTopics())))
+				.threshold(judge.getThreshold())
+				.lines(judge.getLines())
 				.build();
 	}
 
@@ -84,8 +90,11 @@ public final class ParleyMapping {
 	 * @param entry        its entry
 	 * @param instructions its instructions in their layers
 	 * @return Parley's settings of it
+	 * @throws IllegalArgumentException when it has the judge of the other mode, or its judge asks about topics it has not
 	 */
 	public static @NotNull AgentSettings agent(@NotNull String name, @NotNull AgentEntry entry, @NotNull String instructions) {
+		checkJudge(name, entry);
+
 		return AgentSettings.builder()
 				.name(name)
 				.chain(entry.getChain())
@@ -95,6 +104,20 @@ public final class ParleyMapping {
 				.toolRounds(entry.getToolRounds())
 				.maxReply(entry.getMaxReply())
 				.build();
+	}
+
+	// A help agent's judge is its request-judge and a chat agent's its listen-judge, so the other one would do nothing;
+	// a request-judge's question asks about the agent's topics, so it needs some.
+	private static void checkJudge(String name, AgentEntry entry) {
+		boolean help = entry.getMode() == AgentMode.HELP;
+		MessageJudgeEntry other = help ? entry.getListenJudge() : entry.getRequestJudge();
+		if (other != null)
+			throw new IllegalArgumentException("The agent " + name + " has a " + (help ? "listen-judge" : "request-judge")
+					+ ", which only a " + (help ? "chat" : "help") + " agent has");
+
+		MessageJudgeEntry judge = entry.judge();
+		if (judge != null && judge.question(entry.getMode()).contains("{topics}") && entry.getTopics().isEmpty())
+			throw new IllegalArgumentException("The judge of the agent " + name + " asks about its topics, but it has none");
 	}
 
 	/**

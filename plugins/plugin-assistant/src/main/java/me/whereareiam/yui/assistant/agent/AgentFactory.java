@@ -56,7 +56,7 @@ public class AgentFactory {
 	 *               {@code sandbox/}
 	 * @return the running agent
 	 * @throws UncheckedIOException     when a file of it cannot be read or its sandbox opened
-	 * @throws IllegalArgumentException when its chain, persona, standing, knowledge, triggers or pieces are not valid
+	 * @throws IllegalArgumentException when its chain, persona, standing, knowledge, judge, triggers or pieces are not valid
 	 */
 	public @NotNull RunningAgent build(@NotNull Parley parley, @NotNull String name, @NotNull AgentEntry entry, @NotNull Path folder) {
 		List<AgentFeature> features = new ArrayList<>();

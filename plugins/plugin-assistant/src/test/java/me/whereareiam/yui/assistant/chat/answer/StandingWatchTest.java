@@ -102,8 +102,8 @@ class StandingWatchTest {
 		AgentParts parts = new AgentParts(parley, AgentSettings.builder().name("chatty").chain("c").instructions("").build(),
 				new MemoryTranscript(), List.of());
 
-		return new RunningAgent("chatty", entry, parts, null, new PointsStanding(ParleyMapping.points(standing), store), null,
-				List.of());
+		return new RunningAgent("chatty", entry, parts, null, new PointsStanding(ParleyMapping.points(standing), store),
+				ChatMessages.triggers(heard -> false), List.of());
 	}
 
 	private static BandEntry band(String name, int upTo) {
