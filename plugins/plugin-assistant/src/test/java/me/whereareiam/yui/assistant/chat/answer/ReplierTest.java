@@ -1,6 +1,7 @@
 package me.whereareiam.yui.assistant.chat.answer;
 
 import me.whereareiam.parley.Parley;
+import me.whereareiam.parley.feature.trigger.model.Heard;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.chat.ChatScope;
@@ -35,7 +36,7 @@ import me.whereareiam.yui.assistant.chat.StaffButtons;
 import me.whereareiam.yui.assistant.chat.StaffPick;
 import me.whereareiam.yui.assistant.chat.StandingAlerts;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
+import me.whereareiam.yui.assistant.model.config.agent.MessageJudgeEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import me.whereareiam.yui.common.limit.DefaultLimits;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
@@ -346,6 +347,73 @@ class ReplierTest {
 	}
 
 	@Test
+	void aMessageTriggeringAHelpAgent_IsAnsweredWithoutTheJudge() {
+		answers.says("Delete the cache folder");
+		Message mention = message(10L, "@Yui the launcher crashes", true);
+
+		replier.answer(mention, new Addressing.Address(helper(true), GENERAL, false), null);
+
+		assertEquals(List.of(), judge.requests());
+		verify(mention).reply("Delete the cache folder");
+	}
+
+	@Test
+	void aMessageJudgedARequestForHelp_IsAnswered(CapturedOutput output) {
+		judge.says("yes");
+		answers.says("Delete the cache folder");
+		Message question = message(11L, "The launcher crashes when I press play, what do I do?", false);
+
+		replier.answer(question, new Addressing.Address(helper(true), GENERAL, true), null);
+
+		String asked = judge.requests().getFirst().messages().getLast().toString();
+		assertTrue(asked.contains("Does the last message ask for help with the Aloft launcher"), asked);
+		verify(question).reply("Delete the cache folder");
+		assertTrue(output.getOut().contains("helper judged a message a request for help with"), output.getOut());
+	}
+
+	@Test
+	void aRemarkToSomeoneElseJudgedNoRequestForHelp_StaysSilent(CapturedOutput output) {
+		judge.says("no");
+		Message bobs = message(1L, "My game froze", false);
+		when(bobs.getAuthor().getEffectiveName()).thenReturn("Bob");
+		Message again = message(11L, "Попробуй еще раз", false);
+		when(again.getReferencedMessage()).thenReturn(bobs);
+
+		replier.answer(again, new Addressing.Address(helper(true), GENERAL, true), null);
+
+		String asked = judge.requests().getFirst().messages().getLast().toString();
+		assertTrue(asked.contains("[a reply to Bob, who wrote: \"My game froze\"]\nПопробуй еще раз"), asked);
+		assertEquals(List.of(), answers.requests());
+		verify(again, never()).reply(anyString());
+		assertTrue(output.getOut().contains("helper judged a message a request for help with 0.0: stays silent"), output.getOut());
+	}
+
+	@Test
+	void thanksJudgedNoRequestForHelp_StaysSilent() {
+		judge.says("no");
+		Message thanks = message(11L, "спасибо", false);
+
+		replier.answer(thanks, new Addressing.Address(helper(true), GENERAL, true), null);
+
+		assertEquals(1, judge.requests().size());
+		assertEquals(List.of(), answers.requests());
+		verify(thanks, never()).reply(anyString());
+	}
+
+	@Test
+	void aMessageAHelpAgentWithoutAJudgeOverheard_GoesToItsModelWhichMayStaySilent(CapturedOutput output) {
+		answers.says("[skip]");
+		Message thanks = message(11L, "спасибо", false);
+
+		replier.answer(thanks, new Addressing.Address(helper(false), GENERAL, true), null);
+
+		String told = answers.requests().getFirst().messages().getFirst().toString();
+		assertTrue(told.contains("does not ask for help with your topics, answer with only [skip]"), told);
+		verify(thanks, never()).reply(anyString());
+		assertFalse(output.getOut().contains("unanswered"), output.getOut());
+	}
+
+	@Test
 	void aMessageWithinTheCooldown_IsHeldAndOnlyTheLatestAnsweredWhenItEnds() {
 		answers.says("Hi Ann");
 		replier.answer(message(10L, "@Yui hi", true), new Addressing.Address(agent, GENERAL, false), null);
@@ -370,25 +438,49 @@ class ReplierTest {
 
 	// A chat agent with a judge over a chain of its own.
 	private RunningAgent agent() {
+		AgentEntry entry = entry(AgentMode.CHAT);
+		entry.setListenJudge(quick());
+
+		return agent("chatty", entry);
+	}
+
+	// A help agent about the launcher, with or without a request judge over the same chain.
+	private RunningAgent helper(boolean judged) {
+		AgentEntry entry = entry(AgentMode.HELP);
+		entry.setTopics(List.of("the Aloft launcher"));
+		if (judged) entry.setRequestJudge(quick());
+
+		return agent("helper", entry);
+	}
+
+	private RunningAgent agent(String name, AgentEntry entry) {
 		ProviderSettings main = ProviderSettings.builder().name("main").protocol("scripted").key("key").build();
 		List<ChainSettings> chains = List.of(new ChainSettings("smart", List.of(ModelReference.parse("main/answer"))),
 				new ChainSettings("cheap", List.of(ModelReference.parse("main/judge"))));
 		List<JudgeSettings> judges = List.of(JudgeSettings.chain("quick", "cheap"));
 		Parley parley = Parley.of(new ParleySettings(List.of(main), chains, judges, HealthSettings.defaults()), List.of(scripted), clock);
 
-		ListenJudgeEntry listen = new ListenJudgeEntry();
-		listen.setJudge("quick");
+		AgentSettings settings = AgentSettings.builder().name(name).chain("smart").instructions("You are Yui.").build();
+		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
+
+		return new RunningAgent(name, entry, parts, null, null, ChatMessages.triggers(Heard::isMention), List.of());
+	}
+
+	private static AgentEntry entry(AgentMode mode) {
 		AgentEntry entry = new AgentEntry();
-		entry.setMode(AgentMode.CHAT);
+		entry.setMode(mode);
 		entry.setChannels(List.of(ChannelRef.of("100")));
 		entry.setChain("smart");
 		entry.setReadFiles(false);
-		entry.setListenJudge(listen);
 
-		AgentSettings settings = AgentSettings.builder().name("chatty").chain("smart").instructions("You are Yui.").build();
-		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
+		return entry;
+	}
 
-		return new RunningAgent("chatty", entry, parts, null, null, null, List.of());
+	private static MessageJudgeEntry quick() {
+		MessageJudgeEntry judge = new MessageJudgeEntry();
+		judge.setJudge("quick");
+
+		return judge;
 	}
 
 	private Message message(long id, String text, boolean mentionsYui) {

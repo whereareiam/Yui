@@ -14,7 +14,7 @@ import me.whereareiam.yui.assistant.model.config.AssistantSettings;
 import me.whereareiam.yui.assistant.model.config.JudgeEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.model.config.agent.ListenJudgeEntry;
+import me.whereareiam.yui.assistant.model.config.agent.MessageJudgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
 import me.whereareiam.yui.assistant.model.config.agent.knowledge.SourceEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
@@ -86,16 +86,49 @@ class ParleyMappingTest {
 
 	@Test
 	void aListenJudge_AsksAboutYuisNameInTheServerWithItsThreshold() {
-		ListenJudgeEntry entry = new ListenJudgeEntry();
-		entry.setJudge("jev");
-		entry.setThreshold(0.7);
+		MessageJudgeEntry judge = messageJudge("jev");
+		judge.setThreshold(0.7);
+		AgentEntry entry = entry(AgentMode.CHAT);
+		entry.setListenJudge(judge);
 
-		ListenSettings settings = ParleyMapping.listen(entry, "Yui");
+		ListenSettings settings = ParleyMapping.judge(judge, entry, "Yui");
 
 		assertEquals("jev", settings.getJudge());
 		assertEquals(0.7, settings.getThreshold());
 		assertEquals(8, settings.getLines());
 		assertTrue(settings.getQuestion().startsWith("Is the last message meant for Yui, the server's AI girl:"), settings.getQuestion());
+	}
+
+	@Test
+	void aRequestJudge_AsksWhetherTheMessageAsksForHelpWithTheTopics() {
+		AgentEntry entry = entry(AgentMode.HELP);
+		entry.setTopics(List.of("the Aloft launcher", "mods"));
+		entry.setRequestJudge(messageJudge("jev"));
+
+		ListenSettings settings = ParleyMapping.judge(entry.getRequestJudge(), entry, "Yui");
+
+		assertTrue(settings.getQuestion().startsWith("Does the last message ask for help with the Aloft launcher, mods:"),
+				settings.getQuestion());
+		assertEquals("helper", ParleyMapping.agent("helper", entry, "").getName());
+	}
+
+	@Test
+	void aJudgeOfTheOtherMode_IsRefused() {
+		AgentEntry help = entry(AgentMode.HELP);
+		help.setListenJudge(messageJudge("jev"));
+		AgentEntry chat = entry(AgentMode.CHAT);
+		chat.setRequestJudge(messageJudge("jev"));
+
+		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.agent("helper", help, ""));
+		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.agent("chatty", chat, ""));
+	}
+
+	@Test
+	void aRequestJudgeOfAnAgentWithoutTopics_IsRefused() {
+		AgentEntry entry = entry(AgentMode.HELP);
+		entry.setRequestJudge(messageJudge("jev"));
+
+		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.agent("helper", entry, ""));
 	}
 
 	@Test
@@ -161,6 +194,13 @@ class ParleyMappingTest {
 		JudgeEntry judge = new JudgeEntry();
 		judge.setModel(model);
 		judge.setChain(chain);
+
+		return judge;
+	}
+
+	private static MessageJudgeEntry messageJudge(String name) {
+		MessageJudgeEntry judge = new MessageJudgeEntry();
+		judge.setJudge(name);
 
 		return judge;
 	}

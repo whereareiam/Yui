@@ -8,9 +8,7 @@ import me.whereareiam.parley.feature.trigger.conditia.TriggerParts;
 import me.whereareiam.yui.api.config.ConfigReader;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.type.AgentMode;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -24,7 +22,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AgentConditions {
 	/**
-	 * What addresses a chat agent whose entry names no triggers.
+	 * What addresses an agent whose entry names no triggers.
 	 */
 	static final String DEFAULT_TRIGGERS = "- any: [assistant:mention:, assistant:reply:]";
 
@@ -34,12 +32,10 @@ public class AgentConditions {
 	/**
 	 * @param name  the agent's name
 	 * @param entry its entry
-	 * @return its triggers, bound; {@code null} for a help agent, which has none
+	 * @return its triggers, bound
 	 * @throws IllegalArgumentException when they name a condition that does not exist
 	 */
-	public @Nullable DeferredPlace triggers(@NotNull String name, @NotNull AgentEntry entry) {
-		if (entry.getMode() != AgentMode.CHAT) return null;
-
+	public @NotNull DeferredPlace triggers(@NotNull String name, @NotNull AgentEntry entry) {
 		Requirements requires = entry.getTriggers() == null ? reader.parse(DEFAULT_TRIGGERS, Requirements.class) : entry.getTriggers();
 
 		return bind("agents." + name + ".triggers", requires);

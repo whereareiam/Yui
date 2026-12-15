@@ -66,8 +66,8 @@ public class AgentEntry {
 	private int toolRounds = 6;
 
 	/**
-	 * What addresses a chat agent: conditions about the message ({@code assistant:words}, {@code assistant:mention},
-	 * ...) and about its author (Yui's {@code role}, {@code permission}, ...); without them a mention or a reply.
+	 * What addresses it: conditions about the message ({@code assistant:words}, {@code assistant:mention}, ...) and
+	 * about its author (Yui's {@code role}, {@code permission}, ...); without them a mention or a reply.
 	 */
 	private @Nullable Requirements triggers;
 
@@ -81,7 +81,14 @@ public class AgentEntry {
 	 * itself decides, at the price of a full answer.
 	 */
 	@JsonProperty("listen-judge")
-	private @Nullable ListenJudgeEntry listenJudge;
+	private @Nullable MessageJudgeEntry listenJudge;
+
+	/**
+	 * The judge that decides whether a message that did not trigger a help agent asks for help with its topics; without
+	 * it the agent itself decides, at the price of a full answer.
+	 */
+	@JsonProperty("request-judge")
+	private @Nullable MessageJudgeEntry requestJudge;
 
 	/**
 	 * The persona whose file in {@code personas/} its instructions start with, after the house rules.
@@ -127,6 +134,16 @@ public class AgentEntry {
 		if (maxReply != null) return maxReply;
 
 		return mode == AgentMode.HELP ? 1500 : 400;
+	}
+
+	/**
+	 * The judge of the messages that did not trigger it: its {@code request-judge} when it helps, its
+	 * {@code listen-judge} when it chats.
+	 *
+	 * @return the judge, or {@code null} when the agent decides itself
+	 */
+	public @Nullable MessageJudgeEntry judge() {
+		return mode == AgentMode.HELP ? requestJudge : listenJudge;
 	}
 
 	/**

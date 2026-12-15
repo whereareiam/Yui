@@ -20,12 +20,12 @@ import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.location.ChannelsCondition;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.time.Clock;
 import java.util.List;
-import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -41,14 +41,15 @@ class AgentConditionsTest {
 	private final DefaultRequirementChecks checks = new DefaultRequirementChecks(new FixedHomeGuild(null),
 			new InMemoryFluctlightService(DiscordLocale.ENGLISH_US));
 
-	@Test
-	void aChatAgentsTriggers_HoldInTheChannelsTheyName() throws IOException {
+	@ParameterizedTest
+	@EnumSource(AgentMode.class)
+	void anAgentsTriggers_HoldInTheChannelsTheyName(AgentMode mode) throws IOException {
 		AgentEntry entry = new AgentEntry();
-		entry.setMode(AgentMode.CHAT);
+		entry.setMode(mode);
 		entry.setTriggers(configura.mapper().readValue("[ { channels: [\"100\"] } ]", Requirements.class));
 
 		AgentConditions agents = new AgentConditions(conditions, new ConfiguraReader(configura));
-		DeferredPlace triggers = Objects.requireNonNull(agents.triggers("chatty", entry));
+		DeferredPlace triggers = agents.triggers("agent", entry);
 
 		assertTrue(holds(triggers, "100"));
 		assertFalse(holds(triggers, "200"));

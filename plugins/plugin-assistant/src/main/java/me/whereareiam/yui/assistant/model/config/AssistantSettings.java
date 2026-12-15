@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code settings.yml}: the providers, the chains of their models that agents ask, the judges that decide what a
- * listening agent answers, and how long failures are skipped. Without providers no agent answers.
+ * {@code settings.yml}: the providers, the chains of their models that agents ask, the judges that decide what an
+ * agent answers of the messages that did not trigger it, and how long failures are skipped. Without providers no agent answers.
  *
  * <pre>{@code
  * providers:
@@ -32,7 +32,7 @@ public class AssistantSettings {
 	private @NotNull Map<String, List<String>> chains = new HashMap<>();
 
 	/**
-	 * The judges by name, which a chat agent's {@code listen-judge} names.
+	 * The judges by name, which a chat agent's {@code listen-judge} and a help agent's {@code request-judge} name.
 	 */
 	private @NotNull Map<String, JudgeEntry> judges = new HashMap<>();
 

@@ -40,11 +40,12 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Answers a message as the agent that it addresses, posting the answer as a reply. The limits come first; then, for an
- * agent that only listens and has a listen judge, the judge decides whether the message is meant for it; text files
- * attached are read; Yui shows that she is typing until the answer is posted, however long the model takes; an answer
- * longer than a message is posted in several, and nobody is pinged by it. When no model could answer, an addressed
- * agent says so in the member's language, and a listening one stays silent, as it does when its judge could not judge.
+ * Answers a message as the agent that it addresses, posting the answer as a reply. The limits come first; then, for a
+ * message the agent only overheard, its judge, when it has one, decides whether a chat agent's message is meant for it,
+ * or whether a help agent's asks for help with its topics; text files attached are read; Yui shows that she is typing
+ * until the answer is posted, however long the model takes; an answer longer than a message is posted in several, and
+ * nobody is pinged by it. When no model could answer, an addressed agent says so in the member's language, and one that
+ * only overheard the message stays silent, as it does when its judge could not judge.
  * An agent that reacted and answered with only {@link Instructions#SKIP} posts nothing; the reaction counts as its
  * answer.
  * When the answer lets the member's standing fall into the agent's alert band, the agent calls for help.
@@ -78,16 +79,16 @@ public class Replier {
 	 * for the judge, the pieces' conditions and the model.
 	 *
 	 * @param message the message
-	 * @param address the agent that answers it, its scope and whether it only listens
+	 * @param address the agent that answers it, its scope and whether it only overheard it
 	 * @param quiet   how quiet its channel was before it, or {@code null} when not known
 	 */
 	public void answer(@NotNull Message message, @NotNull Addressing.Address address, @Nullable Duration quiet) {
 		RunningAgent agent = address.getAgent();
 		long member = message.getAuthor().getIdLong();
 		if (!allowed(message, address, quiet)) return;
-		if (address.isListening() && !meant(message, address)) return;
+		if (address.isOverheard() && !judged(message, address)) return;
 
-		ScheduledJob typed = address.isListening()
+		ScheduledJob typed = address.isOverheard()
 				? null
 				: scheduler.every("keep typing", Duration.ZERO, TYPING, () -> message.getChannel().sendTyping().queue());
 		try {
@@ -104,7 +105,7 @@ public class Replier {
 		} catch (ParleyException failure) {
 			log.warn("[Assistant] {} could not answer: {}", agent.getName(), failure.getMessage());
 			String unavailable = texts.resolve(MESSAGES.unavailable(), message.getAuthor().getIdLong());
-			if (!address.isListening()) send(message, List.of(unavailable), null, null);
+			if (!address.isOverheard()) send(message, List.of(unavailable), null, null);
 		} finally {
 			if (typed != null) typed.cancel();
 		}
@@ -114,7 +115,7 @@ public class Replier {
 	// refused, a kind word in the member's language; nothing for a silent answer.
 	private List<String> posted(Message message, Addressing.Address address, Reply reply, BoundFeatures bound, boolean shown) {
 		String answer = reply.getText().strip();
-		if (answer.isEmpty() && reply.getFinish().getEnding() == Ending.REFUSED && !address.isListening() && !shown) {
+		if (answer.isEmpty() && reply.getFinish().getEnding() == Ending.REFUSED && !address.isOverheard() && !shown) {
 			log.info("[Assistant] {} was refused an answer by its model; the member is told kindly", address.getAgent().getName());
 			return List.of(texts.resolve(MESSAGES.refused(), message.getAuthor().getIdLong()));
 		}
@@ -128,7 +129,7 @@ public class Replier {
 	// ended, without the message.
 	private static boolean silent(String answer, Addressing.Address address, boolean shown, Finish finish) {
 		boolean silent = answer.isEmpty() || answer.equals(Instructions.SKIP);
-		if (silent && !shown && !address.isListening())
+		if (silent && !shown && !address.isOverheard())
 			log.info("[Assistant] {} left a message addressed to it unanswered: {} (it ended {}, with {})", address.getAgent().getName(),
 					answer.isEmpty() ? "its answer was empty" : "it answered " + Instructions.SKIP, finish.getEnding(),
 					finish.getContent().isEmpty() ? "nothing" : finish.getContent());
@@ -137,16 +138,16 @@ public class Replier {
 	}
 
 	// Whether the agent answers now, by its limits: within the cooldown the message is held, past a day's limit the
-	// member is told once (unless the agent only listens).
+	// member is told once (unless the agent only overheard the message).
 	private boolean allowed(Message message, Addressing.Address address, @Nullable Duration quiet) {
 		switch (limits.check(address.getAgent(), message.getAuthor().getIdLong())) {
 			case HOLD -> hold(message, address, quiet);
 			case TELL -> {
 				String spent = texts.resolve(MESSAGES.spent(), message.getAuthor().getIdLong());
-				if (!address.isListening()) send(message, List.of(spent), null, null);
+				if (!address.isOverheard()) send(message, List.of(spent), null, null);
 			}
 			case WAIT -> {
-				if (!address.isListening())
+				if (!address.isOverheard())
 					log.info("[Assistant] {} leaves a message of {} unanswered: the day's limit is reached and they were told",
 							address.getAgent().getName(), message.getAuthor().getIdLong());
 			}
@@ -179,22 +180,26 @@ public class Replier {
 		log.info("[Assistant] {} holds a message of {} until its cooldown ends at {}", agent.getName(), member, until.get());
 	}
 
-	// With a listen judge, a listening agent answers only what the judge holds meant for it. The judge's tokens count, not
+	// With a judge, an agent answers a message it overheard only when the judge says yes. The judge's tokens count, not
 	// as an answer; when it cannot judge, the agent stays silent, as it does when its models cannot answer.
-	private boolean meant(Message message, Addressing.Address address) {
+	private boolean judged(Message message, Addressing.Address address) {
 		RunningAgent agent = address.getAgent();
-		Optional<ListenJudge> judge = agent.listenJudge(message.getGuild().getSelfMember().getEffectiveName());
+		Optional<ListenJudge> judge = agent.judge(message.getGuild().getSelfMember().getEffectiveName());
 		if (judge.isEmpty()) return true;
 
+		String asked = switch (agent.getEntry().getMode()) {
+			case HELP -> "a request for help";
+			case CHAT -> "meant for it";
+		};
 		try {
 			Judgement judgement = judge.get().judge(exchange(message, address, List.of()));
 			limits.spend(agent, message.getAuthor().getIdLong(), judgement.getUsage().total(), false);
-			log.info("[Assistant] {} judged a message meant for it with {}: {}", agent.getName(), judgement.getProbability(),
+			log.info("[Assistant] {} judged a message {} with {}: {}", agent.getName(), asked, judgement.getProbability(),
 					judgement.isMeant() ? "answers" : "stays silent");
 
 			return judgement.isMeant();
 		} catch (ParleyException failure) {
-			log.warn("[Assistant] {} could not judge whether a message is meant for it: {}", agent.getName(), failure.getMessage());
+			log.warn("[Assistant] {} could not judge whether a message is {}: {}", agent.getName(), asked, failure.getMessage());
 			return false;
 		}
 	}

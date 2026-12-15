@@ -17,8 +17,8 @@ import java.util.stream.Stream;
 /**
  * An agent's instructions in their layers: the house rules of {@code rules.md} that every agent follows, then its
  * persona from {@code personas/<name>.md}, then its own {@code instructions} and {@code topics}. Without {@code rules.md}
- * the plugin's own rules apply. How a chat agent stays silent on a message it only listens to joins for that message
- * ({@link ListeningFeature}).
+ * the plugin's own rules apply. How an agent stays silent on a message it only overheard joins for that message
+ * ({@link OverheardFeature}).
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Instructions {

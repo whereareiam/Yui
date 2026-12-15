@@ -1,6 +1,5 @@
 package me.whereareiam.yui.assistant.chat;
 
-import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.feature.trigger.model.Heard;
 import me.whereareiam.parley.model.AgentSettings;
@@ -67,15 +66,25 @@ class AddressingTest {
 	}
 
 	@Test
-	void aHelpAgent_AnswersAForumPostAndItsAskersFollowUpsOnly() {
-		RunningAgent helper = agent(AgentMode.HELP, heard -> false);
-		MessageChannelUnion post = thread(500L, "100", ANN);
+	void aHelpAgent_AnswersItsTriggersAndOverhearsEveryOtherMessageOfItsChannels() {
+		RunningAgent helper = agent(AgentMode.HELP, Heard::isMention);
+		MessageChannelUnion post = thread(500L, "100");
 
 		Optional<Addressing.Address> starter = addressing.of(message(500L, post, ANN, "Build fails", false), List.of(helper), null).join();
+		Optional<Addressing.Address> named = addressing.of(message(501L, post, BOB, "@Yui same here", true), List.of(helper), null).join();
+		Optional<Addressing.Address> aside = addressing.of(message(502L, post, BOB, "Try again", false), List.of(helper), null).join();
 
 		assertEquals(ChatScope.thread("500"), starter.orElseThrow().getScope());
-		assertTrue(addressing.of(message(501L, post, ANN, "Here is the log", false), List.of(helper), null).join().isPresent());
-		assertTrue(addressing.of(message(502L, post, BOB, "Same here", false), List.of(helper), null).join().isEmpty());
+		assertTrue(starter.orElseThrow().isOverheard());
+		assertFalse(named.orElseThrow().isOverheard());
+		assertTrue(aside.orElseThrow().isOverheard());
+	}
+
+	@Test
+	void aHelpAgent_HearsNothingOutsideItsChannels() {
+		RunningAgent helper = agent(AgentMode.HELP, Heard::isMention);
+
+		assertTrue(addressing.of(message(10L, ChatMessages.text("999"), ANN, "@Yui help", true), List.of(helper), null).join().isEmpty());
 	}
 
 	@Test
@@ -89,8 +98,8 @@ class AddressingTest {
 		clock.add(Duration.ofMinutes(4));
 		Optional<Addressing.Address> later = addressing.of(message(12L, general, BOB, "anyone?", false), List.of(chatty), null).join();
 
-		assertFalse(named.orElseThrow().isListening());
-		assertTrue(after.orElseThrow().isListening());
+		assertFalse(named.orElseThrow().isOverheard());
+		assertTrue(after.orElseThrow().isOverheard());
 		assertTrue(later.isEmpty());
 	}
 
@@ -115,12 +124,10 @@ class AddressingTest {
 		AgentSettings settings = AgentSettings.builder().name("yui").chain("smart").instructions("").build();
 
 		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
-		DeferredPlace place = mode == AgentMode.CHAT ? ChatMessages.triggers(triggers) : null;
-
-		return new RunningAgent(mode.name().toLowerCase(), entry, parts, null, null, place, List.of());
+		return new RunningAgent(mode.name().toLowerCase(), entry, parts, null, null, ChatMessages.triggers(triggers), List.of());
 	}
 
-	private static MessageChannelUnion thread(long id, String parent, long owner) {
+	private static MessageChannelUnion thread(long id, String parent) {
 		IThreadContainerUnion forum = mock(IThreadContainerUnion.class);
 		when(forum.getId()).thenReturn(parent);
 		when(forum.getIdLong()).thenReturn(Long.parseLong(parent));
@@ -129,7 +136,6 @@ class AddressingTest {
 		when(channel.getId()).thenReturn(String.valueOf(id));
 		when(channel.getIdLong()).thenReturn(id);
 		when(thread.getIdLong()).thenReturn(id);
-		when(thread.getOwnerIdLong()).thenReturn(owner);
 		when(thread.getParentChannel()).thenReturn(forum);
 
 		return channel;

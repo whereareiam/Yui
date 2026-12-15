@@ -32,10 +32,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Decides which agent, if any, answers a message, and in which scope. A help agent answers every new post or
- * question in its channels and the follow-ups of whoever asked. A chat agent answers when its triggers hold for the
- * message and its author, and then listens to that channel for a while, answering what the model judges meant for
- * it. The first agent of {@code agents/} that answers wins.
+ * Decides which agent, if any, answers a message, and in which scope. Every agent answers when its triggers hold for
+ * the message and its author. A help agent overhears every other message in its channels and their threads, and answers
+ * the ones that ask for help with its topics. A chat agent then listens to that channel for a while, answering what is
+ * judged meant for it. The first agent of {@code agents/} that answers wins.
  */
 @Slf4j
 @Component
@@ -63,13 +63,13 @@ public class Addressing {
 	}
 
 	/**
-	 * The agent that answers a message: the first of the agents, in order, that does. A chat agent's triggers are
-	 * checked through Yui's {@link RequirementChecks}, which never waits on Discord.
+	 * The agent that answers a message: the first of the agents, in order, that does. The triggers are checked through
+	 * Yui's {@link RequirementChecks}, which never waits on Discord.
 	 *
 	 * @param message the message, by a member in a server
 	 * @param agents  the running agents, in order
 	 * @param quiet   how quiet its channel was before it
-	 * @return completes with the agent, the scope and whether it only listens; empty when none answers
+	 * @return completes with the agent, the scope and whether it only overheard the message; empty when none answers
 	 */
 	public @NotNull CompletableFuture<Optional<Address>> of(
 			@NotNull Message message,
@@ -83,42 +83,24 @@ public class Addressing {
 		if (index == agents.size()) return CompletableFuture.completedFuture(Optional.empty());
 
 		RunningAgent agent = agents.get(index);
-		CompletableFuture<Optional<Address>> address = agent.getEntry().getMode() == AgentMode.HELP
-				? CompletableFuture.completedFuture(help(message, agent))
-				: chat(message, agent, quiet);
 
-		return address.thenCompose(found -> found.isPresent()
+		return address(message, agent, quiet).thenCompose(found -> found.isPresent()
 				? CompletableFuture.completedFuture(found)
 				: first(message, agents, index + 1, quiet));
 	}
 
-	private Optional<Address> help(Message message, RunningAgent agent) {
-		MessageChannel channel = message.getChannel();
-		Set<Long> channels = channels(agent.getEntry());
-		boolean answered = channel instanceof ThreadChannel thread
-				? channels.contains(thread.getParentChannel().getIdLong()) && asker(message, thread)
-				: channels.contains(channel.getIdLong());
-
-		return answered ? Optional.of(new Address(agent, scope(agent.getEntry(), message), false)) : Optional.empty();
-	}
-
-	// A thread's starter, which in a forum has the thread's id, or a later message of whoever opened it.
-	private static boolean asker(Message message, ThreadChannel thread) {
-		return message.getIdLong() == thread.getIdLong() || message.getAuthor().getIdLong() == thread.getOwnerIdLong();
-	}
-
-	private CompletableFuture<Optional<Address>> chat(Message message, RunningAgent agent, Duration quiet) {
+	private CompletableFuture<Optional<Address>> address(Message message, RunningAgent agent, Duration quiet) {
 		MessageChannel channel = message.getChannel();
 		long home = channel instanceof ThreadChannel thread ? thread.getParentChannel().getIdLong() : channel.getIdLong();
 		Set<Long> channels = channels(agent.getEntry());
-		DeferredPlace triggers = agent.getTriggers();
-		if (triggers == null || !channels.contains(home) && !channels.contains(channel.getIdLong()))
-			return CompletableFuture.completedFuture(Optional.empty());
+		if (!channels.contains(home) && !channels.contains(channel.getIdLong())) return CompletableFuture.completedFuture(Optional.empty());
 
-		return triggered(triggers, message, quiet).thenApply(passed -> listen(message, agent, passed));
+		return triggered(agent.getTriggers(), message, quiet).thenApply(passed -> agent.getEntry().getMode() == AgentMode.HELP
+				? Optional.of(new Address(agent, scope(agent.getEntry(), message), !passed))
+				: listen(message, agent, passed));
 	}
 
-	// Triggered, the agent answers and then listens to the channel for a while; otherwise it answers while it listens.
+	// Triggered, a chat agent answers and then listens to the channel for a while; otherwise it answers while it listens.
 	private Optional<Address> listen(Message message, RunningAgent agent, boolean triggered) {
 		String key = agent.getName() + ":" + message.getChannel().getId();
 		Instant now = clock.instant();
@@ -173,12 +155,13 @@ public class Addressing {
 	}
 
 	/**
-	 * Who answers a message: the agent, whose history it reads, and whether it only listens, so it may stay silent.
+	 * Who answers a message: the agent, whose history it reads, and whether it only overheard the message, which did not
+	 * trigger it, so it may stay silent.
 	 */
 	@Value
 	public static class Address {
 		@NotNull RunningAgent agent;
 		@NotNull ChatScope scope;
-		boolean listening;
+		boolean overheard;
 	}
 }
