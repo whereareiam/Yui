@@ -80,9 +80,9 @@ class EventViewTest {
 
 		String[] lines = Objects.requireNonNull(view.render(push.build()).getDescription()).split("\n");
 
-		assertEquals(EventView.COMMITS + 1, lines.length);
+		assertEquals(6, lines.length);
 		assertEquals("feeds.posts.commit abcdef1 https://c/0 Commit 0 asuna", lines[0]);
-		assertEquals("feeds.posts.more-commits 2", lines[EventView.COMMITS]);
+		assertEquals("feeds.posts.more-commits 2", lines[5]);
 	}
 
 	@Test
@@ -104,7 +104,7 @@ class EventViewTest {
 
 		String shown = Objects.requireNonNull(view.render(opened).getDescription());
 
-		assertTrue(shown.length() <= EventView.SUMMARY, shown);
+		assertTrue(shown.length() <= 300, shown);
 		assertTrue(shown.endsWith("word…"), shown);
 	}
 

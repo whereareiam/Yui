@@ -2,56 +2,52 @@ package me.whereareiam.yui.feeds.post;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
-import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
+import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.message.ActivityMessages;
-import me.whereareiam.yui.feeds.message.GeneratedActivityMessages;
-import me.whereareiam.yui.feeds.message.GeneratedPostMessages;
 import me.whereareiam.yui.feeds.message.PostMessages;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The title of an event's post, by its kind and action.
+ * Resolves the kind and action once. Each title names the corresponding text in both message catalogues.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class EventTitles {
-	private static final PostMessages MESSAGES = new GeneratedPostMessages();
-	private static final ActivityMessages ACTIVITY = new GeneratedActivityMessages();
+public final class EventTitles {
+	private static final Map<Event, Title> TITLES = index();
 
-	/**
-	 * @param event an event
-	 * @return its post's title
-	 */
-	static @NotNull Message of(@NotNull FeedEvent event) {
-		if (event.getSource().getHeading() == FeedSource.Heading.SENDER) return activity(event);
+	static @NotNull Title of(@NotNull FeedEvent event) {
+		Event key = new Event(event.getKind(), event.getAction());
+		Title title = TITLES.get(key);
+		if (title == null) throw new IllegalArgumentException("No feed title for " + key);
 
-		String subject = subject(event);
+		return title;
+	}
 
-		return switch (event.getKind()) {
-			case RELEASE -> release(action(event), subject);
-			case PUSH -> MESSAGES.push(event.getCommits().size(), Objects.requireNonNullElse(event.getBranch(), "?"));
-			case PULL_REQUEST -> pullRequest(event, subject);
-			case ISSUE -> issue(action(event), subject);
-			case COMMENT -> MESSAGES.comment(subject);
-			case STAR -> MESSAGES.star();
-			case FORK -> MESSAGES.fork();
-			case WATCH -> MESSAGES.watch();
-			case DISCUSSION -> discussion(action(event), subject);
-			case WORKFLOW_FAILED -> MESSAGES.workflowFailed(subject);
-			case ENTRY -> MESSAGES.entry(subject);
-		};
+	private static Map<Event, Title> index() {
+		Map<Event, Title> titles = new HashMap<>();
+		for (Title title : Title.values()) {
+			for (Event event : title.events) {
+				if (titles.put(event, title) != null) throw new IllegalStateException("Duplicate feed title for " + event);
+			}
+		}
+
+		return Map.copyOf(titles);
 	}
 
 	/**
-	 * @param event an event
-	 * @return how the service refers to its subject and its title, {@code #42 Add feeds}, or the project's name without
-	 * either
+	 * @return the reference and name together, or the project name when neither is known
 	 */
 	static @NotNull String subject(@NotNull FeedEvent event) {
 		String subject = Stream.of(event.getReference(), event.getTitle())
@@ -61,78 +57,89 @@ final class EventTitles {
 		return subject.isEmpty() ? event.getProject().getName() : subject;
 	}
 
-	private static Message activity(FeedEvent event) {
-		String subject = subject(event);
-		String reference = Objects.requireNonNullElse(event.getReference(), subject);
-
-		return switch (event.getKind()) {
-			case PUSH -> ACTIVITY.push(event.getCommits().size());
-			case PULL_REQUEST -> switch (action(event)) {
-				case CLOSED -> ACTIVITY.closedPr(reference);
-				case REOPENED -> ACTIVITY.reopenedPr(reference);
-				case MERGED -> ACTIVITY.mergedPr(reference);
-				case APPROVED -> ACTIVITY.approvedPr(reference);
-				case CHANGES_REQUESTED -> ACTIVITY.changesRequested(reference);
-				case REVIEWED -> ACTIVITY.reviewedPr(reference);
-				default -> ACTIVITY.openedPr(reference);
-			};
-			case ISSUE -> switch (action(event)) {
-				case CLOSED -> ACTIVITY.closedIssue(reference);
-				case REOPENED -> ACTIVITY.reopenedIssue(reference);
-				default -> ACTIVITY.openedIssue(reference);
-			};
-			case RELEASE -> action(event) == EventAction.PRERELEASED ? ACTIVITY.prereleased(subject) : ACTIVITY.released(subject);
-			case DISCUSSION -> action(event) == EventAction.ANSWERED
-					? ACTIVITY.answeredDiscussion(reference) : ACTIVITY.startedDiscussion(reference);
-			case COMMENT -> ACTIVITY.comment(reference);
-			case STAR -> ACTIVITY.star();
-			case FORK -> ACTIVITY.fork();
-			case WATCH -> ACTIVITY.watch();
-			case WORKFLOW_FAILED -> ACTIVITY.failed(subject);
-			case ENTRY -> ACTIVITY.entry(subject);
-		};
+	private record Event(@NotNull EventKind kind, @Nullable EventAction action) {
 	}
 
-	private static EventAction action(FeedEvent event) {
-		return Objects.requireNonNull(event.getAction(), "An event of a kind with actions has one");
-	}
+	/**
+	 * Each action selects a message from each presentation's catalogue, with the arguments that message takes.
+	 */
+	@RequiredArgsConstructor
+	public enum Title {
+		RELEASED(events(EventKind.RELEASE, EventAction.PUBLISHED),
+				named((texts, subject) -> texts.release().published(subject)), named(ActivityMessages::released)),
+		PRERELEASED(events(EventKind.RELEASE, EventAction.PRERELEASED),
+				named((texts, subject) -> texts.release().prereleased(subject)), named(ActivityMessages::prereleased)),
+		PUSH(events(EventKind.PUSH), Title::push, (texts, event) -> texts.push(event.getCommits().size())),
 
-	private static Message release(EventAction action, String subject) {
-		return action == EventAction.PRERELEASED ? MESSAGES.release().prereleased(subject) : MESSAGES.release().published(subject);
-	}
+		PR_OPENED(events(EventKind.PULL_REQUEST, EventAction.OPENED),
+				named((texts, subject) -> texts.pullRequest().opened(subject)), reference(ActivityMessages::openedPr)),
+		PR_CLOSED(events(EventKind.PULL_REQUEST, EventAction.CLOSED),
+				named((texts, subject) -> texts.pullRequest().closed(subject)), reference(ActivityMessages::closedPr)),
+		PR_REOPENED(events(EventKind.PULL_REQUEST, EventAction.REOPENED),
+				named((texts, subject) -> texts.pullRequest().reopened(subject)), reference(ActivityMessages::reopenedPr)),
+		PR_MERGED(events(EventKind.PULL_REQUEST, EventAction.MERGED),
+				Title::merge, reference(ActivityMessages::mergedPr)),
+		PR_APPROVED(events(EventKind.PULL_REQUEST, EventAction.APPROVED),
+				named((texts, subject) -> texts.pullRequest().approved(subject)), reference(ActivityMessages::approvedPr)),
+		PR_CHANGES_REQUESTED(events(EventKind.PULL_REQUEST, EventAction.CHANGES_REQUESTED),
+				named((texts, subject) -> texts.pullRequest().changesRequested(subject)), reference(ActivityMessages::changesRequested)),
+		PR_REVIEWED(events(EventKind.PULL_REQUEST, EventAction.REVIEWED),
+				named((texts, subject) -> texts.pullRequest().reviewed(subject)), reference(ActivityMessages::reviewedPr)),
 
-	private static Message pullRequest(FeedEvent event, String subject) {
-		PostMessages.PullRequest texts = MESSAGES.pullRequest();
+		ISSUE_OPENED(events(EventKind.ISSUE, EventAction.OPENED),
+				named((texts, subject) -> texts.issue().opened(subject)), reference(ActivityMessages::openedIssue)),
+		ISSUE_CLOSED(events(EventKind.ISSUE, EventAction.CLOSED),
+				named((texts, subject) -> texts.issue().closed(subject)), reference(ActivityMessages::closedIssue)),
+		ISSUE_REOPENED(events(EventKind.ISSUE, EventAction.REOPENED),
+				named((texts, subject) -> texts.issue().reopened(subject)), reference(ActivityMessages::reopenedIssue)),
+		DISCUSSION_STARTED(events(EventKind.DISCUSSION, EventAction.CREATED),
+				named((texts, subject) -> texts.discussion().created(subject)), reference(ActivityMessages::startedDiscussion)),
+		DISCUSSION_ANSWERED(events(EventKind.DISCUSSION, EventAction.ANSWERED),
+				named((texts, subject) -> texts.discussion().answered(subject)), reference(ActivityMessages::answeredDiscussion)),
 
-		return switch (action(event)) {
-			case CLOSED -> texts.closed(subject);
-			case REOPENED -> texts.reopened(subject);
-			case MERGED -> merged(texts, event);
-			case APPROVED -> texts.approved(subject);
-			case CHANGES_REQUESTED -> texts.changesRequested(subject);
-			case REVIEWED -> texts.reviewed(subject);
-			default -> texts.opened(subject);
-		};
-	}
+		COMMENT(events(EventKind.COMMENT, EventAction.ON_ISSUE, EventAction.ON_PULL_REQUEST,
+				EventAction.ON_COMMIT, EventAction.ON_DISCUSSION),
+				named(PostMessages::comment), reference(ActivityMessages::comment)),
+		STAR(events(EventKind.STAR), (texts, event) -> texts.star(), (texts, event) -> texts.star()),
+		FORK(events(EventKind.FORK), (texts, event) -> texts.fork(), (texts, event) -> texts.fork()),
+		WATCH(events(EventKind.WATCH), (texts, event) -> texts.watch(), (texts, event) -> texts.watch()),
+		WORKFLOW_FAILED(events(EventKind.WORKFLOW_FAILED), named(PostMessages::workflowFailed), named(ActivityMessages::failed)),
+		ENTRY(events(EventKind.ENTRY), named(PostMessages::entry), named(ActivityMessages::entry));
 
-	// A merged pull request is told by its number and the branch it went into; its title is the post's text.
-	private static Message merged(PostMessages.PullRequest texts, FeedEvent event) {
-		String reference = Objects.requireNonNullElse(event.getReference(), event.getProject().getName());
+		private final List<Event> events;
+		private final BiFunction<PostMessages, FeedEvent, Message> project;
+		private final BiFunction<ActivityMessages, FeedEvent, Message> activity;
 
-		return event.getBase() == null ? texts.merged(reference) : texts.mergedInto(reference, event.getBase());
-	}
+		public @NotNull Message project(@NotNull PostMessages messages, @NotNull FeedEvent event) {
+			return project.apply(messages, event);
+		}
 
-	private static Message issue(EventAction action, String subject) {
-		PostMessages.Issue texts = MESSAGES.issue();
+		public @NotNull Message activity(@NotNull ActivityMessages messages, @NotNull FeedEvent event) {
+			return activity.apply(messages, event);
+		}
 
-		return switch (action) {
-			case CLOSED -> texts.closed(subject);
-			case REOPENED -> texts.reopened(subject);
-			default -> texts.opened(subject);
-		};
-	}
+		private static List<Event> events(EventKind kind, EventAction... actions) {
+			if (actions.length == 0) return List.of(new Event(kind, null));
 
-	private static Message discussion(EventAction action, String subject) {
-		return action == EventAction.ANSWERED ? MESSAGES.discussion().answered(subject) : MESSAGES.discussion().created(subject);
+			return Stream.of(actions).map(action -> new Event(kind, action)).toList();
+		}
+
+		private static Message push(PostMessages texts, FeedEvent event) {
+			return texts.push(event.getCommits().size(), Objects.requireNonNullElse(event.getBranch(), "?"));
+		}
+
+		private static Message merge(PostMessages texts, FeedEvent event) {
+			String reference = Objects.requireNonNullElse(event.getReference(), event.getProject().getName());
+			PostMessages.PullRequest request = texts.pullRequest();
+			return event.getBase() == null ? request.merged(reference) : request.mergedInto(reference, event.getBase());
+		}
+
+		private static <T> BiFunction<T, FeedEvent, Message> named(BiFunction<T, String, Message> text) {
+			return (messages, event) -> text.apply(messages, subject(event));
+		}
+
+		private static BiFunction<ActivityMessages, FeedEvent, Message> reference(BiFunction<ActivityMessages, String, Message> text) {
+			return (messages, event) -> text.apply(messages, Objects.requireNonNullElseGet(event.getReference(), () -> subject(event)));
+		}
 	}
 }
