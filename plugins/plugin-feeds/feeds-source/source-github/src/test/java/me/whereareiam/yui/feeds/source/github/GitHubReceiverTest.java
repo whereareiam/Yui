@@ -4,6 +4,7 @@ import me.whereareiam.yui.api.exception.WebhookRefusedException;
 import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.web.WebhookRequest;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
+import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.api.type.Visibility;
@@ -34,7 +35,7 @@ class GitHubReceiverTest {
 	private static final String SECRET = "secret";
 	private static final String REPOSITORY = """
 			"repository": {"full_name": "whereareiam/Yui", "html_url": "https://github.com/whereareiam/Yui", "private": false},
-			"sender": {"login": "asuna"}
+			"sender": {"login": "asuna", "html_url": "https://github.com/asuna", "avatar_url": "https://avatars.githubusercontent.com/u/42"}
 			""";
 
 	private final List<FeedEvent> published = new ArrayList<>();
@@ -75,6 +76,9 @@ class GitHubReceiverTest {
 		assertEquals("whereareiam/Yui", release.getProject().getName());
 		assertEquals(Visibility.PUBLIC, release.getProject().getVisibility());
 		assertEquals("asuna", release.getSender());
+		assertEquals("https://github.com/asuna", release.getSenderUrl());
+		assertEquals("https://avatars.githubusercontent.com/u/42", release.getSenderAvatar());
+		assertEquals(FeedSource.Heading.SENDER, release.getSource().getHeading());
 	}
 
 	@Test
@@ -182,6 +186,7 @@ class GitHubReceiverTest {
 				{"action": "created", %s}
 				""".formatted(REPOSITORY.replace("\"private\": false", "\"private\": false, \"homepage\": \"\"")));
 
+		assertEquals("https://github.com/whereareiam/Yui", published.getFirst().getUrl());
 		assertEquals("https://yui.example", published.get(0).getProject().getHomepage());
 		assertNull(published.get(1).getProject().getHomepage());
 	}

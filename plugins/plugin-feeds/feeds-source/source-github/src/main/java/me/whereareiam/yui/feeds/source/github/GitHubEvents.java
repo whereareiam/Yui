@@ -33,6 +33,7 @@ public class GitHubEvents {
 	static final FeedSource SOURCE = FeedSource.builder()
 			.key("github")
 			.name("GitHub")
+			.heading(FeedSource.Heading.SENDER)
 			.icon("https://avatars.githubusercontent.com/u/9919?s=256")
 			.build();
 
@@ -51,7 +52,8 @@ public class GitHubEvents {
 		return Optional.ofNullable(switch (event) {
 			case RELEASE -> release(payload);
 			case PUSH -> push(payload);
-			case STAR -> payload.getAction() == GitHubAction.CREATED ? base(payload, EventKind.STAR, null).build() : null;
+			case STAR -> payload.getAction() == GitHubAction.CREATED
+					? base(payload, EventKind.STAR, null).url(payload.getRepository().getHtmlUrl()).build() : null;
 			case FORK -> fork(payload);
 			case WORKFLOW_RUN -> workflow(payload);
 			default -> conversations.map(event, payload);
@@ -77,12 +79,15 @@ public class GitHubEvents {
 				.homepage(repository.getHomepage() == null || repository.getHomepage().isBlank() ? null : repository.getHomepage())
 				.build();
 
+		GitHubPayload.Account sender = payload.getSender();
 		return FeedEvent.builder()
 				.source(SOURCE)
 				.kind(kind)
 				.action(action)
 				.project(project)
-				.sender(payload.getSender() == null ? null : payload.getSender().login());
+				.sender(sender == null ? null : sender.login())
+				.senderUrl(sender == null ? null : sender.htmlUrl())
+				.senderAvatar(sender == null ? null : sender.avatarUrl());
 	}
 
 	private static @Nullable FeedEvent release(GitHubPayload payload) {

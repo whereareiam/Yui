@@ -59,6 +59,8 @@ stars:
 # plugins/feeds/settings.yml
 ignored-senders: ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"]
 colors:
+  push: "#2F81F7"
+  closed-issue: "#8250DF"
   released: "#3FB950"
   merged: "#A371F7"
   failed: "#F85149"
@@ -74,7 +76,7 @@ colors:
 | `mention` | A role its posts ping, an Atlas name or an id. Only this role is pinged, whatever a post's text says. | nobody |
 | `as` | Whom its posts show as their author: `yui`, or `service` for the service each event comes from, such as GitHub with its logo (see [Posting as the service](#posting-as-the-service)). | `yui` |
 | `ignored-senders` | Whose events are posted nowhere, by their name at the service, in any case. | the three bots above |
-| `colors` | The colours of `released`, `merged` and `failed` posts, and of `other` posts and digests, each a [palette](../configuration/index.md#style) name or a hex value. | as above; `other` has none |
+| `colors` | The colours of `released`, `merged` and `failed` posts, GitHub’s `push` and `closed-issue` posts, and `other` posts and digests, each a [palette](../configuration/index.md#style) name or a hex value. | as above; `other` has none |
 
 Each channel gets an event once: of the routes that post to one channel, the first that takes the event posts it. The routes are in the order of their files' paths (`development.yml` before `releases.yml`, `products/identica.yml` after both), then in the order of each file. Above, a merged pull request of `whereareiam/Yui` is posted by `reviews` and not again by `development`; one of another account is posted by `development`. An Identica release is posted by `identica` and not again by `releases`. A route's name is taken once across all files. A route that names a channel, a role or a condition that does not exist stops Feeds from starting, and `/yui reload` keeps the routes that ran.
 
@@ -114,9 +116,24 @@ A route with `digest` gathers the stars, forks and watches it takes and posts th
 
 ## What posts look like
 
-An `embed` post is an embed headed by its project and linking it, titled by what happened and linking it, with a few lines of the subject's own words or the commits of a push, and who did it below. Each commit's id links the commit. A merged pull request is titled by its number and the branch it went into, `Merged #67 into dev`, tells its own title, and shows the branch it came from beside who merged it.
+On GitHub embeds, the sender’s name and avatar link to their profile. The title links to the event. For example, a push and a merge look like this:
 
-Only an outcome has a colour, so that it stands out of the rest: a release is green, a merged pull request purple and a failed workflow red. Every other post, and a digest, has no colour of its own, and Discord draws its grey; set `colors.other` to give them one. The embeds of Yui's own [style](../configuration/index.md#style) are not used, since a post tells what happened at the service. The texts are in `plugins/feeds/messages/<locale>/posts.yml` and `digests.yml`, in `settings.yml`'s `locale`, since everyone in a channel reads them.
+```text
+asuna
+[whereareiam/Yui:dev] 1 new commit
+bf28934 Add feeds
+
+asuna
+[whereareiam/Yui] Merged PR #42
+Add feeds
+feature/feeds → dev
+```
+
+A push links each short commit id and credits each author who differs from the sender. Issues, pull requests and discussions show their title below the action, followed by any excerpt. A push is blue and a closed issue is violet.
+
+Other sources head their embeds with a link to the project and show the sender below. On Forgejo, a merged pull request names its target branch in the title and shows both branches in the footer.
+
+Across sources, releases are green, merges purple and failed workflows red. Discord draws the remaining posts and digests in grey unless you set `colors.other`. Feeds uses the server’s `locale` and its own colours. To change the wording, edit `activity.yml` for GitHub actions, `posts.yml` for other titles, commit lines and announcements, and `digests.yml` for digests under `plugins/feeds/messages/<locale>/`.
 
 ### Posting as the service
 
@@ -171,6 +188,29 @@ secret: "${GITHUB_WEBHOOK_SECRET}"
 ```
 
 A request not signed with the secret is refused with `401`, and so is every request while no secret is set.
+
+#### Share a channel across GitHub accounts
+
+One App can deliver events for several accounts to the same Yui endpoint. Before [allowing other accounts to install the App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/making-a-github-app-public-or-private), restrict **every route that accepts GitHub events**, including releases and digests. A route’s conditions apply only to that route. Another route without an owner restriction can still publish the same event.
+
+For example, use this as the development route in `plugins/feeds/routes/development.yml`. Replace the owners and channel with yours.
+
+```yaml
+development:
+  when:
+    - feeds:source: [github]
+    - feeds:visibility: public
+    - feeds:project: ["whereareiam/*", "purpurcof/*"]
+  events: [push, pull_request, issue, comment, workflow_failed]
+  channel: development
+  as: service
+```
+
+1. Run `/yui reload` and check that the routes loaded. Give Yui *Manage Webhooks* in the channel for `as: service`.
+2. In the GitHub App settings, allow installation on **Any account**. Share the installation link, `https://github.com/apps/<app-slug>/installations/new`. The webhook secret stays with the App and Yui.
+3. Each owner installs the App on their chosen repositories. Verify a delivery in Discord before disabling any direct GitHub webhook for the same events.
+
+For another owner, add `"owner/*"` or individual repository names to `feeds:project` and reload. This condition checks the repository owner even when someone else pushed the commit. Use `feeds:sender` only to filter who acted.
 
 ### Forgejo
 

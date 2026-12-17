@@ -28,4 +28,16 @@ public final class FeedSource {
 	 * Discord shows PNG, JPEG, GIF and WebP, not SVG.
 	 */
 	private final @Nullable String icon;
+	/**
+	 * What heads an event embed. Announcements and digests have their own presentation.
+	 */
+	@Builder.Default
+	private final @NotNull Heading heading = Heading.PROJECT;
+
+	public enum Heading {
+		/** Link the project above the event and sign the footer with the sender. */
+		PROJECT,
+		/** Link the sender above the event and identify the project in the title. */
+		SENDER
+	}
 }

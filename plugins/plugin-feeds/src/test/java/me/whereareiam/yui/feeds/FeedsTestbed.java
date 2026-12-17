@@ -90,7 +90,12 @@ public final class FeedsTestbed {
 	/**
 	 * GitHub, the source of {@link #event}.
 	 */
-	public static final FeedSource GITHUB = FeedSource.builder().key("github").name("GitHub").icon("https://github.test/logo.png").build();
+	public static final FeedSource GITHUB = FeedSource.builder()
+			.key("github")
+			.name("GitHub")
+			.icon("https://github.test/logo.png")
+			.heading(FeedSource.Heading.SENDER)
+			.build();
 
 	private final MutableClock clock = MutableClock.of(Instant.parse("2026-12-13T10:00:00Z"), ZoneOffset.UTC);
 	private final ManualScheduler scheduler = new ManualScheduler(clock);
@@ -262,7 +267,7 @@ public final class FeedsTestbed {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static <T> ObjectProvider<T> provider(T value) {
+	public static <T> ObjectProvider<T> provider(T value) {
 		ObjectProvider<T> provider = mock(ObjectProvider.class);
 		when(provider.getObject()).thenReturn(value);
 

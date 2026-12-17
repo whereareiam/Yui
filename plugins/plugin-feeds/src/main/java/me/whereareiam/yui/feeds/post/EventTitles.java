@@ -4,7 +4,10 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
+import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
+import me.whereareiam.yui.feeds.message.ActivityMessages;
+import me.whereareiam.yui.feeds.message.GeneratedActivityMessages;
 import me.whereareiam.yui.feeds.message.GeneratedPostMessages;
 import me.whereareiam.yui.feeds.message.PostMessages;
 import org.jetbrains.annotations.NotNull;
@@ -19,12 +22,15 @@ import java.util.stream.Stream;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class EventTitles {
 	private static final PostMessages MESSAGES = new GeneratedPostMessages();
+	private static final ActivityMessages ACTIVITY = new GeneratedActivityMessages();
 
 	/**
 	 * @param event an event
 	 * @return its post's title
 	 */
 	static @NotNull Message of(@NotNull FeedEvent event) {
+		if (event.getSource().getHeading() == FeedSource.Heading.SENDER) return activity(event);
+
 		String subject = subject(event);
 
 		return switch (event.getKind()) {
@@ -53,6 +59,38 @@ final class EventTitles {
 				.collect(Collectors.joining(" "));
 
 		return subject.isEmpty() ? event.getProject().getName() : subject;
+	}
+
+	private static Message activity(FeedEvent event) {
+		String subject = subject(event);
+		String reference = Objects.requireNonNullElse(event.getReference(), subject);
+
+		return switch (event.getKind()) {
+			case PUSH -> ACTIVITY.push(event.getCommits().size());
+			case PULL_REQUEST -> switch (action(event)) {
+				case CLOSED -> ACTIVITY.closedPr(reference);
+				case REOPENED -> ACTIVITY.reopenedPr(reference);
+				case MERGED -> ACTIVITY.mergedPr(reference);
+				case APPROVED -> ACTIVITY.approvedPr(reference);
+				case CHANGES_REQUESTED -> ACTIVITY.changesRequested(reference);
+				case REVIEWED -> ACTIVITY.reviewedPr(reference);
+				default -> ACTIVITY.openedPr(reference);
+			};
+			case ISSUE -> switch (action(event)) {
+				case CLOSED -> ACTIVITY.closedIssue(reference);
+				case REOPENED -> ACTIVITY.reopenedIssue(reference);
+				default -> ACTIVITY.openedIssue(reference);
+			};
+			case RELEASE -> action(event) == EventAction.PRERELEASED ? ACTIVITY.prereleased(subject) : ACTIVITY.released(subject);
+			case DISCUSSION -> action(event) == EventAction.ANSWERED
+					? ACTIVITY.answeredDiscussion(reference) : ACTIVITY.startedDiscussion(reference);
+			case COMMENT -> ACTIVITY.comment(reference);
+			case STAR -> ACTIVITY.star();
+			case FORK -> ACTIVITY.fork();
+			case WATCH -> ACTIVITY.watch();
+			case WORKFLOW_FAILED -> ACTIVITY.failed(subject);
+			case ENTRY -> ACTIVITY.entry(subject);
+		};
 	}
 
 	private static EventAction action(FeedEvent event) {

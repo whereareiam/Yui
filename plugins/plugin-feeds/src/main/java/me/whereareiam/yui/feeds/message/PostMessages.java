@@ -41,6 +41,9 @@ public interface PostMessages {
 	@Default("… and {count, plural, one {# more commit} other {# more commits}}")
 	@NotNull Message moreCommits(long count);
 
+	@Default("[`{sha}`]({url}) {message}")
+	@NotNull Message commitBySender(@NotNull String sha, @NotNull String url, @NotNull String message);
+
 	@NotNull PullRequest pullRequest();
 
 	@NotNull Issue issue();

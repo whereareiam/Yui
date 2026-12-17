@@ -44,9 +44,9 @@ class FeedRouterTest {
 			  channel: development
 			  digest: 1d
 			""";
-	private static final String RELEASED = "feeds.posts.release.published #42 Add feeds";
-	private static final String OPENED = "feeds.posts.pull-request.opened #42 Add feeds";
-	private static final String MERGED = "feeds.posts.pull-request.merged #42";
+	private static final String RELEASED = "[whereareiam/Yui] feeds.activity.released #42 Add feeds";
+	private static final String OPENED = "[whereareiam/Yui] feeds.activity.opened-pr #42";
+	private static final String MERGED = "[whereareiam/Yui] feeds.activity.merged-pr #42";
 
 	private final FeedsTestbed feeds = new FeedsTestbed(ROUTES);
 
@@ -63,7 +63,7 @@ class FeedRouterTest {
 		feeds.publish(event(EventKind.RELEASE, EventAction.PUBLISHED).project(project("whereareiam/Secret", Visibility.PRIVATE)).build());
 
 		assertEquals(List.of(), feeds.titles(ANNOUNCEMENTS));
-		assertEquals(List.of(RELEASED), feeds.titles(DEVELOPMENT));
+		assertEquals(List.of("[whereareiam/Secret] feeds.activity.released #42 Add feeds"), feeds.titles(DEVELOPMENT));
 	}
 
 	@Test
@@ -120,7 +120,32 @@ class FeedRouterTest {
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).source(FeedSource.builder().key("rss").name("News").build()).build());
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).sender("kirito").build());
 
-		assertEquals(List.of("feeds.posts.issue.opened #42 Add feeds"), named.titles(NEWS));
+		assertEquals(List.of("[whereareiam/Yui] feeds.activity.opened-issue #42"), named.titles(NEWS));
+	}
+
+	@Test
+	void aSharedGitHubRoute_PostsOnlyPublicProjectsOfListedOwners() {
+		FeedsTestbed shared = new FeedsTestbed("""
+				development:
+				  when:
+				    - feeds:source: [github]
+				    - feeds:visibility: public
+				    - feeds:project: ["whereareiam/*", "purpurcof/*"]
+				  events: [push, pull_request, issue, comment, workflow_failed]
+				  channel: development
+				  as: service
+				""");
+
+		FeedEvent issue = event(EventKind.ISSUE, EventAction.CLOSED).build();
+		shared.publish(issue);
+		shared.publish(issue.toBuilder().project(project("purpurcof/Identica", Visibility.PUBLIC)).build());
+		shared.publish(issue.toBuilder().project(project("purpurcof/Secret", Visibility.PRIVATE)).build());
+		shared.publish(issue.toBuilder().project(project("purpurcof-other/Identica", Visibility.PUBLIC)).build());
+		shared.publish(issue.toBuilder().source(FeedSource.builder().key("forgejo").name("Forgejo").build()).build());
+
+		assertEquals(List.of("[whereareiam/Yui] feeds.activity.closed-issue #42",
+				"[purpurcof/Identica] feeds.activity.closed-issue #42"), shared.titles(DEVELOPMENT));
+		assertEquals(List.of("GitHub", "GitHub"), shared.authors(DEVELOPMENT));
 	}
 
 	@Test

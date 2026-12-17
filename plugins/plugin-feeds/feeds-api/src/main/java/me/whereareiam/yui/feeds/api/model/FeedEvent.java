@@ -43,6 +43,14 @@ public final class FeedEvent {
 	 */
 	private final @Nullable String sender;
 	/**
+	 * The sender's profile page, when the service provides one.
+	 */
+	private final @Nullable String senderUrl;
+	/**
+	 * The sender's avatar image, when the service provides one.
+	 */
+	private final @Nullable String senderAvatar;
+	/**
 	 * The subject's title: a pull request's, a release's name, an entry's headline.
 	 */
 	private final @Nullable String title;

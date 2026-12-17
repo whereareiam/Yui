@@ -63,7 +63,7 @@ public final class GitHubPayload {
 	/**
 	 * Someone at GitHub.
 	 */
-	public record Account(@Nullable String login) {
+	public record Account(@Nullable String login, @Nullable String htmlUrl, @Nullable String avatarUrl) {
 	}
 
 	/**

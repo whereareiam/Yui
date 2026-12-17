@@ -9,6 +9,7 @@ announcement:
   notes: "Versionshinweise"
 push: "📦 {count, plural, one {# neuer Commit} other {# neue Commits}} auf {branch}"
 commit: "[`{sha}`]({url}) {message} · {author}"
+commit-by-sender: "[`{sha}`]({url}) {message}"
 more-commits: "… und {count, plural, one {# weiterer Commit} other {# weitere Commits}}"
 pull-request:
   opened: "🔀 {subject} eröffnet"
