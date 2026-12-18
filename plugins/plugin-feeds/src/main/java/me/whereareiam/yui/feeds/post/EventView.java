@@ -18,13 +18,12 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * An event's post, as GitHub's own posts in Discord look: headed by who did it, with their picture and profile, titled
  * by a short phrase of what happened that links it, with the commits of a push or a short plain excerpt of what the
- * subject says and its labels, and the project's full name below. A push, star, fork or watch names its repository in
- * its title, so it has no footer. Its colour is of its kind and action, see {@link PostColors}.
+ * subject says, and below the project's full name and the subject's labels. A push, star, fork or watch names its
+ * repository in its title, so it has no footer. Its colour is of its kind and action, see {@link PostColors}.
  */
 @Component
 @RequiredArgsConstructor
@@ -63,7 +62,7 @@ public class EventView {
 		String description = description(event);
 		if (description != null) embed.setDescription(description);
 		if (signed(event))
-			embed.setFooter(PostText.shorten(event.getProject().getName(), MessageEmbed.TEXT_MAX_LENGTH));
+			embed.setFooter(PostText.shorten(footer(event), MessageEmbed.TEXT_MAX_LENGTH));
 
 		return embed.build();
 	}
@@ -114,14 +113,17 @@ public class EventView {
 		return String.join("\n", lines);
 	}
 
-	// What the subject says as a plain excerpt, and its labels on a line of their own.
+	// What the subject says, as a plain excerpt.
 	private static @Nullable String excerpt(FeedEvent event) {
-		List<String> parts = new ArrayList<>();
 		String summary = event.getSummary() == null ? "" : PostText.excerpt(event.getSummary(), EXCERPT);
-		if (!summary.isEmpty()) parts.add(summary);
-		String labels = event.getLabels().stream().map(label -> "`" + label + "`").collect(Collectors.joining(" "));
-		if (!labels.isEmpty()) parts.add(labels);
 
-		return parts.isEmpty() ? null : String.join("\n", parts);
+		return summary.isEmpty() ? null : summary;
+	}
+
+	// The project's full name, followed by the subject's labels, such as "whereareiam/Yui · bug, forms".
+	private static String footer(FeedEvent event) {
+		String project = event.getProject().getName();
+
+		return event.getLabels().isEmpty() ? project : project + " · " + String.join(", ", event.getLabels());
 	}
 }
