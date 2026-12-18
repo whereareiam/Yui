@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.feeds.api.model.FeedCommit;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
+import me.whereareiam.yui.feeds.api.model.FeedSender;
 import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
@@ -70,6 +71,7 @@ public class ForgejoEvents {
 				.url(Objects.requireNonNullElse(repository.getHtmlUrl(), ""))
 				.visibility(repository.isHidden() || repository.isInternal() ? Visibility.PRIVATE : Visibility.PUBLIC)
 				.homepage(repository.getWebsite() == null || repository.getWebsite().isBlank() ? null : repository.getWebsite())
+				.defaultBranch(repository.getDefaultBranch())
 				.build();
 
 		return FeedEvent.builder()
@@ -77,7 +79,13 @@ public class ForgejoEvents {
 				.kind(kind)
 				.action(action)
 				.project(project)
-				.sender(sender == null ? null : sender.login());
+				.sender(sender(sender));
+	}
+
+	private static @Nullable FeedSender sender(ForgejoPayload.@Nullable Account account) {
+		if (account == null || account.login() == null) return null;
+
+		return FeedSender.builder().name(account.login()).url(account.htmlUrl()).avatar(account.avatarUrl()).build();
 	}
 
 	/**
@@ -113,7 +121,7 @@ public class ForgejoEvents {
 		String ref = payload.getRef();
 		if (ref == null || !ref.startsWith(BRANCHES) || payload.getCommits().isEmpty()) return null;
 
-		return base(payload, EventKind.PUSH, null)
+		return base(payload, EventKind.PUSH, EventAction.PUSHED)
 				.branch(ref.substring(BRANCHES.length()))
 				.url(payload.getCompareUrl())
 				.commits(payload.getCommits().stream().map(ForgejoEvents::commit).toList())

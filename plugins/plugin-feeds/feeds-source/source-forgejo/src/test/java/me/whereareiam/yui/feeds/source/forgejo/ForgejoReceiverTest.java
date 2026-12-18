@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,8 +34,8 @@ class ForgejoReceiverTest {
 	private static final String SECRET = "secret";
 	private static final String REPOSITORY = """
 			"repository": {"full_name": "arcadeya/yui-deploy", "html_url": "https://git.example.org/arcadeya/yui-deploy",
-			"private": false, "internal": true},
-			"sender": {"login": "asuna"}
+			"private": false, "internal": true, "default_branch": "main"},
+			"sender": {"login": "asuna", "html_url": "https://git.example.org/asuna", "avatar_url": "https://git.example.org/avatars/1"}
 			""";
 
 	private final List<FeedEvent> published = new ArrayList<>();
@@ -61,8 +62,11 @@ class ForgejoReceiverTest {
 
 		FeedEvent push = only();
 		assertEquals(EventKind.PUSH, push.getKind());
+		assertEquals(EventAction.PUSHED, push.getAction());
 		assertEquals("main", push.getBranch());
 		assertEquals("https://git.example.org/c", push.getUrl());
+		assertEquals("main", push.getProject().getDefaultBranch());
+		assertEquals("https://git.example.org/avatars/1", Objects.requireNonNull(push.getSender()).getAvatar());
 		assertEquals("Asuna", push.getCommits().getFirst().getAuthor());
 		assertEquals(Visibility.PRIVATE, push.getProject().getVisibility());
 	}
@@ -80,10 +84,10 @@ class ForgejoReceiverTest {
 	}
 
 	@Test
-	void aClosedPullRequestThatWasMerged_IsMerged_FromItsBranchIntoItsBase() {
+	void aClosedPullRequestThatWasMerged_IsMerged_FromItsBranchIntoItsBase_WithItsLabels() {
 		receive("pull_request", """
 				{"action": "closed", "pull_request": {"number": 7, "title": "Add feeds", "merged": true,
-				"head": {"ref": "feature/feeds"}, "base": {"ref": "main"}}, %s}
+				"head": {"ref": "feature/feeds"}, "base": {"ref": "main"}, "labels": [{"name": "feature"}]}, %s}
 				""".formatted(REPOSITORY));
 
 		FeedEvent merged = published.getFirst();
@@ -91,6 +95,7 @@ class ForgejoReceiverTest {
 		assertEquals("feature/feeds", merged.getBranch());
 		assertEquals("main", merged.getBase());
 		assertEquals("forgejo", merged.getSource().getKey());
+		assertEquals(List.of("feature"), merged.getLabels());
 	}
 
 	@Test
@@ -119,7 +124,7 @@ class ForgejoReceiverTest {
 		assertEquals(EventKind.WORKFLOW_FAILED, failed.getKind());
 		assertEquals("https://git.example.org/arcadeya/yui/actions/runs/12", failed.getUrl());
 		assertEquals("main", failed.getBranch());
-		assertEquals("asuna", failed.getSender());
+		assertEquals("asuna", failed.senderName());
 	}
 
 	@Test

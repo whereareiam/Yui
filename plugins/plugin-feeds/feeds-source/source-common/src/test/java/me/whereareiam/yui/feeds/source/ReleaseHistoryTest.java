@@ -65,7 +65,7 @@ class ReleaseHistoryTest {
 		List<FeedEvent> published = new ArrayList<>();
 		ReleaseHistory history = new ReleaseHistory(new ManualScheduler(Clock.systemUTC()), "feeds-test",
 				project -> Optional.of(URI.create("https://example.invalid/releases")));
-		FeedEvent push = event(EventKind.PUSH, null, Visibility.PUBLIC);
+		FeedEvent push = event(EventKind.PUSH, EventAction.PUSHED, Visibility.PUBLIC);
 		FeedEvent hidden = event(EventKind.RELEASE, EventAction.PUBLISHED, Visibility.PRIVATE);
 
 		history.publish(push, published::add);

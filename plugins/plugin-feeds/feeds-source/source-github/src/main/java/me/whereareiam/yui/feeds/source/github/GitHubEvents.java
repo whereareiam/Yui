@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.feeds.api.model.FeedCommit;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
+import me.whereareiam.yui.feeds.api.model.FeedSender;
 import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
@@ -75,6 +76,7 @@ public class GitHubEvents {
 				.url(Objects.requireNonNullElse(repository.getHtmlUrl(), "https://github.com"))
 				.visibility(repository.isHidden() ? Visibility.PRIVATE : Visibility.PUBLIC)
 				.homepage(repository.getHomepage() == null || repository.getHomepage().isBlank() ? null : repository.getHomepage())
+				.defaultBranch(repository.getDefaultBranch())
 				.build();
 
 		return FeedEvent.builder()
@@ -82,7 +84,13 @@ public class GitHubEvents {
 				.kind(kind)
 				.action(action)
 				.project(project)
-				.sender(payload.getSender() == null ? null : payload.getSender().login());
+				.sender(sender(payload.getSender()));
+	}
+
+	private static @Nullable FeedSender sender(GitHubPayload.@Nullable Account account) {
+		if (account == null || account.login() == null) return null;
+
+		return FeedSender.builder().name(account.login()).url(account.htmlUrl()).avatar(account.avatarUrl()).build();
 	}
 
 	private static @Nullable FeedEvent release(GitHubPayload payload) {
@@ -100,12 +108,15 @@ public class GitHubEvents {
 				.build();
 	}
 
+	// A force-push may bring no new commits, only a branch moved to another one; it is told all the same.
 	private static @Nullable FeedEvent push(GitHubPayload payload) {
 		String ref = payload.getRef();
-		if (payload.isDeleted() || ref == null || !ref.startsWith(BRANCHES) || payload.getCommits().isEmpty()) return null;
+		if (payload.isDeleted() || ref == null || !ref.startsWith(BRANCHES)) return null;
+		if (payload.getCommits().isEmpty() && !payload.isForced()) return null;
 
-		return base(payload, EventKind.PUSH, null)
+		return base(payload, EventKind.PUSH, payload.isForced() ? EventAction.FORCED : EventAction.PUSHED)
 				.branch(ref.substring(BRANCHES.length()))
+				.head(payload.getAfter())
 				.url(payload.getCompare())
 				.commits(payload.getCommits().stream().map(GitHubEvents::commit).toList())
 				.build();

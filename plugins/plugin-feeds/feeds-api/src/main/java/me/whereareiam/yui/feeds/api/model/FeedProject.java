@@ -23,6 +23,11 @@ public final class FeedProject {
 	private final @NotNull String url;
 	private final @NotNull Visibility visibility;
 	/**
+	 * The branch it is developed on, such as {@code main}; a post names a pull request's base only when it is another.
+	 * Null when the service has no branches or does not tell.
+	 */
+	private final @Nullable String defaultBranch;
+	/**
 	 * Its own site, such as a repository's website, which an announcement's download button links; null when it has
 	 * none.
 	 */

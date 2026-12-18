@@ -22,6 +22,14 @@ public enum EventAction {
 	 * A release marked as a pre-release, or a beta or alpha version.
 	 */
 	PRERELEASED("prereleased"),
+	/**
+	 * Commits pushed onto a branch.
+	 */
+	PUSHED("pushed"),
+	/**
+	 * A branch force-pushed, its history rewritten.
+	 */
+	FORCED("forced"),
 	OPENED("opened"),
 	CLOSED("closed"),
 	REOPENED("reopened"),

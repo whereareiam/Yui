@@ -2,6 +2,7 @@ package me.whereareiam.yui.feeds.model;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import lombok.AccessLevel;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
@@ -15,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * action, {@code pull_request.merged}.
  */
 @Getter
+@EqualsAndHashCode
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class EventFilter {
 	private final @NotNull EventKind kind;

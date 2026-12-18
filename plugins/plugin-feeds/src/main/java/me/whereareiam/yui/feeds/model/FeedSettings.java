@@ -15,7 +15,8 @@ import java.util.List;
  * <pre>{@code
  * ignored-senders: ["dependabot[bot]", "renovate[bot]"]
  * colors:
- *   merged: "#A371F7"
+ *   events:
+ *     pull_request.merged: "#A371F7"
  * }</pre>
  */
 @Getter

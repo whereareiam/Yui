@@ -59,9 +59,10 @@ stars:
 # plugins/feeds/settings.yml
 ignored-senders: ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"]
 colors:
-  released: "#3FB950"
-  merged: "#A371F7"
-  failed: "#F85149"
+  events:
+    pull_request.merged: "#A371F7"
+    star: yellow
+  digest: "#7289DA"
 ```
 
 | Setting | Means | Default |
@@ -74,7 +75,8 @@ colors:
 | `mention` | A role its posts ping, an Atlas name or an id. Only this role is pinged, whatever a post's text says. | nobody |
 | `as` | Whom its posts show as their author: `yui`, or `service` for the service each event comes from, such as GitHub with its logo (see [Posting as the service](#posting-as-the-service)). | `yui` |
 | `ignored-senders` | Whose events are posted nowhere, by their name at the service, in any case. | the three bots above |
-| `colors` | The colours of `released`, `merged` and `failed` posts, and of `other` posts and digests, each a [palette](../configuration/index.md#style) name or a hex value. | as above; `other` has none |
+| `colors.events` | The colour of each kind, or `kind.action`, of event, a [palette](../configuration/index.md#style) name, a hex value or `~` for none, over GitHub's own (see [What posts look like](#what-posts-look-like)). A key naming no kind, or an action its kind does not have, stops Feeds from starting. | GitHub's |
+| `colors.digest` | The colour of digests. | none |
 
 Each channel gets an event once: of the routes that post to one channel, the first that takes the event posts it. The routes are in the order of their files' paths (`development.yml` before `releases.yml`, `products/identica.yml` after both), then in the order of each file. Above, a merged pull request of `whereareiam/Yui` is posted by `reviews` and not again by `development`; one of another account is posted by `development`. An Identica release is posted by `identica` and not again by `releases`. A route's name is taken once across all files. A route that names a channel, a role or a condition that does not exist stops Feeds from starting, and `/yui reload` keeps the routes that ran.
 
@@ -83,7 +85,7 @@ Each channel gets an event once: of the routes that post to one channel, the fir
 | Kind | Actions | From |
 | --- | --- | --- |
 | `release` | `published`, `prereleased` | GitHub, Forgejo, Modrinth |
-| `push` | | GitHub, Forgejo |
+| `push` | `pushed`, `forced`: the branch's history rewritten | GitHub, Forgejo; Forgejo does not tell a force-push |
 | `pull_request` | `opened`, `closed`, `merged`, `reopened`, `approved`, `changes_requested`, `reviewed` | GitHub, Forgejo |
 | `issue` | `opened`, `closed`, `reopened` | GitHub, Forgejo |
 | `comment` | `issue`, `pull_request`, `commit`, `discussion`: what was commented on | GitHub, Forgejo |
@@ -93,7 +95,7 @@ Each channel gets an event once: of the routes that post to one channel, the fir
 | `workflow_failed` | | GitHub, Forgejo |
 | `entry` | | news feeds |
 
-A push is one post however many commits it has, listing the first five. A Modrinth version of the type `release` is `published`; a beta or alpha is `prereleased`.
+A push is one post however many commits it has, listing the first five. A force-push is posted even when it brings no new commits. A Modrinth version of the type `release` is `published`; a beta or alpha is `prereleased`.
 
 ### Conditions
 
@@ -114,9 +116,25 @@ A route with `digest` gathers the stars, forks and watches it takes and posts th
 
 ## What posts look like
 
-An `embed` post is an embed headed by its project and linking it, titled by what happened and linking it, with a few lines of the subject's own words or the commits of a push, and who did it below. Each commit's id links the commit. A merged pull request is titled by its number and the branch it went into, `Merged #67 into dev`, tells its own title, and shows the branch it came from beside who merged it.
+An `embed` post looks like GitHub's own posts in Discord, whatever service it comes from. It is headed by who did it, with their picture, linking their profile; titled by a short phrase of what happened that links it; and signed with the project's full name, such as `whereareiam/forgejo-github-theme`:
 
-Only an outcome has a colour, so that it stands out of the rest: a release is green, a merged pull request purple and a failed workflow red. Every other post, and a digest, has no colour of its own, and Discord draws its grey; set `colors.other` to give them one. The embeds of Yui's own [style](../configuration/index.md#style) are not used, since a post tells what happened at the service. The texts are in `plugins/feeds/messages/<locale>/posts.yml` and `digests.yml`, in `settings.yml`'s `locale`, since everyone in a channel reads them.
+| Event | Title |
+| --- | --- |
+| an issue opened, closed, reopened | `Issue opened: #313 Action summary list can exceed page length` |
+| a pull request opened, closed, reopened, merged | `Pull request merged: #331 Add feeds`; `Pull request merged into release/1.x: #331 …` when it went into another branch than the default one |
+| a review | `Pull request approved: #43 …`, `Changes requested on pull request #43 …`, `New review on pull request #43 …` |
+| a comment | `New comment on pull request #43: …`, `New comment on issue #12: …`, ``New comment on commit `abc1234` `` |
+| a discussion | `New discussion: #12 …`, `Discussion answered: #12 …` |
+| a star, a fork, a watch | `New star added`, `New fork created`, `New watcher added` |
+| a push | `[Yui:dev] 3 new commits`, the repository's own name and the branch; it has no footer, since its title names the repository |
+| a force-push | ``Branch fix/x was force-pushed to `dee4b4d` `` |
+| a release | `New release: v1.2.3`, `New pre-release: v1.3.0-beta.1` |
+| a failed workflow | `Workflow failed: Build`, and the branch it ran on |
+| a news feed's entry | its headline |
+
+A push lists its commits, a line each: ``[`6936524`](link) first line of the message - author``, the line cut at 50 characters as GitHub cuts it. Below an issue, a pull request, a comment, a discussion, a review or a release, the post shows a plain excerpt of what it says, about 200 characters cut at a word: HTML, images and Markdown's marks are dropped, blank lines too, and headings become `Heading: value` pairs, so that an issue form reads `Theme version: 1.8.0 · Forgejo version: 17.0.1`; a field answered *No response* is left out. An issue's, a pull request's or a discussion's labels follow on a line of their own, `` `bug` `forms` ``.
+
+The colours are GitHub's own: an opened issue `#EB6420`, an opened pull request `#38C172`, a merged one `#6F42C1`, a closed issue or pull request `#000000`, a comment `#C0E5A3`, a push `#7289DA` and a force-push `#E03C31`; a release is green `#3FB950` and a failed workflow red `#F85149`. Every other post, a star, a fork or a watch among them, and a digest have no colour, and Discord draws its grey. `colors.events` sets the colour of a kind, `comment`, or of one action, `pull_request.merged`, which goes before its kind's; `colors.digest` sets a digest's. The embeds of Yui's own [style](../configuration/index.md#style) are not used, since a post tells what happened at the service. The texts are in `plugins/feeds/messages/<locale>/posts.yml` and `digests.yml`, in `settings.yml`'s `locale`, since everyone in a channel reads them.
 
 ### Posting as the service
 

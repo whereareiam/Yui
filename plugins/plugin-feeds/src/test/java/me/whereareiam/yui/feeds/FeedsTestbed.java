@@ -17,6 +17,7 @@ import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
+import me.whereareiam.yui.feeds.api.model.FeedSender;
 import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
@@ -174,10 +175,17 @@ public final class FeedsTestbed {
 				.kind(kind)
 				.action(action)
 				.project(project("whereareiam/Yui", Visibility.PUBLIC))
-				.sender("asuna")
+				.sender(sender("asuna"))
 				.title("Add feeds")
 				.reference("#42")
 				.url("https://github.com/whereareiam/Yui/pull/42");
+	}
+
+	/**
+	 * @return someone at GitHub, with their profile and picture
+	 */
+	public static FeedSender sender(String name) {
+		return FeedSender.builder().name(name).url("https://github.com/" + name).avatar("https://avatars.example/" + name).build();
 	}
 
 	/**

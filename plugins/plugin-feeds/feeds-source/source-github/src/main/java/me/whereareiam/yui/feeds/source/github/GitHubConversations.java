@@ -10,6 +10,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+import java.util.Objects;
+
 /**
  * Turns GitHub's webhooks of conversations into Feeds' events: pull requests and their reviews, issues, discussions,
  * and the comments on each and on commits.
@@ -70,6 +73,7 @@ public class GitHubConversations {
 				.summary(action == EventAction.OPENED ? subject.getBody() : null)
 				.branch(subject.getHead() == null ? null : subject.getHead().ref())
 				.base(subject.getBase() == null ? null : subject.getBase().ref())
+				.labels(labels(subject))
 				.build();
 	}
 
@@ -108,7 +112,12 @@ public class GitHubConversations {
 				.title(discussion.getTitle())
 				.url(discussion.getHtmlUrl())
 				.summary(action == EventAction.ANSWERED && answer != null ? answer.body() : discussion.getBody())
+				.labels(labels(discussion))
 				.build();
+	}
+
+	private static List<String> labels(GitHubPayload.Subject subject) {
+		return subject.getLabels().stream().map(GitHubPayload.Label::name).filter(Objects::nonNull).toList();
 	}
 
 	private static @Nullable FeedEvent issueComment(GitHubPayload payload) {

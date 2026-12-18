@@ -6,9 +6,10 @@ import me.whereareiam.semantica.declaration.Messages;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code messages/<locale>/posts.yml}: the titles of the posts of each kind of event, and the lines of a push. Posts are
- * in the server's language, since everyone in a channel reads them. A {@code subject} is how the service refers to
- * what happened and its title, such as {@code #42 Add feeds}.
+ * {@code messages/<locale>/posts.yml}: the titles of the posts of each kind of event, short phrases as GitHub's own
+ * posts in Discord have them, and the lines of a push. Posts are in the server's language, since everyone in a channel
+ * reads them. A {@code subject} is how the service refers to what happened and its title, such as
+ * {@code #42 Add feeds}.
  */
 @Messages("feeds.posts")
 public interface PostMessages {
@@ -16,49 +17,21 @@ public interface PostMessages {
 
 	@NotNull Announcement announcement();
 
-	/**
-	 * @param count  how many commits were pushed
-	 * @param branch the branch they were pushed to
-	 * @return the title of a push
-	 */
-	@Default("📦 {count, plural, one {# new commit} other {# new commits}} on {branch}")
-	@NotNull Message push(long count, @NotNull String branch);
-
-	/**
-	 * @param sha     the commit's id, shortened
-	 * @param url     where the commit is
-	 * @param message the first line of its message
-	 * @param author  who wrote it
-	 * @return one line of a push, its id linking the commit
-	 */
-	@Default("[`{sha}`]({url}) {message} · {author}")
-	@NotNull Message commit(@NotNull String sha, @NotNull String url, @NotNull String message, @NotNull String author);
-
-	/**
-	 * @param count how many commits of the push the post leaves out
-	 * @return the line after the commits it shows
-	 */
-	@Default("… and {count, plural, one {# more commit} other {# more commits}}")
-	@NotNull Message moreCommits(long count);
+	@NotNull Push push();
 
 	@NotNull PullRequest pullRequest();
 
 	@NotNull Issue issue();
 
-	/**
-	 * @param subject what was commented on
-	 * @return the title of a comment
-	 */
-	@Default("💬 Commented on {subject}")
-	@NotNull Message comment(@NotNull String subject);
+	@NotNull Comment comment();
 
-	@Default("⭐ Starred the project")
+	@Default("New star added")
 	@NotNull Message star();
 
-	@Default("🍴 Forked the project")
+	@Default("New fork created")
 	@NotNull Message fork();
 
-	@Default("👀 Started watching the project")
+	@Default("New watcher added")
 	@NotNull Message watch();
 
 	@NotNull Discussion discussion();
@@ -67,7 +40,7 @@ public interface PostMessages {
 	 * @param subject the workflow's name
 	 * @return the title of a failed workflow run
 	 */
-	@Default("🔥 {subject} failed")
+	@Default("Workflow failed: {subject}")
 	@NotNull Message workflowFailed(@NotNull String subject);
 
 	/**
@@ -81,14 +54,14 @@ public interface PostMessages {
 	 * @param subject the entry's headline
 	 * @return the title of a news feed's entry
 	 */
-	@Default("📰 {subject}")
+	@Default("{subject}")
 	@NotNull Message entry(@NotNull String subject);
 
 	interface Release {
-		@Default("🚀 Released {subject}")
+		@Default("New release: {subject}")
 		@NotNull Message published(@NotNull String subject);
 
-		@Default("🧪 Pre-released {subject}")
+		@Default("New pre-release: {subject}")
 		@NotNull Message prereleased(@NotNull String subject);
 	}
 
@@ -113,65 +86,118 @@ public interface PostMessages {
 		@NotNull Message notes();
 	}
 
+	/**
+	 * A push: its title, by the repository's own name, without its owner, and the branch, and its lines.
+	 */
+	interface Push {
+		/**
+		 * @param repository the repository's own name
+		 * @param branch     the branch the commits were pushed to
+		 * @param count      how many commits were pushed
+		 * @return the title of a push
+		 */
+		@Default("[{repository}:{branch}] {count, plural, one {# new commit} other {# new commits}}")
+		@NotNull Message pushed(@NotNull String repository, @NotNull String branch, long count);
+
+		/**
+		 * @param branch the branch
+		 * @param head   the commit it points to now, shortened
+		 * @return the title of a force-push
+		 */
+		@Default("Branch {branch} was force-pushed to `{head}`")
+		@NotNull Message forced(@NotNull String branch, @NotNull String head);
+
+		/**
+		 * @param sha     the commit's id, shortened
+		 * @param url     where the commit is
+		 * @param message the first line of its message, cut as GitHub cuts it
+		 * @param author  who wrote it
+		 * @return one line of a push, its id linking the commit
+		 */
+		@Default("[`{sha}`]({url}) {message} - {author}")
+		@NotNull Message commit(@NotNull String sha, @NotNull String url, @NotNull String message, @NotNull String author);
+
+		/**
+		 * @param count how many commits of the push the post leaves out
+		 * @return the line after the commits it shows
+		 */
+		@Default("… and {count, plural, one {# more commit} other {# more commits}}")
+		@NotNull Message more(long count);
+	}
+
 	interface PullRequest {
-		@Default("🔀 Opened {subject}")
+		@Default("Pull request opened: {subject}")
 		@NotNull Message opened(@NotNull String subject);
 
-		@Default("🚫 Closed {subject}")
+		@Default("Pull request closed: {subject}")
 		@NotNull Message closed(@NotNull String subject);
 
-		@Default("🔁 Reopened {subject}")
+		@Default("Pull request reopened: {subject}")
 		@NotNull Message reopened(@NotNull String subject);
 
 		/**
-		 * @param reference how the service refers to the pull request, {@code #42}
-		 * @return the title of a merged pull request whose target branch is not known; its own title is the post's text
+		 * @param subject the pull request
+		 * @return the title of a pull request merged into the project's default branch, or one the source does not name
 		 */
-		@Default("🟣 Merged {reference}")
-		@NotNull Message merged(@NotNull String reference);
+		@Default("Pull request merged: {subject}")
+		@NotNull Message merged(@NotNull String subject);
 
 		/**
-		 * @param reference how the service refers to the pull request, {@code #42}
-		 * @param base      the branch it was merged into
-		 * @return the title of a merged pull request; its own title is the post's text
+		 * @param subject the pull request
+		 * @param base    the branch it was merged into, not the project's default one
+		 * @return the title of a merged pull request
 		 */
-		@Default("🟣 Merged {reference} into {base}")
-		@NotNull Message mergedInto(@NotNull String reference, @NotNull String base);
+		@Default("Pull request merged into {base}: {subject}")
+		@NotNull Message mergedInto(@NotNull String subject, @NotNull String base);
 
-		/**
-		 * @param head the pull request's own branch
-		 * @param base the branch it merges into
-		 * @return the branches a merged pull request's footer shows after who merged it
-		 */
-		@Default("{head} → {base}")
-		@NotNull Message branches(@NotNull String head, @NotNull String base);
-
-		@Default("✅ Approved {subject}")
+		@Default("Pull request approved: {subject}")
 		@NotNull Message approved(@NotNull String subject);
 
-		@Default("✏️ Asked for changes to {subject}")
+		@Default("Changes requested on pull request {subject}")
 		@NotNull Message changesRequested(@NotNull String subject);
 
-		@Default("💬 Reviewed {subject}")
+		@Default("New review on pull request {subject}")
 		@NotNull Message reviewed(@NotNull String subject);
 	}
 
 	interface Issue {
-		@Default("🐛 Opened issue {subject}")
+		@Default("Issue opened: {subject}")
 		@NotNull Message opened(@NotNull String subject);
 
-		@Default("✔️ Closed issue {subject}")
+		@Default("Issue closed: {subject}")
 		@NotNull Message closed(@NotNull String subject);
 
-		@Default("🔁 Reopened issue {subject}")
+		@Default("Issue reopened: {subject}")
 		@NotNull Message reopened(@NotNull String subject);
 	}
 
+	/**
+	 * A comment, by what it is on: a {@code reference} is how the service refers to it, {@code #42}, and a
+	 * {@code title} its title.
+	 */
+	interface Comment {
+		@Default("New comment on issue {reference}: {title}")
+		@NotNull Message issue(@NotNull String reference, @NotNull String title);
+
+		@Default("New comment on pull request {reference}: {title}")
+		@NotNull Message pullRequest(@NotNull String reference, @NotNull String title);
+
+		@Default("New comment on discussion {reference}: {title}")
+		@NotNull Message discussion(@NotNull String reference, @NotNull String title);
+
+		/**
+		 * @param reference the commit's id, shortened
+		 * @return the title of a comment on a commit
+		 */
+		@Default("New comment on commit `{reference}`")
+		@NotNull Message commit(@NotNull String reference);
+	}
+
 	interface Discussion {
-		@Default("🗨️ Started the discussion {subject}")
+		@Default("New discussion: {subject}")
 		@NotNull Message created(@NotNull String subject);
 
-		@Default("✅ Answered {subject}")
+		@Default("Discussion answered: {subject}")
 		@NotNull Message answered(@NotNull String subject);
 	}
 }
