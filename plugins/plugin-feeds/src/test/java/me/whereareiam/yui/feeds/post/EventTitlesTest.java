@@ -54,8 +54,9 @@ class EventTitlesTest {
 	@Test
 	void theOtherKinds_HaveTitlesOfTheirOwn() {
 		assertEquals("feeds.posts.release.published #42 Add feeds", title(event(EventKind.RELEASE, EventAction.PUBLISHED)));
-		assertEquals("feeds.posts.star", title(event(EventKind.STAR, null)));
-		assertEquals("feeds.posts.fork", title(event(EventKind.FORK, null)));
+		assertEquals("feeds.posts.star whereareiam/Yui", title(event(EventKind.STAR, null)));
+		assertEquals("feeds.posts.fork whereareiam/Yui asuna/Yui", title(event(EventKind.FORK, null).title("asuna/Yui")));
+		assertEquals("feeds.posts.watch whereareiam/Yui", title(event(EventKind.WATCH, null)));
 		assertEquals("feeds.posts.workflow-failed #42 Add feeds", title(event(EventKind.WORKFLOW_FAILED, null)));
 		assertEquals("feeds.posts.discussion.created #42 Add feeds", title(event(EventKind.DISCUSSION, EventAction.CREATED)));
 		assertEquals("feeds.posts.entry #42 Add feeds", title(event(EventKind.ENTRY, null)));

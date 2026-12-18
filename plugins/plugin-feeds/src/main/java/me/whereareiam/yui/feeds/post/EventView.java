@@ -23,8 +23,8 @@ import java.util.stream.Collectors;
 /**
  * An event's post, as GitHub's own posts in Discord look: headed by who did it, with their picture and profile, titled
  * by a short phrase of what happened that links it, with the commits of a push or a short plain excerpt of what the
- * subject says and its labels, and the project's full name below. A push's title names its repository, so it has no
- * footer. Its colour is of its kind and action, see {@link PostColors}.
+ * subject says and its labels, and the project's full name below. A push, star, fork or watch names its repository in
+ * its title, so it has no footer. Its colour is of its kind and action, see {@link PostColors}.
  */
 @Component
 @RequiredArgsConstructor
@@ -62,7 +62,7 @@ public class EventView {
 
 		String description = description(event);
 		if (description != null) embed.setDescription(description);
-		if (event.getAction() != EventAction.PUSHED)
+		if (signed(event))
 			embed.setFooter(PostText.shorten(event.getProject().getName(), MessageEmbed.TEXT_MAX_LENGTH));
 
 		return embed.build();
@@ -86,12 +86,20 @@ public class EventView {
 		return line.length() <= COMMIT_LINE ? line : line.substring(0, COMMIT_LINE - 1) + "…";
 	}
 
+	// Whether the post names its project below, which it does unless its title names the repository already.
+	private static boolean signed(FeedEvent event) {
+		return switch (event.getKind()) {
+			case STAR, FORK, WATCH -> false;
+			case PUSH -> event.getAction() != EventAction.PUSHED;
+			default -> true;
+		};
+	}
+
 	private @Nullable String description(FeedEvent event) {
 		return switch (event.getKind()) {
 			case PUSH -> event.getCommits().isEmpty() ? null : commits(event.getCommits());
 			case WORKFLOW_FAILED -> event.getBranch() == null ? null : texts.resolve(MESSAGES.workflowBranch(event.getBranch()));
-			case FORK -> event.getTitle();
-			case STAR, WATCH -> null;
+			case STAR, FORK, WATCH -> null;
 			default -> excerpt(event);
 		};
 	}

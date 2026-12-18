@@ -113,8 +113,14 @@ class EventViewTest {
 	}
 
 	@Test
-	void aStar_HasNoDescription() {
-		assertNull(view.render(event(EventKind.STAR, null).title(null).reference(null).build()).getDescription());
+	void aStarOrFork_IsTitledByItsRepository_WithNothingBelow() {
+		MessageEmbed star = view.render(event(EventKind.STAR, null).title(null).reference(null).build());
+		MessageEmbed fork = view.render(event(EventKind.FORK, null).title("asuna/Yui").reference(null).build());
+
+		assertNull(star.getDescription());
+		assertNull(star.getFooter());
+		assertNull(fork.getDescription());
+		assertNull(fork.getFooter());
 	}
 
 	private Color color(FeedEvent.FeedEventBuilder event) {
