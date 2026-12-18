@@ -25,14 +25,27 @@ public interface PostMessages {
 
 	@NotNull Comment comment();
 
-	@Default("New star added")
-	@NotNull Message star();
+	/**
+	 * @param project the repository's full name, such as {@code whereareiam/Yui}
+	 * @return the title of a new star
+	 */
+	@Default("[{project}] New star added")
+	@NotNull Message star(@NotNull String project);
 
-	@Default("New fork created")
-	@NotNull Message fork();
+	/**
+	 * @param project the repository's full name
+	 * @param fork the fork's full name
+	 * @return the title of a new fork
+	 */
+	@Default("[{project}] Fork created: {fork}")
+	@NotNull Message fork(@NotNull String project, @NotNull String fork);
 
-	@Default("New watcher added")
-	@NotNull Message watch();
+	/**
+	 * @param project the repository's full name
+	 * @return the title of a new watcher
+	 */
+	@Default("[{project}] New watcher added")
+	@NotNull Message watch(@NotNull String project);
 
 	@NotNull Discussion discussion();
 

@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 
 /**
  * The title of an event's post, by its kind and action: a short phrase and the subject, as GitHub's own posts in Discord
- * have them, without emoji.
+ * have them, without emoji. A push, star, fork or watch names its repository in brackets, as GitHub's do.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class EventTitles {
@@ -34,9 +34,9 @@ final class EventTitles {
 			case PULL_REQUEST -> pullRequest(event, subject);
 			case ISSUE -> issue(action(event), subject);
 			case COMMENT -> comment(event);
-			case STAR -> MESSAGES.star();
-			case FORK -> MESSAGES.fork();
-			case WATCH -> MESSAGES.watch();
+			case STAR -> MESSAGES.star(event.getProject().getName());
+			case FORK -> MESSAGES.fork(event.getProject().getName(), Objects.requireNonNullElse(event.getTitle(), "?"));
+			case WATCH -> MESSAGES.watch(event.getProject().getName());
 			case DISCUSSION -> discussion(action(event), subject);
 			case WORKFLOW_FAILED -> MESSAGES.workflowFailed(subject);
 			case ENTRY -> MESSAGES.entry(subject);

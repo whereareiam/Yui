@@ -30,9 +30,9 @@ comment:
   pull-request: "Новый комментарий к пул-реквесту {reference}: {title}"
   discussion: "Новый комментарий к обсуждению {reference}: {title}"
   commit: "Новый комментарий к коммиту `{reference}`"
-star: "Новая звезда"
-fork: "Создан новый форк"
-watch: "Новый наблюдатель"
+star: "[{project}] Новая звезда"
+fork: "[{project}] Создан форк: {fork}"
+watch: "[{project}] Новый наблюдатель"
 discussion:
   created: "Новое обсуждение: {subject}"
   answered: "Обсуждение получило ответ: {subject}"

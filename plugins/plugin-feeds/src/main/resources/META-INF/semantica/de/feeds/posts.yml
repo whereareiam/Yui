@@ -30,9 +30,9 @@ comment:
   pull-request: "Neuer Kommentar zu Pull-Request {reference}: {title}"
   discussion: "Neuer Kommentar zur Diskussion {reference}: {title}"
   commit: "Neuer Kommentar zu Commit `{reference}`"
-star: "Neuer Stern vergeben"
-fork: "Neuer Fork erstellt"
-watch: "Neuer Beobachter"
+star: "[{project}] Neuer Stern vergeben"
+fork: "[{project}] Fork erstellt: {fork}"
+watch: "[{project}] Neuer Beobachter"
 discussion:
   created: "Neue Diskussion: {subject}"
   answered: "Diskussion beantwortet: {subject}"
