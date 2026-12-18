@@ -30,7 +30,7 @@ class FeedPostsTest {
 
 	@Test
 	void aRouteThatPostsAsTheService_PostsUnderItsName_AndAnotherAsYui() {
-		feeds.publish(event(EventKind.PUSH, null).branch("dev").build());
+		feeds.publish(event(EventKind.PUSH, EventAction.PUSHED).branch("dev").build());
 		feeds.publish(event(EventKind.PULL_REQUEST, EventAction.OPENED).build());
 
 		assertEquals(List.of("GitHub"), feeds.authors(DEVELOPMENT));

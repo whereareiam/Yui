@@ -46,7 +46,7 @@ class FeedRouterTest {
 			""";
 	private static final String RELEASED = "feeds.posts.release.published #42 Add feeds";
 	private static final String OPENED = "feeds.posts.pull-request.opened #42 Add feeds";
-	private static final String MERGED = "feeds.posts.pull-request.merged #42";
+	private static final String MERGED = "feeds.posts.pull-request.merged #42 Add feeds";
 
 	private final FeedsTestbed feeds = new FeedsTestbed(ROUTES);
 
@@ -77,7 +77,7 @@ class FeedRouterTest {
 
 	@Test
 	void anIgnoredSender_IsPostedNowhere() {
-		feeds.publish(event(EventKind.PULL_REQUEST, EventAction.OPENED).sender("Dependabot[bot]").build());
+		feeds.publish(event(EventKind.PULL_REQUEST, EventAction.OPENED).sender(FeedsTestbed.sender("Dependabot[bot]")).build());
 
 		assertTrue(feeds.postedNothing());
 		assertTrue(feeds.getScheduler().waiting().isEmpty());
@@ -92,8 +92,8 @@ class FeedRouterTest {
 
 	@Test
 	void aDigestedKind_IsGatheredUntilTheDigestIsDue() {
-		feeds.publish(event(EventKind.STAR, null).sender("asuna").build());
-		feeds.publish(event(EventKind.STAR, null).sender("kirito").build());
+		feeds.publish(event(EventKind.STAR, null).sender(FeedsTestbed.sender("asuna")).build());
+		feeds.publish(event(EventKind.STAR, null).sender(FeedsTestbed.sender("kirito")).build());
 
 		assertTrue(feeds.postedNothing());
 		assertEquals(2, feeds.getEntries().findByRouteOrderByReceivedAtAsc("stars").size());
@@ -118,7 +118,7 @@ class FeedRouterTest {
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).build());
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).project(project("someone/else", Visibility.PUBLIC)).build());
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).source(FeedSource.builder().key("rss").name("News").build()).build());
-		named.publish(event(EventKind.ISSUE, EventAction.OPENED).sender("kirito").build());
+		named.publish(event(EventKind.ISSUE, EventAction.OPENED).sender(FeedsTestbed.sender("kirito")).build());
 
 		assertEquals(List.of("feeds.posts.issue.opened #42 Add feeds"), named.titles(NEWS));
 	}

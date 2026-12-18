@@ -49,7 +49,7 @@ public class FeedRouter implements FeedPublisher {
 		EventAction action = event.getAction();
 		boolean fits = action == null ? event.getKind().getActions().isEmpty() : event.getKind().getActions().contains(action);
 		if (!fits) throw new IllegalArgumentException("A " + event.getKind().getKey() + " event cannot be " + action);
-		if (settings.getObject().ignores(event.getSender())) return;
+		if (settings.getObject().ignores(event.senderName())) return;
 
 		lane.run("route a " + event.getKind().getKey() + " event of " + event.getSource().getKey(), () -> route(event));
 	}

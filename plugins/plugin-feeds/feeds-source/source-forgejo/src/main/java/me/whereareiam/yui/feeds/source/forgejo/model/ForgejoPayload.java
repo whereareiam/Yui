@@ -44,9 +44,15 @@ public final class ForgejoPayload {
 	}
 
 	/**
-	 * Someone at the instance.
+	 * Someone at the instance, with their profile and picture.
 	 */
-	public record Account(@Nullable String login) {
+	public record Account(@Nullable String login, @Nullable String htmlUrl, @Nullable String avatarUrl) {
+	}
+
+	/**
+	 * A label of an issue or a pull request.
+	 */
+	public record Label(@Nullable String name) {
 	}
 
 	/**
@@ -81,6 +87,7 @@ public final class ForgejoPayload {
 		private final boolean hidden;
 		private final boolean internal;
 		private final @Nullable String website;
+		private final @Nullable String defaultBranch;
 	}
 
 	/**
@@ -103,6 +110,8 @@ public final class ForgejoPayload {
 		 * The branch a pull request merges into; null for an issue.
 		 */
 		private final @Nullable Branch base;
+		@Singular
+		private final @NotNull List<Label> labels;
 	}
 
 	/**

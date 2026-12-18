@@ -57,7 +57,7 @@ public class AnnouncementView {
 		String paragraph = paragraph(heading == null ? lines : lines.subList(1, lines.size()));
 
 		StringBuilder content = new StringBuilder(heading == null ? ownHeading(event) : heading);
-		if (paragraph != null) content.append("\n\n").append(EventView.shorten(paragraph, PARAGRAPH));
+		if (paragraph != null) content.append("\n\n").append(PostText.shorten(paragraph, PARAGRAPH));
 
 		MessageCreateBuilder message = new MessageCreateBuilder().setContent(content.toString());
 		List<Button> buttons = buttons(event);
@@ -71,7 +71,7 @@ public class AnnouncementView {
 		String project = name.substring(name.lastIndexOf('/') + 1);
 		String subject = EventTitles.subject(event);
 
-		return EventView.shorten(texts.resolve(event.getAction() == EventAction.PRERELEASED
+		return PostText.shorten(texts.resolve(event.getAction() == EventAction.PRERELEASED
 				? MESSAGES.prereleased(project, subject)
 				: MESSAGES.published(project, subject)), HEADING);
 	}
@@ -85,7 +85,7 @@ public class AnnouncementView {
 
 		return links.stream()
 				.filter(link -> link.url() != null)
-				.map(link -> Button.link(link.url(), EventView.shorten(texts.resolve(link.label()), LABEL)))
+				.map(link -> Button.link(link.url(), PostText.shorten(texts.resolve(link.label()), LABEL)))
 				.toList();
 	}
 
@@ -110,7 +110,7 @@ public class AnnouncementView {
 	static @Nullable String heading(@NotNull List<String> lines) {
 		if (lines.isEmpty() || !lines.getFirst().startsWith("# ")) return null;
 
-		return EventView.shorten(lines.getFirst().strip(), HEADING);
+		return PostText.shorten(lines.getFirst().strip(), HEADING);
 	}
 
 	/**

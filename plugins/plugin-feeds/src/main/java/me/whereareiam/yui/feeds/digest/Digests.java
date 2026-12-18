@@ -33,7 +33,7 @@ public class Digests {
 	public void gather(@NotNull Route route, @NotNull FeedEvent event) {
 		Instant now = clock.instant();
 		entries.save(new DigestEntryEntity(UUID.randomUUID().toString(), route.getName(), event.getKind(),
-				event.getProject().getName(), event.getProject().getUrl(), event.getSender(), now));
+				event.getProject().getName(), event.getProject().getUrl(), event.senderName(), now));
 
 		String key = key(route.getName());
 		if (deadlines.find(key).isPresent()) return;

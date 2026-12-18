@@ -10,6 +10,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 /**
  * Turns Forgejo's webhooks of conversations into Feeds' events: pull requests and their reviews, issues, and the
  * comments on both. Forgejo sends a review as {@code pull_request_approved}, {@code pull_request_rejected} or
@@ -69,6 +71,7 @@ public class ForgejoConversations {
 				.summary(action == EventAction.OPENED ? subject.getBody() : null)
 				.branch(subject.getHead() == null ? null : subject.getHead().ref())
 				.base(subject.getBase() == null ? null : subject.getBase().ref())
+				.labels(subject.getLabels().stream().map(ForgejoPayload.Label::name).filter(Objects::nonNull).toList())
 				.build();
 	}
 

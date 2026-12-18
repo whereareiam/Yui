@@ -36,6 +36,14 @@ public final class GitHubPayload {
 	private final @Nullable String ref;
 	private final @Nullable String compare;
 	private final boolean deleted;
+	/**
+	 * Whether a push rewrote the branch's history.
+	 */
+	private final boolean forced;
+	/**
+	 * The commit a pushed branch points to afterwards.
+	 */
+	private final @Nullable String after;
 	private final @Nullable WorkflowRun workflowRun;
 	private final @Nullable Review review;
 	private final @Nullable Repository forkee;
@@ -52,6 +60,7 @@ public final class GitHubPayload {
 		@JsonProperty("private")
 		private final boolean hidden;
 		private final @Nullable String homepage;
+		private final @Nullable String defaultBranch;
 	}
 
 	/**
@@ -61,9 +70,15 @@ public final class GitHubPayload {
 	}
 
 	/**
-	 * Someone at GitHub.
+	 * Someone at GitHub, with their profile and picture.
 	 */
-	public record Account(@Nullable String login) {
+	public record Account(@Nullable String login, @Nullable String htmlUrl, @Nullable String avatarUrl) {
+	}
+
+	/**
+	 * A label of an issue, a pull request or a discussion.
+	 */
+	public record Label(@Nullable String name) {
 	}
 
 	/**
@@ -112,6 +127,8 @@ public final class GitHubPayload {
 		 */
 		private final @Nullable Branch base;
 		private final @Nullable Link pullRequest;
+		@Singular
+		private final @NotNull List<Label> labels;
 	}
 
 	/**

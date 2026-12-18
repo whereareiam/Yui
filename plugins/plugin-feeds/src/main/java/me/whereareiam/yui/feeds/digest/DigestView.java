@@ -62,7 +62,7 @@ public class DigestView {
 		List<String> lines = new ArrayList<>();
 		kinds.forEach((kind, gathered) -> lines.add(texts.resolve(line(kind, gathered.size(), names(gathered)))));
 
-		return embeds.start(PostColors::getOther)
+		return embeds.start(PostColors::getDigest)
 				.setAuthor(first.getProjectName(), first.getProjectUrl())
 				.setDescription(String.join("\n", lines))
 				.build();

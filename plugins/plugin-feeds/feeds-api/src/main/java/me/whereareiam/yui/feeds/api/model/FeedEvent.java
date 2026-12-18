@@ -20,7 +20,7 @@ import java.util.List;
  *         .kind(EventKind.PULL_REQUEST)
  *         .action(EventAction.MERGED)
  *         .project(FeedProject.builder().name("whereareiam/Yui").url(repository).visibility(Visibility.PUBLIC).build())
- *         .sender("whereareiam")
+ *         .sender(FeedSender.builder().name("whereareiam").build())
  *         .title("Add feeds")
  *         .reference("#42")
  *         .url(pullRequest)
@@ -39,9 +39,9 @@ public final class FeedEvent {
 	private final @Nullable EventAction action;
 	private final @NotNull FeedProject project;
 	/**
-	 * Who did it, by their name at the service, which {@code feeds:sender} and the ignored senders match.
+	 * Who did it; null when the source does not know.
 	 */
-	private final @Nullable String sender;
+	private final @Nullable FeedSender sender;
 	/**
 	 * The subject's title: a pull request's, a release's name, an entry's headline.
 	 */
@@ -55,7 +55,8 @@ public final class FeedEvent {
 	 */
 	private final @Nullable String url;
 	/**
-	 * A few lines of what the subject says, such as a release's notes; the post shortens it.
+	 * What the subject says, such as a release's notes, in the service's Markdown or HTML; the post shows a short plain
+	 * excerpt of it.
 	 */
 	private final @Nullable String summary;
 	/**
@@ -78,8 +79,25 @@ public final class FeedEvent {
 	 */
 	private final @Nullable String base;
 	/**
+	 * The commit a branch points to after a push; null for another kind, or when the source does not tell.
+	 */
+	private final @Nullable String head;
+	/**
+	 * The labels of an issue, a pull request or a discussion, by name; none for another kind, or when it has none.
+	 */
+	@Singular
+	private final @NotNull List<String> labels;
+	/**
 	 * The commits of a push, oldest first; none for another kind.
 	 */
 	@Singular
 	private final @NotNull List<FeedCommit> commits;
+
+	/**
+	 * @return the name of who did it, which {@code feeds:sender} and the ignored senders match, or null when the source
+	 * does not know
+	 */
+	public @Nullable String senderName() {
+		return sender == null ? null : sender.getName();
+	}
 }

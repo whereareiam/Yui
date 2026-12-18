@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,8 +34,9 @@ import static org.mockito.Mockito.when;
 class GitHubReceiverTest {
 	private static final String SECRET = "secret";
 	private static final String REPOSITORY = """
-			"repository": {"full_name": "whereareiam/Yui", "html_url": "https://github.com/whereareiam/Yui", "private": false},
-			"sender": {"login": "asuna"}
+			"repository": {"full_name": "whereareiam/Yui", "html_url": "https://github.com/whereareiam/Yui", "private": false,
+			"default_branch": "dev"},
+			"sender": {"login": "asuna", "html_url": "https://github.com/asuna", "avatar_url": "https://avatars.example/asuna"}
 			""";
 
 	private final List<FeedEvent> published = new ArrayList<>();
@@ -74,7 +76,10 @@ class GitHubReceiverTest {
 		assertNull(release.getTitle());
 		assertEquals("whereareiam/Yui", release.getProject().getName());
 		assertEquals(Visibility.PUBLIC, release.getProject().getVisibility());
-		assertEquals("asuna", release.getSender());
+		assertEquals("asuna", release.senderName());
+		assertEquals("https://github.com/asuna", Objects.requireNonNull(release.getSender()).getUrl());
+		assertEquals("https://avatars.example/asuna", release.getSender().getAvatar());
+		assertEquals("dev", release.getProject().getDefaultBranch());
 	}
 
 	@Test
@@ -88,8 +93,34 @@ class GitHubReceiverTest {
 
 		FeedEvent push = only();
 		assertEquals(EventKind.PUSH, push.getKind());
+		assertEquals(EventAction.PUSHED, push.getAction());
 		assertEquals("dev", push.getBranch());
 		assertEquals("asuna", push.getCommits().getFirst().getAuthor());
+	}
+
+	@Test
+	void aForcePush_IsForced_EvenWithoutNewCommits_AndNamesWhereTheBranchPointsNow() {
+		receive("push", """
+				{"ref": "refs/heads/fix/x", "compare": "https://github.com/c", "deleted": false, "forced": true,
+				"after": "dee4b4d0123", "commits": [], %s}
+				""".formatted(REPOSITORY));
+
+		FeedEvent push = only();
+		assertEquals(EventAction.FORCED, push.getAction());
+		assertEquals("dee4b4d0123", push.getHead());
+		assertEquals("fix/x", push.getBranch());
+	}
+
+	@Test
+	void anOpenedIssue_CarriesItsLabels() {
+		receive("issues", """
+				{"action": "opened", "issue": {"number": 313, "title": "Action summary list", "html_url": "https://github.com/i/313",
+				"body": "Too long", "labels": [{"name": "bug"}, {"name": "forms"}]}, %s}
+				""".formatted(REPOSITORY));
+
+		FeedEvent issue = only();
+		assertEquals(EventAction.OPENED, issue.getAction());
+		assertEquals(List.of("bug", "forms"), issue.getLabels());
 	}
 
 	@Test

@@ -14,7 +14,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The title of an event's post, by its kind and action.
+ * The title of an event's post, by its kind and action: a short phrase and the subject, as GitHub's own posts in Discord
+ * have them, without emoji.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class EventTitles {
@@ -29,10 +30,10 @@ final class EventTitles {
 
 		return switch (event.getKind()) {
 			case RELEASE -> release(action(event), subject);
-			case PUSH -> MESSAGES.push(event.getCommits().size(), Objects.requireNonNullElse(event.getBranch(), "?"));
+			case PUSH -> push(event);
 			case PULL_REQUEST -> pullRequest(event, subject);
 			case ISSUE -> issue(action(event), subject);
-			case COMMENT -> MESSAGES.comment(subject);
+			case COMMENT -> comment(event);
 			case STAR -> MESSAGES.star();
 			case FORK -> MESSAGES.fork();
 			case WATCH -> MESSAGES.watch();
@@ -63,13 +64,24 @@ final class EventTitles {
 		return action == EventAction.PRERELEASED ? MESSAGES.release().prereleased(subject) : MESSAGES.release().published(subject);
 	}
 
+	// A push is told by the repository's own name and the branch; a force-push by the commit the branch points to now.
+	private static Message push(FeedEvent event) {
+		String branch = Objects.requireNonNullElse(event.getBranch(), "?");
+		if (action(event) == EventAction.FORCED)
+			return MESSAGES.push().forced(branch, EventView.sha(Objects.requireNonNullElse(event.getHead(), "?")));
+
+		String name = event.getProject().getName();
+
+		return MESSAGES.push().pushed(name.substring(name.lastIndexOf('/') + 1), branch, event.getCommits().size());
+	}
+
 	private static Message pullRequest(FeedEvent event, String subject) {
 		PostMessages.PullRequest texts = MESSAGES.pullRequest();
 
 		return switch (action(event)) {
 			case CLOSED -> texts.closed(subject);
 			case REOPENED -> texts.reopened(subject);
-			case MERGED -> merged(texts, event);
+			case MERGED -> merged(texts, event, subject);
 			case APPROVED -> texts.approved(subject);
 			case CHANGES_REQUESTED -> texts.changesRequested(subject);
 			case REVIEWED -> texts.reviewed(subject);
@@ -77,11 +89,26 @@ final class EventTitles {
 		};
 	}
 
-	// A merged pull request is told by its number and the branch it went into; its title is the post's text.
-	private static Message merged(PostMessages.PullRequest texts, FeedEvent event) {
-		String reference = Objects.requireNonNullElse(event.getReference(), event.getProject().getName());
+	// A merged pull request names the branch it went into only when that is not the project's default one.
+	private static Message merged(PostMessages.PullRequest texts, FeedEvent event, String subject) {
+		String base = event.getBase();
+		if (base == null || base.equals(event.getProject().getDefaultBranch())) return texts.merged(subject);
 
-		return event.getBase() == null ? texts.merged(reference) : texts.mergedInto(reference, event.getBase());
+		return texts.mergedInto(subject, base);
+	}
+
+	// A comment is told by what it is on and that one's title, a commit by its id alone.
+	private static Message comment(FeedEvent event) {
+		PostMessages.Comment texts = MESSAGES.comment();
+		String reference = Objects.requireNonNullElse(event.getReference(), "?");
+		String title = Objects.requireNonNullElse(event.getTitle(), "");
+
+		return switch (action(event)) {
+			case ON_PULL_REQUEST -> texts.pullRequest(reference, title);
+			case ON_DISCUSSION -> texts.discussion(reference, title);
+			case ON_COMMIT -> texts.commit(reference);
+			default -> texts.issue(reference, title);
+		};
 	}
 
 	private static Message issue(EventAction action, String subject) {

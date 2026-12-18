@@ -16,9 +16,9 @@ import java.util.Set;
 public enum EventKind {
 	RELEASE("release", EnumSet.of(EventAction.PUBLISHED, EventAction.PRERELEASED)),
 	/**
-	 * Commits pushed to a branch, one event for the whole push.
+	 * Commits pushed to a branch, or a branch force-pushed, one event for the whole push.
 	 */
-	PUSH("push", EnumSet.noneOf(EventAction.class)),
+	PUSH("push", EnumSet.of(EventAction.PUSHED, EventAction.FORCED)),
 	PULL_REQUEST("pull_request", EnumSet.of(EventAction.OPENED, EventAction.CLOSED, EventAction.MERGED, EventAction.REOPENED,
 			EventAction.APPROVED, EventAction.CHANGES_REQUESTED, EventAction.REVIEWED)),
 	ISSUE("issue", EnumSet.of(EventAction.OPENED, EventAction.CLOSED, EventAction.REOPENED)),

@@ -46,7 +46,7 @@ class RssPollerTest {
 		assertEquals(EventKind.ENTRY, entry.getKind());
 		assertEquals("news", entry.getProject().getName());
 		assertEquals("https://yui.example.org", entry.getProject().getUrl());
-		assertEquals("Hello & welcome", entry.getSummary());
+		assertEquals("<p>Hello &amp; welcome</p>", entry.getSummary());
 	}
 
 	private static byte[] feed(String... posts) {

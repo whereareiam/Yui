@@ -24,71 +24,109 @@ class EventViewTest {
 	private final EventView view = new EventView(new KeyTextService(), FeedsTestbed.embeds());
 
 	@Test
-	void aPost_IsHeadedByItsProject_TitledByWhatHappened_AndSignedByItsSender() {
+	void aPost_IsHeadedByItsSender_TitledByWhatHappened_AndSignedByItsProject() {
 		FeedEvent opened = event(EventKind.PULL_REQUEST, EventAction.OPENED).summary("  Feeds post events.  ").build();
 
 		MessageEmbed post = view.render(opened);
 
-		assertEquals("whereareiam/Yui", Objects.requireNonNull(post.getAuthor()).getName());
-		assertEquals("https://github.com/whereareiam/Yui", post.getAuthor().getUrl());
+		MessageEmbed.AuthorInfo author = Objects.requireNonNull(post.getAuthor());
+		assertEquals("asuna", author.getName());
+		assertEquals("https://github.com/asuna", author.getUrl());
+		assertEquals("https://avatars.example/asuna", author.getIconUrl());
 		assertEquals("feeds.posts.pull-request.opened #42 Add feeds", post.getTitle());
 		assertEquals("https://github.com/whereareiam/Yui/pull/42", post.getUrl());
 		assertEquals("Feeds post events.", post.getDescription());
-		assertEquals("asuna", Objects.requireNonNull(post.getFooter()).getText());
+		assertEquals("whereareiam/Yui", Objects.requireNonNull(post.getFooter()).getText());
 	}
 
 	@Test
-	void aMergedPullRequest_IsTitledByItsNumberAndBase_TellsItsTitle_AndShowsItsBranches() {
-		FeedEvent merged = event(EventKind.PULL_REQUEST, EventAction.MERGED).branch("feature/feeds").base("dev").build();
+	void aPush_IsSignedByNothing_SinceItsTitleNamesTheRepository_ButAForcePushIs() {
+		FeedEvent push = event(EventKind.PUSH, EventAction.PUSHED).branch("dev").commit(commit(0)).build();
+		FeedEvent forced = event(EventKind.PUSH, EventAction.FORCED).branch("fix/x").head("dee4b4d0123").build();
 
-		MessageEmbed post = view.render(merged);
-
-		assertEquals("feeds.posts.pull-request.merged-into #42 dev", post.getTitle());
-		assertEquals("Add feeds", post.getDescription());
-		assertEquals("asuna · feeds.posts.pull-request.branches feature/feeds dev", Objects.requireNonNull(post.getFooter()).getText());
+		assertNull(view.render(push).getFooter());
+		assertEquals("whereareiam/Yui", Objects.requireNonNull(view.render(forced).getFooter()).getText());
+		assertNull(view.render(forced).getDescription());
 	}
 
 	@Test
 	void aPush_ListsItsFirstCommits_EachLinked_AndHowManyMore() {
-		FeedEvent.FeedEventBuilder push = event(EventKind.PUSH, null).title(null).reference(null).branch("dev");
-		for (int commit = 0; commit < 7; commit++) {
-			String message = "Commit " + commit + "\n\nBody";
-			String url = "https://c/" + commit;
-			push.commit(FeedCommit.builder().sha("abcdef123456" + commit).message(message).author("asuna").url(url).build());
-		}
+		FeedEvent.FeedEventBuilder push = event(EventKind.PUSH, EventAction.PUSHED).title(null).reference(null).branch("dev");
+		for (int commit = 0; commit < 7; commit++) push.commit(commit(commit));
 
 		String[] lines = Objects.requireNonNull(view.render(push.build()).getDescription()).split("\n");
 
 		assertEquals(EventView.COMMITS + 1, lines.length);
-		assertEquals("feeds.posts.commit abcdef1 https://c/0 Commit 0 asuna", lines[0]);
-		assertEquals("feeds.posts.more-commits 2", lines[EventView.COMMITS]);
+		assertEquals("feeds.posts.push.commit abcdef1 https://c/0 Commit 0 asuna", lines[0]);
+		assertEquals("feeds.posts.push.more 2", lines[EventView.COMMITS]);
 	}
 
 	@Test
-	void onlyAnOutcome_HasAColour() {
-		assertEquals(new Color(0x3FB950), view.render(event(EventKind.RELEASE, EventAction.PUBLISHED).build()).getColor());
-		assertEquals(new Color(0xA371F7), view.render(event(EventKind.PULL_REQUEST, EventAction.MERGED).build()).getColor());
-		assertEquals(new Color(0xF85149), view.render(event(EventKind.WORKFLOW_FAILED, null).build()).getColor());
+	void aCommitsFirstLine_IsCutAsGitHubCutsIt() {
+		String line = "Let feeds post events in the look of GitHub's own posts in Discord";
 
-		assertNull(view.render(event(EventKind.PULL_REQUEST, EventAction.OPENED).build()).getColor());
-		assertNull(view.render(event(EventKind.PULL_REQUEST, EventAction.APPROVED).build()).getColor());
-		assertNull(view.render(event(EventKind.PUSH, null).branch("dev").build()).getColor());
+		String shown = EventView.commitLine(line + "\n\nWhy it changed");
+
+		assertEquals(EventView.COMMIT_LINE, shown.length());
+		assertEquals(line.substring(0, EventView.COMMIT_LINE - 1) + "…", shown);
+		assertEquals("Add feeds", EventView.commitLine("Add feeds\n\nBody"));
+	}
+
+	@Test
+	void anIssue_ShowsAPlainExcerpt_AndItsLabelsOnALineOfTheirOwn() {
+		FeedEvent opened = event(EventKind.ISSUE, EventAction.OPENED)
+				.summary("### Theme version\n\n1.8.0\n\n### Forgejo version\n\n17.0.1")
+				.label("bug")
+				.label("forms")
+				.build();
+
+		assertEquals("Theme version: 1.8.0 · Forgejo version: 17.0.1\n`bug` `forms`", view.render(opened).getDescription());
 	}
 
 	@Test
 	void aLongSummary_IsCutAtASpace() {
-		String summary = "word ".repeat(100);
-
-		FeedEvent opened = event(EventKind.ISSUE, EventAction.OPENED).summary(summary).build();
+		FeedEvent opened = event(EventKind.ISSUE, EventAction.OPENED).summary("word ".repeat(100)).build();
 
 		String shown = Objects.requireNonNull(view.render(opened).getDescription());
 
-		assertTrue(shown.length() <= EventView.SUMMARY, shown);
+		assertTrue(shown.length() <= EventView.EXCERPT, shown);
 		assertTrue(shown.endsWith("word…"), shown);
+	}
+
+	@Test
+	void eachKindAndAction_HasGitHubsColour_AndOtherPostsNone() {
+		assertEquals(new Color(0xEB6420), color(event(EventKind.ISSUE, EventAction.OPENED)));
+		assertEquals(new Color(0x000000), color(event(EventKind.ISSUE, EventAction.CLOSED)));
+		assertEquals(new Color(0x38C172), color(event(EventKind.PULL_REQUEST, EventAction.OPENED)));
+		assertEquals(new Color(0x000000), color(event(EventKind.PULL_REQUEST, EventAction.CLOSED)));
+		assertEquals(new Color(0x6F42C1), color(event(EventKind.PULL_REQUEST, EventAction.MERGED)));
+		assertEquals(new Color(0xC0E5A3), color(event(EventKind.COMMENT, EventAction.ON_ISSUE)));
+		assertEquals(new Color(0x7289DA), color(event(EventKind.PUSH, EventAction.PUSHED).branch("dev")));
+		assertEquals(new Color(0xE03C31), color(event(EventKind.PUSH, EventAction.FORCED).branch("dev")));
+		assertEquals(new Color(0x3FB950), color(event(EventKind.RELEASE, EventAction.PUBLISHED)));
+		assertEquals(new Color(0xF85149), color(event(EventKind.WORKFLOW_FAILED, null)));
+
+		assertNull(color(event(EventKind.STAR, null)));
+		assertNull(color(event(EventKind.FORK, null)));
+		assertNull(color(event(EventKind.WATCH, null)));
+		assertNull(color(event(EventKind.PULL_REQUEST, EventAction.APPROVED)));
 	}
 
 	@Test
 	void aStar_HasNoDescription() {
 		assertNull(view.render(event(EventKind.STAR, null).title(null).reference(null).build()).getDescription());
+	}
+
+	private Color color(FeedEvent.FeedEventBuilder event) {
+		return view.render(event.build()).getColor();
+	}
+
+	private static FeedCommit commit(int number) {
+		return FeedCommit.builder()
+				.sha("abcdef123456" + number)
+				.message("Commit " + number + "\n\nBody")
+				.author("asuna")
+				.url("https://c/" + number)
+				.build();
 	}
 }
