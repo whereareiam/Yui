@@ -73,14 +73,17 @@ class EventViewTest {
 	}
 
 	@Test
-	void anIssue_ShowsAPlainExcerpt_AndItsLabelsOnALineOfTheirOwn() {
+	void anIssue_ShowsAPlainExcerpt_AndItsLabelsBesideItsProject() {
 		FeedEvent opened = event(EventKind.ISSUE, EventAction.OPENED)
 				.summary("### Theme version\n\n1.8.0\n\n### Forgejo version\n\n17.0.1")
 				.label("bug")
 				.label("forms")
 				.build();
 
-		assertEquals("Theme version: 1.8.0 · Forgejo version: 17.0.1\n`bug` `forms`", view.render(opened).getDescription());
+		MessageEmbed post = view.render(opened);
+
+		assertEquals("Theme version: 1.8.0 · Forgejo version: 17.0.1", post.getDescription());
+		assertEquals("whereareiam/Yui · bug, forms", Objects.requireNonNull(post.getFooter()).getText());
 	}
 
 	@Test
