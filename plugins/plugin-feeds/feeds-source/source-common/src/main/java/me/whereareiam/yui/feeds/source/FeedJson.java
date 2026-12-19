@@ -1,9 +1,11 @@
 package me.whereareiam.yui.feeds.source;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.MissingNode;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
@@ -32,6 +34,18 @@ public final class FeedJson {
 			return Optional.of(MAPPER.readValue(body, model));
 		} catch (IOException malformed) {
 			return Optional.empty();
+		}
+	}
+
+	/**
+	 * @param body the JSON
+	 * @return its tree, to read beside its model, such as for its {@link FeedDetails}; a missing node when it is no JSON
+	 */
+	public static @NotNull JsonNode tree(byte @NotNull [] body) {
+		try {
+			return MAPPER.readTree(body);
+		} catch (IOException malformed) {
+			return MissingNode.getInstance();
 		}
 	}
 }

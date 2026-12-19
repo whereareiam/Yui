@@ -5,7 +5,6 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.Singular;
 import lombok.extern.jackson.Jacksonized;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
@@ -33,6 +32,11 @@ import java.util.Set;
  * channel: announcements
  * look: announcement
  * mention: identica
+ *
+ * events:
+ *   push: ~
+ *   issue.closed: { extends: "feeds:issue.closed", color: "#24292F" }
+ * channel: development
  * }</pre>
  */
 @Getter
@@ -50,8 +54,11 @@ public class RouteSettings {
 	 */
 	@Builder.Default
 	private final @NotNull Requirements when = Requirements.none();
-	@Singular
-	private final @NotNull List<EventFilter> events;
+	/**
+	 * The events it takes, and the embed it posts each with.
+	 */
+	@Builder.Default
+	private final @NotNull RouteEvents events = new RouteEvents(List.of());
 	/**
 	 * Where it posts, by Atlas name or id; a route without one is {@link #fault() at fault}.
 	 */
@@ -83,10 +90,12 @@ public class RouteSettings {
 	 * something else than releases; empty when nothing is
 	 */
 	public @NotNull Optional<String> fault() {
-		if (events.isEmpty()) return Optional.of("names no events");
+		if (events.all().isEmpty()) return Optional.of("names no events");
 		if (channel == null) return Optional.of("names no channel");
-		if (look == PostLook.ANNOUNCEMENT && events.stream().anyMatch(filter -> filter.getKind() != EventKind.RELEASE))
+		if (look == PostLook.ANNOUNCEMENT && events.all().stream().anyMatch(entry -> entry.filter().getKind() != EventKind.RELEASE))
 			return Optional.of("has the look announcement, which takes releases alone, not " + events);
+		if (look == PostLook.ANNOUNCEMENT && events.all().stream().anyMatch(entry -> entry.embed() != null))
+			return Optional.of("has the look announcement, which posts a message, so its events take no embeds");
 
 		return Optional.empty();
 	}
@@ -96,7 +105,7 @@ public class RouteSettings {
 	 * @return whether one of the route's {@code events} takes it, before its conditions
 	 */
 	public boolean takes(@NotNull FeedEvent event) {
-		return events.stream().anyMatch(filter -> filter.takes(event));
+		return events.takes(event);
 	}
 
 	/**

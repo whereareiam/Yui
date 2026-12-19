@@ -20,9 +20,10 @@ import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Sends a route's posts to its channel: an event's as the route's look renders it, by {@link EventView} or
+ * Sends a route's posts to its channel: an event's as the route's look renders it, by {@link EventEmbeds} or
  * {@link AnnouncementView}, and the route's mention under it. A post pings the route's role and nobody else, whatever
  * the text it shows says. A route that posts as the service does so through Yui's webhook in the channel, by
  * {@link ChannelWebhooks}. A channel Yui cannot find or write to, or whose webhooks it may not manage when it needs
@@ -33,7 +34,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class FeedPosts {
 	private final @NotNull JDA jda;
-	private final @NotNull EventView view;
+	private final @NotNull EventEmbeds embeds;
 	private final @NotNull AnnouncementView announcements;
 	private final @NotNull ChannelWebhooks webhooks;
 
@@ -42,10 +43,12 @@ public class FeedPosts {
 	 * @param event the event to post in its channel
 	 */
 	public void post(@NotNull Route route, @NotNull FeedEvent event) {
-		send(route, switch (route.getSettings().getLook()) {
-			case EMBED -> new MessageCreateBuilder().setEmbeds(view.render(event));
-			case ANNOUNCEMENT -> announcements.render(event);
-		}, route.getSettings().getSpeaker() == Speaker.SERVICE ? event.getSource() : null);
+		Optional<MessageCreateBuilder> message = switch (route.getSettings().getLook()) {
+			case EMBED -> embeds.render(route.getSettings(), event).map(embed -> new MessageCreateBuilder().setEmbeds(embed));
+			case ANNOUNCEMENT -> Optional.of(announcements.render(event));
+		};
+
+		message.ifPresent(post -> send(route, post, route.getSettings().getSpeaker() == Speaker.SERVICE ? event.getSource() : null));
 	}
 
 	/**

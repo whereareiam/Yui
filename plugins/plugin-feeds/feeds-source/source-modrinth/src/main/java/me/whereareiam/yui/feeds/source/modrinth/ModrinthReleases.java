@@ -52,6 +52,7 @@ final class ModrinthReleases {
 				.title(named ? name : null)
 				.url(SITE + slug + "/version/" + version.getId())
 				.summary(version.getChangelog())
+				.details(version.getDetails())
 				.build();
 	}
 }

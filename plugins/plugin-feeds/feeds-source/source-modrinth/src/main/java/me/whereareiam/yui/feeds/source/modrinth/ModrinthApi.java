@@ -1,6 +1,8 @@
 package me.whereareiam.yui.feeds.source.modrinth;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import me.whereareiam.yui.api.scheduler.Scheduler;
+import me.whereareiam.yui.feeds.source.FeedDetails;
 import me.whereareiam.yui.feeds.source.FeedFetcher;
 import me.whereareiam.yui.feeds.source.FeedJson;
 import me.whereareiam.yui.feeds.source.modrinth.model.ModrinthProject;
@@ -12,6 +14,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -43,9 +46,16 @@ public class ModrinthApi {
 	 * @throws IOException when Modrinth cannot be reached or answers with something else
 	 */
 	public @NotNull List<ModrinthVersion> versions(@NotNull String project) throws IOException {
-		return FeedJson.read(fetcher.fetch(uri(project, "/version")), ModrinthVersion[].class)
-				.map(List::of)
+		byte[] answer = fetcher.fetch(uri(project, "/version"));
+		ModrinthVersion[] versions = FeedJson.read(answer, ModrinthVersion[].class)
 				.orElseThrow(() -> new IOException("Modrinth answered no versions for " + project));
+		JsonNode tree = FeedJson.tree(answer);
+
+		List<ModrinthVersion> detailed = new ArrayList<>();
+		for (int index = 0; index < versions.length; index++)
+			detailed.add(versions[index].toBuilder().details(FeedDetails.of(tree.path(index))).build());
+
+		return detailed;
 	}
 
 	private static URI uri(String project, String path) {

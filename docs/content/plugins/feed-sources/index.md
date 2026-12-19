@@ -43,6 +43,7 @@ public class GitLabReceiver implements WebhookReceiver {
 				.reference(payload.tag())
 				.url(payload.url())
 				.summary(payload.description())
+				.detail("milestone.title", payload.milestone())
 				.build());
 	}
 }
@@ -56,9 +57,10 @@ public class GitLabReceiver implements WebhookReceiver {
 | `sender` | Who did it: their name at the service, which `ignored-senders` and `feeds:sender` match, their profile (`url`) and their picture (`avatar`), which head the post. |
 | `reference`, `title`, `url` | How the service refers to the subject (`#42`, `v1.2.0`), its title and its page, which head the post. |
 | `summary` | The subject's own words, such as a release's notes, in the service's Markdown or HTML; a post shows a short plain excerpt of them. |
-| `labels` | An issue's, a pull request's or a discussion's labels, by name, which a post shows below the excerpt. |
+| `labels` | An issue's, a pull request's or a discussion's labels, by name, which a post shows beside the project below it. |
 | `previous`, `changes` | For a release: how the service refers to the release before it, and the page of the changes since, which an announcement links. Leave them out when the service shows no such page. |
 | `branch`, `commits`, `head` | A push's branch, its commits and the commit the branch points to afterwards, which a force-push's post names; a failed workflow's branch; a pull request's own branch. A push is `pushed`, or `forced` when it rewrote the branch's history. |
 | `base` | The branch a pull request merges into, which the post of a merged one names. |
+| `details` | Anything else the service told, by a dotted path of your choice, which an embed inserts under your source's key: `{gitlab.milestone.title}`. Feeds' own sources hand on everything their service sent, each value by its path in the JSON, a list's values joined with `, `. |
 
 `publish` returns at once: Feeds routes the event on a lane of its own, one at a time in the order they came. Use a webhook (see [Webhooks](../webhooks/index.md)) for a service that sends them, or your `Scheduler` to look at one that does not, remembering in a table of yours what you already handed on.

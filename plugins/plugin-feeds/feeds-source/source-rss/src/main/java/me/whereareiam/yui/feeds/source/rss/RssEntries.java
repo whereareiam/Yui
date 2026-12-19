@@ -17,6 +17,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -53,7 +55,18 @@ final class RssEntries {
 				.title(entry.getTitle())
 				.url(entry.getLink())
 				.summary(entry.getSummary())
+				.details(details(feed, entry))
 				.build();
+	}
+
+	// What the feed tells of itself and of the entry beyond what the event holds.
+	private static Map<String, String> details(NewsFeed feed, NewsEntry entry) {
+		Map<String, String> details = new LinkedHashMap<>();
+		details.put("entry.id", entry.getId());
+		if (feed.getTitle() != null) details.put("feed.title", feed.getTitle());
+		if (feed.getLink() != null) details.put("feed.link", feed.getLink());
+
+		return details;
 	}
 
 	/**

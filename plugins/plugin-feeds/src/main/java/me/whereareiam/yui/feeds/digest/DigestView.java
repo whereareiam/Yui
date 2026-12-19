@@ -2,13 +2,13 @@ package me.whereareiam.yui.feeds.digest;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.semantica.Message;
-import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.semantica.Value;
+import me.whereareiam.yui.api.message.embed.Embeds;
+import me.whereareiam.yui.api.model.config.style.embed.Embed;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.entity.DigestEntryEntity;
 import me.whereareiam.yui.feeds.message.DigestMessages;
 import me.whereareiam.yui.feeds.message.GeneratedDigestMessages;
-import me.whereareiam.yui.feeds.model.PostColors;
-import me.whereareiam.yui.feeds.post.PostEmbeds;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -24,8 +24,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * A digest's posts: an embed for each project, in the order they first appear, headed by the project and with a line
- * for each kind it gathered, how many and who.
+ * A digest's posts: the embed {@code feeds:digest} for each project, in the order they first appear, with the values
+ * {@code {project}}, {@code {project.url}}, {@code {count}}, how many it gathered, and {@code {lines}}, a line for each
+ * kind it gathered, how many and who.
  */
 @Component
 @RequiredArgsConstructor
@@ -35,10 +36,19 @@ public class DigestView {
 	 */
 	static final int NAMES = 5;
 
+	/**
+	 * The embed a digest is posted with.
+	 */
+	static final String EMBED = "feeds:digest";
+
+	/**
+	 * The values a digest's embed inserts.
+	 */
+	static final Set<String> VALUES = Set.of("project", "project.url", "count", "lines");
+
 	private static final DigestMessages MESSAGES = new GeneratedDigestMessages();
 
-	private final @NotNull TextService texts;
-	private final @NotNull PostEmbeds embeds;
+	private final @NotNull Embeds embeds;
 
 	/**
 	 * @param entries what a route gathered, oldest first
@@ -54,18 +64,30 @@ public class DigestView {
 		return rendered;
 	}
 
+	/**
+	 * @return what is wrong with a digest's embed; empty when nothing is
+	 */
+	public @NotNull List<String> faults() {
+		return embeds.faults(Embed.of(EMBED), VALUES::contains).stream().map(fault -> "digest: " + fault).toList();
+	}
+
 	private MessageEmbed project(List<DigestEntryEntity> entries) {
 		DigestEntryEntity first = entries.getFirst();
 		Map<EventKind, List<DigestEntryEntity>> kinds = entries.stream()
 				.collect(Collectors.groupingBy(DigestEntryEntity::getKind, () -> new EnumMap<>(EventKind.class), Collectors.toList()));
 
-		List<String> lines = new ArrayList<>();
-		kinds.forEach((kind, gathered) -> lines.add(texts.resolve(line(kind, gathered.size(), names(gathered)))));
+		List<Value> lines = new ArrayList<>();
+		kinds.forEach((kind, gathered) -> {
+			if (!lines.isEmpty()) lines.add(Value.text("\n"));
+			lines.add(Value.nested(line(kind, gathered.size(), names(gathered))));
+		});
 
-		return embeds.start(PostColors::getDigest)
-				.setAuthor(first.getProjectName(), first.getProjectUrl())
-				.setDescription(String.join("\n", lines))
-				.build();
+		return embeds.of(EMBED, Map.of(
+				"project", Value.text(first.getProjectName()),
+				"project.url", Value.text(Objects.requireNonNullElse(first.getProjectUrl(), "")),
+				"count", Value.number(entries.size()),
+				"lines", Value.joined(lines)
+		)).build();
 	}
 
 	private static Message line(EventKind kind, long count, Message names) {

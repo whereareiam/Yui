@@ -7,8 +7,11 @@ import me.whereareiam.conditia.exception.ConditionException;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.feeds.condition.FeedParts;
+import me.whereareiam.yui.feeds.digest.DigestView;
 import me.whereareiam.yui.feeds.model.FeedRoutes;
 import me.whereareiam.yui.feeds.model.RouteSettings;
+import me.whereareiam.yui.feeds.post.EventEmbeds;
+import me.whereareiam.yui.feeds.type.PostLook;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -23,8 +26,9 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * The routes of {@code routes/}, in their order, bound as the plugin starts and again on {@code /yui reload}: each
  * channel and mentioned role found through Atlas and each {@code when} bound to the event. A route that is at
- * {@link me.whereareiam.yui.feeds.model.RouteSettings#fault() fault}, or names a channel, a role or a condition that
- * does not exist, stops the start or the reload with its path.
+ * {@link me.whereareiam.yui.feeds.model.RouteSettings#fault() fault}, names a channel, a role or a condition that does
+ * not exist, or posts with an embed that has a fault ({@link EventEmbeds}, {@link DigestView}), stops the start or the
+ * reload with its path.
  */
 @Component
 @RequiredArgsConstructor
@@ -35,6 +39,8 @@ public class Routes implements Reloadable {
 	private final @NotNull ObjectProvider<FeedRoutes> settings;
 	private final @NotNull Conditions conditions;
 	private final @NotNull Atlas atlas;
+	private final @NotNull EventEmbeds embeds;
+	private final @NotNull DigestView digests;
 
 	/**
 	 * Binds the routes, once the plugin's conditions are there.
@@ -91,6 +97,9 @@ public class Routes implements Reloadable {
 		route.fault().ifPresent(fault -> {
 			throw new IllegalArgumentException(path + " " + fault);
 		});
+		List<String> faults = new ArrayList<>(route.getLook() == PostLook.EMBED ? embeds.faults(route) : List.of());
+		if (route.getDigest() != null) faults.addAll(digests.faults());
+		if (!faults.isEmpty()) throw new IllegalArgumentException(path + " posts with embeds that are wrong: " + String.join("; ", faults));
 
 		long channel = atlas.id(Objects.requireNonNull(route.getChannel()));
 		Long mention = route.getMention() == null ? null : atlas.id(route.getMention());
