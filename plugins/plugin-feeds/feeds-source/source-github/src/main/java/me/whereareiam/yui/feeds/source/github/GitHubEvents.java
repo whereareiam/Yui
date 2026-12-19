@@ -52,7 +52,7 @@ public class GitHubEvents {
 		return Optional.ofNullable(switch (event) {
 			case RELEASE -> release(payload);
 			case PUSH -> push(payload);
-			case STAR -> payload.getAction() == GitHubAction.CREATED ? base(payload, EventKind.STAR, null).build() : null;
+			case STAR -> star(payload);
 			case FORK -> fork(payload);
 			case WORKFLOW_RUN -> workflow(payload);
 			default -> conversations.map(event, payload);
@@ -91,6 +91,15 @@ public class GitHubEvents {
 		if (account == null || account.login() == null) return null;
 
 		return FeedSender.builder().name(account.login()).url(account.htmlUrl()).avatar(account.avatarUrl()).build();
+	}
+
+	// A star's subject is the repository itself, so its post links that.
+	private static @Nullable FeedEvent star(GitHubPayload payload) {
+		if (payload.getAction() != GitHubAction.CREATED) return null;
+
+		FeedEvent.FeedEventBuilder star = base(payload, EventKind.STAR, null);
+
+		return star.url(Objects.requireNonNull(payload.getRepository()).getHtmlUrl()).build();
 	}
 
 	private static @Nullable FeedEvent release(GitHubPayload payload) {
