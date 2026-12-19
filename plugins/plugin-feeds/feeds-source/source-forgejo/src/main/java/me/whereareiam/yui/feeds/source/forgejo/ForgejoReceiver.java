@@ -6,6 +6,7 @@ import me.whereareiam.yui.api.exception.WebhookRefusedException.Reason;
 import me.whereareiam.yui.api.web.WebhookReceiver;
 import me.whereareiam.yui.api.web.WebhookRequest;
 import me.whereareiam.yui.feeds.api.FeedPublisher;
+import me.whereareiam.yui.feeds.source.FeedDetails;
 import me.whereareiam.yui.feeds.source.FeedJson;
 import me.whereareiam.yui.feeds.source.ReleaseHistory;
 import me.whereareiam.yui.feeds.source.WebhookSignature;
@@ -41,6 +42,8 @@ public class ForgejoReceiver implements WebhookReceiver {
 		if (payload.isEmpty()) throw new WebhookRefusedException(Reason.MALFORMED, "The body is no event Forgejo sends");
 
 		ForgejoEvent event = ForgejoEvent.of(request.header("X-Forgejo-Event").orElse(null));
-		events.map(event, payload.get()).ifPresent(mapped -> releases.publish(mapped, feeds));
+		events.map(event, payload.get())
+				.map(mapped -> mapped.toBuilder().details(FeedDetails.of(request.getBody())).build())
+				.ifPresent(mapped -> releases.publish(mapped, feeds));
 	}
 }

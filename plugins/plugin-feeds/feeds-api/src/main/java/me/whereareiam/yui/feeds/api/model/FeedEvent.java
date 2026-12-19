@@ -9,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * One thing that happened at an outside service, as a source hands it to Feeds: what kind of thing, in which project,
@@ -92,6 +93,13 @@ public final class FeedEvent {
 	 */
 	@Singular
 	private final @NotNull List<FeedCommit> commits;
+	/**
+	 * What the service told about it, by the dotted path of each value in what it sent ({@code issue.milestone.title}),
+	 * which an embed inserts under the source's key: {@code {github.issue.milestone.title}}. A list of values is one
+	 * text, joined with {@code , }; none when the source tells nothing more.
+	 */
+	@Singular
+	private final @NotNull Map<String, String> details;
 
 	/**
 	 * @return the name of who did it, which {@code feeds:sender} and the ignored senders match, or null when the source

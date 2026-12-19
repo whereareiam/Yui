@@ -8,7 +8,6 @@ import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.deadline.InMemoryDeadlines;
 import me.whereareiam.yui.api.message.KeyTextService;
-import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.persistence.InMemoryRepository;
 import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.type.ConfigurationType;
@@ -35,9 +34,8 @@ import me.whereareiam.yui.feeds.model.FeedSettings;
 import me.whereareiam.yui.feeds.model.RouteSettings;
 import me.whereareiam.yui.feeds.post.AnnouncementView;
 import me.whereareiam.yui.feeds.post.ChannelWebhooks;
-import me.whereareiam.yui.feeds.post.EventView;
+import me.whereareiam.yui.feeds.post.EventEmbeds;
 import me.whereareiam.yui.feeds.post.FeedPosts;
-import me.whereareiam.yui.feeds.post.PostEmbeds;
 import me.whereareiam.yui.feeds.repository.DigestEntryRepository;
 import me.whereareiam.yui.feeds.route.FeedRouter;
 import me.whereareiam.yui.feeds.route.Routes;
@@ -92,6 +90,10 @@ public final class FeedsTestbed {
 	 * GitHub, the source of {@link #event}.
 	 */
 	public static final FeedSource GITHUB = FeedSource.builder().key("github").name("GitHub").icon("https://github.test/logo.png").build();
+	/**
+	 * Yui's and Feeds' texts and embeds, in English, shared by every testbed.
+	 */
+	public static final FeedsTexts TEXTS = new FeedsTexts();
 
 	private final MutableClock clock = MutableClock.of(Instant.parse("2026-12-13T10:00:00Z"), ZoneOffset.UTC);
 	private final ManualScheduler scheduler = new ManualScheduler(clock);
@@ -117,14 +119,15 @@ public final class FeedsTestbed {
 		ConditionScope scope = conditions.scope("feeds");
 		List.of(new SourceCondition(), new ProjectCondition(), new SenderCondition(), new VisibilityCondition()).forEach(scope::register);
 
-		FeedPosts posts = new FeedPosts(discord(), new EventView(new KeyTextService(), embeds()),
-				new AnnouncementView(new KeyTextService()), new ChannelWebhooks());
-		this.routes = new Routes(provider(new FeedRoutes(Map.of("main", read(configura, routes)))), conditions, atlas);
+		EventEmbeds events = new EventEmbeds(TEXTS.getEmbeds());
+		DigestView digestView = new DigestView(TEXTS.getEmbeds());
+		FeedPosts posts = new FeedPosts(discord(), events, new AnnouncementView(new KeyTextService()), new ChannelWebhooks());
+		this.routes = new Routes(provider(new FeedRoutes(Map.of("main", read(configura, routes)))), conditions, atlas, events, digestView);
 		this.routes.start();
 
 		Digests digests = new Digests(entries, deadlines, clock);
 		router = new FeedRouter(provider(new FeedSettings()), this.routes, scheduler, posts, digests);
-		digestPosting = new DigestPosting(entries, this.routes, new DigestView(new KeyTextService(), embeds()), posts);
+		digestPosting = new DigestPosting(entries, this.routes, digestView, posts);
 	}
 
 	/**
@@ -193,13 +196,6 @@ public final class FeedsTestbed {
 	 */
 	public static FeedProject project(String name, Visibility visibility) {
 		return FeedProject.builder().name(name).url("https://github.com/" + name).visibility(visibility).build();
-	}
-
-	/**
-	 * @return the embeds of posts in the default colours, of the default palette
-	 */
-	public static PostEmbeds embeds() {
-		return new PostEmbeds(provider(new FeedSettings()), provider(new Palette()));
 	}
 
 	private JDA discord() {

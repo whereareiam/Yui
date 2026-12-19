@@ -28,7 +28,10 @@ class FeedRoutesTest {
 	private static Map<String, RouteSettings> ordered(String... names) {
 		Map<String, RouteSettings> routes = new LinkedHashMap<>();
 		for (String name : names)
-			routes.put(name, RouteSettings.builder().event(EventFilter.of("push")).channel(ChannelRef.of("development")).build());
+			routes.put(name, RouteSettings.builder()
+					.events(RouteEvents.of(EventFilter.of("push")))
+					.channel(ChannelRef.of("development"))
+					.build());
 
 		return routes;
 	}

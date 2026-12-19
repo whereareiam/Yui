@@ -173,6 +173,8 @@ class GitHubReceiverTest {
 
 		assertEquals(List.of(EventKind.STAR, EventKind.WORKFLOW_FAILED), published.stream().map(FeedEvent::getKind).toList());
 		assertEquals("https://github.com/whereareiam/Yui", published.get(0).getUrl());
+		assertEquals("Build", published.get(1).getDetails().get("workflow_run.name"));
+		assertEquals("asuna", published.get(0).getDetails().get("sender.login"));
 		assertEquals("dev", published.get(1).getBranch());
 	}
 

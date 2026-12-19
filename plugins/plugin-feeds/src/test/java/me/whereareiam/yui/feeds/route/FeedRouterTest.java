@@ -44,9 +44,9 @@ class FeedRouterTest {
 			  channel: development
 			  digest: 1d
 			""";
-	private static final String RELEASED = "feeds.posts.release.published #42 Add feeds";
-	private static final String OPENED = "feeds.posts.pull-request.opened #42 Add feeds";
-	private static final String MERGED = "feeds.posts.pull-request.merged #42 Add feeds";
+	private static final String RELEASED = "New release: #42 Add feeds";
+	private static final String OPENED = "Pull request opened: #42 Add feeds";
+	private static final String MERGED = "Pull request merged: #42 Add feeds";
 
 	private final FeedsTestbed feeds = new FeedsTestbed(ROUTES);
 
@@ -120,7 +120,7 @@ class FeedRouterTest {
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).source(FeedSource.builder().key("rss").name("News").build()).build());
 		named.publish(event(EventKind.ISSUE, EventAction.OPENED).sender(FeedsTestbed.sender("kirito")).build());
 
-		assertEquals(List.of("feeds.posts.issue.opened #42 Add feeds"), named.titles(NEWS));
+		assertEquals(List.of("Issue opened: #42 Add feeds"), named.titles(NEWS));
 	}
 
 	@Test
@@ -167,5 +167,38 @@ class FeedRouterTest {
 				"""));
 
 		assertTrue(refused.getMessage().startsWith("routes/main at identica has the look announcement"));
+	}
+
+	@Test
+	void aRoutesOwnEmbed_IsPostedForItsEvent_AndFeedsOwnForTheOthers() {
+		FeedsTestbed own = new FeedsTestbed("""
+				development:
+				  events:
+				    issue.closed: { extends: "feeds:issue.closed", description: "Closed by {sender}" }
+				    issue: ~
+				  channel: development
+				""");
+
+		own.publish(event(EventKind.ISSUE, EventAction.CLOSED).build());
+		own.publish(event(EventKind.ISSUE, EventAction.OPENED).summary("It breaks.").build());
+
+		List<String> descriptions = own.posts(DEVELOPMENT).stream()
+				.map(post -> post.getEmbeds().getFirst().getDescription())
+				.toList();
+		assertEquals(List.of("Issue closed: #42 Add feeds", "Issue opened: #42 Add feeds"), own.titles(DEVELOPMENT));
+		assertEquals(List.of("Closed by asuna", "It breaks."), descriptions);
+	}
+
+	@Test
+	void aRouteWhoseEmbedInsertsAValueNoEventGives_StopsTheStart_NamingItsRoute() {
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> new FeedsTestbed("""
+				development:
+				  events:
+				    issue: { extends: "feeds:issue", description: "{milestone}" }
+				  channel: development
+				"""));
+
+		assertTrue(refused.getMessage().startsWith("routes/main at development posts with embeds that are wrong: issue: "
+				+ "description: {milestone} is a value nothing gives"), refused.getMessage());
 	}
 }

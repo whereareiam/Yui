@@ -69,7 +69,7 @@ public class AnnouncementView {
 	private String ownHeading(FeedEvent event) {
 		String name = event.getProject().getName();
 		String project = name.substring(name.lastIndexOf('/') + 1);
-		String subject = EventTitles.subject(event);
+		String subject = EventValues.subject(event);
 
 		return PostText.shorten(texts.resolve(event.getAction() == EventAction.PRERELEASED
 				? MESSAGES.prereleased(project, subject)

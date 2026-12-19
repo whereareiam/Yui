@@ -53,21 +53,16 @@ stars:
   digest: 1d
 ```
 
-`plugins/feeds/settings.yml` holds whose events nobody reads, and the colours of the posts (see [What posts look like](#what-posts-look-like)):
+`plugins/feeds/settings.yml` holds whose events nobody reads; how posts look is `style/embeds.yml`'s (see [Shaping posts](#shaping-posts)):
 
 ```yaml
 # plugins/feeds/settings.yml
 ignored-senders: ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"]
-colors:
-  events:
-    pull_request.merged: "#A371F7"
-    star: yellow
-  digest: "#7289DA"
 ```
 
 | Setting | Means | Default |
 | --- | --- | --- |
-| `events` | The events the route takes: a kind, which takes its every action, or `kind.action` for one action. | required |
+| `events` | The events the route takes: a kind, which takes its every action, or `kind.action` for one action. A list posts them with Feeds' own embeds; a map gives each the embed it is posted with (see [Shaping posts](#shaping-posts)). | required |
 | `channel` | Where it posts, an [Atlas](../atlas/index.md) name or an id. | required |
 | `when` | Conditions about the event, all of which hold for the route to take it. | every event |
 | `digest` | For stars, forks and watches: sum them up for this long, then post them at once. | each is posted |
@@ -75,10 +70,8 @@ colors:
 | `mention` | A role its posts ping, an Atlas name or an id. Only this role is pinged, whatever a post's text says. | nobody |
 | `as` | Whom its posts show as their author: `yui`, or `service` for the service each event comes from, such as GitHub with its logo (see [Posting as the service](#posting-as-the-service)). | `yui` |
 | `ignored-senders` | Whose events are posted nowhere, by their name at the service, in any case. | the three bots above |
-| `colors.events` | The colour of each kind, or `kind.action`, of event, a [palette](../configuration/index.md#style) name, a hex value or `~` for none, over GitHub's own (see [What posts look like](#what-posts-look-like)). A key naming no kind, or an action its kind does not have, stops Feeds from starting. | GitHub's |
-| `colors.digest` | The colour of digests. | none |
 
-Each channel gets an event once: of the routes that post to one channel, the first that takes the event posts it. The routes are in the order of their files' paths (`development.yml` before `releases.yml`, `products/identica.yml` after both), then in the order of each file. Above, a merged pull request of `whereareiam/Yui` is posted by `reviews` and not again by `development`; one of another account is posted by `development`. An Identica release is posted by `identica` and not again by `releases`. A route's name is taken once across all files. A route that names a channel, a role or a condition that does not exist stops Feeds from starting, and `/yui reload` keeps the routes that ran.
+Each channel gets an event once: of the routes that post to one channel, the first that takes the event posts it. The routes are in the order of their files' paths (`development.yml` before `releases.yml`, `products/identica.yml` after both), then in the order of each file. Above, a merged pull request of `whereareiam/Yui` is posted by `reviews` and not again by `development`; one of another account is posted by `development`. An Identica release is posted by `identica` and not again by `releases`. A route's name is taken once across all files. A route that names a channel, a role or a condition that does not exist, or posts with an embed that has a fault, stops Feeds from starting, and `/yui reload` keeps the routes that ran.
 
 ### Events
 
@@ -116,7 +109,7 @@ A route with `digest` gathers the stars, forks and watches it takes and posts th
 
 ## What posts look like
 
-An `embed` post looks like GitHub's own posts in Discord, whatever service it comes from. It is headed by who did it, with their picture, linking their profile; titled by a short phrase of what happened that links it; and signed with the project's full name, such as `whereareiam/forgejo-github-theme`:
+An `embed` post looks like GitHub's own posts in Discord, whatever service it comes from. It is headed by who did it, with their picture, linking their profile; titled by a short phrase of what happened that links it; and signed with the project's full name and the subject's labels, such as `whereareiam/forgejo-github-theme · bug, forms`:
 
 | Event | Title |
 | --- | --- |
@@ -125,16 +118,58 @@ An `embed` post looks like GitHub's own posts in Discord, whatever service it co
 | a review | `Pull request approved: #43 …`, `Changes requested on pull request #43 …`, `New review on pull request #43 …` |
 | a comment | `New comment on pull request #43: …`, `New comment on issue #12: …`, ``New comment on commit `abc1234` `` |
 | a discussion | `New discussion: #12 …`, `Discussion answered: #12 …` |
-| a star, a fork, a watch | `New star added`, `New fork created`, `New watcher added` |
+| a star, a fork, a watch | `[whereareiam/Yui] New star added`, `[whereareiam/Yui] Fork created: asuna/Yui`, `[whereareiam/Yui] New watcher added`; a star and a watch link the repository, a fork the fork, and they have no footer, since their title names the repository |
 | a push | `[Yui:dev] 3 new commits`, the repository's own name and the branch; it has no footer, since its title names the repository |
 | a force-push | ``Branch fix/x was force-pushed to `dee4b4d` `` |
 | a release | `New release: v1.2.3`, `New pre-release: v1.3.0-beta.1` |
 | a failed workflow | `Workflow failed: Build`, and the branch it ran on |
 | a news feed's entry | its headline |
 
-A push lists its commits, a line each: ``[`6936524`](link) first line of the message - author``, the line cut at 50 characters as GitHub cuts it. Below an issue, a pull request, a comment, a discussion, a review or a release, the post shows a plain excerpt of what it says, about 200 characters cut at a word: HTML, images and Markdown's marks are dropped, blank lines too, and headings become `Heading: value` pairs, so that an issue form reads `Theme version: 1.8.0 · Forgejo version: 17.0.1`; a field answered *No response* is left out. An issue's, a pull request's or a discussion's labels follow on a line of their own, `` `bug` `forms` ``.
+A push lists its commits, a line each: ``[`6936524`](link) first line of the message - author``, the line cut at 50 characters as GitHub cuts it. Below an issue, a pull request, a comment, a discussion, a review or a release, the post shows a plain excerpt of what it says, about 200 characters cut at a word: HTML, images and Markdown's marks are dropped, blank lines too, and headings become `Heading: value` pairs, so that an issue form reads `Theme version: 1.8.0 · Forgejo version: 17.0.1`; a field answered *No response* is left out.
 
-The colours are GitHub's own: an opened issue `#EB6420`, an opened pull request `#38C172`, a merged one `#6F42C1`, a closed issue or pull request `#000000`, a comment `#C0E5A3`, a push `#7289DA` and a force-push `#E03C31`; a release is green `#3FB950` and a failed workflow red `#F85149`. Every other post, a star, a fork or a watch among them, and a digest have no colour, and Discord draws its grey. `colors.events` sets the colour of a kind, `comment`, or of one action, `pull_request.merged`, which goes before its kind's; `colors.digest` sets a digest's. The embeds of Yui's own [style](../configuration/index.md#style) are not used, since a post tells what happened at the service. The texts are in `plugins/feeds/messages/<locale>/posts.yml` and `digests.yml`, in `settings.yml`'s `locale`, since everyone in a channel reads them.
+The colours are GitHub's own: an opened issue `#EB6420`, an opened pull request `#38C172`, a merged one `#6F42C1`, a closed issue or pull request `#000000`, a comment `#C0E5A3`, a push `#7289DA` and a force-push `#E03C31`; a release is green `#3FB950` and a failed workflow red `#F85149`. Every other post, a star, a fork or a watch among them, and a digest have no colour, and Discord draws its grey. The titles are the texts of `plugins/feeds/messages/<locale>/posts.yml` and `digests.yml`, in `settings.yml`'s `locale`, since everyone in a channel reads them.
+
+### Shaping posts
+
+Every post is an embed of [`style/embeds.yml`](../configuration/index.md#style). Feeds ships its own, `feeds:<kind>` and `feeds:<kind>.<action>` (`feeds:issue`, `feeds:issue.closed`, `feeds:star`), which `feeds:event` underlies: the sender above, the link, the project and labels below. An event takes the one of its kind and action when there is one, else the one of its kind; a digest takes `feeds:digest`. Change one in `style/embeds.yml` and every route posts it so:
+
+```yaml
+# style/embeds.yml
+"feeds:star":
+  color: "#FFD33D"
+"feeds:event":
+  footer: { text: "{project}" }   # no labels below any post
+```
+
+A route gives an event an embed of its own with a map: an embed's name, one written in place that takes what it leaves unset from the embed its `extends` names, or `~` for Feeds' own. The other routes keep theirs:
+
+```yaml
+# plugins/feeds/routes/development.yml
+development:
+  events:
+    push: ~
+    pull_request: ~
+    issue.closed: { extends: "feeds:issue.closed", description: "Closed by {sender}" }
+    release: my-release            # an embed of style/embeds.yml
+  channel: development
+```
+
+An event's embed inserts these values; one an event does not have is empty:
+
+| Value | Is |
+| --- | --- |
+| `{sender}`, `{sender.url}`, `{sender.avatar}` | who did it, their profile and picture |
+| `{project}`, `{project.name}`, `{project.url}`, `{project.homepage}` | the project's full name (`whereareiam/Yui`), its own name (`Yui`), its page and website |
+| `{title}`, `{reference}`, `{subject}`, `{url}` | the subject's title, how the service refers to it (`#42`, `v1.2.0`), both together or else the project's name, and its link |
+| `{excerpt}` | a plain excerpt of what the subject says, as above |
+| `{labels}`, `{labels.count}` | its labels, joined with `, `, and how many |
+| `{branch}`, `{base}`, `{base.default}`, `{head}` | the branch pushed to or of a pull request, the branch a pull request merges into and whether it is the default one (`true`, `false`), the commit a push leaves the branch at |
+| `{commits}`, `{commits.count}` | a push's commit lines, as above, and how many commits it has |
+| `{previous}`, `{changes}` | the release before a release, and the link of the changes since |
+| `{source}`, `{source.name}`, `{kind}`, `{action}` | the service's key and name, the event's kind and action |
+| `{github.…}`, `{forgejo.…}`, `{modrinth.…}`, `{rss.…}` | anything the service sent, by its path: `{github.issue.milestone.title}`, `{modrinth.loaders}`; a list is joined with `, ` |
+
+A digest's embed inserts `{project}`, `{project.url}`, `{count}` and `{lines}`. A route whose embed inserts a value no event has, such as `{milestone}`, stops Feeds from starting. A service's own value is only there for its events: `{github.issue.milestone.title}` is empty for a Forgejo issue.
 
 ### Posting as the service
 

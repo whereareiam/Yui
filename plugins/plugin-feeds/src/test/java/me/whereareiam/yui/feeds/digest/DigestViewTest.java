@@ -1,6 +1,5 @@
 package me.whereareiam.yui.feeds.digest;
 
-import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.feeds.FeedsTestbed;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.entity.DigestEntryEntity;
@@ -18,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Sums up a route's gathered entries, an embed for each project and a line for each kind.
  */
 class DigestViewTest {
-	private final DigestView view = new DigestView(new KeyTextService(), FeedsTestbed.embeds());
+	private final DigestView view = new DigestView(FeedsTestbed.TEXTS.getEmbeds());
 
 	@Test
 	void eachProject_HasALineForEachKind_WithTheFirstFewNames() {
@@ -33,8 +32,9 @@ class DigestViewTest {
 		assertEquals("whereareiam/Yui", Objects.requireNonNull(embeds.getFirst().getAuthor()).getName());
 		String[] lines = Objects.requireNonNull(embeds.getFirst().getDescription()).split("\n");
 		assertEquals(2, lines.length);
-		assertEquals("feeds.digests.stars 7 feeds.digests.more-names", lines[0]);
-		assertEquals("feeds.digests.forks 1 feeds.digests.names", lines[1]);
+		assertEquals("⭐ 7 new stars: member0, member1, member2, member3, member4 and 2 others", lines[0]);
+		assertEquals("🍴 1 new fork: asuna", lines[1]);
+		assertEquals("https://github.com/whereareiam/Yui", embeds.getFirst().getAuthor().getUrl());
 	}
 
 	private static DigestEntryEntity entry(String project, EventKind kind, String sender) {
