@@ -2,8 +2,8 @@ package me.whereareiam.yui.common.panel.embed;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.dialog.DialogService;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.Replies;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.panel.EmbedComposer;
 import me.whereareiam.yui.api.service.HomeGuild;

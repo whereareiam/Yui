@@ -1,12 +1,18 @@
 package me.whereareiam.yui.api.model.config.style.embed;
 
-import lombok.Getter;
-import lombok.Setter;
+import me.whereareiam.configura.annotation.PreserveUnknownFields;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+
 /**
- * {@code style/embeds.yml}: how each kind of embed looks. Code asks {@code Embeds} for a kind ({@code embeds.error()})
- * and gets an embed in its colour and decoration.
+ * {@code style/embeds.yml}: Yui's embeds by name. Yui's own kinds ({@code primary}, {@code secondary}, {@code success},
+ * {@code warning}, {@code error}, {@code info}) are always there; a plugin's embeds are named with its id
+ * ({@code feeds:issue}), and the file changes them as it changes Yui's, slot by slot. Any other name is an embed of the
+ * file's own, which a plugin's settings may name.
  *
  * <pre>{@code
  * primary:
@@ -14,15 +20,37 @@ import org.jetbrains.annotations.NotNull;
  *   timestamp: true
  * error:
  *   color: "#E03131"
+ * "feeds:star":
+ *   color: yellow
  * }</pre>
  */
-@Getter
-@Setter
+@PreserveUnknownFields
 public class EmbedStyle {
-	private @NotNull Embed primary;
-	private @NotNull Embed secondary;
-	private @NotNull Embed success;
-	private @NotNull Embed warning;
-	private @NotNull Embed error;
-	private @NotNull Embed info;
+	private final @NotNull Map<String, Embed> embeds;
+
+	public EmbedStyle() {
+		this(Map.of());
+	}
+
+	/**
+	 * @param embeds the embeds by name
+	 */
+	public EmbedStyle(@NotNull Map<String, Embed> embeds) {
+		this.embeds = Collections.unmodifiableMap(new LinkedHashMap<>(embeds));
+	}
+
+	/**
+	 * @return every embed by its name, in the file's order
+	 */
+	public @NotNull Map<String, Embed> all() {
+		return embeds;
+	}
+
+	/**
+	 * @param name an embed's name
+	 * @return the embed, as the file has it
+	 */
+	public @NotNull Optional<Embed> get(@NotNull String name) {
+		return Optional.ofNullable(embeds.get(name));
+	}
 }

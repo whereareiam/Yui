@@ -2,8 +2,8 @@ package me.whereareiam.yui.api.command;
 
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
 import me.whereareiam.yui.api.exception.command.CommandException;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;

@@ -2,7 +2,7 @@ package me.whereareiam.yui.api.type.panel;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import net.dv8tion.jda.api.EmbedBuilder;
 import org.jetbrains.annotations.NotNull;
 

@@ -14,6 +14,7 @@ import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.StyleColor;
+import me.whereareiam.yui.api.model.config.style.embed.Embed;
 import me.whereareiam.yui.api.model.config.style.embed.EmbedStyle;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.AuditCategory;
@@ -36,6 +37,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -208,21 +210,32 @@ class ConfiguraConfigurationTest {
 	}
 
 	@Test
-	void embeds_TakeAPaletteNameOrAHex() throws IOException {
+	void embeds_TakeAPaletteNameOrAHex_KeepWhatTheFileLeavesOut_AndAddTheFilesOwn() throws IOException {
 		write("embeds.yml", """
 				error:
 				  color: "#E03131"
 				  thumbnail: "https://example.org/x.png"
 				info:
 				  color: violet
+				"feeds:star":
+				  extends: info
+				  author: { name: "{sender}", url: "{sender.url}" }
+				  title: "[{project}] New star added"
 				""");
 
 		EmbedStyle style = configura.merge(file("embeds"), new EmbedsTemplate().supply(new EmbedStyle()));
 
-		assertEquals(new StyleColor.Hex(0xE03131), style.getError().getColor());
-		assertEquals("https://example.org/x.png", style.getError().getThumbnail());
-		assertEquals(StyleColor.named("violet"), style.getInfo().getColor());
-		assertEquals(StyleColor.named("brand"), style.getPrimary().getColor());
+		Embed error = style.get("error").orElseThrow();
+		assertEquals(new StyleColor.Hex(0xE03131), error.getColor());
+		assertEquals("https://example.org/x.png", error.getThumbnail());
+		assertEquals("{@embeds.error.footer}", Objects.requireNonNull(error.getFooter()).getText());
+		assertEquals(StyleColor.named("violet"), style.get("info").orElseThrow().getColor());
+		assertEquals(StyleColor.named("brand"), style.get("primary").orElseThrow().getColor());
+
+		Embed star = style.get("feeds:star").orElseThrow();
+		assertEquals("info", star.getBase());
+		assertEquals("{sender.url}", Objects.requireNonNull(star.getAuthor()).getUrl());
+		assertEquals("[{project}] New star added", star.getTitle());
 	}
 
 	private void write(String name, String content) throws IOException {

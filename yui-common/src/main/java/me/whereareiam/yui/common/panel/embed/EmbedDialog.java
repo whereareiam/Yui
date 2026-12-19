@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.panel.embed;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.dialog.Dialog;
 import me.whereareiam.yui.api.dialog.DialogPage;
-import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;

@@ -139,7 +139,29 @@ For a short answer to a command or a click, inject `Replies` (see [Buttons, menu
 
 ## Embeds and the audit trail
 
-Inject `Embeds` for an embed in the server's style: each kind (`primary`, `secondary`, `success`, `warning`, `error`, `info`) starts with the colour, author and footer `style/embeds.yml` gives it, as the style stands after the last `/reload`.
+Inject `Embeds` (`me.whereareiam.yui.api.message.embed`) for an embed in the server's style: each kind (`primary`, `secondary`, `success`, `warning`, `error`, `info`) starts with the colour, author and footer `style/embeds.yml` gives it, as the style stands after the last `/reload`.
+
+A plugin whose embeds the server should shape ships them as an `EmbedDefaults` bean, under bare names that Yui gives the plugin's id (`feeds:star`), and fills them with `embeds.of(name, values)`. The server changes them in `style/embeds.yml`, slot by slot, and may write its own that extend them; a plugin that lets its settings name an embed checks it with `embeds.faults(embed, known)`, which also tells when the embed inserts a value the plugin never gives:
+
+```java
+@Component
+public class StarEmbeds implements EmbedDefaults {
+	public Map<String, Embed> embeds() {
+		Embed star = new Embed();
+		star.setTitle("[{project}] New star added");
+		star.setLink("{project.url}");
+
+		return Map.of("star", star);
+	}
+}
+
+channel.sendMessageEmbeds(embeds.of("stars:star", Map.of(
+		"project", Value.text("whereareiam/Yui"),
+		"project.url", Value.text("https://github.com/whereareiam/Yui")
+)).build()).queue();
+```
+
+Text written in a config, such as an embed's, is resolved with `texts.resolve(Content, values)`, or `texts.plain(...)` for an address or a line Discord shows without markdown.
 
 Inject `AuditService` to post an entry of the audit trail. `embed` and `text` build the entry in Yui's default locale, and only when `audit.yml` posts or keeps it:
 

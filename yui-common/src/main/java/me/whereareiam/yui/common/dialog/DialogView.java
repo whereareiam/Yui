@@ -2,10 +2,10 @@ package me.whereareiam.yui.common.dialog;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.dialog.DialogPage;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.Words;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.InteractionService;

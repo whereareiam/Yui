@@ -2,9 +2,9 @@ package me.whereareiam.yui.common.service.interaction;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.semantica.Message;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.Replies;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;

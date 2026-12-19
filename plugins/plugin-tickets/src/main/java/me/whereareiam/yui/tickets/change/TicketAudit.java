@@ -1,8 +1,8 @@
 package me.whereareiam.yui.tickets.change;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.service.AuditService;
 import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.tickets.entity.TicketEntity;

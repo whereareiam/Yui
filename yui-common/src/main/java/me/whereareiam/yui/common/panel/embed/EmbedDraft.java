@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.panel.embed;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
-import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.type.panel.PanelStyle;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;

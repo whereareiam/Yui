@@ -43,7 +43,7 @@ class CommandMessagesTest {
 	@BeforeEach
 	void setUp() {
 		List<DeclaredTexts> declared = List.of(new DeclaredTexts(TextService.class), new DeclaredTexts(CommandMessages.class));
-		semantica = new MessageConfiguration().semantica(declared, folder);
+		semantica = new MessageConfiguration().semantica(declared, new MessageConfiguration().syntax(), folder);
 	}
 
 	@AfterEach

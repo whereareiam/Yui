@@ -6,6 +6,7 @@ import me.whereareiam.semantica.catalog.Layer;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.source.file.ClasspathSource;
 import me.whereareiam.semantica.source.file.FileSource;
+import me.whereareiam.semantica.syntax.Syntax;
 import me.whereareiam.semantica.syntax.icu.IcuSyntax;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.TextService;
@@ -40,10 +41,18 @@ public class MessageConfiguration {
 		return new DeclaredTexts(MessageConfiguration.class);
 	}
 
+	/**
+	 * @return the syntax of Yui's texts and of text written in its configs: ICU MessageFormat with references
+	 */
+	@Bean
+	public Syntax syntax() {
+		return new IcuSyntax();
+	}
+
 	@Bean(destroyMethod = "close")
-	public Semantica semantica(List<DeclaredTexts> declared, @Qualifier("messagesPath") Path messages) {
+	public Semantica semantica(List<DeclaredTexts> declared, Syntax syntax, @Qualifier("messagesPath") Path messages) {
 		Semantica.Builder semantica = Semantica.builder()
-				.syntax(new IcuSyntax())
+				.syntax(syntax)
 				.defaultLocale(ENGLISH);
 		for (DeclaredTexts module : declared)
 			semantica.layer(Layer.of(ClasspathSource.of(module.getAnchor(), TEXTS), Layer.DEFAULTS));

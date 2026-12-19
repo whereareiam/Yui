@@ -24,6 +24,8 @@ import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.StyleColor;
+import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.model.config.style.embed.EmbedStyle;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.api.type.ConversationType;
@@ -41,6 +43,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 /**
  * Yui's value types as configuration files write them: a role, channel, category, user or emoji as an Atlas name or an
@@ -50,6 +53,8 @@ import java.util.function.Supplier;
  * ({@code "${DISCORD_TOKEN}"}), which are read when the file is.
  */
 public final class ConfigModule extends SimpleModule {
+	private static final Pattern EMBED_NAME = Pattern.compile("([a-z][a-z0-9-]*:)?[a-z][a-z0-9_.-]*");
+
 	/**
 	 * @param atlas the Atlas references are checked against when a file is read
 	 */
@@ -138,6 +143,15 @@ public final class ConfigModule extends SimpleModule {
 				.entries(Palette::all)
 				.build()
 				.register(this);
+		MapDocumentBinding.<EmbedStyle, String, Embed>builder()
+				.document(EmbedStyle.class)
+				.value(Embed.class)
+				.readKey(ConfigModule::embedName)
+				.writeKey(Function.identity())
+				.create(EmbedStyle::new)
+				.entries(EmbedStyle::all)
+				.build()
+				.register(this);
 	}
 
 	private <T> void scalar(Class<T> type, Function<String, T> read, Function<T, String> write) {
@@ -187,6 +201,15 @@ public final class ConfigModule extends SimpleModule {
 	private static String audienceName(String name) {
 		if (!StyleColor.NAME.matcher(name).matches())
 			throw new IllegalArgumentException("'" + name + "' is no audience name; write lowercase letters, digits and -");
+
+		return name;
+	}
+
+	// Yui's and the file's own embeds have a bare name, a plugin's its id before it: primary, feeds:pull_request.merged.
+	private static String embedName(String name) {
+		if (!EMBED_NAME.matcher(name).matches())
+			throw new IllegalArgumentException("'" + name + "' is no embed name; write lowercase letters, digits, _, . and -, "
+					+ "with a plugin's id and : before them for a plugin's embed");
 
 		return name;
 	}

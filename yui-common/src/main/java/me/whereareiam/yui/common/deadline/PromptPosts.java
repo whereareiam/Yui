@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.deadline;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.deadline.prompt.Prompt;
-import me.whereareiam.yui.api.message.Embeds;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.service.InteractionService;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;

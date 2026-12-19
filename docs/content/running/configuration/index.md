@@ -87,7 +87,7 @@ A language's button shows its emoji; without one, or with one Discord does not t
 
 ## style/
 
-`palette.yml` names colours; `embeds.yml` gives each kind of embed (`primary`, `secondary`, `success`, `warning`, `error`, `info`) a colour, by palette name or as a hex value, and optionally a footer, an author, a thumbnail or a timestamp:
+`palette.yml` names colours. `embeds.yml` holds Yui's embeds by name: Yui's own kinds (`primary`, `secondary`, `success`, `warning`, `error`, `info`), those plugins ship under their id (`feeds:issue`, `feeds:star`), and any of your own that a plugin's settings name.
 
 ```yaml
 # style/palette.yml
@@ -101,9 +101,30 @@ primary:
   timestamp: true
 error:
   color: "#E03131"
+"feeds:star":
+  color: yellow
+my-issue:
+  extends: "feeds:issue"
+  description: "Milestone: {github.issue.milestone.title}"
 ```
 
-The texts of an embed's author and footer are in `messages/<locale>/embeds.yml`.
+An embed has these slots; each is optional:
+
+| Slot | What it is |
+| --- | --- |
+| `extends` | An embed whose slots this one takes where it leaves its own unset. |
+| `color` | A palette name or a hex value. |
+| `author` | `name`, `url` and `icon`: the line above the title. |
+| `title`, `link` | The title, and the address it links. |
+| `description` | The text below the title. |
+| `fields` | A list of `name`, `value` and `inline`. |
+| `thumbnail`, `image` | The addresses of the small picture at the right and of the picture below. |
+| `footer` | `text` and `icon`: the line below the embed. |
+| `timestamp` | `true` to show the time it was sent. |
+
+Every text and address is written in the message syntax of [Texts](../texts/index.md): it inserts the values the code that fills the embed gives (`{sender}`, `{project.url}`, which plugins name in their pages), chooses by them (`{count, plural, one {# star} other {# stars}}`), and pulls in translated texts with `{@embeds.primary.footer}`. A text that comes out empty is left out, so `""` removes a slot an embed takes from what it extends. An entry of the file changes the embed of that name slot by slot and keeps the rest, also one a plugin ships. Yui refuses to start or reload with an embed that extends no embed, extends embeds in a circle, names a colour the palette does not have or is no valid message.
+
+Yui's own kinds take their author and footer from `messages/<locale>/embeds.yml`.
 
 ## commands.yml
 
