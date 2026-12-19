@@ -1,8 +1,8 @@
 package me.whereareiam.yui.tickets.open;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.tickets.change.TicketOpening;
 import me.whereareiam.yui.tickets.message.CommandMessages;

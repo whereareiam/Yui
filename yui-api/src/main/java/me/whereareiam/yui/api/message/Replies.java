@@ -1,6 +1,7 @@
 package me.whereareiam.yui.api.message;
 
 import me.whereareiam.semantica.Message;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import org.jetbrains.annotations.NotNull;

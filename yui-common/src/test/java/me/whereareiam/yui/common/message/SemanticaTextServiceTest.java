@@ -1,8 +1,11 @@
 package me.whereareiam.yui.common.message;
 
+import me.whereareiam.semantica.Content;
 import me.whereareiam.semantica.Message;
+import me.whereareiam.semantica.Value;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.issue.Issue;
+import me.whereareiam.semantica.syntax.Syntax;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
@@ -21,6 +24,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,11 +52,12 @@ class SemanticaTextServiceTest {
 	void setUp() throws IOException {
 		write("messages/de/words.yml", "cancel: \"Abbrechen\"\n");
 		List<DeclaredTexts> declared = List.of(new DeclaredTexts(TextService.class), new DeclaredTexts(MessageConfiguration.class));
-		semantica = new MessageConfiguration().semantica(declared, folder.resolve("messages"));
+		Syntax syntax = new MessageConfiguration().syntax();
+		semantica = new MessageConfiguration().semantica(declared, syntax, folder.resolve("messages"));
 
 		ObjectProvider<Settings> settings = mock(ObjectProvider.class);
 		when(settings.getObject()).thenReturn(new SettingsTemplate().supply(new Settings()));
-		texts = new SemanticaTextService(semantica, mock(ObjectProvider.class), settings);
+		texts = new SemanticaTextService(semantica, syntax, mock(ObjectProvider.class), settings);
 	}
 
 	@AfterEach
@@ -85,6 +91,38 @@ class SemanticaTextServiceTest {
 		String closing = texts.resolve(new GeneratedConversationMessages().close().description(30), DiscordLocale.ENGLISH_US);
 
 		assertEquals("This conversation will be closed in *30* seconds. Write here or press Keep open to keep it.", closing);
+	}
+
+	@Test
+	void aConfigsText_InsertsDottedValues_ChoosesByThem_AndReferencesTexts() {
+		Content title = Content.of("[{project.name}:{branch}] {commits.count, plural, one {# new commit} other {# new commits}}");
+		Map<String, Value> values = Map.of(
+				"project.name", Value.text("Yui"),
+				"branch", Value.text("dev"),
+				"commits.count", Value.number(3)
+		);
+
+		assertEquals("[Yui:dev] 3 new commits", texts.resolve(title, values));
+		assertEquals("Cancel now", texts.resolve(Content.of("{@words.cancel} now"), Map.of()));
+	}
+
+	@Test
+	void aConfigsText_EscapesItsValuesForDiscord_UnlessAskedPlain() {
+		Content author = Content.of("{sender}");
+		Map<String, Value> values = Map.of("sender", Value.text("**Bob**"));
+
+		assertEquals("\\*\\*Bob\\*\\*", texts.resolve(author, values));
+		assertEquals("**Bob**", texts.plain(author, values));
+	}
+
+	@Test
+	void aConfigsText_HasFaults_ForBrokenSyntax_AMissingText_AndAValueNothingGives() {
+		assertEquals(List.of(), texts.faults(Content.of("{sender} {sender.url}"), Set.of("sender", "sender.url")::contains));
+		List<String> labels = texts.faults(Content.of("{sender} {labels}"), Set.of("sender")::contains);
+
+		assertEquals(List.of("{labels} is a value nothing gives"), labels);
+		assertEquals(1, texts.faults(Content.of("{sender"), name -> true).size());
+		assertEquals(1, texts.faults(Content.of("{@words.nothing}"), name -> true).size());
 	}
 
 	@Test

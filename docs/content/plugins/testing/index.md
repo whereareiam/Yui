@@ -8,7 +8,7 @@ A plugin's tests take Yui's fakes with `testImplementation(testFixtures(projects
 | Fake | Stands in for |
 | --- | --- |
 | `KeyTextService` | `TextService`: every text is its key and values |
-| `PlainEmbeds` | `Embeds`: every embed starts empty |
+| `PlainEmbeds` | `Embeds`: every embed starts empty, and one asked for by name is titled with its name |
 | `RecordingReplies` | `Replies`: records each answer as `<kind> <key>` |
 | `PlainLanguagePicker` | `LanguagePicker`: offers the languages it is given, each button labelled with its locale |
 | `RecordingAuditService` | `AuditService`: records each entry as `<entry> <text>` |

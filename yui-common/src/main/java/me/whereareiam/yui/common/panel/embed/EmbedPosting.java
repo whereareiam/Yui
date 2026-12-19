@@ -2,8 +2,8 @@ package me.whereareiam.yui.common.panel.embed;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.HomeGuild;
 import net.dv8tion.jda.api.entities.Guild;

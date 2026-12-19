@@ -11,7 +11,7 @@ messages/
     commands.yml      descriptions, arguments and replies of commands
     conversations.yml the close warning and the transcript
     audit.yml         the audit trail's entries
-    embeds.yml        the author and footer of embeds
+    embeds.yml        the author and footer of Yui's own kinds of embed
     interactions.yml  what a member reads on a button meant for someone else
     languages.yml     the names of languages
     words.yml         buttons and small words: Cancel, Confirm, Back

@@ -5,9 +5,9 @@ import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
 import me.whereareiam.yui.api.exception.command.CommandException;
 import me.whereareiam.yui.api.message.CommandErrorMessages;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.GeneratedCommandErrorMessages;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import org.jetbrains.annotations.NotNull;
 
 /**

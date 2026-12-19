@@ -2,8 +2,8 @@ package me.whereareiam.yui.common.authority.layout;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.Constants;
-import me.whereareiam.yui.api.message.Embeds;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.service.AuditService;
 import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.common.message.AuditMessages;

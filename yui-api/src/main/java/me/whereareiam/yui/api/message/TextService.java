@@ -1,9 +1,15 @@
 package me.whereareiam.yui.api.message;
 
+import me.whereareiam.semantica.Content;
 import me.whereareiam.semantica.Message;
+import me.whereareiam.semantica.Value;
 import me.whereareiam.yui.api.model.Fluctlight;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Resolves messages, Yui's and its plugins', in a reader's locale: from the defaults their declarations carry and
@@ -50,4 +56,32 @@ public interface TextService {
 	 * {@code denied}
 	 */
 	boolean has(@NotNull Message message);
+
+	/**
+	 * Resolves text written in a config, in Yui's default locale: its own words, the values it inserts and the
+	 * translated texts it references ({@code {@embeds.primary.footer}}), which see its values.
+	 *
+	 * <pre>{@code
+	 * texts.resolve(Content.of("[{project}] New star added"), Map.of("project", Value.text("whereareiam/Yui")));
+	 * }</pre>
+	 *
+	 * @param content the text
+	 * @param values  the values it inserts, by name
+	 * @return the text for Discord; a value it inserts that {@code values} lacks shows its name in braces
+	 */
+	@NotNull String resolve(@NotNull Content content, @NotNull Map<String, ? extends Value> values);
+
+	/**
+	 * @return the text as {@link #resolve(Content, Map)} gives it, without markdown, for an address or a line Discord
+	 * shows as it is, such as an embed's author
+	 */
+	@NotNull String plain(@NotNull Content content, @NotNull Map<String, ? extends Value> values);
+
+	/**
+	 * @param content text written in a config
+	 * @param known   whether the code gives a value of that name
+	 * @return what is wrong with it: no message in the syntax, a reference to a text no layer holds, or a value it
+	 * inserts that {@code known} does not take; empty when nothing is
+	 */
+	@NotNull List<String> faults(@NotNull Content content, @NotNull Predicate<String> known);
 }

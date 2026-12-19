@@ -6,7 +6,9 @@ import me.whereareiam.chassis.model.ExtensionDescriptor;
 import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
+import me.whereareiam.semantica.Content;
 import me.whereareiam.semantica.Message;
+import me.whereareiam.semantica.Value;
 import me.whereareiam.yui.api.action.ActionBinding;
 import me.whereareiam.yui.api.action.ActionButton;
 import me.whereareiam.yui.api.action.ActionContext;
@@ -60,7 +62,9 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -462,6 +466,21 @@ class DefaultActionServiceTest {
 		@Override
 		public boolean has(@NotNull Message message) {
 			return written.contains(message.getKey());
+		}
+
+		@Override
+		public @NotNull String resolve(@NotNull Content content, @NotNull Map<String, ? extends Value> values) {
+			return KEYS.resolve(content, values);
+		}
+
+		@Override
+		public @NotNull String plain(@NotNull Content content, @NotNull Map<String, ? extends Value> values) {
+			return KEYS.plain(content, values);
+		}
+
+		@Override
+		public @NotNull List<String> faults(@NotNull Content content, @NotNull Predicate<String> known) {
+			return KEYS.faults(content, known);
 		}
 	}
 }
