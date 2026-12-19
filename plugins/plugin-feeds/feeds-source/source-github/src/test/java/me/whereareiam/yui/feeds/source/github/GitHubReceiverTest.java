@@ -172,6 +172,7 @@ class GitHubReceiverTest {
 				""".formatted(REPOSITORY));
 
 		assertEquals(List.of(EventKind.STAR, EventKind.WORKFLOW_FAILED), published.stream().map(FeedEvent::getKind).toList());
+		assertEquals("https://github.com/whereareiam/Yui", published.get(0).getUrl());
 		assertEquals("dev", published.get(1).getBranch());
 	}
 
