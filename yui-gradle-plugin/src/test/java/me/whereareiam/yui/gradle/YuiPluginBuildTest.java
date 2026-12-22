@@ -106,6 +106,38 @@ class YuiPluginBuildTest {
 	}
 
 	@Test
+	void aRussianTextWithoutFewAndMany_FailsVerifyTexts() throws IOException {
+		write("settings.gradle.kts", "rootProject.name = \"greeting\"");
+		write("build.gradle.kts", """
+				plugins { id("me.whereareiam.yui.plugin") }
+				version = "1.0.0"
+				yuiPlugin {
+				    id.set("greeting")
+				    main.set("org.example.Greeting")
+				}
+				dependencies { compileOnly("me.whereareiam.semantica:semantica-api:%s") }
+				""".formatted(System.getProperty("semantica.version")) + REPOSITORIES);
+		write("src/main/java/org/example/HelloMessages.java", """
+				package org.example;
+
+				import me.whereareiam.semantica.Message;
+				import me.whereareiam.semantica.declaration.Default;
+				import me.whereareiam.semantica.declaration.Messages;
+
+				@Messages("greeting.hello")
+				public interface HelloMessages {
+				    @Default("{count, plural, one {# member} other {# members}}")
+				    Message waiting(int count);
+				}
+				""");
+		write("src/main/resources/META-INF/semantica/ru/greeting/hello.yml", "waiting: \"{count, plural, one {# участник} other {# участника}}\"\n");
+
+		String output = GradleRunner.create().withProjectDir(project.toFile()).withPluginClasspath().withArguments("verifyTexts").buildAndFail().getOutput();
+
+		assertTrue(output.contains("ru greeting.hello.waiting: The plural 'count' lacks few, many"), output);
+	}
+
+	@Test
 	void aVersionThatIsNoSemanticOne_StopsTheBuild() throws IOException {
 		write("settings.gradle.kts", "rootProject.name = \"greeting\"");
 		write("build.gradle.kts", """

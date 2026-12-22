@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShippedTextsTest {
 	@TempDir
@@ -43,6 +44,46 @@ class ShippedTextsTest {
 		assertEquals(List.of(
 				"en-US greeting.commands.hello.description: is 22 characters long, at most 20 fit"
 		), mismatches());
+	}
+
+	@Test
+	void aRussianPlural_WithoutFewOrMany_IsNamed() throws IOException {
+		write("en-US/greeting/commands.json", "{\"waiting\": \"{count, plural, one {# member waits} other {# members wait}}\"}");
+		write("ru/greeting/commands.yml", "waiting: \"{count, plural, one {# участник ждёт} other {# участника ждут}}\"\n");
+		write("de/greeting/commands.yml", "waiting: \"{count, plural, one {# Mitglied wartet} other {# Mitglieder warten}}\"\n");
+
+		assertEquals(List.of(
+				"ru greeting.commands.waiting: The plural 'count' lacks few, many"
+		), mismatches());
+	}
+
+	@Test
+	void aRussianPlural_WithEveryForm_Matches() throws IOException {
+		write("en-US/greeting/commands.json", "{\"waiting\": \"{count, plural, one {# member} other {# members}}\"}");
+		write("ru/greeting/commands.yml", "waiting: \"{count, plural, one {# участник} few {# участника} many {# участников} other {# участника}}\"\n");
+
+		assertEquals(List.of(), mismatches());
+	}
+
+	@Test
+	void theValuesOfBranches_AreComparedAndQuotedOnesAreText() throws IOException {
+		write("en-US/greeting/commands.json", "{\"entry\": \"{kind, select, MEMBER {A member} other {{kind}}} by {name}\"}");
+		write("de/greeting/commands.yml", "entry: \"{kind, select, MEMBER {Mitglied {who}} other {{kind}}} von '{this}' {name}\"\n");
+
+		assertEquals(List.of(
+				"de greeting.commands.entry: inserts {who}, which its default does not"
+		), mismatches());
+	}
+
+	@Test
+	void aTextThatIsNoValidMessage_IsNamed() throws IOException {
+		write("en-US/greeting/commands.json", "{\"hello\": \"Hello {name}\"}");
+		write("de/greeting/commands.yml", "hello: \"Hallo {name\"\n");
+
+		List<String> mismatches = mismatches();
+
+		assertEquals(1, mismatches.size(), () -> "Mismatches: " + mismatches);
+		assertTrue(mismatches.getFirst().startsWith("de greeting.commands.hello: is no valid message: "), mismatches.getFirst());
 	}
 
 	private List<String> mismatches() {
