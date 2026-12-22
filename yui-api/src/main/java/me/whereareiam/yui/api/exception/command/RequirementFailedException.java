@@ -19,8 +19,8 @@ import java.util.Optional;
 
 /**
  * A command's {@code requires:} did not hold for the member who used it. The reply says why: the text of the failed
- * condition's reason ({@code commands.error.requirement.reasons.<key>}), else the command's own {@code denied}
- * text ({@code commands.<command>.denied}), else Yui's.
+ * condition's reason (see {@link #reason}), else the command's own {@code denied} text
+ * ({@code commands.<command>.denied}), else Yui's.
  */
 @Getter
 public class RequirementFailedException extends CommandException {
@@ -46,8 +46,10 @@ public class RequirementFailedException extends CommandException {
 	}
 
 	/**
-	 * The text of why a condition failed, {@code commands.error.requirement.reasons.<key>}, when the condition's owner
-	 * wrote one; a button's {@code requires:} is answered with it too.
+	 * The text of why a condition failed, when the condition's owner wrote one; a button's {@code requires:} is
+	 * answered with it too. The reason {@code NotConnected} of a plugin's condition {@code shop:linked} is the plugin's
+	 * text {@code shop.conditions.linked.not-connected}; one of Yui's own conditions is
+	 * {@code commands.error.requirement.reasons.<condition>.<reason>}.
 	 *
 	 * @param verdict a verdict that did not pass
 	 * @param texts   Yui's texts
@@ -56,10 +58,17 @@ public class RequirementFailedException extends CommandException {
 	public static @NotNull Optional<Message> reason(@NotNull Verdict verdict, @NotNull TextService texts) {
 		if (!(verdict instanceof Verdict.Failed failed) || failed.key().isEmpty()) return Optional.empty();
 
-		Message reason = new GeneratedCommandErrorMessages().requirement().reasons(failed.key().get())
-				.with(values(failed.reason().orElseThrow().values()));
+		Message reason = text(failed.key().get()).with(values(failed.reason().orElseThrow().values()));
 
 		return texts.has(reason) ? Optional.of(reason) : Optional.empty();
+	}
+
+	// A plugin's condition is named with its id, and every text of a plugin starts with that id.
+	private static Message text(String key) {
+		int plugin = key.indexOf(':');
+		if (plugin < 0) return new GeneratedCommandErrorMessages().requirement().reasons(key);
+
+		return Message.of(key.substring(0, plugin) + ".conditions." + key.substring(plugin + 1));
 	}
 
 	// The failed condition's reason when its owner wrote one, else the command's own denied text, else Yui's.
