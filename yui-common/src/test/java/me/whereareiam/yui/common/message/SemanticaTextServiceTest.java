@@ -3,8 +3,11 @@ package me.whereareiam.yui.common.message;
 import me.whereareiam.semantica.Content;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.Value;
+import me.whereareiam.semantica.catalog.Layer;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.issue.Issue;
+import me.whereareiam.semantica.source.file.ClasspathSource;
+import me.whereareiam.semantica.source.file.FileSource;
 import me.whereareiam.semantica.syntax.Syntax;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.message.DeclaredTexts;
@@ -24,6 +27,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -38,6 +42,7 @@ import static org.mockito.Mockito.when;
  * layers and Discord's rendering.
  */
 class SemanticaTextServiceTest {
+	private static final Path TRANSLATIONS = Path.of("src/main/resources/META-INF/semantica");
 	private static final Words WORDS = new GeneratedWords();
 	private static final GreetingMessages GREETING = new GeneratedGreetingMessages();
 
@@ -70,6 +75,26 @@ class SemanticaTextServiceTest {
 		List<Issue> issues = semantica.getCatalog().getIssues();
 
 		assertTrue(issues.isEmpty(), () -> "Issues: " + issues);
+	}
+
+	/**
+	 * A module's translations are resources, which a test has beside the compiled classes and not in them, so they are
+	 * read from their folder here.
+	 */
+	@Test
+	void everyShippedTranslation_IsAValidMessage() {
+		try (Semantica shipped = Semantica.builder()
+				.syntax(new MessageConfiguration().syntax())
+				.defaultLocale(MessageConfiguration.ENGLISH)
+				.layer(Layer.of(ClasspathSource.of(TextService.class, MessageConfiguration.TEXTS), Layer.DEFAULTS))
+				.layer(Layer.of(ClasspathSource.of(MessageConfiguration.class, MessageConfiguration.TEXTS), Layer.DEFAULTS))
+				.layer(Layer.of(FileSource.of(TRANSLATIONS, MessageConfiguration.TEXTS), Layer.OVERRIDES))
+				.build()) {
+			List<Issue> issues = shipped.getCatalog().getIssues();
+
+			assertTrue(shipped.getCatalog().getLocales().contains(Locale.forLanguageTag("ru")));
+			assertTrue(issues.isEmpty(), () -> "Issues: " + issues);
+		}
 	}
 
 	@Test
