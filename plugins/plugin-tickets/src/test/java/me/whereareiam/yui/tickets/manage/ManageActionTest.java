@@ -19,6 +19,7 @@ import me.whereareiam.yui.tickets.TicketsTestbed;
 import me.whereareiam.yui.tickets.api.OpenerDetail;
 import me.whereareiam.yui.tickets.entity.TicketClosure;
 import me.whereareiam.yui.tickets.entity.TicketEntity;
+import me.whereareiam.yui.tickets.manage.detail.OpenerDetails;
 import me.whereareiam.yui.tickets.ticket.TicketConversations;
 import me.whereareiam.yui.tickets.ticket.TicketRights;
 import net.dv8tion.jda.api.entities.User;
@@ -63,8 +64,8 @@ class ManageActionTest {
 				.join();
 		TicketConversations tickets = testbed.getTickets();
 		ManagedTicket managed = new ManagedTicket(testbed.getRepository(), tickets, new TicketRights(testbed.getAccess()), replies);
-		manage = new ManageAction(
-				managed, panels, testbed.getTopics(), new OpenerDetails(details, testbed.getTexts()), testbed.getTexts(), new PlainEmbeds());
+		OpenerDetails openerDetails = new OpenerDetails(details, testbed.getTexts());
+		manage = new ManageAction(managed, panels, testbed.getTopics(), openerDetails, testbed.getTexts(), new PlainEmbeds());
 
 		ticket = testbed.getRepository().save(new TicketEntity(THREAD, "socialismus", "help", Set.of(MARA), Instant.EPOCH));
 		tickets.keepAccess(ticket);

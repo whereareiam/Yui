@@ -1,4 +1,4 @@
-package me.whereareiam.yui.tickets.manage;
+package me.whereareiam.yui.tickets.manage.detail;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.message.TextService;
@@ -30,7 +30,7 @@ public class OpenerDetails {
 	 * @param reader  the helper who reads them
 	 * @return the fields, none when no plugin knows anything of the openers
 	 */
-	@NotNull List<MessageEmbed.Field> of(@NotNull Set<Long> openers, @NotNull Fluctlight reader) {
+	public @NotNull List<MessageEmbed.Field> of(@NotNull Set<Long> openers, @NotNull Fluctlight reader) {
 		return details.all().stream()
 				.map(CollectedBean::getBean)
 				.flatMap(detail -> field(detail, openers, reader).stream())

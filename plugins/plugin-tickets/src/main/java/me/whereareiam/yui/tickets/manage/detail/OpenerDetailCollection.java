@@ -1,4 +1,4 @@
-package me.whereareiam.yui.tickets.manage;
+package me.whereareiam.yui.tickets.manage.detail;
 
 import me.whereareiam.yui.api.plugin.collection.PluginCollection;
 import me.whereareiam.yui.tickets.api.OpenerDetail;
