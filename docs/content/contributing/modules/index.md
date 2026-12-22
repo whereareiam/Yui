@@ -20,6 +20,7 @@ plugins/
   plugin-onboarding/     Onboarding, with onboarding-api for other plugins
   plugin-interests/      Interests
   plugin-rooms/          Rooms
+  plugin-tickets/        Tickets, with tickets-api for other plugins
   plugin-feeds/          Feeds, with feeds-api for its sources
     feeds-source/        a plugin for each source (source-github, -forgejo, -modrinth, -rss), and source-common,
                          which each of them bundles

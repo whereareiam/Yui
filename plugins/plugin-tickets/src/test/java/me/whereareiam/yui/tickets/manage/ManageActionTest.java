@@ -1,5 +1,7 @@
 package me.whereareiam.yui.tickets.manage;
 
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.action.ActionButton;
 import me.whereareiam.yui.api.action.ActionContext;
 import me.whereareiam.yui.api.action.ActionControl;
@@ -10,8 +12,11 @@ import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.message.RecordingReplies;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.panel.InMemoryPanelService;
+import me.whereareiam.yui.api.panel.PanelDrawing;
+import me.whereareiam.yui.api.plugin.collection.PluginCollection;
 import me.whereareiam.yui.api.type.authority.AccessLevel;
 import me.whereareiam.yui.tickets.TicketsTestbed;
+import me.whereareiam.yui.tickets.api.OpenerDetail;
 import me.whereareiam.yui.tickets.entity.TicketClosure;
 import me.whereareiam.yui.tickets.entity.TicketEntity;
 import me.whereareiam.yui.tickets.ticket.TicketConversations;
@@ -19,12 +24,14 @@ import me.whereareiam.yui.tickets.ticket.TicketRights;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,7 +40,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Manage shows each member only what they may do: a helper the actions of an unclaimed ticket, an opener closing, a
- * reader joining, and under a closed ticket Reopen for its opener.
+ * reader joining, and under a closed ticket Reopen for its opener. What other plugins know of the openers is shown to
+ * helpers alone.
  */
 class ManageActionTest {
 	private static final long THREAD = TicketsTestbed.THREAD;
@@ -44,6 +52,7 @@ class ManageActionTest {
 
 	private final TicketsTestbed testbed = new TicketsTestbed();
 	private final RecordingReplies replies = new RecordingReplies();
+	private final PluginCollection<OpenerDetail> details = new PluginCollection<>(OpenerDetail.class);
 	private TicketEntity ticket;
 	private ManageAction manage;
 
@@ -54,7 +63,8 @@ class ManageActionTest {
 				.join();
 		TicketConversations tickets = testbed.getTickets();
 		ManagedTicket managed = new ManagedTicket(testbed.getRepository(), tickets, new TicketRights(testbed.getAccess()), replies);
-		manage = new ManageAction(managed, panels, testbed.getTopics(), testbed.getTexts(), new PlainEmbeds());
+		manage = new ManageAction(
+				managed, panels, testbed.getTopics(), new OpenerDetails(details, testbed.getTexts()), testbed.getTexts(), new PlainEmbeds());
 
 		ticket = testbed.getRepository().save(new TicketEntity(THREAD, "socialismus", "help", Set.of(MARA), Instant.EPOCH));
 		tickets.keepAccess(ticket);
@@ -88,6 +98,25 @@ class ManageActionTest {
 		assertEquals(List.of("reopen"), shownTo(MARA));
 	}
 
+	@Test
+	void whatPluginsKnowOfTheOpeners_IsShownToHelpersAlone() {
+		details.register("accounts", List.of(new Known("accounts.name", Map.of(MARA, "mara_plays"))));
+		details.register("orders", List.of(new Known("orders.name", Map.of(INNA, "3"))));
+
+		assertEquals(List.of("accounts.name: <@" + MARA + "> mara_plays"), detailsShownTo(INNA));
+		assertEquals(List.of(), detailsShownTo(MARA));
+		assertEquals(List.of(), detailsShownTo(READER));
+	}
+
+	private List<String> detailsShownTo(long member) {
+		manage.manage(context(member));
+
+		return ((PanelDrawing) testbed.getPanels().getReplies().getLast().getContent()).draw().stream()
+				.flatMap(embed -> embed.getFields().stream())
+				.map(field -> field.getName() + ": " + field.getValue())
+				.toList();
+	}
+
 	private List<String> shownTo(long member) {
 		manage.manage(context(member));
 
@@ -111,5 +140,24 @@ class ManageActionTest {
 		};
 
 		return action.substring(action.indexOf(':') + 1);
+	}
+
+	/**
+	 * A plugin's detail, known of some members.
+	 */
+	@RequiredArgsConstructor
+	private static final class Known implements OpenerDetail {
+		private final String name;
+		private final Map<Long, String> values;
+
+		@Override
+		public @NotNull Message name() {
+			return Message.of(name);
+		}
+
+		@Override
+		public @NotNull Optional<String> value(long opener, @NotNull Fluctlight reader) {
+			return Optional.ofNullable(values.get(opener));
+		}
 	}
 }

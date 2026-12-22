@@ -7,6 +7,8 @@ plugins {
 description = "Tickets for Yui: members open a private thread with a topic's helpers, who answer, claim, move and close it."
 
 dependencies {
+    bundled(projects.plugins.pluginTickets.ticketsApi)
+
     compileOnly(projects.plugins.pluginAssistant.assistantApi)
 
     testImplementation(projects.yuiCommon)
@@ -18,6 +20,7 @@ dependencies {
 yuiPlugin {
     id.set("tickets")
     main.set("me.whereareiam.yui.tickets.Tickets")
+    exports.add("me.whereareiam.yui.tickets.api")
     optionalDependencies.add("assistant")
     updates.set("GITHUB:whereareiam/Yui")
 }

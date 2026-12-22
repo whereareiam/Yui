@@ -20,6 +20,7 @@ import me.whereareiam.yui.tickets.message.TicketMessages;
 import me.whereareiam.yui.tickets.model.Topics;
 import me.whereareiam.yui.tickets.ticket.TicketRights;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
+import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
@@ -32,7 +33,8 @@ import java.util.function.Predicate;
 
 /**
  * The action {@code tickets:manage}, under every ticket's panel: a panel only the presser sees, with the controls of
- * what they may do in the ticket now; of a closed ticket, Reopen for those who may open it again.
+ * what they may do in the ticket now, and for its helpers what other plugins know of its openers; of a closed ticket,
+ * Reopen for those who may open it again.
  */
 @Component
 @RequiredArgsConstructor
@@ -43,6 +45,7 @@ public class ManageAction {
 	private final @NotNull ManagedTicket managed;
 	private final @NotNull PanelService panels;
 	private final @NotNull ObjectProvider<Topics> topics;
+	private final @NotNull OpenerDetails details;
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
 
@@ -59,7 +62,7 @@ public class ManageAction {
 			panels.reply(context.getInteraction(), context.getMember(), Panel.builder()
 					.id("manage-" + ticket.getTicket().getChannelId())
 					.channel(ticket.getTicket().getChannelId())
-					.content((PanelDrawing) () -> List.of(header(ticket.getTicket().getNumber(), description, context.getMember())))
+					.content((PanelDrawing) () -> List.of(header(ticket, description, context.getMember())))
 					.controls(controls)
 					.build());
 		}));
@@ -95,11 +98,13 @@ public class ManageAction {
 		return Optional.of(ActionMenu.builder().action(action("move")).input("topic").options(options).build());
 	}
 
-	private MessageEmbed header(long number, Message description, Fluctlight reader) {
-		return embeds.primary()
-				.setTitle(texts.resolve(MESSAGES.title(number), reader))
-				.setDescription(texts.resolve(description, reader))
-				.build();
+	private MessageEmbed header(ManagedTicket.Found ticket, Message description, Fluctlight reader) {
+		EmbedBuilder header = embeds.primary()
+				.setTitle(texts.resolve(MESSAGES.title(ticket.getTicket().getNumber()), reader))
+				.setDescription(texts.resolve(description, reader));
+		if (ticket.getStanding().helps()) details.of(ticket.getTicket().getOpeners(), reader).forEach(header::addField);
+
+		return header.build();
 	}
 
 	/**
