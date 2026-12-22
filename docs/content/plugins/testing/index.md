@@ -3,7 +3,15 @@ title: Testing
 description: Run a plugin's own classes in tests on Yui's fakes, its repositories in memory, and check its migrations.
 ---
 
-A plugin's tests take Yui's fakes with `testImplementation(testFixtures(projects.yuiApi))` in Yui's repository. They stand in for Yui, so a test runs the plugin's own classes on them instead of standing in for its classes:
+A plugin's tests take Yui's fakes, which are published with its API. They stand in for Yui, so a test runs the plugin's own classes on them instead of standing in for its classes:
+
+```kotlin
+dependencies {
+    testImplementation(testFixtures("me.whereareiam.yui:api:<yui version>"))
+}
+```
+
+In Yui's own repository that is `testImplementation(testFixtures(projects.yuiApi))`. Assistant's `assistant-api` has fixtures of its own: `MappedToolArguments`, the arguments a model calls a tool with.
 
 | Fake | Stands in for |
 | --- | --- |

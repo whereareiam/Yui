@@ -19,6 +19,19 @@ configurations.named("attacheApi") {
     extendsFrom(providedApi.get())
 }
 
+// Yui provides these libraries where a plugin runs. In a plugin's tests nobody does, so the fakes bring them.
+configurations.named("testFixturesRuntimeOnly") {
+    extendsFrom(providedApi.get())
+}
+
+// Gradle names the fixtures after the project; a plugin outside this repository asks for them by the name the API is
+// published under: testFixtures("me.whereareiam.yui:api:<version>").
+listOf("testFixturesApiElements", "testFixturesRuntimeElements").forEach { elements ->
+    configurations.named(elements) {
+        outgoing.capability("$group:api-test-fixtures:$version")
+    }
+}
+
 dependencies {
     api(libs.annotations)
     api(libs.attache.common)
@@ -55,11 +68,6 @@ buildConfig {
         buildConfigField("String", fieldName, "\"$version\"")
     }
 }
-
-// The test fixtures are fakes of the API for the tests of Yui and its own plugins, not a part of what is published.
-val javaComponent = components["java"] as AdhocComponentWithVariants
-javaComponent.withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
-javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 
 toolkitPublish {
     artifactId.set("api")
