@@ -31,7 +31,8 @@ class ShippedTextsTest {
 
 		assertEquals(List.of(
 				"de greeting.commands.hello.bye: missing",
-				"de greeting.commands.hello.reply: inserts {name}, which its default does not",
+				"de greeting.commands.hello.reply: Never shows {mention}, which the default locale always shows",
+				"de greeting.commands.hello.reply: Uses {name}, which the default locale does not",
 				"de greeting.commands.hello.wave: no such text is declared"
 		), mismatches());
 	}
@@ -71,8 +72,16 @@ class ShippedTextsTest {
 		write("de/greeting/commands.yml", "entry: \"{kind, select, MEMBER {Mitglied {who}} other {{kind}}} von '{this}' {name}\"\n");
 
 		assertEquals(List.of(
-				"de greeting.commands.entry: inserts {who}, which its default does not"
+				"de greeting.commands.entry: Uses {who}, which the default locale does not"
 		), mismatches());
+	}
+
+	@Test
+	void aValueTheDefaultShowsInOneBranchOnly_MayBeLeftOut() throws IOException {
+		write("en-US/greeting/commands.json", "{\"entry\": \"{name}{kind, select, MEMBER { by {who}} other {}}\"}");
+		write("de/greeting/commands.yml", "entry: \"{name}{kind, select, MEMBER { (Mitglied)} other {}}\"\n");
+
+		assertEquals(List.of(), mismatches());
 	}
 
 	@Test
