@@ -7,6 +7,10 @@ welcome:
     - "Willkommen {mention}! Bevor du chatten kannst, wähle die Sprache, die du am besten sprichst."
     - ""
     - "Klicke unten auf deine Sprache und fahre dann fort."
+  known:
+    - "Willkommen {mention}! Wir kennen uns schon, also spreche ich {language} mit dir."
+    - ""
+    - "Fahre fort oder wähle unten eine andere Sprache, wenn dir die lieber ist."
 languages:
   title: "Weitere Sprachen"
   description:

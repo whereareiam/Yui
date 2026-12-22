@@ -3,9 +3,9 @@ package me.whereareiam.yui.common.update;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.LifecycleTask;
-import me.whereareiam.yui.api.Registry;
-import me.whereareiam.yui.common.update.GitHubProvider;
+import me.whereareiam.yui.installation.api.Installation;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -13,10 +13,12 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Initialization task for the update system.
- * Registers the built-in GitHub provider and prepares the update checks.
+ * Registers the built-in GitHub provider and prepares the update checks. The host's own server alone checks: its
+ * plugins' jars are every server's, and its staff are who can install an update.
  */
 @Slf4j
 @Component
+@Profile(Installation.HOST)
 @RequiredArgsConstructor
 public class InitializeUpdateSystemTask implements LifecycleTask {
 	private final @NotNull UpdateProviderRegistry providerRegistry;

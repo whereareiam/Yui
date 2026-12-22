@@ -3,7 +3,7 @@
 <table style="border: none; width: 80%">
   <tr style="border: none;">
     <td style="border: none;text-align: center;">
-      Hi, I'm YUI. I look after one Discord server: I know its members and the languages they speak, talk with them in
+      Hi, I'm YUI. I look after your Discord server, or several of them: I know its members and the languages they speak, talk with them in
       private when there is something to settle, keep an audit trail of what happens, give roles that follow facts and
       keep messages such as the rules in their channels. Plugins teach me the rest.
     </td>
@@ -27,6 +27,8 @@ locale: "en-US"
 ```bash
 DISCORD_TOKEN=... java -jar Yui.jar
 ```
+
+One Yui serves every server it is invited to, or only those you list; each has its own files, plugins and data.
 
 Yui keeps its data in an H2 database in that folder unless `persistence.yml` names PostgreSQL or MariaDB. Its own
 plugins, Onboarding, Interests and Rooms, are jars for its `plugins/` folder.

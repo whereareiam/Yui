@@ -6,7 +6,7 @@ import me.whereareiam.yui.api.dialog.DialogField;
 import me.whereareiam.yui.api.dialog.DialogPage;
 import me.whereareiam.yui.common.dialog.session.DialogSessions;
 import me.whereareiam.yui.common.dialog.session.RunningDialog;
-import net.dv8tion.jda.api.JDA;
+import me.whereareiam.yui.common.server.ServerEvents;
 import net.dv8tion.jda.api.components.label.Label;
 import net.dv8tion.jda.api.components.textinput.TextInput;
 import net.dv8tion.jda.api.components.textinput.TextInputStyle;
@@ -34,14 +34,14 @@ public class DialogForms implements InitializingBean {
 	private static final String FORM = "dialog.form:";
 	private static final String TITLE = "…";
 
-	private final @NotNull JDA jda;
+	private final @NotNull ServerEvents events;
 	private final @NotNull DialogSessions sessions;
 	private final @NotNull DialogView view;
 	private final @NotNull DialogAnswers answers;
 
 	@Override
 	public void afterPropertiesSet() {
-		jda.addEventListener(new ListenerAdapter() {
+		events.attach(new ListenerAdapter() {
 			@Override
 			public void onModalInteraction(@NotNull ModalInteractionEvent event) {
 				if (event.getModalId().startsWith(FORM)) answered(event);

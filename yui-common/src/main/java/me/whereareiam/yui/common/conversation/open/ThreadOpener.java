@@ -7,10 +7,10 @@ import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.venue.ConversationVenue;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
@@ -33,7 +33,7 @@ import java.util.concurrent.CompletableFuture;
 @Component
 @RequiredArgsConstructor
 public class ThreadOpener implements ConversationOpener {
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 	private final @NotNull ObjectProvider<Conversations> config;
 	private final @NotNull Atlas atlas;
 
@@ -49,7 +49,7 @@ public class ThreadOpener implements ConversationOpener {
 			@NotNull ConversationSetup setup
 	) {
 		ChannelRef parentRef = setup.getPlacement().getThread().getParent();
-		TextChannel parent = parentRef == null ? null : jda.getTextChannelById(atlas.id(parentRef));
+		TextChannel parent = parentRef == null ? null : home.channel(TextChannel.class, atlas.id(parentRef));
 		if (parent == null)
 			return CompletableFuture.failedFuture(new IllegalStateException("No text channel " + parentRef + " to make threads under"));
 
@@ -70,7 +70,7 @@ public class ThreadOpener implements ConversationOpener {
 			@NotNull ConversationPersistence.Stored stored,
 			@NotNull ConversationSetup setup
 	) {
-		ThreadChannel channel = jda.getThreadChannelById(stored.getChannel());
+		ThreadChannel channel = home.channel(ThreadChannel.class, stored.getChannel());
 		if (channel == null || channel.isLocked())
 			return CompletableFuture.failedFuture(new IllegalStateException("The thread " + stored.getChannel() + " is gone or closed"));
 

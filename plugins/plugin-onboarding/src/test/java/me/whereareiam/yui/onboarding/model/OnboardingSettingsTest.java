@@ -2,6 +2,7 @@ package me.whereareiam.yui.onboarding.model;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
@@ -45,7 +46,7 @@ class OnboardingSettingsTest {
 				verified-role: "123456789012345678"
 				""");
 
-		OnboardingSettings settings = reader.read(folder.resolve("settings"), new OnboardingSettings());
+		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), new OnboardingSettings());
 
 		assertFalse(settings.getTriggers().isMemberJoin());
 		assertFalse(settings.getTriggers().isMemberCleared());
@@ -60,12 +61,14 @@ class OnboardingSettingsTest {
 	void askOnce_IsWrittenWithAHyphen() throws IOException {
 		Files.writeString(folder.resolve("settings.yml"), "earlier-members: ask-once\n");
 
-		assertEquals(EarlierMembers.ASK_ONCE, reader.read(folder.resolve("settings"), new OnboardingSettings()).getEarlierMembers());
+		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), new OnboardingSettings());
+
+		assertEquals(EarlierMembers.ASK_ONCE, settings.getEarlierMembers());
 	}
 
 	@Test
 	void withoutAFile_EarlierMembersAreAskedOnceRemindedAfterHalfADayAndKickedAfterADay() {
-		OnboardingSettings settings = reader.read(folder.resolve("settings"), new OnboardingSettings());
+		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), new OnboardingSettings());
 
 		assertTrue(settings.getTriggers().isMemberJoin());
 		assertEquals(EarlierMembers.ASK_ONCE, settings.getEarlierMembers());

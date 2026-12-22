@@ -6,6 +6,7 @@ import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.common.action.ActionScanner;
 import me.whereareiam.yui.common.plugin.OwnBeans;
 import me.whereareiam.yui.common.scanner.ComponentListenerScanner;
+import me.whereareiam.yui.common.server.ServerEvents;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.jetbrains.annotations.NotNull;
@@ -23,7 +24,7 @@ import java.util.List;
 @Order(3)
 @RequiredArgsConstructor
 class ListenersPart implements PluginPart {
-	private final @NotNull JDA jda;
+	private final @NotNull ServerEvents events;
 	private final @NotNull ComponentListenerScanner components;
 	private final @NotNull InteractionService interactions;
 	private final @NotNull ActionScanner actions;
@@ -31,13 +32,13 @@ class ListenersPart implements PluginPart {
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {
 		List<ListenerAdapter> adapters = OwnBeans.of(plugin, ListenerAdapter.class);
-		adapters.forEach(jda::addEventListener);
+		adapters.forEach(events::attach);
 		components.scan(plugin);
 		actions.scan(plugin);
 
 		return () -> {
 			actions.forget(extension.descriptor().getId());
-			adapters.forEach(jda::removeEventListener);
+			adapters.forEach(events::detach);
 			interactions.unregister(extension.descriptor().getId());
 		};
 	}

@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.config.provider.command;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.command.CommandDefaults;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.type.CommandCategory;
 import me.whereareiam.yui.api.type.ConfigurationType;
@@ -63,7 +64,7 @@ class CommandFileTest {
 	}
 
 	private CommandFile file(List<CommandDefaults> defaults) {
-		return new CommandFile("greeting", Source.EXTERNAL, folder.resolve("commands"), defaults, reader);
+		return new CommandFile("greeting", Source.EXTERNAL, ConfigPath.of(folder).resolve("commands"), defaults, reader);
 	}
 
 	private static CommandDefaults defaults(String... ids) {

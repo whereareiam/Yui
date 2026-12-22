@@ -3,7 +3,7 @@ title: Getting started
 description: Start Yui for your Discord server with the database it brings along.
 ---
 
-Yui is a Discord bot for one server. It knows its members and the languages they speak, opens private conversations with them, keeps an audit trail of what happens, gives roles that follow facts about members, such as a language they speak or a product they use, keeps the channels you declare open to exactly the members who should see them, and keeps panels, messages such as the rules, in their channels. Plugins add the rest: Yui's own **Onboarding** greets new members, **Interests** asks them what they are here for, **Rooms** gives members voice channels of their own.
+Yui is a Discord bot for your server, and for [several](./servers/index.md) if you like. It knows its members and the languages they speak, opens private conversations with them, keeps an audit trail of what happens, gives roles that follow facts about members, such as a language they speak or a product they use, keeps the channels you declare open to exactly the members who should see them, and keeps panels, messages such as the rules, in their channels. Plugins add the rest: Yui's own **Onboarding** greets new members, **Interests** asks them what they are here for, **Rooms** gives members voice channels of their own.
 
 ## What you need
 
@@ -44,6 +44,7 @@ It downloads Yui's libraries into `.libraries/` and those of every plugin in `pl
 ## Next
 
 - [Configuration](./configuration/index.md): every file, and what a missing one means.
+- [Several servers](./servers/index.md): one Yui for more than one Discord server, and who may invite it.
 - [Permissions](./permissions/index.md): who may use which command.
 - [Channels](./channels/index.md): the channels Yui makes and who may see each.
 - [Panels](./panels/index.md): messages Yui keeps in channels, such as the rules, and `/embed`.
@@ -55,4 +56,5 @@ It downloads Yui's libraries into `.libraries/` and those of every plugin in `pl
 | --- | --- |
 | `Disallowed intents` in the log | Switch on **Server Members** and **Message Content** for the bot in the Developer Portal, or remove them from `intents:`. |
 | The bot is online but answers nothing | `guild` is the id of the server the bot is in, and the bot was invited with the `applications.commands` scope. |
+| `Yui serves no server` in the log | The bot is not in the server `guild` names, or no server could start; the lines above it say why. |
 | `Not a version` for a plugin | The plugin was built without a version; rebuild it with Yui's Gradle plugin (see [Writing plugins](./plugins/index.md)). |

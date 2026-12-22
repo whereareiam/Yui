@@ -5,16 +5,15 @@ import me.whereareiam.configura.type.Format;
 import me.whereareiam.semantica.catalog.Layer;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.source.file.ClasspathSource;
-import me.whereareiam.semantica.source.file.FileSource;
 import me.whereareiam.semantica.syntax.Syntax;
 import me.whereareiam.semantica.syntax.icu.IcuSyntax;
+import me.whereareiam.yui.api.Constants;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.TextService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
@@ -50,13 +49,15 @@ public class MessageConfiguration {
 	}
 
 	@Bean(destroyMethod = "close")
-	public Semantica semantica(List<DeclaredTexts> declared, Syntax syntax, @Qualifier("messagesPath") Path messages) {
+	public Semantica semantica(List<DeclaredTexts> declared, Syntax syntax, ConfigPath files) {
 		Semantica.Builder semantica = Semantica.builder()
 				.syntax(syntax)
 				.defaultLocale(ENGLISH);
 		for (DeclaredTexts module : declared)
 			semantica.layer(Layer.of(ClasspathSource.of(module.getAnchor(), TEXTS), Layer.DEFAULTS));
 
-		return semantica.layer(Layer.of(FileSource.of(messages, TEXTS), Layer.OVERRIDES)).build();
+		TextFiles.layers(files.resolve(Constants.Structure.messagesDir)).forEach(semantica::layer);
+
+		return semantica.build();
 	}
 }

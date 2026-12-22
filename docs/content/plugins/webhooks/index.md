@@ -3,7 +3,7 @@ title: Webhooks
 description: Receive the webhooks an outside service sends, at a path of your plugin's.
 ---
 
-A service such as GitHub tells Yui what happened by sending a webhook, a `POST` with a body. Declare a `WebhookReceiver` bean and Yui serves it while your plugin runs, at `/webhooks/<plugin id>`, once the server owner gave Yui a `web.port` in `settings.yml` (see [Configuration](../../running/configuration/index.md#settingsyml)).
+A service such as GitHub tells Yui what happened by sending a webhook, a `POST` with a body. Declare a `WebhookReceiver` bean and Yui serves it while your plugin runs, at `/webhooks/<server>/<plugin id>`, once the server owner gave Yui a `web.port` in `settings.yml` (see [Configuration](../../running/configuration/index.md#settingsyml)).
 
 ```java
 @Component
@@ -27,6 +27,8 @@ public class GitHubReceiver implements WebhookReceiver {
 - `header(name)` finds a header in any case. The body is at most 25 MiB; a larger one is refused before your receiver sees it.
 - Check a signature in constant time, `MessageDigest.isEqual`, so its time tells nothing of the secret, and refuse every request while your plugin has no secret.
 
-A plugin with several receivers gives each but one a `path()`, lower-case letters, digits and `-`, served at `/webhooks/<plugin id>/<path>`. Two receivers at one path, or a path of other characters, stop your plugin from starting. Only `POST` reaches a receiver; Yui answers other methods and unknown paths itself.
+`<server>` is the name the server has in `settings.yml`, or its id. Each server that has your plugin on receives at its own address, so your receiver hears only its own server's webhooks.
+
+A plugin with several receivers gives each but one a `path()`, lower-case letters, digits and `-`, served at `/webhooks/<server>/<plugin id>/<path>`. Two receivers at one path, or a path of other characters, stop your plugin from starting. Only `POST` reaches a receiver; Yui answers other methods and unknown paths itself.
 
 Test a receiver by calling `receive` with a `new WebhookRequest(headers, body)`.

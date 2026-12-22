@@ -31,6 +31,8 @@ dependencyResolutionManagement {
 
 include(":yui-api")
 include(":yui-common")
+include(":yui-installation")
+include(":yui-installation:installation-api")
 include(":yui-adapter-command")
 include(":yui-adapter-database")
 include(":yui-adapter-plugin")

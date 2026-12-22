@@ -18,7 +18,7 @@ plugins/
 plugins.yml           which plugins are switched off
 ```
 
-`/yui plugin` lists them with their state: `enabled`, `disabled`, `waiting` for a plugin they need, or `failed` with the reason. `/yui plugin disable <id>` and `enable <id>` switch one off and on and remember it in `plugins.yml`; `reload <id>` stops and starts it again with its files read anew; `rescan` loads jars added since. A plugin's commands, texts, audiences and roles come and go with it.
+`/yui plugin` lists them with their state: `enabled`, `disabled`, `waiting` for a plugin they need, or `failed` with the reason. `/yui plugin disable <id>` and `enable <id>` switch one off and on and remember it in `plugins.yml`; `reload <id>` stops and starts it again with its files read anew; `rescan` loads jars added since. A plugin's commands, texts, audiences and roles come and go with it. With [several servers](../servers/index.md), each switches plugins for itself.
 
 A plugin cannot reach Yui's own code or another plugin's, only Yui's API and what a plugin it needs exports. Its libraries are downloaded into `libraries/` the first time it starts.
 

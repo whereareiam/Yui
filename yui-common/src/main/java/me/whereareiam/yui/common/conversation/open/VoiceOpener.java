@@ -3,11 +3,11 @@ package me.whereareiam.yui.common.conversation.open;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.persistence.core.ConversationPersistence;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.venue.ConversationVenue;
 import me.whereareiam.yui.common.conversation.venue.VenueChannels;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.channel.concrete.Category;
 import net.dv8tion.jda.api.entities.channel.concrete.VoiceChannel;
@@ -29,7 +29,7 @@ import java.util.concurrent.CompletableFuture;
 @Component
 @RequiredArgsConstructor
 public class VoiceOpener implements ConversationOpener {
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 	private final @NotNull VenueChannels channels;
 
 	@Override
@@ -63,7 +63,7 @@ public class VoiceOpener implements ConversationOpener {
 			@NotNull ConversationPersistence.Stored stored,
 			@NotNull ConversationSetup setup
 	) {
-		VoiceChannel channel = jda.getVoiceChannelById(stored.getChannel());
+		VoiceChannel channel = home.channel(VoiceChannel.class, stored.getChannel());
 		if (channel == null)
 			return CompletableFuture.failedFuture(new IllegalStateException("The voice channel " + stored.getChannel() + " is gone"));
 

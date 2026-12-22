@@ -23,7 +23,7 @@ public final class NamePattern {
 	 * @param text the name as the file writes it
 	 * @return the pattern
 	 */
-	@JsonCreator
+	@JsonCreator(mode = JsonCreator.Mode.DELEGATING)
 	public static @NotNull NamePattern of(@NotNull String text) {
 		List<String> quoted = Arrays.stream(text.split("\\*", -1)).map(Pattern::quote).toList();
 

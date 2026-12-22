@@ -27,7 +27,7 @@ public final class EventFilter {
 	 * @return the filter
 	 * @throws IllegalArgumentException when it names no kind, or an action its kind does not have
 	 */
-	@JsonCreator
+	@JsonCreator(mode = JsonCreator.Mode.DELEGATING)
 	public static @NotNull EventFilter of(@NotNull String text) {
 		int dot = text.indexOf('.');
 		String kindKey = dot < 0 ? text : text.substring(0, dot);

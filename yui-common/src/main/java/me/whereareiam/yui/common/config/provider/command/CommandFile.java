@@ -3,13 +3,13 @@ package me.whereareiam.yui.common.config.provider.command;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.command.CommandDefaults;
 import me.whereareiam.yui.api.command.DefinitionProvider;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.config.ConfigReader;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.model.config.Commands;
 import me.whereareiam.yui.api.type.Source;
 import org.jetbrains.annotations.NotNull;
 
-import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +22,7 @@ import java.util.Map;
 public class CommandFile implements DefinitionProvider, Reloadable {
 	private final @NotNull String id;
 	private final @NotNull Source source;
-	private final @NotNull Path file;
+	private final @NotNull ConfigPath file;
 	private final @NotNull List<CommandDefaults> defaults;
 	private final @NotNull ConfigReader reader;
 	private volatile Map<String, CommandDefinition> definitions;
@@ -37,7 +37,7 @@ public class CommandFile implements DefinitionProvider, Reloadable {
 	public CommandFile(
 			@NotNull String id,
 			@NotNull Source source,
-			@NotNull Path file,
+			@NotNull ConfigPath file,
 			@NotNull Collection<CommandDefaults> defaults,
 			@NotNull ConfigReader reader
 	) {

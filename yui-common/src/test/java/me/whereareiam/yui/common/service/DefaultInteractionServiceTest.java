@@ -4,11 +4,11 @@ import me.whereareiam.yui.api.message.RecordingReplies;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.model.PayloadButton;
+import me.whereareiam.yui.common.server.ServerEvents;
 import me.whereareiam.yui.common.service.interaction.ComponentAccess;
 import me.whereareiam.yui.common.service.interaction.ComponentBindings;
 import me.whereareiam.yui.common.service.interaction.ComponentCreation;
 import me.whereareiam.yui.common.service.interaction.InteractionHandlers;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.events.interaction.component.GenericComponentInteractionCreateEvent;
@@ -30,7 +30,7 @@ class DefaultInteractionServiceTest {
 	private static final Key<String> TEST_KEY = Key.of("test.attribute", String.class);
 
 	@Mock
-	private JDA jda;
+	private ServerEvents events;
 
 	private DefaultInteractionService interactions;
 
@@ -38,7 +38,7 @@ class DefaultInteractionServiceTest {
 	void setUp() {
 		ComponentBindings bindings = new ComponentBindings();
 		InteractionHandlers handlers = new InteractionHandlers(new ComponentAccess(bindings, new RecordingReplies()));
-		interactions = new DefaultInteractionService(jda, handlers, bindings, new ComponentCreation(bindings));
+		interactions = new DefaultInteractionService(events, handlers, bindings, new ComponentCreation(bindings));
 	}
 
 	@Test

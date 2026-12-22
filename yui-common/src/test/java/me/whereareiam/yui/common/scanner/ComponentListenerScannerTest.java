@@ -1,24 +1,30 @@
 package me.whereareiam.yui.common.scanner;
 
 import me.whereareiam.yui.api.annotation.ComponentListener;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.message.RecordingReplies;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
+import me.whereareiam.yui.common.server.ServerEvents;
 import me.whereareiam.yui.common.service.DefaultInteractionService;
 import me.whereareiam.yui.common.service.interaction.ComponentAccess;
 import me.whereareiam.yui.common.service.interaction.ComponentBindings;
 import me.whereareiam.yui.common.service.interaction.ComponentCreation;
 import me.whereareiam.yui.common.service.interaction.InteractionHandlers;
+import me.whereareiam.yui.installation.api.DirectMessages;
+import me.whereareiam.yui.installation.api.model.Server;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
+import net.dv8tion.jda.api.hooks.EventListener;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.context.support.GenericApplicationContext;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,8 +37,14 @@ import static org.mockito.Mockito.when;
 
 class ComponentListenerScannerTest {
 	private static final long MEMBER = 42L;
+	private static final Server SERVER = Server.builder().id(1).name("test").files(ConfigPath.of(Path.of("."))).data(Path.of(".")).build();
 
-	private final JDA jda = mock(JDA.class);
+	private final ServerEvents events = new ServerEvents(mock(JDA.class), SERVER, new NoDirectMessages()) {
+		@Override
+		public void attach(@NotNull EventListener listener) {
+			dispatcher = (ListenerAdapter) listener;
+		}
+	};
 	private final User user = mock(User.class);
 	private ListenerAdapter dispatcher;
 	private ComponentListenerScanner scanner;
@@ -41,12 +53,8 @@ class ComponentListenerScannerTest {
 	void setUp() {
 		ComponentBindings bindings = new ComponentBindings();
 		InteractionHandlers handlers = new InteractionHandlers(new ComponentAccess(bindings, new RecordingReplies()));
-		DefaultInteractionService interactions = new DefaultInteractionService(jda, handlers, bindings, new ComponentCreation(bindings));
+		DefaultInteractionService interactions = new DefaultInteractionService(events, handlers, bindings, new ComponentCreation(bindings));
 		interactions.afterPropertiesSet();
-
-		ArgumentCaptor<ListenerAdapter> listener = ArgumentCaptor.forClass(ListenerAdapter.class);
-		verify(jda).addEventListener(listener.capture());
-		dispatcher = listener.getValue();
 
 		when(user.getIdLong()).thenReturn(MEMBER);
 		Fluctlight fluctlight = Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build();
@@ -129,6 +137,17 @@ class ComponentListenerScannerTest {
 		@ComponentListener("test:hidden")
 		void onHidden(ButtonInteractionEvent event) {
 			// never registered
+		}
+	}
+
+	private static final class NoDirectMessages implements DirectMessages {
+		@Override
+		public void give(long channel, @NotNull Server server) {
+		}
+
+		@Override
+		public boolean belongs(long channel, @NotNull Server server) {
+			return false;
 		}
 	}
 }

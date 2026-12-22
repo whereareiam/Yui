@@ -5,7 +5,7 @@ import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.persistence.core.AuthorityPersistence;
 import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.type.authority.DeclaredChannelType;

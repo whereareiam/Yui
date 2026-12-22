@@ -14,7 +14,33 @@ public interface StatusMessages {
 	@Default("/yui status")
 	@NotNull Message example();
 
+	@NotNull Variables variables();
+
 	@NotNull Overview overview();
+
+	@NotNull Origins origins();
+
+	interface Variables {
+		@Default("A configuration file, such as settings, to see which file each of its settings comes from")
+		@NotNull Message file();
+	}
+
+	/**
+	 * Which file each setting of one configuration file comes from.
+	 */
+	interface Origins {
+		@Default("Where the settings of {file} come from")
+		@NotNull Message title(@NotNull String file);
+
+		@Default("No file names a setting of it, so every one takes its default.")
+		@NotNull Message empty();
+
+		@Default("Name a file as its path in the configuration folder, without its extension, such as settings or plugins/feeds/feeds.")
+		@NotNull Message invalid();
+
+		@Default("`{setting}` · {file}")
+		@NotNull Message line(@NotNull String setting, @NotNull String file);
+	}
 
 	interface Overview {
 		@Default("Yui Status")

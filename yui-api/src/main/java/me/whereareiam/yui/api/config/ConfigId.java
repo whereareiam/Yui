@@ -38,7 +38,7 @@ public final class ConfigId implements Comparable<ConfigId> {
 	 * @return the id
 	 * @throws IllegalArgumentException when the value is not of the allowed letters
 	 */
-	@JsonCreator
+	@JsonCreator(mode = JsonCreator.Mode.DELEGATING)
 	public static @NotNull ConfigId of(@NotNull String value) {
 		if (!isValid(value)) throw new IllegalArgumentException("'" + value + "' is no id: " + RULE);
 

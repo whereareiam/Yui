@@ -17,22 +17,25 @@ import me.whereareiam.yui.api.plugin.PluginManager;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.api.type.update.UpdateTarget;
 import me.whereareiam.yui.api.update.UpdateService;
+import me.whereareiam.yui.installation.api.Installation;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.selections.SelectOption;
 import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.List;
 
 /**
- * Command for manually checking updates for the core framework and plugins.
+ * Command for manually checking updates for the core framework and plugins, in the host's own server.
  */
 @Slf4j
 @Component
+@Profile(Installation.HOST)
 @RequiredArgsConstructor
 public class UpdateCheckCommand {
 	private static final String PLUGIN_SELECT_LISTENER = "update_check_plugin_select";

@@ -27,6 +27,24 @@ import javax.sql.DataSource;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Migrations {
 	/**
+	 * Where Yui's migrations live.
+	 */
+	static final String FOLDER = "db/migration/yui/";
+	/**
+	 * The table in which Flyway records Yui's migrations. A plugin keeps its own.
+	 */
+	static final String HISTORY_TABLE = "yui_schema_history";
+
+	/**
+	 * @param schema   the schema that holds Yui's tables
+	 * @param database which database it is
+	 * @return Flyway over Yui's own migrations
+	 */
+	public static @NotNull Flyway yui(@NotNull DataSource schema, @NotNull DatabaseType database) {
+		return flyway(Migrations.class.getClassLoader(), schema, database, FOLDER).table(HISTORY_TABLE).load();
+	}
+
+	/**
 	 * @param loader     the class loader that holds the migrations
 	 * @param dataSource the database
 	 * @param database   which database it is

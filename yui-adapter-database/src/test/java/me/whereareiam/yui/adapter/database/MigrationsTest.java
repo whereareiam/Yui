@@ -19,6 +19,6 @@ class MigrationsTest {
 
 	@Test
 	void yuisMigrations_AreWrittenOnce() {
-		MigrationLayout.check(PersistenceConfiguration.MIGRATIONS, Set.of("1", "2"));
+		MigrationLayout.check(Migrations.FOLDER, Set.of("1", "2"));
 	}
 }

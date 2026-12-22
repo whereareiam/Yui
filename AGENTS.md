@@ -7,9 +7,10 @@ Rules for contributing to Yui. The guides for server owners, plugin developers a
 
 ### Layout
 
-The modules and which way they depend are in `docs/content/contributing/modules/index.md`. In short: `yui-api` is
-all a plugin sees of Yui; `yui-common` implements it; each `yui-adapter-*` holds one technology; `yui-launcher`
-assembles them; Yui's own plugins live in `plugins/plugin-<name>/`, each with its `-api` when other plugins use it.
+The modules and which way they depend are in `docs/content/contributing/modules/index.md`. In short: `yui-api` is all
+a plugin sees of Yui; `yui-common` implements it for one server; `yui-installation` holds what several servers share;
+each `yui-adapter-*` holds one technology; `yui-launcher` assembles them; Yui's own plugins live in
+`plugins/plugin-<name>/`, each with its `-api` when other plugins use it.
 
 ### Building
 
@@ -31,6 +32,9 @@ assembles them; Yui's own plugins live in `plugins/plugin-<name>/`, each with it
 - A plugin's tables start with its id. Each migration, Yui's or a plugin's, is written once in `common/`, with Yui's
   placeholders (`${timestamp}`, `${identity}`) where H2, PostgreSQL and MariaDB differ; the copies per database shipped
   before stay as they are, and a shipped migration is never changed. `MigrationLayout` checks it in each module's tests.
+- Yui serves several servers over one connection, and everything outside `yui-installation` is about one of them. Only
+  `ServerEvents` hears Discord's events for a server, a channel or role is looked up in `HomeGuild`, and a file of
+  configuration is read through its `ConfigPath`, never from one folder. `verifyServers` checks the first two.
 - A bean never registers itself: Yui collects lifecycle tasks, `Reloadable`s and `CommandDefaults` by their type, in its
   own context and, through a plugin part, in each plugin's. A plugin that offers an extension point to the plugins
   depending on it declares a `PluginCollection`, which a plugin part fills with their beans. `verifyRegistration` lets
@@ -77,8 +81,8 @@ read.
 
 Areas for server owners and members:
 
-`Atlas`, `Audit`, `Authority`, `Commands`, `Configuration`, `Database`, `Journeys`, `Languages`, `Plugins`,
-`Roles`, `Scheduler`, `Updates`, `Onboarding`, `Panels`, `Interests`, `Assistant`, `Tickets`, `Rooms`, `Feeds`
+`Atlas`, `Audit`, `Authority`, `Commands`, `Configuration`, `Database`, `Journeys`, `Languages`, `Plugins`, `Roles`,
+`Scheduler`, `Servers`, `Updates`, `Onboarding`, `Panels`, `Interests`, `Assistant`, `Tickets`, `Rooms`, `Feeds`
 
 - reuse an existing area whenever one fits; a new command is `Commands`, a new setting in a plugin's file belongs to
   that plugin's area

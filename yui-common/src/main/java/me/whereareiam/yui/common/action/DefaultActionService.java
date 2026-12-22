@@ -12,7 +12,7 @@ import me.whereareiam.yui.api.action.ActionMenu;
 import me.whereareiam.yui.api.action.ActionPicker;
 import me.whereareiam.yui.api.action.ActionService;
 import me.whereareiam.yui.api.permission.PermissionParts;
-import me.whereareiam.yui.common.service.lifecycle.StartupFinishedEvent;
+import me.whereareiam.yui.installation.api.StartupFinishedEvent;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;

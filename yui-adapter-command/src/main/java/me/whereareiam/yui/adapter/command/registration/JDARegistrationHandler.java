@@ -5,7 +5,9 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.adapter.command.manager.YuiCommandManager;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.scheduler.Scheduler;
+import me.whereareiam.yui.api.service.HomeGuild;
 import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.entities.Guild;
 import org.incendo.cloud.Command;
 import org.incendo.cloud.component.CommandComponent;
 import org.incendo.cloud.discord.slash.DiscordSetting;
@@ -35,14 +37,13 @@ public final class JDARegistrationHandler implements CommandRegistrationHandler<
 
 	private final @NotNull Scheduler scheduler;
 	private final @NotNull YuiCommandManager commandManager;
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 
 	private final AtomicBoolean syncScheduled = new AtomicBoolean(false);
 
 	@Override
 	public boolean registerCommand(@NotNull Command<Interaction> command) {
-		if (!commandManager.discordSettings().get(DiscordSetting.AUTO_REGISTER_SLASH_COMMANDS) || jda.getStatus() != JDA.Status.CONNECTED)
-			return true;
+		if (!commandManager.discordSettings().get(DiscordSetting.AUTO_REGISTER_SLASH_COMMANDS) || !isConnected()) return true;
 
 		if (!syncScheduled.compareAndSet(false, true)) return true;
 
@@ -61,8 +62,8 @@ public final class JDARegistrationHandler implements CommandRegistrationHandler<
 		if (!commandManager.discordSettings().get(DiscordSetting.AUTO_REGISTER_SLASH_COMMANDS)) return;
 
 		// If JDA is shutting down we can't talk to Discord; skip to avoid rejected requests
-		if (jda.getStatus() != JDA.Status.CONNECTED) {
-			log.debug("Skipping Discord command sync for '{}' because JDA status is {}", rootCommand.name(), jda.getStatus());
+		if (!isConnected()) {
+			log.debug("Skipping Discord command sync for '{}' because Discord is not connected", rootCommand.name());
 			return;
 		}
 
@@ -78,12 +79,17 @@ public final class JDARegistrationHandler implements CommandRegistrationHandler<
 	}
 
 	/**
-	 * Sends the global commands and those of every known guild to Discord. Discord's checks of a command throw
-	 * {@link IllegalArgumentException} or {@link IllegalStateException}; a JDA that shuts down rejects the request with
-	 * {@link RejectedExecutionException}.
+	 * Sends the commands to the server. Discord's checks of a command throw {@link IllegalArgumentException} or
+	 * {@link IllegalStateException}; a JDA that shuts down rejects the request with {@link RejectedExecutionException}.
 	 */
 	private void synchronizeCommands() {
-		commandManager.registerGlobalCommands(jda);
-		jda.getGuilds().forEach(commandManager::registerGuildCommands);
+		Guild guild = home.guild();
+		if (guild != null) commandManager.registerGuildCommands(guild);
+	}
+
+	private boolean isConnected() {
+		Guild guild = home.guild();
+
+		return guild != null && guild.getJDA().getStatus() == JDA.Status.CONNECTED;
 	}
 }

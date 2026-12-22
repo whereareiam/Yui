@@ -1,10 +1,12 @@
 package me.whereareiam.yui.api.plugin;
 
 import me.whereareiam.chassis.ExtensionContext;
+import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.api.authority.ChannelAccess;
 import me.whereareiam.yui.api.authority.PluginChannelAccess;
 import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.component.PluginLanguagePicker;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.deadline.Deadlines;
 import me.whereareiam.yui.api.deadline.PluginDeadlines;
 import me.whereareiam.yui.api.deadline.prompt.PluginPrompts;
@@ -24,6 +26,17 @@ import org.springframework.context.annotation.Primary;
  */
 @Configuration(proxyBeanMethods = false)
 public class PluginBeans {
+	/**
+	 * @return where the plugin's configuration lies, {@code plugins/<id>/} in the shared folder and the server's own
+	 */
+	@Bean
+	@Primary
+	public ConfigPath pluginFiles(ExtensionContext extension, ApplicationContext plugin) {
+		ConfigPath server = plugin.getParent().getBean(ConfigPath.class);
+
+		return server.resolve(Constants.Structure.pluginsDir).resolve(extension.descriptor().getId());
+	}
+
 	@Bean
 	@Primary
 	public InteractionService pluginInteractions(ExtensionContext extension, ApplicationContext plugin) {

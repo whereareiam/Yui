@@ -6,7 +6,8 @@ import me.whereareiam.yui.api.model.Fluctlight;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Published after everything Yui knows about a user was reset.
+ * Published after a server was asked to forget a user, so that whoever keeps something about them there forgets it. The
+ * languages the user speaks stay, as they are the same in every server.
  * <p>
  * Listen with {@link org.springframework.transaction.event.TransactionalEventListener} to receive it once the change
  * is committed. A failing listener is logged and does not undo the change.
@@ -15,12 +16,7 @@ import org.jetbrains.annotations.NotNull;
 @RequiredArgsConstructor
 public class FluctlightClearedEvent {
 	/**
-	 * The user before the reset.
-	 */
-	private final @NotNull Fluctlight previous;
-
-	/**
-	 * The user after the reset.
+	 * The user.
 	 */
 	private final @NotNull Fluctlight fluctlight;
 }

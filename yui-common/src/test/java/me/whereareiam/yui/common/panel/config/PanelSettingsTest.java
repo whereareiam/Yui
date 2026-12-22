@@ -1,6 +1,7 @@
 package me.whereareiam.yui.common.panel.config;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.panel.PanelKind;
 import me.whereareiam.yui.api.type.panel.PanelStyle;
@@ -44,7 +45,7 @@ class PanelSettingsTest {
 				    quiet: 5m
 				""");
 
-		Map<String, PanelSettings> panels = reader.readMap(folder.resolve("server"), PanelSettings.class);
+		Map<String, PanelSettings> panels = reader.readMap(ConfigPath.of(folder).resolve("server"), PanelSettings.class);
 		PanelSettings rules = panels.get("rules");
 		PanelSettings guide = panels.get("chat-guide");
 
@@ -74,7 +75,7 @@ class PanelSettingsTest {
 				    - action: tickets:list
 				""");
 
-		PanelSettings guide = reader.readMap(folder.resolve("help"), PanelSettings.class).get("help-guide");
+		PanelSettings guide = reader.readMap(ConfigPath.of(folder).resolve("help"), PanelSettings.class).get("help-guide");
 		List<PanelSettings.ButtonSettings> buttons = guide.getButtons();
 
 		assertEquals("tickets:open", buttons.get(0).getAction());

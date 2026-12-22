@@ -89,7 +89,7 @@ class FactRoleKeeperTest {
 		when(user.getIdLong()).thenReturn(MEMBER);
 		Fluctlight fluctlight = Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build();
 
-		return new FluctlightClearedEvent(fluctlight, fluctlight);
+		return new FluctlightClearedEvent(fluctlight);
 	}
 
 	/** A source that notes what it is asked, or fails to forget. */

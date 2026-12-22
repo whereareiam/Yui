@@ -2,10 +2,10 @@ package me.whereareiam.yui.common.conversation.venue;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.CategoryRef;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.authority.access.DefaultChannelAccess;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Role;
@@ -40,8 +40,8 @@ class VenueChannelsTest {
 			.with("rooms", DiscordKind.CATEGORY, 1L)
 			.with("overflow", DiscordKind.CATEGORY, 2L, 3L);
 
-	private final JDA jda = mock(JDA.class);
-	private final VenueChannels channels = new VenueChannels(jda, ATLAS);
+	private final Guild server = mock(Guild.class);
+	private final VenueChannels channels = new VenueChannels(new FixedHomeGuild(server), ATLAS);
 
 	@Test
 	void category_TheFirstConfiguredOneWithRoom() {
@@ -94,7 +94,7 @@ class VenueChannelsTest {
 	private Category category(long id, int channels) {
 		Category category = mock(Category.class);
 		when(category.getChannels()).thenReturn(Collections.nCopies(channels, mock(GuildChannel.class)));
-		when(jda.getCategoryById(id)).thenReturn(category);
+		when(server.getChannelById(Category.class, id)).thenReturn(category);
 
 		return category;
 	}

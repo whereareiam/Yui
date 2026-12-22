@@ -1,6 +1,6 @@
 {
   "name": "Yui",
-  "description": "A Discord bot for one server, built from plugins.",
+  "description": "A Discord bot for one server or several, built from plugins.",
   "state": {
     "bundling": {
       "captions": [

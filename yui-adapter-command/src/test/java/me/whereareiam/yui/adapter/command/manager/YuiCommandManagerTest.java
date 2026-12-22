@@ -40,7 +40,6 @@ import me.whereareiam.yui.common.limit.DefaultLimits;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.member.PermissionCondition;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -53,6 +52,7 @@ import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.incendo.cloud.discord.jda6.JDAInteraction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Answers;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.threeten.extra.MutableClock;
 
@@ -91,7 +91,7 @@ class YuiCommandManagerTest {
 
 	@BeforeEach
 	void setUp() throws JsonProcessingException {
-		guild = mock(Guild.class);
+		guild = mock(Guild.class, Answers.RETURNS_DEEP_STUBS);
 		user = mock(User.class);
 		when(user.getIdLong()).thenReturn(MEMBER);
 
@@ -153,7 +153,7 @@ class YuiCommandManagerTest {
 				new CommandDefaultPermissions(beans.getBeanProvider(Audiences.class)), texts);
 
 		YuiCommandManager made = new YuiCommandManager(new FluctlightInteractionMapper(fluctlights), new ManualScheduler(clock),
-				factories, admission, mock(JDA.class));
+				factories, admission, new FixedHomeGuild(guild));
 		ExceptionReplies answers = new ExceptionReplies(made);
 		DefaultExceptionHandlerRegistry registry = new DefaultExceptionHandlerRegistry(answers, texts, new PlainEmbeds());
 		new CommandExceptionHandlers(registry, new DefaultExceptionFormatter(answers, texts, registry, new PlainEmbeds()))

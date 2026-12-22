@@ -4,17 +4,17 @@ import com.sun.net.httpserver.HttpServer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.LifecycleTask;
-import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.model.config.settings.WebSettings;
 import me.whereareiam.yui.api.scheduler.Scheduler;
+import me.whereareiam.yui.installation.api.Installation;
+import me.whereareiam.yui.installation.api.model.config.WebSettings;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
@@ -27,7 +27,7 @@ import java.util.concurrent.CompletableFuture;
 @Component
 @RequiredArgsConstructor
 public class WebServer implements LifecycleTask {
-	private final @NotNull ObjectProvider<Settings> settings;
+	private final @NotNull Installation installation;
 	private final @NotNull Scheduler scheduler;
 	private final @NotNull WebhookExchange exchange;
 
@@ -38,14 +38,20 @@ public class WebServer implements LifecycleTask {
 		return "WEB";
 	}
 
+	// A webhook goes to a plugin of a server, so the servers are there first.
+	@Override
+	public @NotNull List<String> getDependencies() {
+		return List.of("SERVERS");
+	}
+
 	@Override
 	public boolean shouldRun() {
-		return settings.getObject().getWeb().getPort() != null;
+		return installation.settings().getWeb().getPort() != null;
 	}
 
 	@Override
 	public @NotNull CompletableFuture<Void> start() {
-		WebSettings web = settings.getObject().getWeb();
+		WebSettings web = installation.settings().getWeb();
 		InetSocketAddress address = new InetSocketAddress(web.getAddress(), Objects.requireNonNull(web.getPort()));
 
 		try {

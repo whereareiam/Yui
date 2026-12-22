@@ -24,6 +24,10 @@ import java.util.Set;
 public final class Fluctlight {
 	private final @NotNull User user;
 	private final @NotNull DiscordLocale primaryLanguage;
+	/**
+	 * Whether the user chose their primary language, in this server or another; until then it is the server's default one.
+	 */
+	private final boolean languageChosen;
 	private final @NotNull Set<DiscordLocale> additionalLanguages;
 
 	/**
@@ -31,16 +35,19 @@ public final class Fluctlight {
 	 *
 	 * @param user                the Discord user
 	 * @param primaryLanguage     the language Yui speaks to the user in
+	 * @param languageChosen      whether the user chose that language, instead of it being the server's default one
 	 * @param additionalLanguages further languages the user speaks; never holds the primary language
 	 */
 	@Builder(toBuilder = true)
 	private Fluctlight(
 			@NotNull User user,
 			@NotNull DiscordLocale primaryLanguage,
+			boolean languageChosen,
 			Set<DiscordLocale> additionalLanguages
 	) {
 		this.user = user;
 		this.primaryLanguage = primaryLanguage;
+		this.languageChosen = languageChosen;
 		this.additionalLanguages = additionalLanguages == null ? Set.of() : Set.copyOf(additionalLanguages);
 	}
 

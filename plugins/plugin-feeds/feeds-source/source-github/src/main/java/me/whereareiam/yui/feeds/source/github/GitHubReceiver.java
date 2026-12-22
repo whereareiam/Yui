@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 /**
- * Receives the GitHub App's webhooks at {@code /webhooks/feeds-github}: refuses one whose {@code X-Hub-Signature-256}
+ * Receives the GitHub App's webhooks at {@code /webhooks/<server>/feeds-github}: refuses one whose {@code X-Hub-Signature-256}
  * is not its body's under the App's secret, and hands Feeds the event of every other, a release with the one before it
  * ({@link GitHubReleases}).
  */

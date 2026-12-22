@@ -5,8 +5,10 @@ description: The files in Yui's folder, what each decides and what a missing one
 
 Yui reads its configuration from YAML files in its folder and never writes them. A file you do not write takes its defaults, and so does a setting a file leaves out. Values may name environment variables, `"${DATABASE_PASSWORD}"`, so secrets stay out of the files. `/yui reload` reads the files again without a restart. The files may be JSON instead, `settings.json` and the rest: Yui reads every file in the format of the settings file it finds, and refuses to start with both `settings.yml` and `settings.json`.
 
+With more than one server, these files are shared by all of them, and each server changes what it wants in files of its own; see [Several servers](../servers/index.md).
+
 ```text
-settings.yml          the bot's token, your server, the default language, the updater, the web endpoint
+settings.yml          the bot's token, your server, others Yui serves, the default language, the updater, the web endpoint
 atlas/                names for the server's roles, channels and categories, see Atlas
 persistence.yml       the database
 languages.yml         the languages members may say they speak
@@ -22,6 +24,7 @@ style/
   embeds.yml          how each kind of embed looks
 messages/<locale>/    texts, see Texts
 plugins/<id>/         each plugin's own files, the same shape
+servers/<name>/       one server's own files, the same shape, see Several servers
 ```
 
 Durations are written `30s`, `15m`, `2h`, `1d` or combined, `1h30m`. Roles, channels, categories, users and emoji are written as [Atlas](../atlas/index.md) names, or as ids in quotes. The server in `settings.yml` is always its id.
@@ -45,7 +48,9 @@ web:
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `token` | none | The bot's token. |
-| `guild` | none | The id of the one server Yui serves. |
+| `guild` | none | The id of your own server, whose staff also look after Yui itself. |
+| `admit` | `everyone` | Which other servers Yui serves: `everyone` who invites it, or only those `listed` in `servers`; see [Several servers](../servers/index.md). |
+| `servers` | none | Names for servers, each with its id: `friends: "234567890123456789"`. |
 | `locale` | `en-US` | The language of members who have not said theirs, and of the audit trail. |
 | `time-zone` | `UTC` | The server's time zone, such as `Europe/Berlin`: conditions about the time and the date (`time:`, `date:`) hold in it, Assistant's `assistant:now` tells the time in it, and transcripts are named by it. |
 | `intents` | as above | The gateway intents Yui asks Discord for. With `GUILD_PRESENCES`, Yui also knows who is online. |
@@ -55,7 +60,7 @@ web:
 | `web.port` | none | The port Yui takes the webhooks of outside services on, such as [Feeds](../feeds/index.md)' GitHub App's. Without it Yui listens nowhere. |
 | `web.address` | `0.0.0.0` | The address it listens on. |
 
-With a port, Yui answers `POST` requests below `/webhooks/`, one path for each plugin that receives webhooks, such as `/webhooks/feeds-github`, and nothing else. It speaks plain HTTP: put it behind a reverse proxy or an ingress that adds HTTPS, and make only `/webhooks/` public.
+With a port, Yui answers `POST` requests below `/webhooks/`, one path for each server and plugin that receives webhooks, such as `/webhooks/friends/feeds-github`, and nothing else. The server is named as in `servers`, or by its id when it has no name there. It speaks plain HTTP: put it behind a reverse proxy or an ingress that adds HTTPS, and make only `/webhooks/` public.
 
 ## persistence.yml
 
@@ -69,7 +74,7 @@ username: "yui"
 password: "${DATABASE_PASSWORD}"
 ```
 
-`type` is `H2`, `POSTGRESQL` or `MARIADB`. A server's `port` defaults to 5432 for PostgreSQL and 3306 for MariaDB. `pool` sets the connections: `size: { min: 2, max: 10 }` and `timeouts: { connect: 30s, idle: 10m, lifetime: 30m }` are the defaults. Yui creates and updates its tables itself, and each plugin with tables does the same for its own.
+`type` is `H2`, `POSTGRESQL` or `MARIADB`. A server's `port` defaults to 5432 for PostgreSQL and 3306 for MariaDB. `pool` sets the connections: `size: { min: 2, max: 10 }` and `timeouts: { connect: 30s, idle: 10m, lifetime: 30m }` are the defaults. Yui creates and updates its tables itself, and each plugin with tables does the same for its own. Every server but your own gets a schema for its tables, `server_<id>`, so the user needs the right to create schemas. MariaDB knows schemas only as databases, there `<database>_server_<id>`: grant the user everything on `` `yui\_%` `` beside `yui` when Yui serves more than one server.
 
 ## languages.yml
 

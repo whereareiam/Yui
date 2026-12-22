@@ -6,14 +6,14 @@ import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.embed.Embeds;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.model.config.Settings;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.common.authority.AuthorityProvider;
 import me.whereareiam.yui.common.authority.pending.ChannelsMessages;
 import me.whereareiam.yui.common.authority.pending.GeneratedChannelsMessages;
 import me.whereareiam.yui.common.authority.pending.PendingLines;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -44,7 +44,7 @@ class ConfirmationsNotice {
 	private final @NotNull InteractionService interactions;
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 	private final @NotNull ObjectProvider<Settings> settings;
 
 	@EventListener
@@ -74,7 +74,7 @@ class ConfirmationsNotice {
 		if (confirmations == null) return null;
 
 		return atlas.ids(confirmations).stream()
-				.map(id -> jda.getChannelById(GuildMessageChannel.class, id))
+				.map(id -> home.channel(GuildMessageChannel.class, id))
 				.filter(Objects::nonNull)
 				.findFirst()
 				.orElse(null);

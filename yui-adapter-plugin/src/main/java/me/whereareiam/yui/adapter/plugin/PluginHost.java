@@ -11,9 +11,11 @@ import me.whereareiam.chassis.exception.ExtensionException;
 import me.whereareiam.chassis.model.InstalledExtension;
 import me.whereareiam.chassis.model.Version;
 import me.whereareiam.yui.api.BuildConfig;
+import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.api.model.update.UpdateConfiguration;
 import me.whereareiam.yui.api.plugin.PluginManager;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
+import me.whereareiam.yui.installation.api.model.Server;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -29,7 +31,8 @@ import java.util.Optional;
 /**
  * Yui's plugins through Chassis: the jars of {@code plugins/}, each with its descriptor {@code yui-plugin.yml}, its
  * libraries through Attache, its own class loader over Yui's export layer and a Spring context that is a child of
- * Yui's. Which plugins are off is kept in {@code plugins.yml}.
+ * Yui's. Each server has its own host over the same jars, and chooses
+ * its plugins itself: which are off there is kept in its {@code plugins.yml}.
  */
 @Slf4j
 @Component
@@ -53,9 +56,16 @@ public class PluginHost implements PluginManager {
 	public PluginHost(
 			@NotNull ApplicationContext yui,
 			@NotNull @Qualifier("pluginsPath") Path plugins,
-			@NotNull @Qualifier("dataPath") Path data
+			@NotNull @Qualifier("dataPath") Path data,
+			@NotNull Server server,
+			@NotNull PluginLoads loads
 	) {
-		this.host = new ChassisHost<>(options(plugins, data), YuiPlugin.class, Fields.class, (base, fields) -> base,
+		HostOptions options = options(plugins, data)
+				.dataFolder(server.getData().resolve(Constants.Structure.pluginsDir))
+				.selectionFile(server.getData().resolve("plugins.yml"))
+				.loads(loads.getLoads())
+				.build();
+		this.host = new ChassisHost<>(options, YuiPlugin.class, Fields.class, (base, fields) -> base,
 				new SpringExtensionFactory(yui));
 	}
 
@@ -65,9 +75,9 @@ public class PluginHost implements PluginManager {
 	 *
 	 * @param plugins the folder of plugin jars
 	 * @param data    Yui's data folder
-	 * @return the host's options
+	 * @return the host's options, still to be told which server's they are
 	 */
-	static @NotNull HostOptions options(@NotNull Path plugins, @NotNull Path data) {
+	static HostOptions.@NotNull HostOptionsBuilder options(@NotNull Path plugins, @NotNull Path data) {
 		return HostOptions.builder()
 				.kind("plugin")
 				.folder(plugins)
@@ -77,8 +87,7 @@ public class PluginHost implements PluginManager {
 				.hostVersion(version())
 				.platform(new YuiPlatform())
 				.exportLayer(new ExportLayer(PluginHost.class.getClassLoader(), EXPORTS))
-				.preparation(new PluginLibraries(data).preparation())
-				.build();
+				.preparation(new PluginLibraries(data).preparation());
 	}
 
 	/**

@@ -24,7 +24,7 @@ import java.util.Optional;
 public interface FluctlightService {
 	/**
 	 * Returns the user, loading them from the database, and from Discord when Discord's cache does not hold them. A
-	 * user Yui has never seen is stored with the default language and announced with a
+	 * user Yui has never seen is stored and announced with a
 	 * {@link me.whereareiam.yui.api.event.fluctlight.FluctlightCreatedEvent}.
 	 *
 	 * @param userId the Discord id of the user
@@ -69,10 +69,12 @@ public interface FluctlightService {
 	@NotNull Fluctlight removeAdditionalLanguage(@NotNull Fluctlight fluctlight, @NotNull DiscordLocale language);
 
 	/**
-	 * Resets everything Yui knows about the user to the defaults of a new user.
+	 * Has this server forget the user: a {@link me.whereareiam.yui.api.event.fluctlight.FluctlightClearedEvent} asks
+	 * every part of Yui and each plugin to forget what it keeps about them here. The languages they speak stay, as
+	 * they are the same in every server.
 	 *
 	 * @param fluctlight the user
-	 * @return the user after the reset
+	 * @return the user, as Yui knows them still
 	 */
 	@NotNull Fluctlight clear(@NotNull Fluctlight fluctlight);
 }

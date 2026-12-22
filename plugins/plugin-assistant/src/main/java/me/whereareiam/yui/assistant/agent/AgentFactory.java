@@ -13,6 +13,7 @@ import me.whereareiam.parley.feature.memory.notes.NotesFeature;
 import me.whereareiam.parley.feature.standing.points.PointsStanding;
 import me.whereareiam.parley.feature.standing.points.StandingFeature;
 import me.whereareiam.parley.type.ScopeKind;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.assistant.agent.store.Stores;
 import me.whereareiam.yui.assistant.behaviour.AgentConditions;
 import me.whereareiam.yui.assistant.behaviour.Instructions;
@@ -45,6 +46,7 @@ public class AgentFactory {
 	private final @NotNull Stores stores;
 	private final @NotNull Clock clock;
 	private final @NotNull AgentConditions conditions;
+	private final @NotNull ConfigPath files;
 
 	/**
 	 * Builds an agent.
@@ -52,8 +54,7 @@ public class AgentFactory {
 	 * @param parley the chains it asks
 	 * @param name   its name
 	 * @param entry  its entry
-	 * @param folder the plugin's folder, which holds {@code rules.md}, {@code personas/}, {@code notes/} and
-	 *               {@code sandbox/}
+	 * @param folder the folder the plugin keeps its own data in, {@code sandbox/} among it
 	 * @return the running agent
 	 * @throws UncheckedIOException     when a file of it cannot be read or its sandbox opened
 	 * @throws IllegalArgumentException when its chain, persona, standing, knowledge, judge, triggers or pieces are not valid
@@ -75,7 +76,7 @@ public class AgentFactory {
 		features.addAll(general(entry));
 
 		Transcript transcript = stores.transcript(name, entry.getScope() == ScopeKind.MEMBER);
-		String instructions = Instructions.compose(folder, name, entry);
+		String instructions = Instructions.compose(files, name, entry);
 
 		AgentParts parts = new AgentParts(parley, ParleyMapping.agent(name, entry, instructions), transcript, List.copyOf(features));
 
@@ -100,7 +101,7 @@ public class AgentFactory {
 
 	private FolderSandbox sandbox(String name, KnowledgeEntry knowledge, Path folder) {
 		try {
-			return new FolderSandbox(folder.resolve("sandbox").resolve(name), ParleyMapping.parts(knowledge, folder), clock);
+			return new FolderSandbox(folder.resolve("sandbox").resolve(name), ParleyMapping.parts(knowledge, files), clock);
 		} catch (IOException exception) {
 			throw new UncheckedIOException("The sandbox of the agent " + name + " cannot be opened", exception);
 		}

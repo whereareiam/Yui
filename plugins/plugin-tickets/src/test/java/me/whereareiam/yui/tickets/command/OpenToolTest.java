@@ -115,7 +115,7 @@ class OpenToolTest {
 	}
 
 	private OpenTool tool() {
-		TicketPlaces places = new TicketPlaces(testbed.getJda(), testbed.getTopics(), testbed.getSettings());
+		TicketPlaces places = new TicketPlaces(testbed.getHome(), testbed.getTopics(), testbed.getSettings());
 		TicketAudit audit = new TicketAudit(new RecordingAuditService(), testbed.getTexts(), new PlainEmbeds(), testbed.getNames());
 		TicketOpening opening = new TicketOpening(testbed.getTickets(), testbed.getRepository(), places, testbed.getPanel(),
 				testbed.getNames(), audit, testbed.getTexts(), testbed.getClock());

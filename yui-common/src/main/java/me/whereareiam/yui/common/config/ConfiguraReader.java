@@ -5,20 +5,16 @@ import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.config.ConfigId;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.config.ConfigReader;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 /**
  * Reads plugins' configuration through Yui's own Configura instance, so their files know Yui's value types.
@@ -29,18 +25,17 @@ public class ConfiguraReader implements ConfigReader {
 	private final @NotNull Configura configura;
 
 	@Override
-	public <T> @NotNull T read(@NotNull Path file, @NotNull T defaults) {
-		return configura.merge(file.toString(), defaults);
+	public <T> @NotNull T read(@NotNull ConfigPath file, @NotNull T defaults) {
+		return configura.merge(file.getLayers(), defaults);
 	}
 
 	@Override
-	public <V> @NotNull Map<String, V> readMap(@NotNull Path file, @NotNull Class<V> value) {
-		Path written = Path.of(file + configura.extension());
-		if (!Files.exists(written)) return Map.of();
-
+	public <V> @NotNull Map<String, V> readMap(@NotNull ConfigPath file, @NotNull Class<V> value) {
 		Map<String, V> entries = new LinkedHashMap<>();
-		configura.readNode(written)
+		configura.readNode(file.getLayers())
 				.properties()
+				.stream()
+				.filter(entry -> !entry.getValue().isNull())
 				.forEach(entry -> entries.put(entry.getKey(), convert(entry.getKey(), entry.getValue(), value)));
 
 		return entries;
@@ -48,16 +43,14 @@ public class ConfiguraReader implements ConfigReader {
 
 	@Override
 	public <V> @NotNull Map<String, Map<String, V>> readFolder(
-			@NotNull Path folder,
+			@NotNull ConfigPath folder,
 			@NotNull Class<V> value,
 			@NotNull Uniqueness uniqueness
 	) {
-		if (!Files.isDirectory(folder)) return Map.of();
-
 		Map<String, Map<String, V>> files = new LinkedHashMap<>();
 		Map<String, String> taken = new HashMap<>();
 		for (String path : paths(folder)) {
-			String where = folder.getFileName() + "/" + path;
+			String where = folder.name() + "/" + path;
 			for (String segment : path.split("/")) id(segment, "The path " + where);
 
 			Map<String, V> entries = readFile(folder.resolve(path), value, where);
@@ -74,7 +67,7 @@ public class ConfiguraReader implements ConfigReader {
 	}
 
 	// A file of the folder, an entry that does not fit named by the file it is in.
-	private <V> Map<String, V> readFile(Path file, Class<V> value, String where) {
+	private <V> Map<String, V> readFile(ConfigPath file, Class<V> value, String where) {
 		try {
 			return readMap(file, value);
 		} catch (IllegalArgumentException problem) {
@@ -83,12 +76,10 @@ public class ConfiguraReader implements ConfigReader {
 	}
 
 	@Override
-	public <T> @NotNull Map<String, T> readFiles(@NotNull Path folder, @NotNull Supplier<T> defaults) {
-		if (!Files.isDirectory(folder)) return Map.of();
-
+	public <T> @NotNull Map<String, T> readFiles(@NotNull ConfigPath folder, @NotNull Supplier<T> defaults) {
 		Map<String, T> files = new LinkedHashMap<>();
 		for (String path : paths(folder)) {
-			for (String segment : path.split("/")) id(segment, "The path " + folder.getFileName() + "/" + path);
+			for (String segment : path.split("/")) id(segment, "The path " + folder.name() + "/" + path);
 
 			files.put(path, read(folder.resolve(path), defaults.get()));
 		}
@@ -97,18 +88,13 @@ public class ConfiguraReader implements ConfigReader {
 	}
 
 	// Each file's path inside the folder, without extension and with /, sorted.
-	private List<String> paths(Path folder) {
+	private List<String> paths(ConfigPath folder) {
 		String extension = configura.extension();
-		try (Stream<Path> walk = Files.walk(folder)) {
-			return walk.filter(Files::isRegularFile)
-					.map(file -> folder.relativize(file).toString().replace(file.getFileSystem().getSeparator(), "/"))
-					.filter(path -> path.endsWith(extension))
-					.map(path -> path.substring(0, path.length() - extension.length()))
-					.sorted()
-					.toList();
-		} catch (IOException exception) {
-			throw new UncheckedIOException("Cannot list " + folder, exception);
-		}
+
+		return ConfigFolder.files(folder, extension).stream()
+				.map(path -> path.substring(0, path.length() - extension.length()))
+				.sorted()
+				.toList();
 	}
 
 	private static void id(String value, String what) {

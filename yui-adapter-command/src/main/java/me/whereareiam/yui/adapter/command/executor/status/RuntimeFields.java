@@ -5,10 +5,10 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.adapter.command.message.GeneratedCommandMessages;
 import me.whereareiam.yui.adapter.command.message.StatusMessages;
+import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.persistence.core.fluctlight.LanguagePersistence;
+import me.whereareiam.yui.api.model.config.Settings;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
@@ -16,12 +16,9 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.lang.management.ManagementFactory;
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 
 /**
  * The fields of {@code /status} about the runtime Yui runs in: its memory, the processor, Java, the operating system
@@ -33,7 +30,7 @@ public class RuntimeFields {
 	private static final StatusMessages.Fields MESSAGES = new GeneratedCommandMessages().status().overview().fields();
 	private static final String UNKNOWN = "N/A";
 
-	private final @NotNull LanguagePersistence languagePersistence;
+	private final @NotNull LanguagePicker languages;
 	private final @NotNull ObjectProvider<Settings> settingsProvider;
 	private final @NotNull TextService texts;
 
@@ -104,10 +101,9 @@ public class RuntimeFields {
 
 	private void addLocaleField(EmbedBuilder embed, Fluctlight fluctlight) {
 		DiscordLocale defaultLocale = settingsProvider.getObject().getLocale();
-		Collection<DiscordLocale> availableLocales = languagePersistence.getAvailableLanguages();
-		List<DiscordLocale> available = availableLocales == null ? new ArrayList<>() : new ArrayList<>(availableLocales);
-		available.removeIf(Objects::isNull);
-		available.sort(Comparator.comparing(DiscordLocale::getLocale));
+		List<DiscordLocale> available = languages.offered(_ -> true).stream()
+				.sorted(Comparator.comparing(DiscordLocale::getLocale))
+				.toList();
 
 		String title = texts.resolve(MESSAGES.locale().title(), fluctlight);
 		String defaultValue = defaultLocale != null ? defaultLocale.getLocale() : UNKNOWN;

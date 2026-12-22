@@ -4,6 +4,7 @@ import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.chassis.adapter.spring.SpringExtensionFactory;
 import me.whereareiam.chassis.model.ExtensionDescriptor;
 import me.whereareiam.chassis.service.Services;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.plugin.PluginRegistrations;
 import me.whereareiam.yui.common.plugin.part.PluginPart;
 import org.jetbrains.annotations.NotNull;
@@ -50,6 +51,7 @@ public final class PluginStage implements AutoCloseable {
 
 			return part.attach(plugin, extension);
 		});
+		yui.registerBean(ConfigPath.class, () -> ConfigPath.of(data));
 		yui.refresh();
 	}
 

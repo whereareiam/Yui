@@ -48,7 +48,9 @@ public class CommandsTemplate implements CommandDefaults {
 		command("plugin", List.of("plugin", "plugins"), "{command} {alias} [action] [plugin]", CommandCategory.ADMINISTRATION, 5)
 				.requires(OPERATOR)
 				.into(commands);
-		command("status", List.of("status"), "{command} {alias}", CommandCategory.ADMINISTRATION, 5).requires(OPERATOR).into(commands);
+		command("status", List.of("status"), "{command} {alias} [file]", CommandCategory.ADMINISTRATION, 5)
+				.requires(OPERATOR)
+				.into(commands);
 		command("language", List.of("language", "lang"), "{alias}", CommandCategory.UTILITY, 5).into(commands);
 		command("audit", List.of("audit"), "{command} {alias} [entry]", CommandCategory.ADMINISTRATION, 5)
 				.requires(OPERATOR)

@@ -12,6 +12,7 @@ import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.panel.InMemoryPanelService;
 import me.whereareiam.yui.api.persistence.InMemoryRepository;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
@@ -27,7 +28,7 @@ import me.whereareiam.yui.tickets.ticket.TicketConversations;
 import me.whereareiam.yui.tickets.ticket.TicketPanel;
 import me.whereareiam.yui.tickets.ticket.TicketTopics;
 import me.whereareiam.yui.tickets.ticket.TopicSuggestions;
-import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.springframework.beans.factory.ObjectProvider;
@@ -71,7 +72,7 @@ public final class TicketsTestbed {
 	private final KeyTextService texts = new KeyTextService();
 	private final TicketTopics names = new TicketTopics(texts);
 	private final Clock clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
-	private final JDA jda = mock(JDA.class);
+	private final HomeGuild home = new FixedHomeGuild(mock(Guild.class));
 	private final InMemoryFluctlightService fluctlights = new InMemoryFluctlightService(DiscordLocale.ENGLISH_US);
 	private final ObjectProvider<Topics> topics;
 	private final ObjectProvider<TicketSettings> settings;
@@ -93,7 +94,7 @@ public final class TicketsTestbed {
 		topics = beans.getBeanProvider(Topics.class);
 		settings = beans.getBeanProvider(TicketSettings.class);
 
-		panel = new TicketPanel(panels, repository, names, texts, new PlainEmbeds(), jda);
+		panel = new TicketPanel(panels, repository, names, texts, new PlainEmbeds(), home);
 		tickets = new TicketConversations(conversations, access, repository, topics, settings, panel, texts, clock);
 		suggestions = new TopicSuggestions(conditions, new DefaultRequirementChecks(new FixedHomeGuild(null), fluctlights), topics);
 	}

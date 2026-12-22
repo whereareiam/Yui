@@ -17,6 +17,7 @@ import me.whereareiam.parley.model.provider.ChainSettings;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
 import me.whereareiam.yui.assistant.model.config.HealthEntry;
 import me.whereareiam.yui.assistant.model.config.JudgeEntry;
@@ -140,21 +141,21 @@ public final class ParleyMapping {
 	/**
 	 * The parts of an agent's sandbox.
 	 *
-	 * @param entry  its {@code knowledge}
-	 * @param folder the plugin's folder, which a source's {@code files} is relative to
+	 * @param entry its {@code knowledge}
+	 * @param files the plugin's files, which a source's {@code files} is a folder of
 	 * @return the parts
 	 * @throws IllegalArgumentException when a source names neither or both of a repository and a folder, or a folder outside
 	 *                                  the plugin's own
 	 */
-	public static @NotNull List<SandboxPart> parts(@NotNull KnowledgeEntry entry, @NotNull Path folder) {
-		return entry.getSources().stream().map(source -> new SandboxPart(source(source, folder), source.getInclude())).toList();
+	public static @NotNull List<SandboxPart> parts(@NotNull KnowledgeEntry entry, @NotNull ConfigPath files) {
+		return entry.getSources().stream().map(source -> new SandboxPart(source(source, files), source.getInclude())).toList();
 	}
 
-	private static KnowledgeSource source(SourceEntry source, Path folder) {
+	private static KnowledgeSource source(SourceEntry source, ConfigPath files) {
 		if ((source.getGit() == null) == (source.getFiles() == null))
 			throw new IllegalArgumentException("The knowledge source " + source.getName() + " needs either git or files, not both or "
 					+ "neither");
-		if (source.getFiles() != null) return new FilesSource(source.getName(), inside(folder, source));
+		if (source.getFiles() != null) return new FilesSource(source.getName(), inside(files, source));
 
 		return new GitSource(GitSettings.builder()
 				.name(source.getName())
@@ -165,14 +166,18 @@ public final class ParleyMapping {
 	}
 
 	// A folder source lies in the plugin's folder, so a mistyped path cannot hand the agent other files of the machine.
-	private static Path inside(Path folder, SourceEntry source) {
-		Path root = folder.toAbsolutePath().normalize();
-		Path files = root.resolve(source.getFiles()).normalize();
-		if (!files.startsWith(root) || files.equals(root))
-			throw new IllegalArgumentException("The knowledge source " + source.getName() + " names " + source.getFiles()
-					+ ", which does not lie inside plugins/assistant/");
+	private static Path inside(ConfigPath files, SourceEntry source) {
+		for (Path layer : files.getLayers()) {
+			Path root = layer.toAbsolutePath().normalize();
+			Path folder = root.resolve(source.getFiles()).normalize();
+			if (!folder.startsWith(root) || folder.equals(root))
+				throw new IllegalArgumentException("The knowledge source " + source.getName() + " names " + source.getFiles()
+						+ ", which does not lie inside plugins/assistant/");
+		}
 
-		return files;
+		ConfigPath folder = files.resolve(source.getFiles());
+
+		return folder.find().orElse(folder.getLayers().getLast());
 	}
 
 	private static ProviderSettings provider(String name, ProviderEntry entry) {

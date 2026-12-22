@@ -8,7 +8,6 @@ import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
-import net.dv8tion.jda.api.interactions.InteractionContextType;
 import net.dv8tion.jda.api.interactions.commands.DefaultMemberPermissions;
 import net.dv8tion.jda.api.interactions.commands.build.CommandData;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
@@ -89,26 +88,27 @@ public final class YuiJDACommandFactory implements JDACommandFactory<Interaction
 		this.commandScopePredicate = Objects.requireNonNull(predicate, "predicate");
 	}
 
+	/**
+	 * @param scope whose commands Discord is told
+	 * @return every command for a guild, and none for all of Discord: which commands there are, and their names, is each
+	 * server's own
+	 */
 	@Override
-	@SuppressWarnings("unchecked")
 	public @NotNull Collection<@NotNull CommandData> createCommands(@NotNull CommandScope<Interaction> scope) {
+		if (!(scope instanceof CommandScope.Guilds)) return List.of();
+
 		this.nodeProcessor.prepareTree();
 
 		List<CommandData> commands = new ArrayList<>();
 		for (CommandNode<Interaction> rootNode : this.commandTree.rootNodes()) {
-			CommandScope<Interaction> rootScope = (CommandScope<Interaction>) rootNode.nodeMeta().get(NodeProcessor.NODE_META_SCOPE);
-
-			if (!rootScope.overlaps(scope)) continue;
-			if (!this.commandScopePredicate.test(rootNode, scope)) continue;
-
-			commands.add(slashCommand(rootNode, rootScope));
+			if (this.commandScopePredicate.test(rootNode, scope)) commands.add(slashCommand(rootNode));
 		}
 
 		return commands;
 	}
 
 	// The Discord command of one root node, described in every locale and asking for the permissions it needs.
-	private SlashCommandData slashCommand(CommandNode<Interaction> rootNode, CommandScope<Interaction> rootScope) {
+	private SlashCommandData slashCommand(CommandNode<Interaction> rootNode) {
 		DiscordCommand<Interaction> command = this.discordCommandFactory.create(rootNode);
 		CommandDefinition definition = PathDefinitions.of(rootNode, definitionRegistry).at(List.of(command.name()));
 		SlashCommandData data = Commands.slash(command.name(), descriptions.text(command.description()));
@@ -118,8 +118,6 @@ public final class YuiJDACommandFactory implements JDACommandFactory<Interaction
 
 		options.addTo(data, command);
 		applyAccessPermission(data, rootNode);
-
-		if (rootScope instanceof CommandScope.Guilds) data.setContexts(InteractionContextType.GUILD);
 
 		// Descriptions are keys of texts, set in every locale they have
 		data.setDescriptionLocalizations(descriptions.localizations(command.description()));

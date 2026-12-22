@@ -2,11 +2,11 @@ package me.whereareiam.yui.feeds.post;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedSource;
 import me.whereareiam.yui.feeds.route.Route;
 import me.whereareiam.yui.feeds.type.Speaker;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.attribute.IWebhookContainer;
@@ -33,7 +33,7 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class FeedPosts {
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 	private final @NotNull EventEmbeds embeds;
 	private final @NotNull AnnouncementView announcements;
 	private final @NotNull ChannelWebhooks webhooks;
@@ -62,7 +62,7 @@ public class FeedPosts {
 	}
 
 	private void send(Route route, MessageCreateBuilder message, @Nullable FeedSource service) {
-		GuildMessageChannel target = jda.getChannelById(GuildMessageChannel.class, route.getChannel());
+		GuildMessageChannel target = home.channel(GuildMessageChannel.class, route.getChannel());
 		if (target == null) {
 			log.warn("[Feeds] Channel {} is not found, or Yui cannot write in it; a post is lost", route.getChannel());
 			return;

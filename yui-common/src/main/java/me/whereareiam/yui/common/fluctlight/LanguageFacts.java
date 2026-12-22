@@ -19,8 +19,8 @@ import java.util.List;
 
 /**
  * The languages a member speaks, as a fact: each language of {@code languages.yml} with a role gives that role to
- * whoever speaks it. A changed language is announced once it is committed; clearing a profile resets the languages
- * itself, so there is nothing else to forget.
+ * whoever speaks it. A changed language is announced once it is committed. The languages are the person's, in every
+ * server they share with Yui, so clearing a member's profile in one keeps them.
  */
 @Component
 @RequiredArgsConstructor
@@ -46,22 +46,29 @@ public class LanguageFacts implements FactSource {
 
 	@Override
 	public void forget(long member) {
-		// The clear that forgets a member resets their languages.
+		// A person's languages follow them through every server; what one server forgets is not theirs to lose.
 	}
 
 	@TransactionalEventListener
 	public void onLanguageChanged(@NotNull FluctlightLanguageChangedEvent event) {
-		facts.changed(event.getFluctlight().getId(), this);
+		changed(event.getFluctlight().getId());
 	}
 
 	@TransactionalEventListener
 	public void onAdditionalLanguageAdded(@NotNull FluctlightAdditionalLanguageAddedEvent event) {
-		facts.changed(event.getFluctlight().getId(), this);
+		changed(event.getFluctlight().getId());
 	}
 
 	@TransactionalEventListener
 	public void onAdditionalLanguageRemoved(@NotNull FluctlightAdditionalLanguageRemovedEvent event) {
-		facts.changed(event.getFluctlight().getId(), this);
+		changed(event.getFluctlight().getId());
+	}
+
+	/**
+	 * Brings a member's language roles in line with the languages they speak now.
+	 */
+	void changed(long member) {
+		facts.changed(member, this);
 	}
 
 	private List<FactRole> roles(Fluctlight fluctlight) {

@@ -6,11 +6,11 @@ import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.model.PayloadButton;
 import me.whereareiam.yui.api.service.InteractionService;
+import me.whereareiam.yui.common.server.ServerEvents;
 import me.whereareiam.yui.common.service.interaction.ComponentBindings;
 import me.whereareiam.yui.common.service.interaction.ComponentCreation;
 import me.whereareiam.yui.common.service.interaction.InteractionHandlers;
 import me.whereareiam.yui.common.service.interaction.InteractionPaths;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
@@ -29,28 +29,28 @@ import java.util.function.Consumer;
 /**
  * Yui's {@link InteractionService}, the one door to its buttons, menus and their handlers. Each operation is its use
  * case's: {@link ComponentCreation} makes the components, {@link ComponentBindings} keeps what they carry and
- * {@link InteractionHandlers} holds the handlers, to which this service hands every component interaction JDA
- * receives. Paths without an owner are Yui's own; a plugin's arrive qualified with its id through the plugin's own
+ * {@link InteractionHandlers} holds the handlers, to which this service hands every component interaction of
+ * its server. Paths without an owner are Yui's own; a plugin's arrive qualified with its id through the plugin's own
  * service.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class DefaultInteractionService implements InteractionService, InitializingBean {
-	private final @NotNull JDA jda;
+	private final @NotNull ServerEvents events;
 	private final @NotNull InteractionHandlers handlers;
 	private final @NotNull ComponentBindings bindings;
 	private final @NotNull ComponentCreation creation;
 
 	@Override
 	public void afterPropertiesSet() {
-		jda.addEventListener(new ListenerAdapter() {
+		events.attach(new ListenerAdapter() {
 			@Override
 			public void onGenericComponentInteractionCreate(@NotNull GenericComponentInteractionCreateEvent event) {
 				handlers.dispatch(event);
 			}
 		});
-		log.info("InteractionService initialized and JDA listener attached");
+		log.info("InteractionService initialized and its listener attached");
 	}
 
 	@Override

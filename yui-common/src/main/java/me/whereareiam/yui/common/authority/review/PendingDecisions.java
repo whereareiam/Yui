@@ -2,7 +2,7 @@ package me.whereareiam.yui.common.authority.review;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.common.authority.access.AuthorityWorker;
 import me.whereareiam.yui.common.authority.access.DefaultChannelAccess;
 import me.whereareiam.yui.common.authority.layout.AuthorityAudit;

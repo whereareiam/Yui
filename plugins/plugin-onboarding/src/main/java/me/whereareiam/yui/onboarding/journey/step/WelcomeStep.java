@@ -1,9 +1,11 @@
 package me.whereareiam.yui.onboarding.journey.step;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.annotation.journey.JourneyStep;
 import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
+import me.whereareiam.yui.api.language.LanguageNames;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
@@ -16,13 +18,17 @@ import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
 import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
 import me.whereareiam.yui.onboarding.message.JourneyMessages;
+import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 /**
- * The first step: the member picks their primary language. The continue button appears once they picked one.
+ * The first step: the member picks their primary language. The continue button appears once they picked one, and at once
+ * for a member who chose it before, such as in another server Yui is in.
  */
 @Component
 @RequiredArgsConstructor
@@ -38,6 +44,7 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 	private final FluctlightService fluctlights;
 	private final LanguagePicker picker;
 	private final LanguageButtons buttons;
+	private final LanguageNames names;
 	private final TextService texts;
 	private final Embeds embeds;
 
@@ -47,9 +54,10 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 		Fluctlight member = fluctlights.get(state.getMember()).orElse(null);
 		if (member == null) return JourneyInstruction.fail();
 
+		Message description = member.isLanguageChosen() ? known(member) : MESSAGES.welcome().description(member.getAsMention());
 		state.getConversation().getChannel()
-				.sendMessageEmbeds(embed(member))
-				.setComponents(buttons.rows(picker.offered(language -> true), member, false, context.getSession().getId()))
+				.sendMessageEmbeds(embed(member, description))
+				.setComponents(rows(member, context))
 				.queue(state::setMessage);
 
 		return JourneyInstruction.waitForSignal();
@@ -67,19 +75,30 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 		if (locale == null || member == null || state.getMessage() == null) return JourneyInstruction.waitForSignal();
 
 		Fluctlight changed = fluctlights.changePrimaryLanguage(member, DiscordLocale.from(locale));
-		DiscordLocale primary = changed.getPrimaryLanguage();
-		state.getMessage().editMessageEmbeds(embed(changed))
-				.setComponents(buttons.rows(picker.offered(language -> language != primary), changed, true, context.getSession().getId()))
+		state.getMessage().editMessageEmbeds(embed(changed, MESSAGES.welcome().description(changed.getAsMention())))
+				.setComponents(rows(changed, context))
 				.queue(state::setMessage, error -> {
 				});
 
 		return JourneyInstruction.waitForSignal();
 	}
 
-	private MessageEmbed embed(Fluctlight member) {
+	// The languages to pick from: every one, or once the member chose theirs, the others and the button to go on.
+	private List<ActionRow> rows(Fluctlight member, JourneyStepContext<OnboardingState> context) {
+		boolean chosen = member.isLanguageChosen();
+		List<DiscordLocale> choices = picker.offered(language -> !chosen || language != member.getPrimaryLanguage());
+
+		return buttons.rows(choices, member, chosen, context.getSession().getId());
+	}
+
+	private Message known(Fluctlight member) {
+		return MESSAGES.welcome().known(member.getAsMention(), names.name(member.getPrimaryLanguage(), member));
+	}
+
+	private MessageEmbed embed(Fluctlight member, Message description) {
 		return embeds.primary()
 				.setTitle(texts.resolve(MESSAGES.welcome().title(), member))
-				.setDescription(texts.resolve(MESSAGES.welcome().description(member.getAsMention()), member))
+				.setDescription(texts.resolve(description, member))
 				.build();
 	}
 }

@@ -3,6 +3,7 @@ package me.whereareiam.yui.rooms.model;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.CategoryRef;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
@@ -44,7 +45,7 @@ class RoomSettingsTest {
 				presets: 3
 				""");
 
-		RoomSettings settings = reader.read(folder.resolve("rooms"), new RoomSettings());
+		RoomSettings settings = reader.read(ConfigPath.of(folder).resolve("rooms"), new RoomSettings());
 
 		assertEquals(List.of(ChannelRef.of("new-room"), ChannelRef.of("123456789012345679")), settings.getDoors());
 		assertEquals(CategoryRef.of("rooms"), settings.getCategory());
@@ -57,7 +58,7 @@ class RoomSettingsTest {
 
 	@Test
 	void aMissingFile_TakesTheDefaults() {
-		RoomSettings settings = reader.read(folder.resolve("rooms"), new RoomSettings());
+		RoomSettings settings = reader.read(ConfigPath.of(folder).resolve("rooms"), new RoomSettings());
 
 		assertTrue(settings.getDoors().isEmpty());
 		assertNull(settings.getCategory());
@@ -71,7 +72,7 @@ class RoomSettingsTest {
 	void passTo_IsNoServerDefault_AndPassesOn() throws IOException {
 		Files.writeString(folder.resolve("rooms.yml"), "defaults:\n  leaving: pass-to\n");
 
-		assertEquals(Departure.PASS_ON, reader.read(folder.resolve("rooms"), new RoomSettings()).getDefaults().getLeaving());
+		assertEquals(Departure.PASS_ON, reader.read(ConfigPath.of(folder).resolve("rooms"), new RoomSettings()).getDefaults().getLeaving());
 	}
 
 	private static MappedAtlas atlas() {

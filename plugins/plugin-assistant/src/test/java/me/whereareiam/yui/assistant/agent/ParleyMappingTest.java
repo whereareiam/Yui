@@ -9,6 +9,7 @@ import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.judge.ListenSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
 import me.whereareiam.yui.assistant.model.config.JudgeEntry;
@@ -158,7 +159,7 @@ class ParleyMappingTest {
 		KnowledgeEntry knowledge = new KnowledgeEntry();
 		knowledge.setSources(List.of(yui, notes));
 
-		List<SandboxPart> parts = ParleyMapping.parts(knowledge, Path.of("/data/assistant"));
+		List<SandboxPart> parts = ParleyMapping.parts(knowledge, ConfigPath.of(Path.of("/data/assistant")));
 
 		assertInstanceOf(GitSource.class, parts.get(0).getSource());
 		assertEquals(List.of("docs/**"), parts.get(0).getInclude());
@@ -174,7 +175,7 @@ class ParleyMappingTest {
 		KnowledgeEntry knowledge = new KnowledgeEntry();
 		knowledge.setSources(List.of(both));
 
-		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.parts(knowledge, Path.of("/data")));
+		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.parts(knowledge, ConfigPath.of(Path.of("/data"))));
 	}
 
 	@Test
@@ -185,8 +186,9 @@ class ParleyMappingTest {
 			outside.setFiles(path);
 			KnowledgeEntry knowledge = new KnowledgeEntry();
 			knowledge.setSources(List.of(outside));
+			ConfigPath files = ConfigPath.of(Path.of("/data/assistant"));
 
-			assertThrows(IllegalArgumentException.class, () -> ParleyMapping.parts(knowledge, Path.of("/data/assistant")), path);
+			assertThrows(IllegalArgumentException.class, () -> ParleyMapping.parts(knowledge, files), path);
 		}
 	}
 

@@ -2,7 +2,6 @@ package me.whereareiam.yui.api.config;
 
 import lombok.AccessLevel;
 import lombok.Getter;
-import me.whereareiam.chassis.ExtensionContext;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -10,8 +9,8 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Base of a plugin's configuration providers: reads a file of the plugin's folder ({@code plugins/<id>/}) and reads it
- * again on {@code /reload} while the plugin runs.
+ * Base of a plugin's configuration providers: reads a file of the plugin's folder ({@code plugins/<id>/}), the server's
+ * own over the shared one, and reads it again on {@code /reload} while the plugin runs.
  *
  * <pre>{@code
  * @Component
@@ -29,8 +28,11 @@ import java.util.function.Supplier;
  * @param <T> the model the file is written in
  */
 public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
+	/**
+	 * The plugin's folder, shared and the server's own.
+	 */
 	@Autowired
-	private ExtensionContext extension;
+	private ConfigPath files;
 
 	/**
 	 * The reader, to read a default written in code ({@link ConfigReader#parse}).
@@ -45,7 +47,7 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 	 * @return the file's content, completed by the defaults
 	 */
 	protected @NotNull T read(@NotNull String name, @NotNull T defaults) {
-		return reader.read(extension.dataFolder().resolve(name), defaults);
+		return reader.read(files.resolve(name), defaults);
 	}
 
 	/**
@@ -54,7 +56,7 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 	 * @return the entries of a file whose top level is a map, in the file's order
 	 */
 	protected <V> @NotNull Map<String, V> readMap(@NotNull String name, @NotNull Class<V> value) {
-		return reader.readMap(extension.dataFolder().resolve(name), value);
+		return reader.readMap(files.resolve(name), value);
 	}
 
 	/**
@@ -90,7 +92,7 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 			@NotNull Class<V> value,
 			@NotNull ConfigReader.Uniqueness uniqueness
 	) {
-		return reader.readFolder(extension.dataFolder().resolve(name), value, uniqueness);
+		return reader.readFolder(files.resolve(name), value, uniqueness);
 	}
 
 	/**
@@ -107,6 +109,6 @@ public abstract class PluginConfigProvider<T> extends ConfigProvider<T> {
 	 * @return each file's model, by the file's path inside the folder without extension and with {@code /}
 	 */
 	protected <V> @NotNull Map<String, V> readFiles(@NotNull String name, @NotNull Supplier<V> defaults) {
-		return reader.readFiles(extension.dataFolder().resolve(name), defaults);
+		return reader.readFiles(files.resolve(name), defaults);
 	}
 }

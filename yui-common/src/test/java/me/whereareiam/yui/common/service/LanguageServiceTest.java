@@ -1,8 +1,8 @@
 package me.whereareiam.yui.common.service;
 
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.model.config.languages.Language;
 import me.whereareiam.yui.api.model.config.languages.Languages;
-import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.persistence.core.fluctlight.LanguagePersistence;
 import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
@@ -13,11 +13,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,35 +53,29 @@ class LanguageServiceTest {
 	@Test
 	void sync_AddsTheListedLanguages() {
 		when(languagesProvider.get()).thenReturn(languages(DiscordLocale.ENGLISH_US, DiscordLocale.GERMAN));
-		when(languagePersistence.getAvailableLanguages()).thenReturn(new ArrayList<>());
 
-		languageService.syncLanguagesWithDatabase();
+		languageService.reload();
 
 		verify(languagePersistence).addLanguage(DiscordLocale.ENGLISH_US);
 		verify(languagePersistence).addLanguage(DiscordLocale.GERMAN);
 	}
 
 	@Test
-	void sync_RemovesLanguagesNoLongerListed() {
+	void offered_IsWhatThisServerListsAlone() {
 		when(languagesProvider.get()).thenReturn(languages(DiscordLocale.ENGLISH_US));
 		when(languagePersistence.languageExists(DiscordLocale.ENGLISH_US)).thenReturn(true);
-		when(languagePersistence.getAvailableLanguages()).thenReturn(
-				Arrays.asList(DiscordLocale.ENGLISH_US, DiscordLocale.GERMAN, DiscordLocale.FRENCH)
-		);
 
-		languageService.syncLanguagesWithDatabase();
+		languageService.reload();
 
-		verify(languagePersistence, never()).addLanguage(DiscordLocale.ENGLISH_US);
-		verify(languagePersistence).removeLanguage(DiscordLocale.GERMAN);
-		verify(languagePersistence).removeLanguage(DiscordLocale.FRENCH);
+		verify(languagePersistence, never()).addLanguage(any());
+		assertEquals(Set.of(DiscordLocale.ENGLISH_US), languageService.offered());
 	}
 
 	@Test
 	void sync_OffersTheDefaultLocaleEvenWhenItIsNotListed() {
 		when(languagesProvider.get()).thenReturn(languages(DiscordLocale.GERMAN));
-		when(languagePersistence.getAvailableLanguages()).thenReturn(new ArrayList<>());
 
-		languageService.syncLanguagesWithDatabase();
+		languageService.reload();
 
 		verify(languagePersistence).addLanguage(DiscordLocale.GERMAN);
 		verify(languagePersistence).addLanguage(DiscordLocale.ENGLISH_US);

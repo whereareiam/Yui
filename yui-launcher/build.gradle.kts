@@ -23,6 +23,8 @@ dependencies {
 
     implementation(projects.yuiApi)
     implementation(projects.yuiCommon)
+    implementation(projects.yuiInstallation)
+    implementation(projects.yuiInstallation.installationApi)
     implementation(projects.yuiAdapterCommand)
     implementation(projects.yuiAdapterDatabase)
     implementation(projects.yuiAdapterPlugin)

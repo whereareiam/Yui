@@ -6,12 +6,12 @@ import me.whereareiam.semantica.Value;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.issue.Issue;
 import me.whereareiam.semantica.syntax.Syntax;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.Words;
-import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.service.FluctlightService;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.common.config.template.SettingsTemplate;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.AfterEach;
@@ -53,7 +53,7 @@ class SemanticaTextServiceTest {
 		write("messages/de/words.yml", "cancel: \"Abbrechen\"\n");
 		List<DeclaredTexts> declared = List.of(new DeclaredTexts(TextService.class), new DeclaredTexts(MessageConfiguration.class));
 		Syntax syntax = new MessageConfiguration().syntax();
-		semantica = new MessageConfiguration().semantica(declared, syntax, folder.resolve("messages"));
+		semantica = new MessageConfiguration().semantica(declared, syntax, ConfigPath.of(folder));
 
 		ObjectProvider<Settings> settings = mock(ObjectProvider.class);
 		when(settings.getObject()).thenReturn(new SettingsTemplate().supply(new Settings()));
@@ -137,7 +137,7 @@ class SemanticaTextServiceTest {
 		write("plugins/greeting/messages/de/hello.yml", "reply: \"Hallo {name}\"\n");
 		PluginTextLayers plugins = new PluginTextLayers(semantica);
 
-		plugins.add("greeting", GreetingMessages.class, folder.resolve("plugins/greeting/messages"));
+		plugins.add("greeting", GreetingMessages.class, ConfigPath.of(folder).resolve("plugins/greeting/messages"));
 
 		assertEquals("Hello Asuna", texts.resolve(GREETING.reply("Asuna"), DiscordLocale.ENGLISH_US));
 		assertEquals("Hallo Asuna", texts.resolve(GREETING.reply("Asuna"), DiscordLocale.GERMAN));
@@ -152,7 +152,7 @@ class SemanticaTextServiceTest {
 	@Test
 	void aKey_MayBeANumber_AsThePlaceOfAPostsButton() throws IOException {
 		write("plugins/greeting/messages/en-US/posts/server.yml", "guide:\n  buttons:\n    0: \"Open a ticket\"\n");
-		new PluginTextLayers(semantica).add("greeting", GreetingMessages.class, folder.resolve("plugins/greeting/messages"));
+		new PluginTextLayers(semantica).add("greeting", GreetingMessages.class, ConfigPath.of(folder).resolve("plugins/greeting/messages"));
 		Message label = Message.of("greeting.posts.server.guide.buttons.0");
 
 		assertTrue(texts.has(label));

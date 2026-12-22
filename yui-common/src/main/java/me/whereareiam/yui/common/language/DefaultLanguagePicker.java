@@ -6,8 +6,8 @@ import me.whereareiam.yui.api.language.LanguageNames;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.model.PayloadButton;
-import me.whereareiam.yui.api.persistence.core.fluctlight.LanguagePersistence;
 import me.whereareiam.yui.api.service.InteractionService;
+import me.whereareiam.yui.common.service.LanguageService;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.events.interaction.component.GenericComponentInteractionCreateEvent;
@@ -16,24 +16,23 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * Yui's {@link LanguagePicker}: the languages stored from {@code languages.yml}, each a button that shows what
+ * Yui's {@link LanguagePicker}: the languages the server offers, each a button that shows what
  * {@link LanguageNames} shows for it and carries its locale as the payload.
  */
 @Component
 @RequiredArgsConstructor
 public class DefaultLanguagePicker implements LanguagePicker {
 	private final @NotNull InteractionService interactions;
-	private final @NotNull LanguagePersistence stored;
+	private final @NotNull LanguageService languages;
 	private final @NotNull LanguageNames names;
 
 	@Override
 	public @NotNull List<DiscordLocale> offered(@NotNull Predicate<DiscordLocale> filter) {
-		return stored.getAvailableLanguages().stream().filter(Objects::nonNull).filter(filter).toList();
+		return languages.offered().stream().filter(filter).toList();
 	}
 
 	@Override

@@ -5,6 +5,7 @@ import me.whereareiam.attache.platform.spring.logging.SpringLoggingHelper;
 import me.whereareiam.attache.platform.standalone.StandaloneLibraryManager;
 import me.whereareiam.attache.type.VerbosityMode;
 import me.whereareiam.yui.adapter.plugin.PluginLibraries;
+import me.whereareiam.yui.adapter.plugin.PluginLoads;
 import me.whereareiam.yui.api.Constants;
 import me.whereareiam.yui.launcher.YuiLauncher;
 import org.jetbrains.annotations.NotNull;
@@ -14,9 +15,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
-import org.springframework.scheduling.annotation.EnableAsync;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,16 +25,17 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Yui's Spring application: the context every module of Yui joins, and the beans of the application itself, its data
- * folder and the Attache library manager that loads its libraries. {@link YuiLauncher} starts it from
- * {@code Yui.jar} with the manager that loaded Yui's libraries; started on its own, as from an IDE, it makes one.
- *
- * <p>It scans Yui's implementation, {@code common} and the adapters, and never {@code api}: the configurations
- * there ({@code PluginBeans}, {@code PluginTables}) belong in a plugin's context, which {@code @Plugin} and
- * {@code @Tables} import them into.</p>
+ * Yui's Spring application: what all its servers share, the beans of the application itself, its data folder and the
+ * Attache library manager that loads its libraries. Each server runs in a context of its own beside it, which
+ * {@link ServerContexts} opens. {@link YuiLauncher} starts it from {@code Yui.jar} with the manager that loaded Yui's
+ * libraries; started on its own, as from an IDE, it makes one.
  */
-@EnableAsync
-@SpringBootApplication(scanBasePackages = {"me.whereareiam.yui.common", "me.whereareiam.yui.adapter"})
+@SpringBootApplication(scanBasePackages = {
+		"me.whereareiam.yui.installation",
+		"me.whereareiam.yui.adapter.web",
+		"me.whereareiam.yui.adapter.database.installation"
+})
+@Import({InstallationConfiguration.class, ServerContexts.class})
 public class YuiApplication {
 	// The name under which the library manager YuiLauncher made is handed to the context.
 	private static final String LAUNCHER_LIBRARIES = "launcherLibraryManager";
@@ -152,16 +154,7 @@ public class YuiApplication {
 	}
 
 	@Bean
-	@Qualifier("stylesPath")
-	public Path stylesPath(@Qualifier("dataPath") Path dataPath) {
-		// Read only, like every config folder: without it, the style takes its defaults.
-		return dataPath.resolve(Constants.Structure.stylesDir);
-	}
-
-	@Bean
-	@Qualifier("messagesPath")
-	public Path messagesPath(@Qualifier("dataPath") Path dataPath) {
-		// Read only, like every config folder: without it, every text takes its default.
-		return dataPath.resolve(Constants.Structure.messagesDir);
+	public PluginLoads pluginLoads() {
+		return new PluginLoads();
 	}
 }
