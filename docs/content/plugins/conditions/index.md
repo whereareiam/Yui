@@ -45,6 +45,33 @@ public final class VerifiedCondition implements ConditionType.Single<Actor, Veri
 
 `Actor` is the member: their user, their membership of the server and what Yui knows of them. Settings are a class of their own, read through the constructor marked `@JsonCreator`; settings of one field read the line's value directly. A plugin's condition is named with its id, in configs as in its own audiences: `onboarding:verified: true`.
 
+## Say why it refuses
+
+A member a condition refuses reads that they do not meet the requirements. To tell them what is missing, fail with a `Reason`, a class nested in the condition:
+
+```java
+public static final class NotVerified implements Reason {
+}
+
+return onboarding.isVerified(subject.getUser().getIdLong()) ? Outcome.pass() : Outcome.fail(new NotVerified());
+```
+
+Its text is one of the plugin's own, `<id>.conditions.<condition>.<reason>` in kebab case, which a server owner translates in the plugin's `messages/<locale>/conditions.yml`:
+
+```java
+@Messages("onboarding.conditions")
+public interface ConditionMessages {
+	Verified verified();
+
+	interface Verified {
+		@Default("Finish the onboarding first.")
+		Message notVerified();               // onboarding.conditions.verified.not-verified
+	}
+}
+```
+
+What the reason's `values()` answers is inserted into the text by name. A reason without a text shows the command's `denied` text, else Yui's.
+
 ## Roles that stand for a condition
 
 Where a role says the same as a condition, a channel whose entry names only that condition is kept by the role's overwrite instead of one overwrite per member, which keeps large channels within Discord's 100 overwrites (see [Roles or members](../../running/channels/index.md#roles-or-members)). A condition type says which roles by implementing `RoleBackedCondition` with the same settings:

@@ -97,8 +97,8 @@ public interface CommandErrorMessages {
 		@NotNull Message description();
 
 		/**
-		 * Why a condition failed, by its reason's key, such as {@code owns.missing}; written by whoever defines the
-		 * condition.
+		 * Why one of Yui's own conditions failed, by its reason's key, such as {@code owns.missing}. A plugin's
+		 * condition has its reasons in the plugin's texts, {@code <plugin>.conditions.<condition>.<reason>}.
 		 */
 		@NotNull Message reasons(@Segment @NotNull String key);
 	}
