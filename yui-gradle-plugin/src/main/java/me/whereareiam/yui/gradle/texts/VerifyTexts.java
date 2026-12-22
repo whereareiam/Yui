@@ -20,8 +20,9 @@ import java.nio.file.Files;
 import java.util.List;
 
 /**
- * Fails when a locale shipped beside the defaults lacks a declared text, holds one nobody declared, or inserts a
- * value its default does not have, and when a text, a default too, is longer than a limit allows; the report lists each, as {@code <locale> <key>: <what>}.
+ * Fails when a locale shipped beside the defaults lacks a declared text, holds one nobody declared or one that is no
+ * valid message, inserts a value its default does not have, or lacks a plural form its language needs, and when a text,
+ * a default too, is longer than a limit allows; the report lists each, as {@code <locale> <key>: <what>}.
  */
 @CacheableTask
 public abstract class VerifyTexts extends DefaultTask {
