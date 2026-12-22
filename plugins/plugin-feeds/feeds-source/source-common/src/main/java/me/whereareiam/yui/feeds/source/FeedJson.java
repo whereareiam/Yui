@@ -1,5 +1,7 @@
 package me.whereareiam.yui.feeds.source;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,13 +17,15 @@ import java.util.Optional;
 
 /**
  * Reads what a service sends as JSON into a source's model of it: its keys in snake case, and those the model leaves
- * out ignored, since a service adds keys at any time.
+ * out ignored, since a service adds keys at any time. A key that is {@code null} reads like one that is not there: the
+ * model keeps its default, such as the conclusion of a workflow that still runs.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FeedJson {
 	private static final ObjectMapper MAPPER = JsonMapper.builder()
 			.propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
 			.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+			.defaultSetterInfo(JsonSetter.Value.forValueNulls(Nulls.SKIP))
 			.build();
 
 	/**

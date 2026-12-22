@@ -63,6 +63,16 @@ class GitHubReceiverTest {
 	}
 
 	@Test
+	void aWorkflowStillRunning_IsTaken_AndPostsNothing() {
+		receive("workflow_run", """
+				{"action": "in_progress", "workflow_run": {"name": "Checks", "html_url": "https://github.com/r/2",
+				"conclusion": null, "head_branch": "dev"}, %s}
+				""".formatted(REPOSITORY));
+
+		assertTrue(published.isEmpty());
+	}
+
+	@Test
 	void aPublishedRelease_IsARelease_NamedByItsTag() {
 		receive("release", """
 				{"action": "published", "release": {"tag_name": "v1.2.0", "name": "v1.2.0", "html_url": "https://github.com/r/1",
