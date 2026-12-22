@@ -129,7 +129,7 @@ hello:
   reply: "Привет, {mention}"
 ```
 
-A server's `plugins/<id>/messages/<locale>/` replaces any of them, text by text. `me.whereareiam.yui.plugin` checks them on `check` with `verifyTexts`: every language holds every declared text and no other, and each text is a valid message, inserts no value its default does not have, and has every plural form its language needs. Russian needs `one`, `few`, `many` and `other`, as in `{count, plural, one {# участник} few {# участника} many {# участников} other {# участника}}`; a plural of exact values alone, such as `{count, plural, =1 {Member} other {Members}}`, needs no more as long as it does not show the number. `build/verify-texts/report.txt` names each mismatch.
+A server's `plugins/<id>/messages/<locale>/` replaces any of them, text by text. `me.whereareiam.yui.plugin` checks them on `check` with `verifyTexts`: every language holds every declared text and no other, and each text is a valid message, inserts no value its default does not have, leaves out none its default always shows, and has every plural form its language needs. Russian needs `one`, `few`, `many` and `other`, as in `{count, plural, one {# участник} few {# участника} many {# участников} other {# участника}}`; a plural of exact values alone, such as `{count, plural, =1 {Member} other {Members}}`, needs no more as long as it does not show the number. `build/verify-texts/report.txt` names each mismatch.
 
 ## Yui's own texts
 

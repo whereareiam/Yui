@@ -21,8 +21,8 @@ import java.util.List;
 
 /**
  * Fails when a locale shipped beside the defaults lacks a declared text, holds one nobody declared or one that is no
- * valid message, inserts a value its default does not have, or lacks a plural form its language needs, and when a text,
- * a default too, is longer than a limit allows; the report lists each, as {@code <locale> <key>: <what>}.
+ * valid message, inserts a value its default does not have, never shows one its default always shows, or lacks a plural
+ * form its language needs, and when a text, a default too, is longer than a limit allows; the report lists each, as {@code <locale> <key>: <what>}.
  */
 @CacheableTask
 public abstract class VerifyTexts extends DefaultTask {

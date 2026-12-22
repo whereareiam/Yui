@@ -1,6 +1,7 @@
 package me.whereareiam.yui.gradle.texts;
 
 import me.whereareiam.semantica.catalog.Catalog;
+import me.whereareiam.semantica.common.check.ArgumentCheck;
 import me.whereareiam.semantica.common.check.PluralFormCheck;
 import me.whereareiam.semantica.exception.SyntaxException;
 import me.whereareiam.semantica.issue.Check;
@@ -25,14 +26,15 @@ import java.util.stream.Stream;
 
 /**
  * Compares the locales shipped beside the defaults with the defaults, key by key: every locale holds every key and no
- * other, each text is a valid message, inserts no value its default does not have, and has every plural form its
- * language needs. A text whose key a limit names, the defaults' too, is at most that long. Texts are parsed and their
- * plurals checked by Semantica, as when Yui starts. A locale folder is read as Semantica reads one: the path of
- * a file is the prefix of its keys; JSON and YAML alike, a list of strings being one text of several lines.
+ * other, each text is a valid message, inserts no value its default does not have and every value its default always
+ * shows, and has every plural form its language needs. A text whose key a limit names, the defaults' too, is at most
+ * that long. Semantica parses the texts and checks their values and plurals, as when Yui starts. A locale folder is read
+ * as Semantica reads one: the path of a file is the prefix of its keys; JSON and YAML alike, a list of strings being one
+ * text of several lines.
  */
 final class ShippedTexts {
 	private static final Syntax SYNTAX = new IcuSyntax();
-	private static final Check PLURAL_FORMS = new PluralFormCheck();
+	private static final List<Check> CHECKS = List.of(new ArgumentCheck(), new PluralFormCheck());
 
 	private ShippedTexts() {
 	}
@@ -55,8 +57,7 @@ final class ShippedTexts {
 			Map<String, Catalog.Entry> messages = messages(locale, texts, mismatches);
 
 			keys(locale, declared.keySet(), texts.keySet(), mismatches);
-			values(locale, originals, messages, mismatches);
-			pluralForms(locale, messages, mismatches);
+			issues(locale, originals, messages, mismatches);
 			lengths(locale, texts, limits, mismatches);
 		}
 
@@ -86,23 +87,16 @@ final class ShippedTexts {
 				.forEach(key -> mismatches.add(locale + " " + key + ": no such text is declared"));
 	}
 
-	private static void values(String locale, Map<String, Catalog.Entry> originals, Map<String, Catalog.Entry> messages, List<String> mismatches) {
-		messages.forEach((key, entry) -> {
-			Catalog.Entry original = originals.get(key);
-			if (original == null) return;
-
-			Set<String> allowed = original.message().arguments();
-			entry.message().arguments().stream()
-					.filter(argument -> !allowed.contains(argument))
-					.forEach(argument -> mismatches.add(locale + " " + key + ": inserts {" + argument + "}, which its default does not"));
-		});
-	}
-
-	private static void pluralForms(String locale, Map<String, Catalog.Entry> messages, List<String> mismatches) {
+	// What Semantica finds in a locale beside the defaults; the defaults themselves are the processor's to check.
+	private static void issues(String locale, Map<String, Catalog.Entry> originals, Map<String, Catalog.Entry> messages, List<String> mismatches) {
+		Locale original = Locale.forLanguageTag(YuiTexts.DEFAULT_LOCALE);
 		Locale language = Locale.forLanguageTag(locale);
-		Catalog catalog = new Catalog(0, language, Map.of(language, messages), List.of());
+		Catalog catalog = new Catalog(0, original, Map.of(original, originals, language, messages), List.of());
 
-		PLURAL_FORMS.check(catalog).forEach(issue -> mismatches.add(locale + " " + issue.getKey() + ": " + issue.getDetail()));
+		CHECKS.stream()
+				.flatMap(check -> check.check(catalog).stream())
+				.filter(issue -> language.equals(issue.getLocale()))
+				.forEach(issue -> mismatches.add(locale + " " + issue.getKey() + ": " + issue.getDetail()));
 	}
 
 	private static void lengths(String locale, Map<String, String> texts, Map<String, Integer> limits, List<String> mismatches) {
@@ -117,7 +111,7 @@ final class ShippedTexts {
 
 		try (Stream<Path> folders = Files.list(shipped)) {
 			return folders.filter(Files::isDirectory)
-					.filter(folder -> !folder.getFileName().toString().equals(YuiTexts.DEFAULT_LOCALE))
+					.filter(folder -> !Locale.forLanguageTag(folder.getFileName().toString()).equals(Locale.forLanguageTag(YuiTexts.DEFAULT_LOCALE)))
 					.sorted()
 					.toList();
 		} catch (IOException exception) {
