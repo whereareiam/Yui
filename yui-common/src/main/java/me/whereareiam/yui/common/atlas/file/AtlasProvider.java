@@ -1,7 +1,9 @@
 package me.whereareiam.yui.common.atlas.file;
 
+import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.common.config.provider.DefaultConfigProvider;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,9 +20,12 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class AtlasProvider extends DefaultConfigProvider<AtlasIndex> {
+	@Autowired
+	private Configura configura;
+
 	@Override
 	protected @NotNull AtlasIndex load() {
-		return AtlasFiles.read(folder().resolve("atlas"), this::readNode, extension());
+		return AtlasFiles.read(folder().resolve("atlas"), configura);
 	}
 
 	@Override

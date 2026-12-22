@@ -4,7 +4,7 @@ import me.whereareiam.yui.api.plugin.Plugin;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
 
 /**
- * GitHub for Feeds, a plugin of Yui: receives the webhooks of a GitHub App, at {@code /webhooks/feeds-github}, checks
+ * GitHub for Feeds, a plugin of Yui: receives the webhooks of a GitHub App, at {@code /webhooks/<server>/feeds-github}, checks
  * them against the App's webhook secret in {@code plugins/feeds-github/settings.yml} and hands Feeds what they tell.
  */
 @Plugin

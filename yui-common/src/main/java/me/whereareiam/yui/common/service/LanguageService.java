@@ -4,7 +4,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.Reloadable;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.persistence.core.fluctlight.LanguagePersistence;
 import me.whereareiam.yui.common.config.provider.LanguagesProvider;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
@@ -14,13 +14,12 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 
 /**
- * Keeps the languages stored in the database in line with {@code languages.yml}: at startup and on every reload it
- * adds the listed languages and the default locale, and removes the stored ones no longer listed. A database that
- * fails is logged, and Yui goes on with the languages stored before.
+ * The languages this server offers its members: those of {@code languages.yml} and the default locale. At startup and
+ * on every reload it adds them to the stored languages, which a person's own refer to; other servers may offer more,
+ * so it takes none away. A database that fails is logged, and Yui goes on with the languages stored before.
  */
 @Slf4j
 @Service
@@ -30,52 +29,27 @@ public class LanguageService implements Reloadable {
 	private final @NotNull LanguagePersistence languagePersistence;
 	private final @NotNull ObjectProvider<Settings> settings;
 
-	@PostConstruct
-	private void onStartup() {
-		performSync();
+	/**
+	 * @return the languages offered here, in the order of the file; the default locale is always one, listed or not
+	 */
+	public @NotNull Set<DiscordLocale> offered() {
+		Set<DiscordLocale> offered = new LinkedHashSet<>(languagesProvider.get().all().keySet());
+		DiscordLocale defaultLocale = settings.getObject().getLocale();
+		if (defaultLocale != DiscordLocale.UNKNOWN) offered.add(defaultLocale);
+
+		return offered;
 	}
 
+	@PostConstruct
 	@Override
 	public void reload() {
-		syncLanguagesWithDatabase();
-	}
-
-	/**
-	 * Public method to trigger language sync (can be called on config reload).
-	 */
-	public void syncLanguagesWithDatabase() {
-		performSync();
-	}
-
-	private void performSync() {
 		try {
-			Set<DiscordLocale> configLocales = new LinkedHashSet<>(languagesProvider.get().all().keySet());
-
-			// The default locale is always offered, listed or not.
-			DiscordLocale defaultLocale = settings.getObject().getLocale();
-			if (defaultLocale != DiscordLocale.UNKNOWN) configLocales.add(defaultLocale);
-
-			for (DiscordLocale locale : configLocales) {
-				// Add to database if not exists
-				if (!languagePersistence.languageExists(locale)) {
-					languagePersistence.addLanguage(locale);
-					log.info("[LanguageService] Added language {} to database", locale);
-				}
-			}
-
-			// Remove languages from database that are not in config
-			List<DiscordLocale> allDbLocales = languagePersistence.getAvailableLanguages();
-
-			for (DiscordLocale dbLocale : allDbLocales) {
-				if (!configLocales.contains(dbLocale)) {
-					languagePersistence.removeLanguage(dbLocale);
-					log.info("[LanguageService] Removed language {} from database", dbLocale);
-				}
-			}
-
-			log.debug("[LanguageService] Finished syncing languages with database");
+			offered().stream().filter(locale -> !languagePersistence.languageExists(locale)).forEach(locale -> {
+				languagePersistence.addLanguage(locale);
+				log.info("[LanguageService] Added language {} to database", locale);
+			});
 		} catch (DataAccessException e) {
-			log.error("[LanguageService] Error syncing languages with database", e);
+			log.error("[LanguageService] Error storing the languages", e);
 		}
 	}
 }

@@ -2,6 +2,7 @@ package me.whereareiam.yui.tickets.model;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import me.whereareiam.yui.common.config.ConfiguraReader;
@@ -31,7 +32,7 @@ class TicketSettingsTest {
 				  idle: 2d
 				""");
 
-		TicketSettings settings = reader.read(folder.resolve("settings"), new TicketSettings());
+		TicketSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), new TicketSettings());
 
 		assertEquals(ChannelRef.of("80"), settings.getParent());
 		assertEquals(2, settings.getClose().getIdle().toDays());

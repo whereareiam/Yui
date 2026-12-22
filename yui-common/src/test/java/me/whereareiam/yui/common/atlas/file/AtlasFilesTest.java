@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.atlas.file;
 
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,7 +60,7 @@ class AtlasFilesTest {
 
 	@Test
 	void noFolder_IsNoNames() {
-		assertTrue(AtlasFiles.read(folder.resolve("missing"), configura::readNode, configura.extension()).getEntries().isEmpty());
+		assertTrue(AtlasFiles.read(ConfigPath.of(folder.resolve("missing")), configura).getEntries().isEmpty());
 	}
 
 	@Test
@@ -87,7 +88,7 @@ class AtlasFilesTest {
 	}
 
 	private AtlasIndex read() {
-		return AtlasFiles.read(folder, configura::readNode, configura.extension());
+		return AtlasFiles.read(ConfigPath.of(folder), configura);
 	}
 
 	private void write(String name, String content) throws IOException {

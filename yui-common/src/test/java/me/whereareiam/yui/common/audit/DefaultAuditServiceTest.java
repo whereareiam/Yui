@@ -2,12 +2,12 @@ package me.whereareiam.yui.common.audit;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.model.config.audit.AuditRoute;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
-import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.persistence.core.AuditPersistence;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.type.AuditCategory;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +52,7 @@ class DefaultAuditServiceTest {
 		ObjectProvider<Settings> settingsProvider = mock(ObjectProvider.class);
 		when(settingsProvider.getObject()).thenReturn(settings);
 
-		service = new DefaultAuditService(provider, stores, settingsProvider, mock(JDA.class), Clock.fixed(NOW, ZoneOffset.UTC),
+		service = new DefaultAuditService(provider, stores, settingsProvider, new FixedHomeGuild(null), Clock.fixed(NOW, ZoneOffset.UTC),
 				MappedAtlas.empty());
 	}
 

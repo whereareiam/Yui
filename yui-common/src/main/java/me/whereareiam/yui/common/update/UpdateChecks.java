@@ -6,8 +6,6 @@ import me.whereareiam.chassis.model.ExtensionDescriptor;
 import me.whereareiam.chassis.model.InstalledExtension;
 import me.whereareiam.yui.api.BuildConfig;
 import me.whereareiam.yui.api.Reloadable;
-import me.whereareiam.yui.api.model.config.settings.Settings;
-import me.whereareiam.yui.api.model.config.settings.UpdaterSettings;
 import me.whereareiam.yui.api.model.update.UpdateConfiguration;
 import me.whereareiam.yui.api.model.update.UpdateSource;
 import me.whereareiam.yui.api.plugin.PluginManager;
@@ -16,9 +14,10 @@ import me.whereareiam.yui.api.scheduler.Scheduler;
 import me.whereareiam.yui.api.type.update.UpdateCheck;
 import me.whereareiam.yui.common.update.check.CheckedComponent;
 import me.whereareiam.yui.common.update.check.UpdateSourceCheck;
+import me.whereareiam.yui.installation.api.Installation;
+import me.whereareiam.yui.installation.api.model.config.UpdaterSettings;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -43,7 +42,7 @@ public class UpdateChecks implements Reloadable {
 			new UpdateSource("github", "whereareiam/Yui")  // dev
 	);
 
-	private final @NotNull ObjectProvider<Settings> settingsProvider;
+	private final @NotNull Installation installation;
 	private final @NotNull PluginManager pluginManager;
 	private final @NotNull UpdateSourceCheck sourceCheck;
 	private final @NotNull Scheduler scheduler;
@@ -53,8 +52,7 @@ public class UpdateChecks implements Reloadable {
 	 * Starts checking, as {@code updater} says: never without anything to check or without an interval.
 	 */
 	public void start() {
-		Settings settings = settingsProvider.getObject();
-		UpdaterSettings cfg = settings.getUpdater();
+		UpdaterSettings cfg = installation.settings().getUpdater();
 
 		if (cfg.getCheck().isEmpty() || cfg.getInterval().getSeconds() <= 0) {
 			log.debug("[Updater] Update checking is disabled");
@@ -87,9 +85,7 @@ public class UpdateChecks implements Reloadable {
 	 * Scheduled update check.
 	 */
 	private void scheduledCheck() {
-		Settings settings = settingsProvider.getObject();
-		UpdaterSettings cfg = settings.getUpdater();
-		if (cfg == null) return;
+		UpdaterSettings cfg = installation.settings().getUpdater();
 
 		if (cfg.getCheck().contains(UpdateCheck.YUI))
 			checkCoreUpdates();
@@ -102,9 +98,7 @@ public class UpdateChecks implements Reloadable {
 	 * Checks for core framework updates.
 	 */
 	public void checkCoreUpdates() {
-		Settings settings = settingsProvider.getObject();
-		UpdaterSettings cfg = settings.getUpdater();
-		if (cfg == null) return;
+		UpdaterSettings cfg = installation.settings().getUpdater();
 
 		sourceCheck.check(new CheckedComponent(CORE_COMPONENT_ID, "Yui", BuildConfig.VERSION), CORE_SPEC, cfg);
 	}
@@ -115,9 +109,7 @@ public class UpdateChecks implements Reloadable {
 	 * @param pluginId the plugin ID
 	 */
 	public void checkPluginUpdates(@NotNull String pluginId) {
-		Settings settings = settingsProvider.getObject();
-		UpdaterSettings cfg = settings.getUpdater();
-		if (cfg == null) return;
+		UpdaterSettings cfg = installation.settings().getUpdater();
 
 		Optional<ExtensionDescriptor> found = pluginManager.find(pluginId).map(InstalledExtension::getDescriptor);
 		if (found.isEmpty()) {

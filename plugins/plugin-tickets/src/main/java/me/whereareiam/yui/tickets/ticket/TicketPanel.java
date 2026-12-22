@@ -8,13 +8,13 @@ import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.panel.Panel;
 import me.whereareiam.yui.api.panel.PanelDrawing;
 import me.whereareiam.yui.api.panel.PanelService;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.tickets.Tickets;
 import me.whereareiam.yui.tickets.entity.TicketEntity;
 import me.whereareiam.yui.tickets.message.GeneratedTicketMessages;
 import me.whereareiam.yui.tickets.message.TicketMessages;
 import me.whereareiam.yui.tickets.repository.TicketRepository;
 import net.dv8tion.jda.api.EmbedBuilder;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import org.jetbrains.annotations.NotNull;
@@ -39,7 +39,7 @@ public class TicketPanel {
 	private final @NotNull TicketTopics topics;
 	private final @NotNull TextService texts;
 	private final @NotNull Embeds embeds;
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 
 	/**
 	 * Keeps the ticket's panel in its thread, posting it when it has none.
@@ -72,7 +72,7 @@ public class TicketPanel {
 	 * @param note   what happened
 	 */
 	public void note(@NotNull TicketEntity ticket, @NotNull Message note) {
-		ThreadChannel thread = jda.getThreadChannelById(ticket.getChannelId());
+		ThreadChannel thread = home.channel(ThreadChannel.class, ticket.getChannelId());
 		if (thread != null) thread.sendMessage(texts.resolve(note)).setAllowedMentions(List.of()).queue();
 	}
 
@@ -85,7 +85,7 @@ public class TicketPanel {
 	 * @return completes once it is written, also when it could not be
 	 */
 	public @NotNull CompletableFuture<Void> closing(@NotNull TicketEntity ticket, long member, @NotNull String reason) {
-		ThreadChannel thread = jda.getThreadChannelById(ticket.getChannelId());
+		ThreadChannel thread = home.channel(ThreadChannel.class, ticket.getChannelId());
 		if (thread == null) return CompletableFuture.completedFuture(null);
 
 		MessageEmbed closed = embeds.secondary()

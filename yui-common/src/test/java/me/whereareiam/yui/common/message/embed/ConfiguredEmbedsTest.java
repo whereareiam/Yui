@@ -3,9 +3,10 @@ package me.whereareiam.yui.common.message.embed;
 import me.whereareiam.semantica.Value;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.syntax.Syntax;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.StyleColor;
 import me.whereareiam.yui.api.model.config.style.embed.Embed;
@@ -60,7 +61,7 @@ class ConfiguredEmbedsTest {
 	void setUp() {
 		Syntax syntax = new MessageConfiguration().syntax();
 		List<DeclaredTexts> declared = List.of(new DeclaredTexts(TextService.class), new DeclaredTexts(MessageConfiguration.class));
-		semantica = new MessageConfiguration().semantica(declared, syntax, folder.resolve("messages"));
+		semantica = new MessageConfiguration().semantica(declared, syntax, ConfigPath.of(folder));
 
 		ObjectProvider<Settings> settings = mock(ObjectProvider.class);
 		when(settings.getObject()).thenReturn(new SettingsTemplate().supply(new Settings()));

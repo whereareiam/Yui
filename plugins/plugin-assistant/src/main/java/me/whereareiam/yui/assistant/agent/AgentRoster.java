@@ -43,7 +43,7 @@ public class AgentRoster implements Reloadable {
 	/**
 	 * Builds the agents.
 	 *
-	 * @param folder the plugin's folder, which holds {@code notes/} and {@code sandbox/}
+	 * @param folder the folder the plugin keeps its own data in, {@code sandbox/} among it
 	 */
 	public void start(@NotNull Path folder) {
 		this.folder.set(folder);

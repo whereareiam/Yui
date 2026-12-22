@@ -5,10 +5,12 @@ import me.whereareiam.yui.api.event.fluctlight.FluctlightCreatedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageAddedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangeEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangedEvent;
+import me.whereareiam.yui.api.fact.Facts;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.persistence.core.fluctlight.FluctlightPersistence;
 import me.whereareiam.yui.api.service.FluctlightService;
+import me.whereareiam.yui.installation.api.Installation;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
@@ -41,6 +43,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -81,11 +84,11 @@ class DefaultFluctlightServiceTest {
 	}
 
 	@Test
-	void get_ANewUser_IsStoredWithTheDefaultLanguageAndAnnounced() {
+	void get_ANewUser_HasTheDefaultLanguage_AndIsStoredWithNoneChosen() {
 		Fluctlight fluctlight = service.get(USER).orElseThrow();
 
 		assertEquals(DiscordLocale.ENGLISH_US, fluctlight.getPrimaryLanguage());
-		assertEquals(DiscordLocale.ENGLISH_US, persistence.facts.get(USER).getPrimaryLanguage());
+		assertNull(persistence.facts.get(USER).getPrimaryLanguage());
 		assertInstanceOf(FluctlightCreatedEvent.class, listeners.committed.getFirst());
 	}
 
@@ -158,7 +161,7 @@ class DefaultFluctlightServiceTest {
 		Fluctlight result = service.changePrimaryLanguage(fluctlight, DiscordLocale.GERMAN);
 
 		assertEquals(DiscordLocale.ENGLISH_US, result.getPrimaryLanguage());
-		assertEquals(DiscordLocale.ENGLISH_US, persistence.facts.get(USER).getPrimaryLanguage());
+		assertNull(persistence.facts.get(USER).getPrimaryLanguage());
 		assertTrue(listeners.committed.isEmpty());
 		assertTrue(listeners.read.isEmpty());
 	}
@@ -185,17 +188,40 @@ class DefaultFluctlightServiceTest {
 	}
 
 	@Test
-	void clear_ResetsToTheDefaults() {
+	void clear_AsksToForgetTheUser_AndKeepsTheLanguagesTheySpeak() {
 		Fluctlight fluctlight = service.changePrimaryLanguage(service.get(USER).orElseThrow(), DiscordLocale.GERMAN);
 		fluctlight = service.addAdditionalLanguage(fluctlight, DiscordLocale.FRENCH);
 		listeners.committed.clear();
 
 		Fluctlight cleared = service.clear(fluctlight);
 
-		assertEquals(DiscordLocale.ENGLISH_US, cleared.getPrimaryLanguage());
-		assertEquals(Set.of(), cleared.getAdditionalLanguages());
-		FluctlightClearedEvent event = assertInstanceOf(FluctlightClearedEvent.class, listeners.committed.getFirst());
-		assertEquals(DiscordLocale.GERMAN, event.getPrevious().getPrimaryLanguage());
+		assertEquals(DiscordLocale.GERMAN, cleared.getPrimaryLanguage());
+		assertEquals(Set.of(DiscordLocale.FRENCH), cleared.getAdditionalLanguages());
+		assertInstanceOf(FluctlightClearedEvent.class, listeners.committed.getFirst());
+	}
+
+	@Test
+	void clear_AUserWhoNeverChoseALanguage_IsAnnouncedToo() {
+		Fluctlight fluctlight = service.get(USER).orElseThrow();
+		listeners.committed.clear();
+
+		service.clear(fluctlight);
+
+		assertInstanceOf(FluctlightClearedEvent.class, listeners.committed.getFirst());
+	}
+
+	@Test
+	void changePrimaryLanguage_ToTheDefaultOne_IsKeptAsTheUsersChoice() {
+		service.changePrimaryLanguage(service.get(USER).orElseThrow(), DiscordLocale.ENGLISH_US);
+
+		assertEquals(DiscordLocale.ENGLISH_US, persistence.facts.get(USER).getPrimaryLanguage());
+	}
+
+	@Test
+	void addAdditionalLanguage_LeavesALanguageNeverChosenOpen() {
+		service.addAdditionalLanguage(service.get(USER).orElseThrow(), DiscordLocale.GERMAN);
+
+		assertNull(persistence.facts.get(USER).getPrimaryLanguage());
 	}
 
 	@Test
@@ -233,7 +259,7 @@ class DefaultFluctlightServiceTest {
 			return settings;
 		}
 
-		@Bean
+		@Bean(Installation.TRANSACTIONS)
 		PlatformTransactionManager transactionManager() {
 			return new LocalTransactions();
 		}

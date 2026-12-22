@@ -35,7 +35,7 @@ public enum ForgejoAction {
 	 * @param key how the service writes it, or null when it wrote none
 	 * @return the one it names, {@link #OTHER} for any other
 	 */
-	@JsonCreator
+	@JsonCreator(mode = JsonCreator.Mode.DELEGATING)
 	public static @NotNull ForgejoAction of(@Nullable String key) {
 		return Arrays.stream(values()).filter(value -> value != OTHER && value.key.equalsIgnoreCase(key)).findFirst().orElse(OTHER);
 	}

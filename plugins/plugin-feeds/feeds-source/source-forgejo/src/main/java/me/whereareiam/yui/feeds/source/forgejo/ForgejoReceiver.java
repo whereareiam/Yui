@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 /**
- * Receives Forgejo's webhooks at {@code /webhooks/feeds-forgejo}: refuses one whose {@code X-Forgejo-Signature} is not
+ * Receives Forgejo's webhooks at {@code /webhooks/<server>/feeds-forgejo}: refuses one whose {@code X-Forgejo-Signature} is not
  * its body's under the secret, and hands Feeds the event of every other, a release with the one before it
  * ({@link ForgejoReleases}).
  */

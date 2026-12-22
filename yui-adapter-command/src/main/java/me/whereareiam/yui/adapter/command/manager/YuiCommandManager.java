@@ -7,7 +7,7 @@ import me.whereareiam.yui.adapter.command.permission.CommandAdmission;
 import me.whereareiam.yui.adapter.command.registration.JDARegistrationHandler;
 import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.scheduler.Scheduler;
-import net.dv8tion.jda.api.JDA;
+import me.whereareiam.yui.api.service.HomeGuild;
 import org.incendo.cloud.CloudCapability;
 import org.incendo.cloud.Command;
 import org.incendo.cloud.CommandManager;
@@ -45,7 +45,7 @@ public final class YuiCommandManager extends JDA6CommandManager<Interaction> {
 			final @NotNull Scheduler scheduler,
 			final @NotNull YuiCommandFactories commandFactories,
 			final @NotNull CommandAdmission admission,
-			final @NotNull JDA jda
+			final @NotNull HomeGuild home
 	) {
 		super(ExecutionCoordinator.asyncCoordinator(), senderMapper);
 		this.admission = admission;
@@ -53,7 +53,7 @@ public final class YuiCommandManager extends JDA6CommandManager<Interaction> {
 		// Enable root command deletion support and install a registration type
 		// that can react when Cloud deletes root commands.
 		this.registerCapability(CloudCapability.StandardCapabilities.ROOT_COMMAND_DELETION);
-		this.commandRegistrationHandler(new JDARegistrationHandler(scheduler, this, jda));
+		this.commandRegistrationHandler(new JDARegistrationHandler(scheduler, this, home));
 
 		// Install custom command factory with multilanguage support
 		this.commandFactory(commandFactories.create(this.commandTree()));

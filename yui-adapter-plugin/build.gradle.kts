@@ -1,18 +1,15 @@
 plugins {
     alias(libs.plugins.attache)
-    id("module-java")
+    id("module-core")
 }
 
 dependencies {
-    compileOnly(projects.yuiApi)
-
     attache(libs.attache.launcher)
     attache(libs.chassis.attache)
     attache(libs.chassis.common)
     attache(libs.chassis.spring)
 
-    testImplementation(projects.yuiApi)
-    testImplementation(testFixtures(projects.yuiApi))
+    testImplementation(projects.yuiCommon)
     testImplementation(libs.attache.launcher)
     testImplementation(libs.chassis.attache)
     testImplementation(libs.chassis.common)

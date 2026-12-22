@@ -33,7 +33,7 @@ public enum PostLook {
 	 * @return the look
 	 * @throws IllegalArgumentException when no look has that name
 	 */
-	@JsonCreator
+	@JsonCreator(mode = JsonCreator.Mode.DELEGATING)
 	public static @NotNull PostLook of(@NotNull String key) {
 		return Arrays.stream(values())
 				.filter(look -> look.key.equalsIgnoreCase(key))

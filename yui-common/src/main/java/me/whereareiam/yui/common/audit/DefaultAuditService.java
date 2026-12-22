@@ -3,12 +3,12 @@ package me.whereareiam.yui.common.audit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.atlas.Atlas;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
-import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.persistence.core.AuditPersistence;
 import me.whereareiam.yui.api.service.AuditService;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.type.AuditCategory;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
@@ -37,7 +37,7 @@ public class DefaultAuditService implements AuditService {
 	private final @NotNull ObjectProvider<AuditTrail> trail;
 	private final @NotNull ObjectProvider<AuditPersistence> persistence;
 	private final @NotNull ObjectProvider<Settings> settings;
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 	private final @NotNull Clock clock;
 	private final @NotNull Atlas atlas;
 
@@ -52,7 +52,7 @@ public class DefaultAuditService implements AuditService {
 		Optional<String> channelId = channel(category, entry);
 		if (channelId.isEmpty()) return CompletableFuture.completedFuture(null);
 
-		TextChannel channel = jda.getTextChannelById(channelId.get());
+		TextChannel channel = home.channel(TextChannel.class, Long.parseUnsignedLong(channelId.get()));
 		if (channel == null) {
 			log.warn("[Audit] Channel {} of {} entries is not found, {} is not posted", channelId.get(), category, entry);
 			return CompletableFuture.completedFuture(null);

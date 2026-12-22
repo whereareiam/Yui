@@ -8,7 +8,7 @@ import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.syntax.Syntax;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.service.FluctlightService;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;

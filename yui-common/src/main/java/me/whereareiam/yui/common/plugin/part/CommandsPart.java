@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.command.CommandDefaults;
 import me.whereareiam.yui.api.command.CommandService;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.config.ConfigReader;
 import me.whereareiam.yui.api.type.Source;
 import me.whereareiam.yui.common.config.provider.command.CommandFile;
@@ -37,7 +38,7 @@ class CommandsPart implements PluginPart {
 
 		List<CommandFile> files = defaults.isEmpty()
 				? List.of()
-				: List.of(new CommandFile(id, Source.EXTERNAL, extension.dataFolder().resolve("commands"), defaults, reader));
+				: List.of(new CommandFile(id, Source.EXTERNAL, plugin.getBean(ConfigPath.class).resolve("commands"), defaults, reader));
 
 		files.forEach(reloadables::register);
 		files.forEach(commands::registerProvider);

@@ -86,6 +86,45 @@ object OwnBeansRule : SourceRule {
         }
 }
 
+// Yui has one connection for every server it is in: a listener attached to it hears them all, those of a server too that
+// it knows nothing of, and a channel looked up through it may be another server's. A server's listeners attach to
+// ServerEvents, which hands them their own server's events, and its channels and roles are looked up in HomeGuild.
+object ServerEventsRule : SourceRule {
+    val HEARS_EVERY_SERVER = ExemptionKind("hearsEveryServer")
+
+    private val ATTACHES = Regex("""\baddEventListener\b""")
+
+    // A direct message is a channel of no server, so it alone is found through the connection, as a MessageChannel.
+    private val FINDS = Regex("""\bjda(?:\.|::)get(?:\w+ChannelById|CategoryById|RoleById|ChannelById\s*\(\s*(?!MessageChannel\b))""")
+
+    override val id = "server-events"
+    override val category = RuleCategory("servers", "What happens in one server stays there")
+    override val enforcement = Enforcement.FAILS
+    override val exemptions = setOf(HEARS_EVERY_SERVER)
+
+    override fun check(sources: JavaSources, context: RuleContext): List<Breach> =
+        sources.all.filter { it.main }.flatMap { source -> listeners(source) + lookups(source) }
+
+    private fun listeners(source: JavaSource): List<Breach> = source.find(ATTACHES).map { found ->
+        Breach(
+            source.path,
+            found.line,
+            "${source.typeName} attaches a listener to Yui's connection, where it hears every server; a listener is a " +
+                "bean, which Yui attaches to its server's events, or ${HEARS_EVERY_SERVER.declaration(source.qualifiedName)}",
+            ExemptionPlace(HEARS_EVERY_SERVER, source.qualifiedName)
+        )
+    }
+
+    private fun lookups(source: JavaSource): List<Breach> = source.find(FINDS).map { found ->
+        Breach(
+            source.path,
+            found.line,
+            "${source.typeName} looks up a channel or role in every server Yui is in, where an id may name another server's; " +
+                "look it up in HomeGuild"
+        )
+    }
+}
+
 // Every module's Java and build files are held to the standard's general rules, a task per subject; `check` runs them.
 shipshape {
     packageRoots.add("me.whereareiam.yui")
@@ -97,6 +136,13 @@ shipshape {
     exemptionKind(SelfRegistrationRule.REGISTERS_ITSELF)
     source(SelfRegistrationRule)
     source(OwnBeansRule)
+    exemptionKind(ServerEventsRule.HEARS_EVERY_SERVER)
+    source(ServerEventsRule)
+
+    exempt(ServerEventsRule.HEARS_EVERY_SERVER, "me.whereareiam.yui.common.server.ServerEvents",
+        "It is what tells the events of one server from the others'")
+    exempt(ServerEventsRule.HEARS_EVERY_SERVER, "me.whereareiam.yui.installation.server.ServersTask",
+        "It opens and closes the servers' spaces as Yui is invited and removed")
 
     // Where whatever a plugin's code throws must stay with that plugin, or with its one part, rather than stop Yui.
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.journey.engine.StepHooks",
@@ -113,7 +159,9 @@ shipshape {
         "Submitted work hands its failure, whatever it is, to whoever waits for it before the scheduler logs it")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.web.WebhookExchange",
         "A webhook receiver is a plugin's code; whatever it throws is answered with 500 and logged, so its service may send again")
-    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.command.executor.ReloadCommand",
+    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.installation.server.RunningServers",
+        "One server that cannot start, for whatever reason, must not keep the others from running")
+    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.service.lifecycle.DefaultReloads",
         "Each Reloadable, a plugin's configuration among them, is reloaded on its own; one failing must not stop the rest")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.command.executor.UpdateCheckCommand",
         "An update provider may be a plugin's; whatever it throws ends the deferred reply with an error, not a hang")

@@ -3,6 +3,7 @@ package me.whereareiam.yui.common.plugin.part;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.Constants;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
 import me.whereareiam.yui.common.message.PluginTextLayers;
 import me.whereareiam.yui.common.plugin.OwnBeans;
@@ -30,7 +31,7 @@ class TextsPart implements PluginPart {
 				.findFirst()
 				.orElseThrow(() -> new IllegalStateException("'" + id + "' has no main class with @Plugin"));
 
-		texts.add(id, main, extension.dataFolder().resolve(Constants.Structure.messagesDir));
+		texts.add(id, main, plugin.getBean(ConfigPath.class).resolve(Constants.Structure.messagesDir));
 
 		return () -> texts.remove(id);
 	}

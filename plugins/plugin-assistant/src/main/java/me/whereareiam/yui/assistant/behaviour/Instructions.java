@@ -2,6 +2,7 @@ package me.whereareiam.yui.assistant.behaviour;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import org.jetbrains.annotations.NotNull;
 
@@ -46,32 +47,31 @@ public final class Instructions {
 	/**
 	 * Composes an agent's instructions.
 	 *
-	 * @param folder the plugin's folder, which holds {@code rules.md} and {@code personas/}
+	 * @param files  the plugin's files, {@code rules.md} and {@code personas/} among them
 	 * @param name   the agent's name, for errors
 	 * @param entry  its entry
 	 * @return the instructions
 	 * @throws IllegalArgumentException when it names a persona without a file
 	 * @throws UncheckedIOException     when a file cannot be read
 	 */
-	public static @NotNull String compose(@NotNull Path folder, @NotNull String name, @NotNull AgentEntry entry) {
-		Path rules = folder.resolve("rules.md");
-		Optional<String> persona = Optional.ofNullable(entry.getPersona()).map(named -> persona(folder, name, named));
+	public static @NotNull String compose(@NotNull ConfigPath files, @NotNull String name, @NotNull AgentEntry entry) {
+		String rules = files.resolve("rules.md").find().map(Instructions::read).orElse(RULES);
+		Optional<String> persona = Optional.ofNullable(entry.getPersona()).map(named -> persona(files, name, named));
 		Optional<String> own = Optional.of(entry.getInstructions().strip()).filter(text -> !text.isEmpty());
 		Optional<String> topics = Optional.of(entry.getTopics()).filter(list -> !list.isEmpty())
 				.map(list -> "Your topics: " + String.join(", ", list) + ".");
 
-		return Stream.of(Optional.of(Files.exists(rules) ? read(rules) : RULES), persona, own, topics)
+		return Stream.of(Optional.of(rules), persona, own, topics)
 				.flatMap(Optional::stream)
 				.collect(Collectors.joining("\n\n"));
 	}
 
-	private static String persona(Path folder, String agent, String persona) {
-		Path file = folder.resolve("personas").resolve(persona + ".md");
-		if (!Files.exists(file))
-			throw new IllegalArgumentException("The agent " + agent + " names the persona " + persona + ", but personas/" + persona
-					+ ".md does not exist");
-
-		return read(file);
+	private static String persona(ConfigPath files, String agent, String persona) {
+		return files.resolve("personas/" + persona + ".md")
+				.find()
+				.map(Instructions::read)
+				.orElseThrow(() -> new IllegalArgumentException("The agent " + agent + " names the persona " + persona
+						+ ", but personas/" + persona + ".md does not exist"));
 	}
 
 	private static String read(Path file) {

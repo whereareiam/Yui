@@ -2,8 +2,6 @@ package me.whereareiam.yui.common.fluctlight;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.api.event.fluctlight.FluctlightClearEvent;
-import me.whereareiam.yui.api.event.fluctlight.FluctlightClearedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageAddEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageAddedEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLanguageRemoveEvent;
@@ -11,6 +9,7 @@ import me.whereareiam.yui.api.event.fluctlight.language.FluctlightAdditionalLang
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangeEvent;
 import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChangedEvent;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.persistence.core.fluctlight.FluctlightPersistence.Facts;
 import me.whereareiam.yui.api.service.FluctlightService;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.User;
@@ -61,10 +60,7 @@ public class DefaultFluctlightService implements FluctlightService {
 	public @NotNull Fluctlight changePrimaryLanguage(@NotNull Fluctlight fluctlight, @NotNull DiscordLocale language) {
 		return changes.change(
 				fluctlight,
-				current -> current.toBuilder()
-						.primaryLanguage(language)
-						.additionalLanguages(without(current.getAdditionalLanguages(), language))
-						.build(),
+				(current, stored) -> new Facts(language, without(stored.getAdditionalLanguages(), language)),
 				current -> new FluctlightLanguageChangeEvent(current, language),
 				(previous, changed) -> new FluctlightLanguageChangedEvent(changed, previous.getPrimaryLanguage())
 		);
@@ -74,9 +70,9 @@ public class DefaultFluctlightService implements FluctlightService {
 	public @NotNull Fluctlight addAdditionalLanguage(@NotNull Fluctlight fluctlight, @NotNull DiscordLocale language) {
 		return changes.change(
 				fluctlight,
-				current -> current.speaks(language)
-						? current
-						: current.toBuilder().additionalLanguages(with(current.getAdditionalLanguages(), language)).build(),
+				(current, stored) -> current.speaks(language)
+						? stored
+						: new Facts(stored.getPrimaryLanguage(), with(stored.getAdditionalLanguages(), language)),
 				current -> new FluctlightAdditionalLanguageAddEvent(current, language),
 				(_, changed) -> new FluctlightAdditionalLanguageAddedEvent(changed, language)
 		);
@@ -86,9 +82,7 @@ public class DefaultFluctlightService implements FluctlightService {
 	public @NotNull Fluctlight removeAdditionalLanguage(@NotNull Fluctlight fluctlight, @NotNull DiscordLocale language) {
 		return changes.change(
 				fluctlight,
-				current -> current.toBuilder()
-						.additionalLanguages(without(current.getAdditionalLanguages(), language))
-						.build(),
+				(current, stored) -> new Facts(stored.getPrimaryLanguage(), without(stored.getAdditionalLanguages(), language)),
 				current -> new FluctlightAdditionalLanguageRemoveEvent(current, language),
 				(_, changed) -> new FluctlightAdditionalLanguageRemovedEvent(changed, language)
 		);
@@ -96,12 +90,7 @@ public class DefaultFluctlightService implements FluctlightService {
 
 	@Override
 	public @NotNull Fluctlight clear(@NotNull Fluctlight fluctlight) {
-		return changes.change(
-				fluctlight,
-				current -> changes.fresh(current.getUser()),
-				FluctlightClearEvent::new,
-				FluctlightClearedEvent::new
-		);
+		return changes.clear(fluctlight);
 	}
 
 	// Discord's cache holds only users who share a server with Yui and were seen since it started.

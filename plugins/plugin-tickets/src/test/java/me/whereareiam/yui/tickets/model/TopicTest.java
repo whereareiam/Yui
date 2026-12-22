@@ -3,6 +3,7 @@ package me.whereareiam.yui.tickets.model;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.authority.AccessEntry;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.authority.AccessLevel;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
@@ -47,7 +48,7 @@ class TopicTest {
 				  thread: "70"
 				""");
 
-		Map<String, Topic> topics = reader.readMap(folder.resolve("topics"), Topic.class);
+		Map<String, Topic> topics = reader.readMap(ConfigPath.of(folder).resolve("topics"), Topic.class);
 		Topic socialismus = topics.get("socialismus");
 		Topic general = topics.get("general");
 

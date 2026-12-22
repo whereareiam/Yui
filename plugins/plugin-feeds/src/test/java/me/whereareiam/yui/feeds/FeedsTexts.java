@@ -3,9 +3,10 @@ package me.whereareiam.yui.feeds;
 import lombok.Getter;
 import me.whereareiam.semantica.common.Semantica;
 import me.whereareiam.semantica.syntax.Syntax;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.model.config.settings.Settings;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.embed.EmbedStyle;
 import me.whereareiam.yui.api.service.FluctlightService;
@@ -47,8 +48,8 @@ public final class FeedsTexts implements AutoCloseable {
 	public FeedsTexts(EmbedStyle style) {
 		Syntax syntax = new MessageConfiguration().syntax();
 		List<DeclaredTexts> declared = List.of(new DeclaredTexts(TextService.class), new DeclaredTexts(MessageConfiguration.class));
-		semantica = new MessageConfiguration().semantica(declared, syntax, Path.of("build", "no-messages"));
-		new PluginTextLayers(semantica).add(Feeds.ID, Feeds.class, Path.of("build", "no-messages"));
+		semantica = new MessageConfiguration().semantica(declared, syntax, ConfigPath.of(Path.of("build", "no-messages")));
+		new PluginTextLayers(semantica).add(Feeds.ID, Feeds.class, ConfigPath.of(Path.of("build", "no-messages")));
 
 		texts = new SemanticaTextService(semantica, syntax, provider(FluctlightService.class, null),
 				provider(Settings.class, new SettingsTemplate().supply(new Settings())));

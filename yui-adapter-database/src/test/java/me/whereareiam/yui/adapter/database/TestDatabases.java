@@ -74,7 +74,8 @@ public final class TestDatabases {
 		String name = nextName();
 		execute(mariadbUrl(container, container.getDatabaseName()), "root", container.getPassword(),
 				"CREATE DATABASE " + name,
-				"GRANT ALL PRIVILEGES ON " + name + ".* TO '" + container.getUsername() + "'@'%'");
+				"GRANT ALL PRIVILEGES ON " + name + ".* TO '" + container.getUsername() + "'@'%'",
+				"GRANT ALL PRIVILEGES ON `" + name + "\\_%`.* TO '" + container.getUsername() + "'@'%'");
 
 		register(registry, DatabaseType.MARIADB, mariadbUrl(container, name), container.getUsername(), container.getPassword());
 	}

@@ -7,6 +7,7 @@ import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.conversation.config.ChannelOptions;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.model.config.Conversations;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.authority.access.DefaultChannelAccess;
@@ -14,7 +15,6 @@ import me.whereareiam.yui.common.config.template.ConversationsTemplate;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.venue.ConversationVenue;
 import me.whereareiam.yui.common.conversation.venue.VenueChannels;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Role;
@@ -49,7 +49,7 @@ import static org.mockito.Mockito.when;
 class ChannelOpenerTest {
 	private static final long MARA = 7L;
 
-	private final JDA jda = mock(JDA.class);
+	private final Guild guild = mock(Guild.class);
 	private final Conversations settings = new ConversationsTemplate().supply(new Conversations());
 	private final TextChannel channel = mock(TextChannel.class);
 	private ChannelAction<TextChannel> action;
@@ -59,9 +59,8 @@ class ChannelOpenerTest {
 	@SuppressWarnings("unchecked")
 	void setUp() {
 		MappedAtlas atlas = MappedAtlas.empty().with("tickets", DiscordKind.CATEGORY, 1L);
-		opener = new ChannelOpener(jda, new VenueChannels(jda, atlas));
+		opener = new ChannelOpener(new FixedHomeGuild(guild), new VenueChannels(new FixedHomeGuild(guild), atlas));
 
-		Guild guild = mock(Guild.class);
 		Role everyone = mock(Role.class);
 		SelfMember self = mock(SelfMember.class);
 		when(everyone.getIdLong()).thenReturn(100L);
@@ -77,7 +76,7 @@ class ChannelOpenerTest {
 		Category category = mock(Category.class);
 		when(category.getGuild()).thenReturn(guild);
 		when(category.createTextChannel(anyString())).thenReturn(action);
-		when(jda.getCategoryById(1L)).thenReturn(category);
+		when(guild.getChannelById(Category.class, 1L)).thenReturn(category);
 
 		MessageCreateAction greeting = mock(MessageCreateAction.class);
 		when(greeting.submit()).thenReturn(CompletableFuture.completedFuture(null));

@@ -204,14 +204,14 @@ web:
   port: 8080
 ```
 
-Yui then takes webhooks at `http://<host>:8080/webhooks/feeds-github` and `/webhooks/feeds-forgejo`. Put it behind your reverse proxy or ingress with HTTPS and make only `/webhooks/` public; see [Configuration](../configuration/index.md#settingsyml).
+Yui then takes webhooks at `http://<host>:8080/webhooks/<server>/feeds-github` and `/webhooks/<server>/feeds-forgejo`, where `<server>` is the server's name in `servers` of `settings.yml`, or its id. Put it behind your reverse proxy or ingress with HTTPS and make only `/webhooks/` public; see [Configuration](../configuration/index.md#settingsyml).
 
 ### GitHub
 
 One GitHub App installed on your repositories sends every event, so there is nothing to set up per repository:
 
 1. Create the App under your account's or organisation's **Settings > Developer settings > GitHub Apps > New GitHub App**.
-2. Set **Webhook URL** to `https://<your host>/webhooks/feeds-github` and **Webhook secret** to a long random text.
+2. Set **Webhook URL** to `https://<your host>/webhooks/<server>/feeds-github` and **Webhook secret** to a long random text.
 3. Give it read-only **Repository permissions**: Metadata, Contents, Issues, Pull requests, Discussions and Actions.
 4. Under **Subscribe to events**, tick Release, Push, Pull request, Pull request review, Pull request review comment, Issues, Issue comment, Discussion, Discussion comment, Commit comment, Star, Fork and Workflow run.
 5. Create it, then **Install App** on all repositories or the ones Feeds should post.
@@ -227,7 +227,7 @@ A request not signed with the secret is refused with `401`, and so is every requ
 
 ### Forgejo
 
-Add a webhook of the type Forgejo to a repository, or to an organisation for all its repositories, under **Settings > Webhooks**: the target URL `https://<your host>/webhooks/feeds-forgejo`, the content type `application/json`, a secret, and the events releases, push, fork, issues, issue comments, pull requests, pull request reviews and action run failures. Then:
+Add a webhook of the type Forgejo to a repository, or to an organisation for all its repositories, under **Settings > Webhooks**: the target URL `https://<your host>/webhooks/<server>/feeds-forgejo`, the content type `application/json`, a secret, and the events releases, push, fork, issues, issue comments, pull requests, pull request reviews and action run failures. Then:
 
 ```yaml
 # plugins/feeds-forgejo/settings.yml

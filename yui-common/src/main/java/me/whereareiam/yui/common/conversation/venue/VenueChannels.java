@@ -3,9 +3,9 @@ package me.whereareiam.yui.common.conversation.venue;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.atlas.ref.CategoryRef;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.api.type.ConversationType;
 import me.whereareiam.yui.common.authority.access.DefaultChannelAccess;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.concrete.Category;
@@ -32,7 +32,7 @@ import java.util.concurrent.CompletableFuture;
 public class VenueChannels {
 	private static final int CATEGORY_LIMIT = 50;
 
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 	private final @NotNull Atlas atlas;
 
 	/**
@@ -42,7 +42,7 @@ public class VenueChannels {
 	public @NotNull Optional<Category> category(@NotNull List<CategoryRef> categories) {
 		return categories.stream()
 				.flatMap(category -> atlas.ids(category).stream())
-				.map(jda::getCategoryById)
+				.map(id -> home.channel(Category.class, id))
 				.filter(Objects::nonNull)
 				.filter(category -> category.getChannels().size() < CATEGORY_LIMIT)
 				.findFirst();

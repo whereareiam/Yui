@@ -41,6 +41,16 @@ public interface JourneyMessages {
 				"Click your language below, then continue."
 		})
 		Message description(String mention);
+
+		/**
+		 * Instead of the description, for a member who chose their language before.
+		 */
+		@Default({
+				"Welcome {mention}! We have met before, so I will speak {language} with you.",
+				"",
+				"Continue, or pick another language below if you prefer."
+		})
+		Message known(String mention, String language);
 	}
 
 	interface Languages {

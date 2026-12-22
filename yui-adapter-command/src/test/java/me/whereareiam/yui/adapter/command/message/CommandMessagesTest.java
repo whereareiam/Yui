@@ -7,6 +7,7 @@ import me.whereareiam.semantica.issue.Issue;
 import me.whereareiam.yui.adapter.command.parsing.definition.UsageArgument;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.command.CommandTexts;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
@@ -43,7 +44,7 @@ class CommandMessagesTest {
 	@BeforeEach
 	void setUp() {
 		List<DeclaredTexts> declared = List.of(new DeclaredTexts(TextService.class), new DeclaredTexts(CommandMessages.class));
-		semantica = new MessageConfiguration().semantica(declared, new MessageConfiguration().syntax(), folder);
+		semantica = new MessageConfiguration().semantica(declared, new MessageConfiguration().syntax(), ConfigPath.of(folder));
 	}
 
 	@AfterEach

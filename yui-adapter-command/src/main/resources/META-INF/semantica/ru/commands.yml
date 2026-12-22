@@ -119,6 +119,13 @@ plugin:
 status:
   description: "Показывает среду выполнения Yui и отладочную информацию"
   example: "/yui status"
+  variables:
+    file: "Файл настроек, например settings: покажет, из какого файла взята каждая настройка"
+  origins:
+    title: "Откуда взяты настройки {file}"
+    empty: "Ни один файл не задаёт этих настроек, поэтому везде значения по умолчанию."
+    invalid: "Укажи файл как путь в папке настроек без расширения, например settings или plugins/feeds/feeds."
+    line: "`{setting}` · {file}"
   overview:
     title: "Статус Yui"
     description:

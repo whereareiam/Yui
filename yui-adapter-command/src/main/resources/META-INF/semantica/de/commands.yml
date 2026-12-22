@@ -119,6 +119,13 @@ plugin:
 status:
   description: "Zeigt Laufzeitumgebung und Debug-Infos von Yui"
   example: "/yui status"
+  variables:
+    file: "Eine Konfigurationsdatei, etwa settings: zeigt, aus welcher Datei jede Einstellung stammt"
+  origins:
+    title: "Woher die Einstellungen von {file} stammen"
+    empty: "Keine Datei nennt eine Einstellung davon, also gelten überall die Standardwerte."
+    invalid: "Nenne eine Datei als Pfad im Konfigurationsordner ohne Endung, etwa settings oder plugins/feeds/feeds."
+    line: "`{setting}` · {file}"
   overview:
     title: "Yui-Status"
     description:

@@ -2,11 +2,11 @@ package me.whereareiam.yui.common.update.check;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.api.model.config.settings.UpdaterSettings;
 import me.whereareiam.yui.api.model.update.UpdateConfiguration;
 import me.whereareiam.yui.api.model.update.UpdateSource;
 import me.whereareiam.yui.api.type.update.UpdateWarning;
 import me.whereareiam.yui.common.update.UpdateProviderRegistry;
+import me.whereareiam.yui.installation.api.model.config.UpdaterSettings;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;

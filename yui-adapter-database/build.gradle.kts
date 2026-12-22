@@ -1,16 +1,13 @@
 plugins {
     alias(libs.plugins.attache)
-    id("module-java")
+    id("module-core")
 }
 
 dependencies {
-    compileOnly(projects.yuiApi)
-
     attache(libs.bundles.database)
     attache(libs.spring.boot.data.jpa)
 
-    testImplementation(projects.yuiApi)
-    testImplementation(testFixtures(projects.yuiApi))
+    testImplementation(projects.yuiCommon)
     testImplementation(libs.bundles.database)
     testImplementation(libs.spring.boot.data.jpa)
     testImplementation(libs.testcontainers.junit)

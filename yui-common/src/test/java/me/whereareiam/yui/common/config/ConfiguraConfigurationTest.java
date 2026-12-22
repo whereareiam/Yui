@@ -9,9 +9,9 @@ import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.command.CommandDefinition;
 import me.whereareiam.yui.api.model.config.Commands;
 import me.whereareiam.yui.api.model.config.Conversations;
+import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.model.config.audit.AuditTrail;
 import me.whereareiam.yui.api.model.config.languages.Languages;
-import me.whereareiam.yui.api.model.config.settings.Settings;
 import me.whereareiam.yui.api.model.config.style.Palette;
 import me.whereareiam.yui.api.model.config.style.StyleColor;
 import me.whereareiam.yui.api.model.config.style.embed.Embed;
@@ -21,8 +21,6 @@ import me.whereareiam.yui.api.type.AuditCategory;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.api.type.authority.AccessLevel;
-import me.whereareiam.yui.api.type.update.UpdateCheck;
-import me.whereareiam.yui.api.type.update.UpdateWarning;
 import me.whereareiam.yui.common.config.template.ConversationsTemplate;
 import me.whereareiam.yui.common.config.template.SettingsTemplate;
 import me.whereareiam.yui.common.config.template.style.EmbedsTemplate;
@@ -36,10 +34,10 @@ import java.awt.Color;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -65,19 +63,12 @@ class ConfiguraConfigurationTest {
 		write("settings.yml", """
 				guild: "856839365938118698"
 				locale: de
-				updater:
-				  interval: 1h30m
-				  warn: [updates, devBuilds]
 				""");
 
 		Settings settings = configura.merge(file("settings"), new SettingsTemplate().supply(new Settings()));
 
-		assertEquals("856839365938118698", settings.getGuild());
 		assertEquals(DiscordLocale.GERMAN, settings.getLocale());
-		assertEquals(5400, settings.getUpdater().getInterval().getSeconds());
-		assertEquals(Set.of(UpdateWarning.UPDATES, UpdateWarning.DEV_BUILDS), settings.getUpdater().getWarn());
-		assertEquals(Set.of(UpdateCheck.YUI, UpdateCheck.PLUGINS), settings.getUpdater().getCheck());
-		assertNull(settings.getToken());
+		assertEquals(ZoneOffset.UTC, settings.getTimeZone());
 	}
 
 	@Test

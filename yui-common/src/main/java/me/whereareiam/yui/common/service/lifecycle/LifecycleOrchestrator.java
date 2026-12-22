@@ -3,6 +3,7 @@ package me.whereareiam.yui.common.service.lifecycle;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.LifecycleTask;
+import me.whereareiam.yui.installation.api.StartupFinishedEvent;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.event.ApplicationReadyEvent;

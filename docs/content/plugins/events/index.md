@@ -29,11 +29,13 @@ Changes to what Yui knows about a member publish two events: one before, named i
 | `JourneySessionTimeoutEvent` | a journey was cancelled after its member did not answer for its `JourneyKeys.TIMEOUT_SECONDS`, counted from their last answer and kept over a restart |
 | `MemberVerifiedEvent` (Onboarding) | a member finished onboarding |
 
-Discord's own events come through JDA: a `ListenerAdapter` bean is registered with Yui's JDA and removed when the plugin stops.
+Discord's own events come through JDA: a `ListenerAdapter` bean hears the events of the server it runs for, of the direct messages that belong to it and of the connection itself, and is removed when the plugin stops.
 
-## Yui's guild
+## The server's guild
 
-Inject `HomeGuild` for the guild `settings.yml` names: `guild()` gives it, or `null` while Discord does not give it to Yui; `member(id)` retrieves one of its members from Discord and fails when the guild is not there or the user is not in it; `is(guild)` tells whether a guild an event comes from is Yui's.
+Yui may serve [several servers](../../running/servers/index.md). Each that has your plugin on runs an instance of it, with its own beans, files and tables, so your code knows only one server. The JDA connection is shared by all of them: never attach a listener to it yourself, and look channels and roles up in `HomeGuild` rather than in JDA, where an id may be another server's.
+
+Inject `HomeGuild` for the server's guild: `guild()` gives it, or `null` while Discord does not give it to Yui; `channel(type, id)` gives a channel or thread of it; `member(id)` retrieves one of its members from Discord and fails when the guild is not there or the user is not in it; `is(guild)` tells whether a guild is this one.
 
 ```java
 home.member(event.getUserId()).thenAccept(member -> member.getGuild().addRoleToMember(member, role).queue());

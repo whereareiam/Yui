@@ -11,6 +11,7 @@ import me.whereareiam.yui.api.authority.ChannelAccess;
 import me.whereareiam.yui.api.authority.RecordingChannelAccess;
 import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.component.PlainLanguagePicker;
+import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.deadline.Deadlines;
 import me.whereareiam.yui.api.deadline.InMemoryDeadlines;
 import me.whereareiam.yui.api.deadline.prompt.InMemoryPrompts;
@@ -23,6 +24,7 @@ import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.scheduler.Scheduler;
 import me.whereareiam.yui.api.service.IdleInteractionService;
 import me.whereareiam.yui.api.service.InteractionService;
+import me.whereareiam.yui.installation.api.model.Server;
 import org.example.greeting.Greeter;
 import org.example.greeting.GreetingPlugin;
 import org.jetbrains.annotations.NotNull;
@@ -49,6 +51,7 @@ import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -63,6 +66,7 @@ class PluginHostTest {
 	Path folder;
 
 	private GenericApplicationContext yui;
+	private final PluginLoads loads = new PluginLoads();
 	private Recording registrations;
 	private PluginHost host;
 
@@ -79,6 +83,7 @@ class PluginHostTest {
 		registrations = new Recording();
 		yui = new GenericApplicationContext();
 		yui.registerBean(PluginRegistrations.class, () -> registrations);
+		yui.registerBean(ConfigPath.class, () -> ConfigPath.of(folder));
 		yui.registerBean(InteractionService.class, IdleInteractionService::new);
 		yui.registerBean(ChannelAccess.class, RecordingChannelAccess::new);
 		yui.registerBean(LanguagePicker.class, () -> new PlainLanguagePicker(List.of()));
@@ -88,13 +93,34 @@ class PluginHostTest {
 		yui.registerBean(PanelService.class, InMemoryPanelService::new);
 		yui.refresh();
 
-		host = new PluginHost(yui, folder.resolve("plugins"), folder);
+		host = host(folder);
+	}
+
+	private PluginHost host(Path data) {
+		Server server = Server.builder().id(1).name("test").files(ConfigPath.of(data)).data(data).build();
+
+		return new PluginHost(yui, folder.resolve("plugins"), folder, server, loads);
 	}
 
 	@AfterEach
 	void tearDown() {
 		host.stop();
 		yui.close();
+	}
+
+	@Test
+	void twoServers_RunTheSamePlugin_EachOnItsOwn() throws Exception {
+		PluginHost other = host(folder.resolve("servers/other"));
+		host.start();
+		other.start();
+
+		other.disable("greeting");
+
+		assertEquals(ExtensionState.ENABLED, host.find("greeting").orElseThrow().getState());
+		assertEquals(ExtensionState.DISABLED, other.find("greeting").orElseThrow().getState());
+		assertTrue(Files.exists(folder.resolve("servers/other/plugins.yml")));
+		assertFalse(Files.exists(folder.resolve("plugins.yml")));
+		other.stop();
 	}
 
 	@Test

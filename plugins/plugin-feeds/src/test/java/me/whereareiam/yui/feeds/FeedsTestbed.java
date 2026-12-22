@@ -10,6 +10,7 @@ import me.whereareiam.yui.api.deadline.InMemoryDeadlines;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.persistence.InMemoryRepository;
 import me.whereareiam.yui.api.scheduler.ManualScheduler;
+import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
@@ -121,7 +122,8 @@ public final class FeedsTestbed {
 
 		EventEmbeds events = new EventEmbeds(TEXTS.getEmbeds());
 		DigestView digestView = new DigestView(TEXTS.getEmbeds());
-		FeedPosts posts = new FeedPosts(discord(), events, new AnnouncementView(new KeyTextService()), new ChannelWebhooks());
+		AnnouncementView announcements = new AnnouncementView(new KeyTextService());
+		FeedPosts posts = new FeedPosts(new FixedHomeGuild(discord()), events, announcements, new ChannelWebhooks());
 		this.routes = new Routes(provider(new FeedRoutes(Map.of("main", read(configura, routes)))), conditions, atlas, events, digestView);
 		this.routes.start();
 
@@ -198,7 +200,8 @@ public final class FeedsTestbed {
 		return FeedProject.builder().name(name).url("https://github.com/" + name).visibility(visibility).build();
 	}
 
-	private JDA discord() {
+	private Guild discord() {
+		Guild server = mock(Guild.class);
 		JDA jda = mock(JDA.class);
 		SelfUser self = mock(SelfUser.class);
 		when(jda.getSelfUser()).thenReturn(self);
@@ -212,10 +215,10 @@ public final class FeedsTestbed {
 				return mock(MessageCreateAction.class);
 			});
 			webhook(channel, id);
-			when(jda.getChannelById(GuildMessageChannel.class, id)).thenReturn(channel);
+			when(server.getChannelById(GuildMessageChannel.class, id)).thenReturn(channel);
 		}
 
-		return jda;
+		return server;
 	}
 
 	// The channel has no webhook until Yui makes one, which then records what is sent through it under its name.

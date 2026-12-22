@@ -41,6 +41,7 @@ body:
         - Plugins
         - Roles
         - Scheduler
+        - Servers
         - Updates
         - Onboarding
         - Panels

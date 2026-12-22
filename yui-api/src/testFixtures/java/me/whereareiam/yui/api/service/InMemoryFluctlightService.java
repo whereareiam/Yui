@@ -48,7 +48,7 @@ public final class InMemoryFluctlightService implements FluctlightService {
 	public @NotNull Fluctlight changePrimaryLanguage(@NotNull Fluctlight fluctlight, @NotNull DiscordLocale language) {
 		Set<DiscordLocale> additional = without(fluctlight.getAdditionalLanguages(), language);
 
-		return kept(fluctlight.toBuilder().primaryLanguage(language).additionalLanguages(additional).build());
+		return kept(fluctlight.toBuilder().primaryLanguage(language).languageChosen(true).additionalLanguages(additional).build());
 	}
 
 	@Override
@@ -68,7 +68,7 @@ public final class InMemoryFluctlightService implements FluctlightService {
 
 	@Override
 	public @NotNull Fluctlight clear(@NotNull Fluctlight fluctlight) {
-		return kept(Fluctlight.builder().user(fluctlight.getUser()).primaryLanguage(defaultLanguage).build());
+		return kept(fluctlight);
 	}
 
 	private Fluctlight kept(Fluctlight fluctlight) {

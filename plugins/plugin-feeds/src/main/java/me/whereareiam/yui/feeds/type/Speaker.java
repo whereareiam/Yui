@@ -33,7 +33,7 @@ public enum Speaker {
 	 * @return the speaker
 	 * @throws IllegalArgumentException when none has that name
 	 */
-	@JsonCreator
+	@JsonCreator(mode = JsonCreator.Mode.DELEGATING)
 	public static @NotNull Speaker of(@NotNull String key) {
 		return Arrays.stream(values())
 				.filter(speaker -> speaker.key.equalsIgnoreCase(key))

@@ -5,8 +5,9 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Receives the webhooks an outside service sends to Yui, such as GitHub's. A plugin declares one as a bean, and Yui
- * serves it while the plugin runs, at {@code /webhooks/<plugin id>}, or {@code /webhooks/<plugin id>/<path>} when it
- * names a path. Nothing is served until {@code settings.yml} names a {@code web.port}.
+ * serves it while the plugin runs, at {@code /webhooks/<server>/<plugin id>}, or
+ * {@code /webhooks/<server>/<plugin id>/<path>} when it names a path. Nothing is served until {@code settings.yml}
+ * names a {@code web.port}.
  *
  * <pre>{@code
  * @Component

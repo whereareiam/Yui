@@ -8,6 +8,7 @@ import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.api.plugin.PluginAttachment;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.config.ConfiguraReader;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.type.member.PermissionCondition;
 import me.whereareiam.yui.common.plugin.PluginStage;
@@ -33,7 +34,7 @@ class ConditionsPartTest {
 		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
 		Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(), List.of(new PermissionCondition()));
 
-		try (PluginStage plugins = new PluginStage(new ConditionsPart(conditions, configura), folder)) {
+		try (PluginStage plugins = new PluginStage(new ConditionsPart(conditions, new ConfiguraReader(configura)), folder)) {
 			plugins.start(new PluginStage.Plugin("onboarding", Onboarding.class, List.of(), List.of()));
 			Requirements requires = configura.mapper().readValue("- audience: onboarding:staff", Requirements.class);
 

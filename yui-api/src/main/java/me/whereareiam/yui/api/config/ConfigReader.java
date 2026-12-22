@@ -2,7 +2,6 @@ package me.whereareiam.yui.api.config;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.nio.file.Path;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -10,6 +9,10 @@ import java.util.function.Supplier;
  * Reads configuration the way Yui reads its own: YAML with Yui's value types (durations such as {@code 1d}, colours,
  * locales), environment variables in strings ({@code ${TOKEN}}) and a single value where a list is expected. A file is
  * never written; what it leaves out takes the defaults.
+ *
+ * <p>A place is a {@link ConfigPath}, so a file is what the shared folder and the server's own say together: the
+ * server's goes over the shared one of the same path, sections and maps entry by entry, every other value, lists among
+ * them, as a whole. A folder holds the files of both.</p>
  *
  * <pre>{@code
  * Settings settings = reader.read(folder.resolve("settings"), new Settings());
@@ -25,7 +28,7 @@ public interface ConfigReader {
 	 * @param <T>      the model the file is written in
 	 * @return the file's content, completed by the defaults
 	 */
-	<T> @NotNull T read(@NotNull Path file, @NotNull T defaults);
+	<T> @NotNull T read(@NotNull ConfigPath file, @NotNull T defaults);
 
 	/**
 	 * Reads a file whose top level is a map, entries the installation names itself ({@code development:},
@@ -34,10 +37,11 @@ public interface ConfigReader {
 	 * @param file  the file, without its extension
 	 * @param value the type of each entry
 	 * @param <V>   the entries' type
-	 * @return the entries by key, in the file's order; empty when there is no such file
+	 * @return the entries by key, in the file's order; empty when there is no such file. An entry a server's file writes
+	 * as {@code null} is taken away
 	 * @throws IllegalArgumentException when an entry does not fit the type
 	 */
-	<V> @NotNull Map<String, V> readMap(@NotNull Path file, @NotNull Class<V> value);
+	<V> @NotNull Map<String, V> readMap(@NotNull ConfigPath file, @NotNull Class<V> value);
 
 	/**
 	 * Reads every file of a folder, its subfolders included, each one a map like {@link #readMap}'s. Each path inside
@@ -58,7 +62,11 @@ public interface ConfigReader {
 	 * @throws IllegalArgumentException when an entry does not fit the type, named by its file, a path or name is no
 	 *                                  id, or a name is taken in two files that must not share one
 	 */
-	<V> @NotNull Map<String, Map<String, V>> readFolder(@NotNull Path folder, @NotNull Class<V> value, @NotNull Uniqueness uniqueness);
+	<V> @NotNull Map<String, Map<String, V>> readFolder(
+			@NotNull ConfigPath folder,
+			@NotNull Class<V> value,
+			@NotNull Uniqueness uniqueness
+	);
 
 	/**
 	 * Reads every file of a folder, its subfolders included, each one a whole model like {@link #read}'s, completed by
@@ -77,7 +85,7 @@ public interface ConfigReader {
 	 * that path
 	 * @throws IllegalArgumentException when a path is no id
 	 */
-	<T> @NotNull Map<String, T> readFiles(@NotNull Path folder, @NotNull Supplier<T> defaults);
+	<T> @NotNull Map<String, T> readFiles(@NotNull ConfigPath folder, @NotNull Supplier<T> defaults);
 
 	/**
 	 * Reads a value written in code, such as a default list of requirements.

@@ -6,7 +6,8 @@ import me.whereareiam.conditia.ConditionScope;
 import me.whereareiam.conditia.ConditionType;
 import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.model.Requirements;
-import me.whereareiam.configura.Configura;
+import me.whereareiam.yui.api.config.ConfigPath;
+import me.whereareiam.yui.api.config.ConfigReader;
 import me.whereareiam.yui.api.model.config.Audiences;
 import me.whereareiam.yui.api.permission.AudienceDefaults;
 import me.whereareiam.yui.common.plugin.OwnBeans;
@@ -15,8 +16,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -30,26 +29,23 @@ import java.util.Map;
 @RequiredArgsConstructor
 class ConditionsPart implements PluginPart {
 	private final @NotNull Conditions conditions;
-	private final @NotNull Configura configura;
+	private final @NotNull ConfigReader reader;
 
 	@Override
 	public AutoCloseable attach(ApplicationContext plugin, ExtensionContext extension) {
 		ConditionScope scope = conditions.scope(extension.descriptor().getId());
 		for (ConditionType<?> type : OwnBeans.of(plugin, ConditionType.class)) scope.register(type);
 
-		audiences(plugin, extension).all().forEach(scope::name);
+		audiences(plugin).all().forEach(scope::name);
 
 		return scope;
 	}
 
 	// The plugin's own defaults (not Yui's, nor those its dependencies hand it), under what its file says.
-	private Audiences audiences(ApplicationContext plugin, ExtensionContext extension) {
+	private Audiences audiences(ApplicationContext plugin) {
 		Map<String, Requirements> defaults = new LinkedHashMap<>();
 		for (AudienceDefaults owned : OwnBeans.of(plugin, AudienceDefaults.class)) defaults.putAll(owned.defaults().all());
 
-		Path file = extension.dataFolder().resolve("audiences" + configura.extension());
-		if (!Files.exists(file)) return new Audiences(defaults);
-
-		return configura.merge(file.toString(), new Audiences(defaults));
+		return reader.read(plugin.getBean(ConfigPath.class).resolve("audiences"), new Audiences(defaults));
 	}
 }

@@ -34,7 +34,8 @@ public final class PluginLibraries {
 	 */
 	public void fetch(@NotNull Path plugins) throws IOException {
 		try {
-			new ChassisHost<>(PluginHost.options(plugins, data), YuiPlugin.class, base -> base, ExtensionFactory.CONSTRUCTOR).prepare();
+			new ChassisHost<>(PluginHost.options(plugins, data).build(), YuiPlugin.class, base -> base, ExtensionFactory.CONSTRUCTOR)
+					.prepare();
 		} catch (ExtensionException failure) {
 			throw new IllegalStateException("The plugins' libraries cannot be downloaded: " + failure.getMessage(), failure);
 		}

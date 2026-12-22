@@ -3,8 +3,13 @@ package me.whereareiam.yui.common.language;
 import me.whereareiam.yui.api.language.LanguageNames;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.model.config.Settings;
+import me.whereareiam.yui.api.model.config.languages.Language;
+import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.persistence.core.fluctlight.LanguagePersistence;
 import me.whereareiam.yui.api.service.IdleInteractionService;
+import me.whereareiam.yui.common.config.provider.LanguagesProvider;
+import me.whereareiam.yui.common.service.LanguageService;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
@@ -12,9 +17,10 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
-import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,10 +35,10 @@ import static org.mockito.Mockito.when;
 class DefaultLanguagePickerTest {
 	private final IdleInteractionService interactions = new IdleInteractionService();
 	private final Fluctlight reader = Fluctlight.builder().user(mock(User.class)).primaryLanguage(DiscordLocale.ENGLISH_US).build();
-	private final DefaultLanguagePicker picker = new DefaultLanguagePicker(interactions, new Stored(), new GermanEmoji());
+	private final DefaultLanguagePicker picker = new DefaultLanguagePicker(interactions, offering(), new GermanEmoji());
 
 	@Test
-	void offered_IsTheStoredLanguagesThatPass() {
+	void offered_IsTheServersLanguagesThatPass() {
 		assertEquals(List.of(DiscordLocale.GERMAN), picker.offered(language -> language != DiscordLocale.ENGLISH_US));
 	}
 
@@ -71,7 +77,23 @@ class DefaultLanguagePickerTest {
 		return event;
 	}
 
-	/** The languages stored from languages.yml: German, a gap, English. */
+	// A server whose files list German beside its default language.
+	private static LanguageService offering() {
+		Settings settings = new Settings();
+		settings.setLocale(DiscordLocale.ENGLISH_US);
+		StaticListableBeanFactory beans = new StaticListableBeanFactory();
+		beans.addBean("settings", settings);
+
+		return new LanguageService(new German(), new Stored(), beans.getBeanProvider(Settings.class));
+	}
+
+	private static final class German extends LanguagesProvider {
+		@Override
+		protected Languages load() {
+			return new Languages(Map.of(DiscordLocale.GERMAN, new Language()));
+		}
+	}
+
 	private static final class Stored implements LanguagePersistence {
 		@Override
 		public void addLanguage(@NotNull DiscordLocale locale) {
@@ -79,18 +101,8 @@ class DefaultLanguagePickerTest {
 		}
 
 		@Override
-		public void removeLanguage(@NotNull DiscordLocale locale) {
-			throw new UnsupportedOperationException();
-		}
-
-		@Override
 		public boolean languageExists(@NotNull DiscordLocale locale) {
-			return getAvailableLanguages().contains(locale);
-		}
-
-		@Override
-		public @NotNull List<DiscordLocale> getAvailableLanguages() {
-			return Arrays.asList(DiscordLocale.GERMAN, null, DiscordLocale.ENGLISH_US);
+			return true;
 		}
 	}
 

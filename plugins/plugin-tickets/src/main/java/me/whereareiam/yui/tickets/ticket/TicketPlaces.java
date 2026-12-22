@@ -2,10 +2,10 @@ package me.whereareiam.yui.tickets.ticket;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.tickets.model.TicketSettings;
 import me.whereareiam.yui.tickets.model.Topic;
 import me.whereareiam.yui.tickets.model.Topics;
-import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class TicketPlaces {
-	private final @NotNull JDA jda;
+	private final @NotNull HomeGuild home;
 	private final @NotNull ObjectProvider<Topics> topics;
 	private final @NotNull ObjectProvider<TicketSettings> settings;
 
@@ -36,7 +36,7 @@ public class TicketPlaces {
 		Topic found = topics.getObject().get(topic).orElse(null);
 		if (found != null && found.getThread() != null) return found.getThread();
 
-		TextChannel here = askedIn == null ? null : text(jda.getGuildChannelById(askedIn));
+		TextChannel here = askedIn == null ? null : text(home.channel(GuildChannel.class, askedIn));
 		if (here != null) return ChannelRef.of(here.getId());
 
 		return settings.getObject().getParent();
