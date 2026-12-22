@@ -27,6 +27,7 @@
     "---Between plugins---",
     "extension-points",
     "feed-sources",
+    "ticket-details",
     "---Data---",
     "tables",
     "---Assistant---",
