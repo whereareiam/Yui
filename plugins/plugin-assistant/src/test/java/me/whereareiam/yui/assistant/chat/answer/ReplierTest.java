@@ -4,6 +4,7 @@ import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.feature.trigger.model.Heard;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
+import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.provider.ChainSettings;
@@ -284,6 +285,38 @@ class ReplierTest {
 
 		assertTrue(output.getOut().contains("chatty leaves a message of 2 unanswered: the day's limit is reached and they were told"),
 				output.getOut());
+	}
+
+	@Test
+	void anAnswersCachedTokens_CountATenthTowardsTheDaysTokens() {
+		agent.getEntry().getLimits().setTokensPerMember(1000);
+		Usage cached = Usage.builder().cacheRead(5_000).build();
+		answers.says("Hi Ann", cached).says("Hi again", cached);
+		Message second = message(11L, "@Yui hi", true);
+		Message third = message(12L, "@Yui hi", true);
+
+		for (Message asked : List.of(message(10L, "@Yui hi", true), second, third)) {
+			replier.answer(asked, new Addressing.Address(agent, GENERAL, false), null);
+			clock.add(Duration.ofMinutes(1));
+		}
+
+		verify(second).reply("Hi again");
+		verify(third).reply("assistant.assistant.spent");
+	}
+
+	@Test
+	void aJudgementsCachedTokens_CountATenthTowardsTheDaysTokens() {
+		agent.getEntry().getLimits().setTokensPerMember(1000);
+		Usage cached = Usage.builder().cacheRead(5_000).build();
+		judge.says("no", cached).says("no", cached);
+		Message mention = message(13L, "@Yui hi", true);
+
+		replier.answer(message(11L, "Bob, lunch?", false), listening(), null);
+		replier.answer(message(12L, "Bob, pizza?", false), listening(), null);
+		replier.answer(mention, new Addressing.Address(agent, GENERAL, false), null);
+
+		assertEquals(2, judge.requests().size());
+		verify(mention).reply("assistant.assistant.spent");
 	}
 
 	@Test

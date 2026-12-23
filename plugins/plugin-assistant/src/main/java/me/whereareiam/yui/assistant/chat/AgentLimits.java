@@ -1,6 +1,7 @@
 package me.whereareiam.yui.assistant.chat;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.yui.api.limit.Allowance;
 import me.whereareiam.yui.api.limit.Limit;
 import me.whereareiam.yui.api.limit.Limits;
@@ -25,6 +26,12 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class AgentLimits {
 	private static final Duration DAY = Duration.ofDays(1);
+
+	/**
+	 * How many tokens read from a provider's cache count as one: providers charge a fraction for them, on Claude a tenth
+	 * at most.
+	 */
+	private static final int CACHE_READS_PER_TOKEN = 10;
 
 	private final @NotNull Limits limits;
 	private final @NotNull Clock clock;
@@ -61,14 +68,16 @@ public class AgentLimits {
 	}
 
 	/**
-	 * Counts what an agent spent on a member's message: its tokens always, and an answer when it posted one.
+	 * Counts what an agent spent on a member's message: its tokens always, and an answer when it posted one. Tokens
+	 * read from the provider's cache count a tenth, all others in full.
 	 *
 	 * @param agent    the agent
 	 * @param member   the member's id
-	 * @param tokens   the tokens the answer took
+	 * @param usage    the tokens the answer took
 	 * @param answered whether it posted an answer, rather than staying silent
 	 */
-	public void spend(@NotNull RunningAgent agent, long member, long tokens, boolean answered) {
+	public void spend(@NotNull RunningAgent agent, long member, @NotNull Usage usage, boolean answered) {
+		long tokens = counted(usage);
 		Subject asker = Subject.member(member);
 		Subject whole = whole(agent);
 		LimitsEntry entry = agent.getEntry().getLimits();
@@ -81,6 +90,10 @@ public class AgentLimits {
 		limits.take(cooldown(agent), asker);
 		limits.take(quota(agent, "member-answers", entry.getPerMember()), asker);
 		limits.take(quota(agent, "agent-answers", entry.getPerAgent()), whole);
+	}
+
+	private static long counted(Usage usage) {
+		return (long) usage.getInput() + usage.getCacheWritten() + usage.getOutput() + usage.getCacheRead() / CACHE_READS_PER_TOKEN;
 	}
 
 	// Told once while the limit that was reached waits: a cooldown that ends when that window does.
