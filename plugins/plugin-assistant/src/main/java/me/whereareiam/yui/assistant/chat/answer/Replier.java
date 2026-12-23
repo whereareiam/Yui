@@ -100,7 +100,7 @@ public class Replier {
 			if (bound.getStanding() != null) bound.getStanding().answered();
 			boolean shown = bound.reacted() || bound.sticker().isPresent();
 			List<String> parts = posted(message, address, reply, bound, shown);
-			limits.spend(agent, member, reply.getUsage().total(), !parts.isEmpty() || shown);
+			limits.spend(agent, member, reply.getUsage(), !parts.isEmpty() || shown);
 			post(message, parts, buttons(agent, message, bound), bound.sticker().orElse(null));
 		} catch (ParleyException failure) {
 			log.warn("[Assistant] {} could not answer: {}", agent.getName(), failure.getMessage());
@@ -193,7 +193,7 @@ public class Replier {
 		};
 		try {
 			Judgement judgement = judge.get().judge(exchange(message, address, List.of()));
-			limits.spend(agent, message.getAuthor().getIdLong(), judgement.getUsage().total(), false);
+			limits.spend(agent, message.getAuthor().getIdLong(), judgement.getUsage(), false);
 			log.info("[Assistant] {} judged a message {} with {}: {}", agent.getName(), asked, judgement.getProbability(),
 					judgement.isMeant() ? "answers" : "stays silent");
 
