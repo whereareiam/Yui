@@ -8,13 +8,14 @@ import java.util.Map;
 
 /**
  * The files of {@code roles/} read together: the roles Yui makes or takes over and keeps, by key, highest first. Each
- * key is also an Atlas name of a role, so {@code role:} conditions and an interest's {@code role:} may name it.
+ * key is also an Atlas name of a role, so {@code role:} conditions may name it.
  *
  * <pre>{@code
  * # roles/projects.yml
  * anvil:
  *   color: "#e67e22"
  *   mentionable: true
+ *   when: [ { interests:picked: anvil } ]
  * forgejo-theme:
  *   id: "123456789012345678"
  * }</pre>

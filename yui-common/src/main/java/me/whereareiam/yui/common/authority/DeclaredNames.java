@@ -25,7 +25,7 @@ import java.util.Set;
  * is a name of a category, a channel's of a channel, a role's of a role, with the id Yui made or took over. Before Yui
  * keeps it, a declaration that takes over ({@code id:}) stands for what it names, so {@code rules: { id: rules }} keeps
  * meaning the channel {@code atlas/} writes; one Yui is still to make stands for none yet. {@code audit.yml} may then say
- * {@code channel: audit} for a channel Yui keeps, and an interest {@code role: anvil} for a role it keeps.
+ * {@code channel: audit} for a channel Yui keeps, and a condition {@code role: anvil} for a role it keeps.
  */
 @Component
 @RequiredArgsConstructor

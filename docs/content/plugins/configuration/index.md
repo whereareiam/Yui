@@ -55,7 +55,7 @@ public class GreetingSettings {
 }
 ```
 
-A key of two words is written in kebab case in the file and named with Jackson's `@JsonProperty("verified-role")` on the field and on its parameter.
+A key of two words is written in kebab case in the file and named with Jackson's `@JsonProperty("follow-up")` on the field and on its parameter.
 
 ## A file of named entries
 

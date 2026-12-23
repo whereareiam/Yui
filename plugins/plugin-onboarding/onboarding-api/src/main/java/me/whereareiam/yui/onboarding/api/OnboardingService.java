@@ -9,8 +9,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Onboarding of the members of Yui's guild: a member picks their languages in a conversation with Yui and, at the
- * end, is verified and gets the verified role. Being verified is a fact Onboarding keeps in its own table and answers
- * to Yui as a fact source, so it outlives the role: a member who rejoins gets the role back without onboarding again.
+ * end, is verified, which roles may follow. Being verified is a fact Onboarding keeps in its own table, so it outlives
+ * the roles: a member who rejoins gets them back without onboarding again.
  *
  * <pre>{@code
  * if (!onboarding.isVerified(member.getIdLong())) onboarding.start(member.getIdLong(), null);

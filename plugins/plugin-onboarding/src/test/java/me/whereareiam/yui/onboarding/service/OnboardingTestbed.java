@@ -74,7 +74,7 @@ public final class OnboardingTestbed {
 	 * @param events     where the verification of a member is published
 	 */
 	public OnboardingTestbed(OnboardingSettings onboarding, MessageChannel channel, ApplicationEventPublisher events) {
-		verified = new VerifiedMembers(members, facts, provider(onboarding), events, Clock.systemUTC());
+		verified = new VerifiedMembers(members, facts, events, Clock.systemUTC());
 		HomeGuild home = home();
 		fluctlights.put(Fluctlight.builder().user(user).primaryLanguage(DiscordLocale.ENGLISH_US).build());
 		conversations = new InMemoryConversationService(channel);

@@ -6,23 +6,22 @@ import me.whereareiam.conditia.exception.ConditionException;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
-import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.authority.type.AccessChange;
 import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.api.channel.model.config.AuthoritySettings;
-import me.whereareiam.yui.api.language.model.config.Language;
-import me.whereareiam.yui.api.language.model.config.Languages;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.api.role.model.config.DeclaredRole;
+import me.whereareiam.yui.api.role.model.config.Roles;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
+import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.authority.StoredAuthority;
 import me.whereareiam.yui.common.authority.config.AuthorityTemplate;
 import me.whereareiam.yui.common.authority.pending.Pending;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
 import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
-import me.whereareiam.yui.common.language.config.LanguagesProvider;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.RequirementRoles;
@@ -46,9 +45,11 @@ import net.dv8tion.jda.api.managers.channel.concrete.CategoryManager;
 import net.dv8tion.jda.api.managers.channel.concrete.TextChannelManager;
 import net.dv8tion.jda.api.requests.RestAction;
 import net.dv8tion.jda.api.requests.restaction.pagination.ThreadMemberPaginationAction;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -100,7 +101,7 @@ class DefaultChannelAccessTest {
 	private TextChannel channel;
 	private TextChannelManager manager;
 	private Role everyone;
-	private final Map<DiscordLocale, Language> languages = new LinkedHashMap<>();
+	private final Map<String, DeclaredRole> declared = new LinkedHashMap<>();
 	private Conditions conditions;
 	private DefaultChannelAccess access;
 
@@ -108,14 +109,8 @@ class DefaultChannelAccessTest {
 	@SuppressWarnings("unchecked")
 	void setUp() {
 		configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
-		LanguagesProvider listed = new LanguagesProvider() {
-			@Override
-			protected Languages load() {
-				return new Languages(languages);
-			}
-		};
 		conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(),
-				List.of(new LanguageCondition(listed), new ScopeCondition(), new RoleCondition(MappedAtlas.empty())));
+				List.of(new LanguageCondition(), new ScopeCondition(), new RoleCondition(MappedAtlas.empty())));
 		stored = new StoredAuthority();
 		pending = new PendingQueue(event -> {});
 		scheduler = DefaultScheduler.start(Clock.systemUTC());
@@ -427,11 +422,22 @@ class DefaultChannelAccessTest {
 		FixedHomeGuild home = new FixedHomeGuild(guild);
 		DefaultRequirementChecks requirements = new DefaultRequirementChecks(home, fluctlights);
 		SettingsReader settings = new PermissionConfiguration().conditionSettings(configura);
-		RequirementRoles roles = new RequirementRoles(conditions, settings, MappedAtlas.empty());
+		RequirementRoles roles = new RequirementRoles(conditions, settings, MappedAtlas.empty().with("russian", DiscordKind.ROLE, RUSSIAN),
+				declaredRoles());
 		ChannelState state = new ChannelState(roles, writer);
 		AccessChecks checks = new AccessChecks(home, new FixedAuthority(file), requirements, kept, state, writer, worker);
 
 		return new DefaultChannelAccess(kept, checks, writer, worker);
+	}
+
+	// The roles as they are declared at that moment.
+	private ObjectProvider<Roles> declaredRoles() {
+		return new ObjectProvider<>() {
+			@Override
+			public @NotNull Roles getObject() {
+				return new Roles(declared);
+			}
+		};
 	}
 
 	// Verified members hold a role, which the guild has.
@@ -443,11 +449,11 @@ class DefaultChannelAccessTest {
 		return role;
 	}
 
-	// Russian has a role, which the guild has.
-	private Role russianRole() {
-		Language russian = new Language();
-		russian.setRole(RoleRef.of(String.valueOf(RUSSIAN)));
-		languages.put(DiscordLocale.RUSSIAN, russian);
+	// A role is given to who speaks Russian, which the guild has.
+	private Role russianRole() throws IOException {
+		DeclaredRole russian = new DeclaredRole();
+		russian.setWhen(configura.mapper().readValue("- language: ru", Requirements.class));
+		declared.put("russian", russian);
 		Role role = mock(Role.class);
 		when(role.getIdLong()).thenReturn(RUSSIAN);
 		when(guild.getRoleById(RUSSIAN)).thenReturn(role);

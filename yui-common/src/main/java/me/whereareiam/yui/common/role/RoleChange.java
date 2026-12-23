@@ -6,7 +6,7 @@ import net.dv8tion.jda.api.entities.Role;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A role one change gave or took, and why: the fact and the value it stands for.
+ * A role one change gave or took, and why: the conditions it follows.
  */
 @Getter
 @RequiredArgsConstructor

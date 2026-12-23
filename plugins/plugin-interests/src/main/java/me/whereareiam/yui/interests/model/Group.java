@@ -27,7 +27,6 @@ import java.util.Objects;
  * max: 4
  * items:
  *   yui:
- *     role: "123456789012345678"
  *     link: https://github.com/whereareiam/Yui
  * }</pre>
  */

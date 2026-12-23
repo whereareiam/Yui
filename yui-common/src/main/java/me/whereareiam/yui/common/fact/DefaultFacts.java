@@ -9,7 +9,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 /**
- * Announces changed facts as {@link FactChangedEvent}s, which {@link FactRoleKeeper} makes the roles follow.
+ * Announces changed facts as {@link FactChangedEvent}s, which the roles that follow them are checked at.
  */
 @Service
 @RequiredArgsConstructor
