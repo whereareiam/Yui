@@ -5,13 +5,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code plugins/tickets/settings.yml}: where a ticket opens when the channel it was asked in cannot hold threads, when
- * a quiet ticket closes, and how many tickets a member may have open. Yui reads the file through the constructors
- * marked {@code @JsonCreator}; the constructors without parameters hold the defaults.
+ * a quiet ticket closes, how many tickets a member may have open, and the embeds a ticket is drawn with. Yui reads the
+ * file through the constructors marked {@code @JsonCreator}; the constructors without parameters hold the defaults.
  *
  * <pre>{@code
  * parent: tickets
@@ -21,6 +22,9 @@ import org.jetbrains.annotations.Nullable;
  *   solved: 1d
  * limit:
  *   open: 3
+ * embeds:
+ *   open: primary
+ *   closed: { extends: secondary, color: "#000000" }
  * }</pre>
  */
 @Getter
@@ -36,19 +40,23 @@ public class TicketSettings {
 
 	private final @NotNull Limit limit;
 
+	private final @NotNull MessageEmbeds embeds;
+
 	public TicketSettings() {
-		this(null, new Close(), new Limit());
+		this(null, new Close(), new Limit(), new MessageEmbeds());
 	}
 
 	@JsonCreator
 	public TicketSettings(
 			@JsonProperty("parent") @Nullable ChannelRef parent,
 			@JsonProperty("close") @NotNull Close close,
-			@JsonProperty("limit") @NotNull Limit limit
+			@JsonProperty("limit") @NotNull Limit limit,
+			@JsonProperty("embeds") @NotNull MessageEmbeds embeds
 	) {
 		this.parent = parent;
 		this.close = close;
 		this.limit = limit;
+		this.embeds = embeds;
 	}
 
 	/**
@@ -94,6 +102,43 @@ public class TicketSettings {
 		public Limit(@JsonProperty("open") int open, @JsonProperty("cooldown") @Nullable Duration cooldown) {
 			this.open = open;
 			this.cooldown = cooldown;
+		}
+	}
+
+	/**
+	 * The embed each message is drawn with: one of {@code style/embeds.yml} by name, or one written in place. The texts
+	 * of {@code messages/<locale>/} are shown where the embed has none of its own.
+	 */
+	@Getter
+	public static class MessageEmbeds {
+		/**
+		 * The panel of an open ticket, the first message of its thread.
+		 */
+		private final @NotNull Embed open;
+
+		/**
+		 * The panel once the ticket is closed.
+		 */
+		private final @NotNull Embed closed;
+
+		/**
+		 * The message that says who closed the ticket and why.
+		 */
+		private final @NotNull Embed closing;
+
+		public MessageEmbeds() {
+			this(Embed.of("primary"), Embed.of("secondary"), Embed.of("secondary"));
+		}
+
+		@JsonCreator
+		public MessageEmbeds(
+				@JsonProperty("open") @NotNull Embed open,
+				@JsonProperty("closed") @NotNull Embed closed,
+				@JsonProperty("closing") @NotNull Embed closing
+		) {
+			this.open = open;
+			this.closed = closed;
+			this.closing = closing;
 		}
 	}
 }

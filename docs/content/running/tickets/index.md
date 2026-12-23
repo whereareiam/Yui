@@ -126,6 +126,10 @@ close:
 limit:
   open: 3
   cooldown: 10m
+embeds:
+  open: primary
+  closed: secondary
+  closing: secondary
 ```
 
 | Setting | Means | Default |
@@ -135,5 +139,7 @@ limit:
 | `close.solved` | How long a ticket stays open after `/solved` when nobody answers. | `1d` |
 | `limit.open` | How many tickets a member may have open at once, as an opener. | `3` |
 | `limit.cooldown` | How long after one of a member's tickets closes the next may open. | none |
+| `embeds.open`, `embeds.closed` | The embed of a ticket's panel while it is open and once it is closed, by name or [written in place](../configuration/index.md#choosing-a-messages-embed). It may insert `{number}`, `{topic}`, `{description}`, `{openers}` and `{claimer}`, a closed one's also `{reason}`. | `primary`, `secondary` |
+| `embeds.closing` | The embed of the message that says who closed the ticket; it may insert `{number}`, `{member}` and `{reason}`. | `secondary` |
 
 `/ticket` and `/solved` are configured in `plugins/tickets/commands.yml`; by default anyone may use `/ticket` in the server, and `/solved` works in threads, for the ticket's helpers. A ticket outlives a restart of Yui and a stop of the plugin. The audit entries are `tickets.opened`, `.closed`, `.reopened` and `.moved`, in the moderation category, and each closed ticket's transcript is `conversation.transcript`. The texts are in `plugins/tickets/messages/<locale>/`: `commands.yml`, `ticket.yml`, `actions.yml` (the labels of Manage and its controls), `settings.yml` (the thread's name), `topics.yml` (also the names in the Move menu) and `audit.yml`.
