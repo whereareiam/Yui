@@ -41,9 +41,10 @@ gradlePlugin {
 
 dependencies {
     // verifyTexts reads and checks a text as Yui does when it starts.
+    implementation(libs.configura)
     implementation(libs.semantica.common)
+    implementation(libs.semantica.file)
     implementation(libs.semantica.icu)
-    implementation(libs.snakeyaml)
 
     testImplementation(gradleTestKit())
     testImplementation(platform(libs.junit.bom))

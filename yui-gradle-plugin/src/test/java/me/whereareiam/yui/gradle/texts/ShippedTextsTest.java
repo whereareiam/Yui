@@ -95,8 +95,24 @@ class ShippedTextsTest {
 		assertTrue(mismatches.getFirst().startsWith("de greeting.commands.hello: is no valid message: "), mismatches.getFirst());
 	}
 
+	@Test
+	void aLocaleInOneFile_IsReadByItsWholeKeys() throws IOException {
+		write("en-US/greeting/commands.json", "{\"hello\": {\"reply\": \"Hello {mention}\", \"bye\": \"Bye\"}}");
+		write("de.yml", "greeting:\n  commands:\n    hello:\n      reply: \"Hallo {mention}\"\n");
+
+		assertEquals(List.of("de greeting.commands.hello.bye: missing"), mismatches());
+	}
+
+	@Test
+	void aFileThatCannotBeRead_IsNamed() throws IOException {
+		write("en-US/greeting/commands.json", "{\"hello\": \"Hello\"}");
+		write("de/greeting/commands.yml", "hello: 5\n");
+
+		assertEquals(List.of("de/greeting/commands.yml: A message is text; write it in quotes"), mismatches());
+	}
+
 	private List<String> mismatches() {
-		return ShippedTexts.mismatches(folder.resolve("defaults/en-US"), folder.resolve("shipped"), Map.of("(.+\\.)?commands\\.[^.]+\\.description", 20));
+		return ShippedTexts.mismatches(folder.resolve("defaults"), folder.resolve("shipped"), Map.of("(.+\\.)?commands\\.[^.]+\\.description", 20));
 	}
 
 	private void write(String path, String content) throws IOException {

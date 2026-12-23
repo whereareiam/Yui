@@ -3,7 +3,7 @@ title: Texts
 description: Declare a plugin's texts with their English defaults in code, and resolve them in a member's language.
 ---
 
-Everything a member reads is a text, declared in code with its English default and translated by the server owner in `plugins/<id>/messages/<locale>/`. A plugin declares its texts as methods of an interface annotated with Semantica's `@Messages`; Yui's Gradle plugin runs Semantica's processor, which checks every default when the plugin compiles and packs the defaults into its jar. Yui finds them through the plugin's main class when the plugin starts, and drops them when it stops.
+Everything a member reads is a text, declared in code with its English default and translated by the server owner in `plugins/<id>/messages/`, in a folder or a file per language. A plugin declares its texts as methods of an interface annotated with Semantica's `@Messages`; Yui's Gradle plugin runs Semantica's processor, which checks every default when the plugin compiles and packs the defaults into its jar. Yui finds them through the plugin's main class when the plugin starts, and drops them when it stops.
 
 ## Declare them
 
@@ -31,7 +31,7 @@ public interface CommandMessages {
 | `Hello hello()` | a group: its methods are `greeting.commands.hello.*` |
 | `Message reply(String mention, String emoji)` | `greeting.commands.hello.reply`, with the arguments `{mention}` and `{emoji}` |
 
-Method names become keys in kebab case: `Message userInfo()` is `user-info`. The first segment after the plugin's id is the file a server owner writes, so `greeting.commands.hello.reply` is `hello.reply` in `plugins/greeting/messages/<locale>/commands.yml`.
+Method names become keys in kebab case: `Message userInfo()` is `user-info`. The first segment after the plugin's id is the file a server owner writes, so `greeting.commands.hello.reply` is `hello.reply` in `plugins/greeting/messages/<locale>/commands.yml`. In a language's one file, `plugins/greeting/messages/<locale>.yml`, it is `commands.hello.reply`; choose the segment as the subject the texts are about, so that file reads well too.
 
 `@Default` holds the English text as an ICU message; several strings are the lines of one message. The text's arguments are the method's parameters by name: text, numbers, dates, booleans, enum constants, or another `Message`, which is resolved in the same language and keeps its markdown. A `{count, plural, one {# member} other {# members}}` needs a number parameter. The build fails on a default that is no valid message, an argument that is no parameter, or a message without a default.
 
@@ -129,7 +129,16 @@ hello:
   reply: "Привет, {mention}"
 ```
 
-A server's `plugins/<id>/messages/<locale>/` replaces any of them, text by text. `me.whereareiam.yui.plugin` checks them on `check` with `verifyTexts`: every language holds every declared text and no other, and each text is a valid message, inserts no value its default does not have, leaves out none its default always shows, and has every plural form its language needs. Russian needs `one`, `few`, `many` and `other`, as in `{count, plural, one {# участник} few {# участника} many {# участников} other {# участника}}`; a plural of exact values alone, such as `{count, plural, =1 {Member} other {Members}}`, needs no more as long as it does not show the number. `build/verify-texts/report.txt` names each mismatch.
+A language may also be one file, `src/main/resources/META-INF/semantica/ru.yml`, which holds whole keys, the plugin's id first:
+
+```yaml
+greeting:
+  commands:
+    hello:
+      reply: "Привет, {mention}"
+```
+
+A server's `plugins/<id>/messages/` replaces any of them, text by text. `me.whereareiam.yui.plugin` checks them on `check` with `verifyTexts`: every language holds every declared text and no other, and each text is a valid message, inserts no value its default does not have, leaves out none its default always shows, and has every plural form its language needs. Russian needs `one`, `few`, `many` and `other`, as in `{count, plural, one {# участник} few {# участника} many {# участников} other {# участника}}`; a plural of exact values alone, such as `{count, plural, =1 {Member} other {Members}}`, needs no more as long as it does not show the number. `build/verify-texts/report.txt` names each mismatch.
 
 ## Yui's own texts
 
