@@ -19,6 +19,8 @@ yui-launcher/            starts it all: Yui.jar
 plugins/
   plugin-onboarding/     Onboarding, with onboarding-api for other plugins
   plugin-interests/      Interests
+  plugin-assistant/      Assistant, with assistant-api for other plugins, and assistant-conversations, which plays
+                         written conversations with real models by hand
   plugin-rooms/          Rooms
   plugin-tickets/        Tickets, with tickets-api for other plugins
   plugin-feeds/          Feeds, with feeds-api for its sources
