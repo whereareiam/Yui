@@ -73,6 +73,8 @@ public class MessageFeatures {
 		List<AgentFeature> features = new ArrayList<>(checked);
 		features.add(new AttentionFeature(agent.getEntry().getMode(), address.getAttention(), address.getCommand()));
 
+		agent.standing(message.getGuild().getSelfMember().getEffectiveName()).ifPresent(features::add);
+
 		List<String> named = agent.getEntry().getTools();
 		if (named.contains(OwnTool.MEMBER_INFO.getId())) features.add(new ProfileFeature(new DiscordProfiles(message, fluctlights)));
 		StaffFeature staff = agent.getEntry().getStaff() == null ? null : new StaffFeature();

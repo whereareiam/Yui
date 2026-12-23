@@ -37,6 +37,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ParleyMappingTest {
 	@Test
+	void aStandingWithoutAJudge_IsRefused() {
+		StandingEntry standing = standing();
+		standing.setJudge("");
+
+		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.points(standing));
+	}
+
+	@Test
 	void grudges_LastUnlessTheStandingSaysHowTheyHeal() {
 		StandingEntry standing = standing();
 		assertEquals(GrudgeSettings.lasting(), ParleyMapping.points(standing).getGrudges());
@@ -239,6 +247,7 @@ class ParleyMappingTest {
 
 	private static StandingEntry standing() {
 		StandingEntry standing = new StandingEntry();
+		standing.setJudge("jev");
 		standing.setBands(List.of(band("angry", -50), band("hurt", -15), band("neutral", 100)));
 
 		return standing;

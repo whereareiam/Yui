@@ -110,6 +110,17 @@ public final class ParleyMapping {
 		return aboutName(judge, MessageJudgeEntry.COMMANDS_QUESTION.replace("{name}", name).replace("{commands}", commands));
 	}
 
+	/**
+	 * One question of an agent's standing about the last message, asked of the standing's judge.
+	 *
+	 * @param standing the agent's standing
+	 * @param question the question
+	 * @return the settings
+	 */
+	public static @NotNull ListenSettings impression(@NotNull StandingEntry standing, @NotNull String question) {
+		return ListenSettings.builder().judge(standing.getJudge()).question(question).build();
+	}
+
 	private static ListenSettings aboutName(MessageJudgeEntry judge, String question) {
 		return ListenSettings.builder()
 				.judge(judge.getJudge())
@@ -168,6 +179,9 @@ public final class ParleyMapping {
 		AlertEntry alert = entry.getAlert();
 		if (alert != null && entry.getBands().stream().noneMatch(band -> band.getName().equals(alert.getBand())))
 			throw new IllegalArgumentException("The standing alert names the band " + alert.getBand() + ", which is not among its bands");
+
+		if (entry.getJudge().isBlank())
+			throw new IllegalArgumentException("The standing needs a judge of settings.yml, which decides how messages come across");
 
 		List<Band> bands = entry.getBands().stream().map(band -> new Band(band.getName(), band.getUpTo(), band.getInstruction())).toList();
 

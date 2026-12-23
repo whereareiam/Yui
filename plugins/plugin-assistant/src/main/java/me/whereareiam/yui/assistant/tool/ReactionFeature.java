@@ -30,6 +30,11 @@ public final class ReactionFeature implements AgentFeature {
 	static final int MOST = 2;
 
 	/**
+	 * Told with what a tool did: the words beside a tool call are not the answer, and a small model takes them for it.
+	 */
+	static final String UNPOSTED = "Nothing you wrote beside this was posted: if you answer in words, write the whole answer now.";
+
+	/**
 	 * The most code points one unicode emoji has, a family or a flag with its joiners among them.
 	 */
 	private static final int LONGEST = 16;
@@ -73,7 +78,7 @@ public final class ReactionFeature implements AgentFeature {
 		}
 		added.incrementAndGet();
 
-		return "Reacted with " + written + ".";
+		return "Reacted with " + written + ". " + UNPOSTED;
 	}
 
 	// A unicode emoji as written, or one of the server's own by its name, with or without colons.

@@ -55,7 +55,7 @@ class StickerFeatureTest {
 	void aStickerByName_GoesWithTheAnswer_AndOnlyOne() {
 		StickerFeature stickers = new StickerFeature(message);
 
-		assertEquals("The sticker Baka goes with your answer.", choose(stickers, "baka"));
+		assertEquals("The sticker Baka goes with your answer. " + ReactionFeature.UNPOSTED, choose(stickers, "baka"));
 		assertEquals("You already chose Baka; one sticker per answer.", choose(stickers, "Hug"));
 		assertEquals(Optional.of(baka), stickers.chosen());
 	}

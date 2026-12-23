@@ -25,6 +25,32 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConversationRunTest {
+	private static final String AGENT = """
+			chatty:
+			  mode: chat
+			  channels: [general]
+			  chain: answers
+			  scope: channel
+			  history: 10
+			  history-age: 15m
+			  instructions: Talk.
+			  listen-judge: { judge: cheap, threshold: 0.5 }
+			  considers: [ { assistant:words: { words: [yui] } } ]
+			""";
+
+	/**
+	 * Added to the agent where its regard for people matters, since its judge is then asked about each message.
+	 */
+	private static final String STANDING = """
+			  standing:
+			    judge: cheap
+			    grudges: { fade: 5, forgiven: hurt, forgive-every: 1d }
+			    bands:
+			      - { name: angry, up-to: -50, instruction: "Be cool." }
+			      - { name: hurt, up-to: -15, instruction: "Be careful." }
+			      - { name: neutral, up-to: 100, instruction: "Be friendly." }
+			""";
+
 	private final ScriptedProtocol protocol = new ScriptedProtocol();
 	private final ScriptedModel answers = protocol.model("fake", "answers");
 	private final ScriptedModel judge = protocol.model("fake", "judge");
@@ -40,24 +66,7 @@ class ConversationRunTest {
 				chains: { answers: [fake/answers], judge: [fake/judge] }
 				judges: { cheap: { chain: judge } }
 				""");
-		write("assistant/agents/chat.yml", """
-				chatty:
-				  mode: chat
-				  channels: [general]
-				  chain: answers
-				  scope: channel
-				  history: 10
-				  history-age: 15m
-				  instructions: Talk.
-				  listen-judge: { judge: cheap, threshold: 0.5 }
-				  considers: [ { assistant:words: { words: [yui] } } ]
-				  standing:
-				    grudges: { fade: 5, forgiven: hurt, forgive-every: 1d }
-				    bands:
-				      - { name: angry, up-to: -50, instruction: "Be cool." }
-				      - { name: hurt, up-to: -15, instruction: "Be careful." }
-				      - { name: neutral, up-to: 100, instruction: "Be friendly." }
-				""");
+		write("assistant/agents/chat.yml", AGENT);
 		write("rules.yml", """
 				at: "2026-11-18T15:00:00Z"
 				commands: { migrate: Moves a plugin's settings }
@@ -118,6 +127,7 @@ class ConversationRunTest {
 
 	@Test
 	void anApology_MovesTheBandTheConversationBeganWith() throws Exception {
+		write("assistant/agents/chat.yml", AGENT + STANDING);
 		conversation("""
 				sorry:
 				  channel: general
@@ -132,12 +142,17 @@ class ConversationRunTest {
 				  chat:
 				    - { by: Kai, says: "@Yui hey", band: angry }
 				""");
-		answers.says("Yes?").calls("accept_apology", "{}").says("Thank you.");
+		// Hostile, an apology, kind; the first yes ends the questions.
+		judge.says("no").says("no").says("no").says("no").says("yes");
+		answers.says("Yes?").says("Thank you.");
 
 		assertTrue(play(1000, "talk/sorry"), this::output);
+		assertTrue(answers.requests().getLast().toString().contains("you forgive them"));
+
+		judge.says("no").says("no");
 		answers.says("Yes?");
 		assertTrue(play(1000, "talk/sorry-again"), this::output);
-		assertFalse(answers.requests().getLast().toString().contains("accept_apology"));
+		assertTrue(answers.requests().getLast().toString().contains("You forgave them only recently"));
 	}
 
 	@Test

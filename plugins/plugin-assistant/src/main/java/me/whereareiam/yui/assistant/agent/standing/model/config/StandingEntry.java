@@ -11,11 +11,17 @@ import java.util.List;
 
 /**
  * {@code standing} of an agent: members' points between {@code lowest} and {@code highest}, moved by at most
- * {@code max-delta} a message, the bands that set its tone, how a grudge heals, and the band in which it calls for help.
+ * {@code max-delta} a message as a judge says it came across, the bands that set its tone, how a grudge heals, and the band
+ * in which it calls for help.
  */
 @Getter
 @Setter
 public class StandingEntry {
+	/**
+	 * The judge of {@code settings.yml} that decides whether a message is hostile, an apology or kind.
+	 */
+	private @NotNull String judge = "";
+
 	private int lowest = -100;
 	private int highest = 100;
 

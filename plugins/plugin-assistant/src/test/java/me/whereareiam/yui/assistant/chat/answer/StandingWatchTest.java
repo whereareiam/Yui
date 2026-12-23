@@ -89,6 +89,7 @@ class StandingWatchTest {
 
 	private RunningAgent agent() {
 		StandingEntry standing = new StandingEntry();
+		standing.setJudge("jev");
 		standing.setLowest(-20);
 		standing.setHighest(20);
 		standing.setMaxDelta(10);

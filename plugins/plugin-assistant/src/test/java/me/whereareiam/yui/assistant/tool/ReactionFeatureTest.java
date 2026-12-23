@@ -45,7 +45,7 @@ class ReactionFeatureTest {
 
 	@Test
 	void aUnicodeEmoji_IsAddedToTheMessageAnswered() {
-		assertEquals("Reacted with 👍.", react("👍"));
+		assertEquals("Reacted with 👍. " + ReactionFeature.UNPOSTED, react("👍"));
 
 		verify(message).addReaction(Emoji.fromUnicode("👍"));
 		assertTrue(reactions.reacted());
@@ -56,7 +56,7 @@ class ReactionFeatureTest {
 		RichCustomEmoji wave = mock(RichCustomEmoji.class);
 		when(guild.getEmojisByName("yui_wave", true)).thenReturn(List.of(wave));
 
-		assertEquals("Reacted with :yui_wave:.", react(":yui_wave:"));
+		assertEquals("Reacted with :yui_wave:. " + ReactionFeature.UNPOSTED, react(":yui_wave:"));
 
 		verify(message).addReaction(wave);
 	}
