@@ -1,5 +1,7 @@
 package me.whereareiam.yui.common.scanner;
 
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Delegate;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.annotation.journey.JourneyConfiguration;
 import me.whereareiam.yui.api.annotation.journey.JourneyGroup;
@@ -92,15 +94,24 @@ public class JourneyAnnotationScanner extends BaseContextScanner {
 		log.debug("Registered journey configuration for {}", annotation.journeyId());
 	}
 
-	private record AnnotationMergedConfigurationDefinition(
-			JourneyConfigurationDefinition delegate,
-			JourneyConfiguration annotation
-	) implements JourneyConfigurationDefinition {
+	/**
+	 * A configuration bean, asked everything itself but the session store its annotation names.
+	 */
+	@RequiredArgsConstructor
+	private static final class AnnotationMergedConfigurationDefinition implements JourneyConfigurationDefinition {
+		@Delegate(excludes = SessionStore.class)
+		private final @NotNull JourneyConfigurationDefinition delegate;
+		private final @NotNull JourneyConfiguration annotation;
+
 		@Override
 		public @Nullable String sessionStore() {
 			if (!annotation.sessionStore().isBlank()) return annotation.sessionStore();
 
 			return delegate.sessionStore();
+		}
+
+		private interface SessionStore {
+			@Nullable String sessionStore();
 		}
 	}
 
