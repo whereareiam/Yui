@@ -149,7 +149,7 @@ class RoomDeparturesTest {
 
 	@Test
 	void aServerThatAsksToo_PassesOnWhenUnanswered() {
-		RoomsTestbed asking = new RoomsTestbed(new RoomSettings(null, null, new RoomSettings.Defaults(0, Departure.ASK), null, null));
+		RoomsTestbed asking = new RoomsTestbed(RoomSettings.builder().defaults(new RoomSettings.Defaults(0, Departure.ASK)).build());
 		Room room = left(asking, Departure.ASK);
 
 		asking.getDepartures().unanswered(room.channel());

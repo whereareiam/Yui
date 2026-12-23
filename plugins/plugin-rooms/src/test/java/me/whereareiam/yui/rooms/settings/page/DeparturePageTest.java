@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class DeparturePageTest {
 	private final RoomsTestbed testbed = new RoomsTestbed();
 	private final DeparturePage page = new DeparturePage(testbed.getTexts(), new PlainEmbeds(), testbed.getWords(),
-			RoomsTestbed.provider(RoomSettings.class, new RoomSettings()));
+			RoomsTestbed.provider(RoomSettings.class, RoomSettings.builder().build()));
 
 	@Test
 	void itOffersEachChoice_AndEachMemberInTheRoom() {

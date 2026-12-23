@@ -31,6 +31,8 @@ defaults:
 waits:
   answer: 2m
 presets: 5
+embeds:
+  panel: primary
 ```
 
 | Setting | Means | Default |
@@ -41,6 +43,7 @@ presets: 5
 | `defaults.leaving` | What happens to a room when its owner leaves and others stay, until the owner picks otherwise: `keep`, `pass-on`, `close` or `ask`. | `pass-on` |
 | `waits.answer` | How long Yui waits for an owner it asked; then `defaults.leaving` applies. | `2m` |
 | `presets` | How many presets a member keeps; `0` hides presets. | `5` |
+| `embeds.panel` | The embed of a room's panel, by name or [written in place](../configuration/index.md#choosing-a-messages-embed). It may insert `{name}`, `{owner}`, `{limit}`, `{admission}` and `{leaving}`. | `primary` |
 
 Without `category`, a room opened through a door opens in that door's category, so the door then belongs in the category meant for rooms.
 
