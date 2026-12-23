@@ -5,7 +5,7 @@ import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
 import me.whereareiam.yui.api.conversation.InMemoryVoiceConversation;
 import me.whereareiam.yui.api.deadline.prompt.InMemoryPrompts;
-import me.whereareiam.yui.api.language.LanguageNames;
+import me.whereareiam.yui.api.language.NativeLanguageNames;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;
@@ -43,7 +43,6 @@ import me.whereareiam.yui.rooms.room.RoomService;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.VoiceChannel;
-import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.requests.restaction.MessageCreateAction;
 import org.jetbrains.annotations.NotNull;
@@ -56,7 +55,6 @@ import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import static org.mockito.ArgumentMatchers.anyString;
@@ -89,9 +87,9 @@ public final class RoomsTestbed {
 	private final SetupStore setups = new SetupStore(new LastSetups(), new Presets());
 	private final RoomRegistry registry = new RoomRegistry(conversations, store());
 	private final RoomEntries entries = new RoomEntries(reader);
-	private final RoomTexts words = new RoomTexts(texts, new LocaleNames(), new FixedHomeGuild(null));
+	private final RoomTexts words = new RoomTexts(texts, new NativeLanguageNames(), new FixedHomeGuild(null));
 	private final RoomOptions options = new RoomOptions(entries, words);
-	private final RoomView view = new RoomView(texts, new PlainEmbeds(), words);
+	private final RoomView view;
 	private final RoomPanel panel;
 	private final LeavingPrompt leaving;
 	private final RoomService rooms;
@@ -108,6 +106,7 @@ public final class RoomsTestbed {
 		when(channel.sendMessage(anyString())).thenReturn(sent);
 		when(channel.getIdLong()).thenReturn(ROOM);
 
+		view = new RoomView(file, texts, new PlainEmbeds(), words);
 		panel = new RoomPanel(panels, registry, view, setups, file);
 		leaving = new LeavingPrompt(prompts, texts, words, file, Clock.fixed(NOON, ZoneOffset.UTC));
 		rooms = new RoomService(conversations, registry, entries, words, setups, panel, new RoomNotices(texts), leaving);
@@ -117,7 +116,7 @@ public final class RoomsTestbed {
 	}
 
 	public RoomsTestbed() {
-		this(new RoomSettings());
+		this(RoomSettings.builder().build());
 	}
 
 	/**
@@ -173,26 +172,6 @@ public final class RoomsTestbed {
 	 */
 	public static <T> @NotNull ObjectProvider<T> provider(@NotNull Class<T> type, @NotNull T value) {
 		return new StaticListableBeanFactory(Map.of(type.getSimpleName(), value)).getBeanProvider(type);
-	}
-
-	/**
-	 * Names every language by its locale, without emoji.
-	 */
-	private static final class LocaleNames implements LanguageNames {
-		@Override
-		public @NotNull String name(@NotNull DiscordLocale language, @NotNull Fluctlight reader) {
-			return name(language);
-		}
-
-		@Override
-		public @NotNull String name(@NotNull DiscordLocale language) {
-			return language.getLocale();
-		}
-
-		@Override
-		public @NotNull Optional<Emoji> emoji(@NotNull DiscordLocale language) {
-			return Optional.empty();
-		}
 	}
 
 	private static final class RoomRows extends InMemoryRepository<RoomEntity, Long> implements RoomRepository {

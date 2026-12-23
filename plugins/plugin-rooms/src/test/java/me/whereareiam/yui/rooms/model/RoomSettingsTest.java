@@ -43,9 +43,11 @@ class RoomSettingsTest {
 				waits:
 				  answer: 5m
 				presets: 3
+				embeds:
+				  panel: { thumbnail: "https://example.org/door.png" }
 				""");
 
-		RoomSettings settings = reader.read(ConfigPath.of(folder).resolve("rooms"), new RoomSettings());
+		RoomSettings settings = reader.read(ConfigPath.of(folder).resolve("rooms"), RoomSettings.builder().build());
 
 		assertEquals(List.of(ChannelRef.of("new-room"), ChannelRef.of("123456789012345679")), settings.getDoors());
 		assertEquals(CategoryRef.of("rooms"), settings.getCategory());
@@ -54,11 +56,13 @@ class RoomSettingsTest {
 		assertEquals(Departure.PASS_ON, settings.getDefaults().unanswered());
 		assertEquals(Duration.ofMinutes(5), settings.getWaits().getAnswer());
 		assertEquals(3, settings.getPresets());
+		assertEquals("primary", settings.getEmbeds().getPanel().getBase());
+		assertEquals("https://example.org/door.png", settings.getEmbeds().getPanel().getThumbnail());
 	}
 
 	@Test
 	void aMissingFile_TakesTheDefaults() {
-		RoomSettings settings = reader.read(ConfigPath.of(folder).resolve("rooms"), new RoomSettings());
+		RoomSettings settings = reader.read(ConfigPath.of(folder).resolve("rooms"), RoomSettings.builder().build());
 
 		assertTrue(settings.getDoors().isEmpty());
 		assertNull(settings.getCategory());
@@ -69,10 +73,25 @@ class RoomSettingsTest {
 	}
 
 	@Test
+	void aSettingLeftEmpty_TakesItsDefault() throws IOException {
+		Files.writeString(folder.resolve("rooms.yml"), "doors:\ndefaults:\nwaits:\npresets:\nembeds:\n");
+
+		RoomSettings settings = reader.read(ConfigPath.of(folder).resolve("rooms"), RoomSettings.builder().build());
+
+		assertTrue(settings.getDoors().isEmpty());
+		assertEquals(Duration.ofMinutes(2), settings.getWaits().getAnswer());
+		assertEquals(Departure.PASS_ON, settings.getDefaults().getLeaving());
+		assertEquals(5, settings.getPresets());
+		assertEquals("primary", settings.getEmbeds().getPanel().getBase());
+	}
+
+	@Test
 	void passTo_IsNoServerDefault_AndPassesOn() throws IOException {
 		Files.writeString(folder.resolve("rooms.yml"), "defaults:\n  leaving: pass-to\n");
 
-		assertEquals(Departure.PASS_ON, reader.read(ConfigPath.of(folder).resolve("rooms"), new RoomSettings()).getDefaults().getLeaving());
+		RoomSettings settings = reader.read(ConfigPath.of(folder).resolve("rooms"), RoomSettings.builder().build());
+
+		assertEquals(Departure.PASS_ON, settings.getDefaults().getLeaving());
 	}
 
 	private static MappedAtlas atlas() {

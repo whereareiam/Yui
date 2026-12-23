@@ -12,7 +12,6 @@ import net.dv8tion.jda.api.entities.channel.concrete.Category;
 import net.dv8tion.jda.api.entities.channel.concrete.VoiceChannel;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -52,7 +51,7 @@ class RoomOpeningTest {
 
 	@Test
 	void aFirstRoom_StartsFromTheServersDefaults() {
-		assertEquals(Setup.first(new RoomSettings().getDefaults().getLeaving(), 0), testbed.getOpening().start(OWNER));
+		assertEquals(Setup.first(RoomSettings.builder().build().getDefaults().getLeaving(), 0), testbed.getOpening().start(OWNER));
 	}
 
 	@Test
@@ -64,7 +63,7 @@ class RoomOpeningTest {
 
 	@Test
 	void aRoomOpenedThroughADoor_OpensInTheFilesCategory_WhereverTheDoorSits() {
-		RoomsTestbed rooms = new RoomsTestbed(new RoomSettings(List.of(), CategoryRef.of("rooms"), null, null, null));
+		RoomsTestbed rooms = new RoomsTestbed(RoomSettings.builder().category(CategoryRef.of("rooms")).build());
 
 		assertEquals(CategoryRef.of("rooms"), category(enter(rooms, door("main"))));
 	}

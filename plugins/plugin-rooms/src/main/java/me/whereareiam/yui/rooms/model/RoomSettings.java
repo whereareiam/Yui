@@ -2,10 +2,17 @@ package me.whereareiam.yui.rooms.model;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.Singular;
+import lombok.extern.jackson.Jacksonized;
 import me.whereareiam.yui.api.atlas.ref.CategoryRef;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.rooms.type.Departure;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -14,10 +21,10 @@ import java.util.List;
 
 /**
  * {@code plugins/rooms/rooms.yml}: the doors members join to open a room, where every room opens, what a
- * member's first room starts with, how long Yui waits for an owner it asked, and how many presets a member keeps. How
- * long an empty room stays is {@code defaults.voice.empty} of {@code conversations.yml}, since a room is a voice
- * conversation. Yui reads the file through the constructors marked {@code @JsonCreator}; the constructors without
- * parameters hold the defaults.
+ * member's first room starts with, how long Yui waits for an owner it asked, how many presets a member keeps, and the
+ * embed a room's panel is drawn with. How long an empty room stays is {@code defaults.voice.empty} of
+ * {@code conversations.yml}, since a room is a voice conversation. A part of its own is read through the constructor
+ * marked {@code @JsonCreator}; the one without parameters holds its defaults.
  *
  * <pre>{@code
  * doors: [new-room]
@@ -28,9 +35,14 @@ import java.util.List;
  * waits:
  *   answer: 2m
  * presets: 5
+ * embeds:
+ *   panel: { extends: primary, color: "#8a5cf6" }
  * }</pre>
  */
 @Getter
+@Builder
+@Jacksonized
+@AllArgsConstructor
 public class RoomSettings {
 	/**
 	 * The most presets the panel's menu can list, besides saving and deleting.
@@ -40,6 +52,7 @@ public class RoomSettings {
 	/**
 	 * The voice channels that open a room for the member who joins them, by Atlas name or id, in any category.
 	 */
+	@Singular(ignoreNullCollections = true)
 	private final @NotNull List<ChannelRef> doors;
 
 	/**
@@ -49,32 +62,27 @@ public class RoomSettings {
 	 */
 	private final @Nullable CategoryRef category;
 
-	private final @NotNull Defaults defaults;
+	@Builder.Default
+	@JsonSetter(nulls = Nulls.SKIP)
+	private final @NotNull Defaults defaults = new Defaults();
 
-	private final @NotNull Waits waits;
+	@Builder.Default
+	@JsonSetter(nulls = Nulls.SKIP)
+	private final @NotNull Waits waits = new Waits();
+
+	@Builder.Default
+	@JsonSetter(nulls = Nulls.SKIP)
+	private final int presets = 5;
+
+	@Builder.Default
+	@JsonSetter(nulls = Nulls.SKIP)
+	private final @NotNull MessageEmbeds embeds = new MessageEmbeds();
 
 	/**
-	 * The most presets a member keeps.
+	 * @return the most presets a member keeps, no more than the menu lists
 	 */
-	private final int presets;
-
-	public RoomSettings() {
-		this(List.of(), null, new Defaults(), new Waits(), 5);
-	}
-
-	@JsonCreator
-	public RoomSettings(
-			@JsonProperty("doors") @Nullable List<ChannelRef> doors,
-			@JsonProperty("category") @Nullable CategoryRef category,
-			@JsonProperty("defaults") @Nullable Defaults defaults,
-			@JsonProperty("waits") @Nullable Waits waits,
-			@JsonProperty("presets") @Nullable Integer presets
-	) {
-		this.doors = doors == null ? List.of() : List.copyOf(doors);
-		this.category = category;
-		this.defaults = defaults == null ? new Defaults() : defaults;
-		this.waits = waits == null ? new Waits() : waits;
-		this.presets = presets == null ? 5 : Math.clamp(presets, 0, PRESETS_MOST);
+	public int getPresets() {
+		return Math.clamp(presets, 0, PRESETS_MOST);
 	}
 
 	/**
@@ -134,6 +142,27 @@ public class RoomSettings {
 		 */
 		public @NotNull java.time.Duration answerTime() {
 			return java.time.Duration.ofSeconds(answer.getSeconds());
+		}
+	}
+
+	/**
+	 * The embed of each message everyone in a room reads: one of {@code style/embeds.yml} by name, or one written in
+	 * place. The texts of {@code messages/<locale>/} are shown where the embed has none of its own.
+	 */
+	@Getter
+	public static class MessageEmbeds {
+		/**
+		 * A room's panel.
+		 */
+		private final @NotNull Embed panel;
+
+		public MessageEmbeds() {
+			this(null);
+		}
+
+		@JsonCreator
+		public MessageEmbeds(@JsonProperty("panel") @Nullable Embed panel) {
+			this.panel = panel == null ? Embed.of("primary") : panel;
 		}
 	}
 }

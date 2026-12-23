@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class PresetActionTest {
 	private static final long OWNER = 10;
 
-	private static final RoomSettings ONE_PRESET = new RoomSettings(null, null, null, null, 1);
+	private static final RoomSettings ONE_PRESET = RoomSettings.builder().presets(1).build();
 
 	private final RoomsTestbed testbed = new RoomsTestbed(ONE_PRESET);
 	private final RecordingReplies replies = new RecordingReplies();

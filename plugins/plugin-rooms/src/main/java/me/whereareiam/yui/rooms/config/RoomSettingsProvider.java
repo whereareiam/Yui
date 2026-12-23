@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 public class RoomSettingsProvider extends PluginConfigProvider<RoomSettings> {
 	@Override
 	protected RoomSettings load() {
-		return read("rooms", new RoomSettings());
+		return read("rooms", RoomSettings.builder().build());
 	}
 
 	@Override
