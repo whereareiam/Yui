@@ -1,6 +1,6 @@
 package me.whereareiam.yui.common.language;
 
-import me.whereareiam.yui.api.language.LanguageNames;
+import me.whereareiam.yui.api.language.NativeLanguageNames;
 import me.whereareiam.yui.api.language.model.config.Language;
 import me.whereareiam.yui.api.language.model.config.Languages;
 import me.whereareiam.yui.api.model.ComponentAttributes;
@@ -35,7 +35,8 @@ import static org.mockito.Mockito.when;
 class DefaultLanguagePickerTest {
 	private final IdleInteractionService interactions = new IdleInteractionService();
 	private final Fluctlight reader = Fluctlight.builder().user(mock(User.class)).primaryLanguage(DiscordLocale.ENGLISH_US).build();
-	private final DefaultLanguagePicker picker = new DefaultLanguagePicker(interactions, offering(), new GermanEmoji());
+	private final DefaultLanguagePicker picker = new DefaultLanguagePicker(interactions, offering(),
+			new NativeLanguageNames(Map.of(DiscordLocale.GERMAN, Emoji.fromUnicode("🇩🇪"))));
 
 	@Test
 	void offered_IsTheServersLanguagesThatPass() {
@@ -107,20 +108,4 @@ class DefaultLanguagePickerTest {
 	}
 
 	/** Names every language by Discord's name; only German has an emoji. */
-	private static final class GermanEmoji implements LanguageNames {
-		@Override
-		public @NotNull String name(@NotNull DiscordLocale language, @NotNull Fluctlight reader) {
-			return name(language);
-		}
-
-		@Override
-		public @NotNull String name(@NotNull DiscordLocale language) {
-			return language.getNativeName();
-		}
-
-		@Override
-		public @NotNull Optional<Emoji> emoji(@NotNull DiscordLocale language) {
-			return language == DiscordLocale.GERMAN ? Optional.of(Emoji.fromUnicode("🇩🇪")) : Optional.empty();
-		}
-	}
 }

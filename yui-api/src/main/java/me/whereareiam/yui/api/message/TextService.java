@@ -72,10 +72,26 @@ public interface TextService {
 	@NotNull String resolve(@NotNull Content content, @NotNull Map<String, ? extends Value> values);
 
 	/**
+	 * @return the text as {@link #resolve(Content, Map)} gives it, the texts it references in the reader's locale
+	 */
+	@NotNull String resolve(@NotNull Content content, @NotNull Map<String, ? extends Value> values, @NotNull DiscordLocale locale);
+
+	/**
 	 * @return the text as {@link #resolve(Content, Map)} gives it, without markdown, for an address or a line Discord
 	 * shows as it is, such as an embed's author
 	 */
 	@NotNull String plain(@NotNull Content content, @NotNull Map<String, ? extends Value> values);
+
+	/**
+	 * @return the text as {@link #plain(Content, Map)} gives it, the texts it references in the reader's locale
+	 */
+	@NotNull String plain(@NotNull Content content, @NotNull Map<String, ? extends Value> values, @NotNull DiscordLocale locale);
+
+	/**
+	 * @param user a user's id
+	 * @return the language {@link #resolve(Message, long)} speaks to them in
+	 */
+	@NotNull DiscordLocale language(long user);
 
 	/**
 	 * @param content text written in a config

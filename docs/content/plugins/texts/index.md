@@ -161,6 +161,33 @@ channel.sendMessageEmbeds(embeds.of("stars:star", Map.of(
 )).build()).queue();
 ```
 
+To let the server choose how one of your messages looks, hold an `Embed` in your settings, `Embed.of("success")` by default; its file then takes the name of an embed or one written in place. Fill it with `embeds.of(ChosenEmbed)`, which shows what your code brings where the chosen embed sets nothing, and list it in an `EmbedChoices` bean, so Yui checks it as the plugin starts and on every reload:
+
+```java
+@Component
+@RequiredArgsConstructor
+public class GreetingEmbeds implements EmbedChoices {
+	private final ObjectProvider<GreetingSettings> settings;
+	private final TextService texts;
+	private final Embeds embeds;
+
+	public List<EmbedChoice> choices() {
+		return List.of(new EmbedChoice("settings.yml: embeds.hello", settings.getObject().getEmbeds().getHello(), Set.of("member")));
+	}
+
+	public MessageEmbed hello(Fluctlight member) {
+		return embeds.of(ChosenEmbed.builder()
+				.embed(settings.getObject().getEmbeds().getHello())
+				.value("member", Value.text(member.getAsMention()))
+				.own(new EmbedBuilder().setTitle(texts.resolve(MESSAGES.title(), member)).build())
+				.language(member.getPrimaryLanguage())
+				.build()).build();
+	}
+}
+```
+
+Replies, errors, dialogs and the audit trail keep to Yui's own kinds.
+
 Text written in a config, such as an embed's, is resolved with `texts.resolve(Content, values)`, or `texts.plain(...)` for an address or a line Discord shows without markdown.
 
 Inject `AuditService` to post an entry of the audit trail. `embed` and `text` build the entry in Yui's default locale, and only when `audit.yml` posts or keeps it:

@@ -37,7 +37,7 @@ Your ids are qualified with your plugin's id, so `winter` of the plugin `events`
 
 ## What it shows
 
-`PanelTexts` are fixed texts, each a `Message` in every language Yui has: `title`, `description`, `image` (an image's link), a `style` of `style/embeds.yml`, and `translate`, which adds **Read in my language** last. Yui shows them in the server's language; a text the installation has not written is left out, and a panel needs a title or a description to be posted.
+`PanelTexts` are fixed texts, each a `Message` in every language Yui has: `title`, `description`, `image` (an image's link), a `style`, an `Embed` such as `Embed.of("info")`, and `translate`, which adds **Read in my language** last. Yui shows them in the server's language; a text the installation has not written is left out, and a panel needs a title or a description to be posted.
 
 A live panel, such as a room's settings or a ticket's state, draws its own embeds with `PanelDrawing`. Yui calls it each time it draws the panel: when it is kept, on `redraw` and after a restart.
 

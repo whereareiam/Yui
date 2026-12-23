@@ -7,6 +7,7 @@ import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.action.ActionButton;
 import me.whereareiam.yui.api.action.ActionControl;
 import me.whereareiam.yui.api.atlas.Atlas;
+import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.PanelMessage;
 import me.whereareiam.yui.api.panel.Panel;
 import me.whereareiam.yui.api.panel.PanelTexts;
@@ -36,6 +37,7 @@ public class FilePanels implements Reloadable {
 	private final @NotNull DefaultPanelService panels;
 	private final @NotNull PanelPersistence persistence;
 	private final @NotNull Atlas atlas;
+	private final @NotNull Embeds embeds;
 
 	@Override
 	public void reload() {
@@ -44,8 +46,11 @@ public class FilePanels implements Reloadable {
 
 	/**
 	 * Keeps every panel of the files, and drops the ones taken out of them.
+	 *
+	 * @throws IllegalArgumentException when a panel's {@code style} has a fault, naming each; the panels stay as they are
 	 */
 	public void sync() {
+		checkStyles();
 		Set<String> names = new HashSet<>();
 		files.get().getFiles().forEach((path, filePanels) -> filePanels.forEach((name, settings) -> {
 			names.add(name);
@@ -58,6 +63,15 @@ public class FilePanels implements Reloadable {
 				.toList()
 				.forEach(panels::drop);
 		log.info("[Panels] Keeping {} panels of panels/", names.size());
+	}
+
+	private void checkStyles() {
+		List<String> faults = new ArrayList<>();
+		files.get().getFiles().forEach((path, filePanels) -> filePanels.forEach((name, settings) ->
+				embeds.faults(settings.getStyle(), value -> false)
+						.forEach(fault -> faults.add("panels/" + path + ": " + name + ": style: " + fault))));
+
+		if (!faults.isEmpty()) throw new IllegalArgumentException(String.join("; ", faults));
 	}
 
 	private Panel panel(String path, String name, PanelSettings settings) {

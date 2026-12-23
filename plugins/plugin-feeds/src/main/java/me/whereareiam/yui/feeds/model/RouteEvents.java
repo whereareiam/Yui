@@ -113,16 +113,9 @@ public final class RouteEvents {
 		private static RouteEvents mapped(JsonParser parser, JsonNode node) throws IOException {
 			List<Entry> entries = new ArrayList<>();
 			for (Map.Entry<String, JsonNode> event : node.properties())
-				entries.add(new Entry(EventFilter.of(event.getKey()), embed(parser, event.getValue())));
+				entries.add(new Entry(EventFilter.of(event.getKey()), parser.getCodec().treeToValue(event.getValue(), Embed.class)));
 
 			return new RouteEvents(entries);
-		}
-
-		private static @Nullable Embed embed(JsonParser parser, JsonNode node) throws IOException {
-			if (node.isNull()) return null;
-			if (node.isTextual()) return Embed.of(node.asText());
-
-			return parser.getCodec().treeToValue(node, Embed.class);
 		}
 	}
 }

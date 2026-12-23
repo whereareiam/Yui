@@ -46,7 +46,7 @@ public class SemanticaTextService implements TextService {
 
 	@Override
 	public @NotNull String resolve(@NotNull Message message, long user) {
-		return fluctlights.getObject().get(user).map(reader -> resolve(message, reader)).orElseGet(() -> resolve(message));
+		return resolve(message, language(user));
 	}
 
 	@Override
@@ -56,12 +56,27 @@ public class SemanticaTextService implements TextService {
 
 	@Override
 	public @NotNull String resolve(@NotNull Content content, @NotNull Map<String, ? extends Value> values) {
-		return DiscordRenderer.render(semantica.resolve(content, values, List.of(defaultLocale())));
+		return resolve(content, values, settings.getObject().getLocale());
+	}
+
+	@Override
+	public @NotNull String resolve(@NotNull Content content, @NotNull Map<String, ? extends Value> values, @NotNull DiscordLocale locale) {
+		return DiscordRenderer.render(semantica.resolve(content, values, List.of(locale(locale))));
 	}
 
 	@Override
 	public @NotNull String plain(@NotNull Content content, @NotNull Map<String, ? extends Value> values) {
-		return semantica.resolve(content, values, List.of(defaultLocale())).plain();
+		return plain(content, values, settings.getObject().getLocale());
+	}
+
+	@Override
+	public @NotNull String plain(@NotNull Content content, @NotNull Map<String, ? extends Value> values, @NotNull DiscordLocale locale) {
+		return semantica.resolve(content, values, List.of(locale(locale))).plain();
+	}
+
+	@Override
+	public @NotNull DiscordLocale language(long user) {
+		return fluctlights.getObject().get(user).map(Fluctlight::getPrimaryLanguage).orElseGet(() -> settings.getObject().getLocale());
 	}
 
 	@Override
@@ -75,10 +90,6 @@ public class SemanticaTextService implements TextService {
 				.forEach(name -> faults.add("{" + name + "} is a value nothing gives"));
 
 		return faults;
-	}
-
-	private Locale defaultLocale() {
-		return locale(settings.getObject().getLocale());
 	}
 
 	private static Locale locale(DiscordLocale locale) {

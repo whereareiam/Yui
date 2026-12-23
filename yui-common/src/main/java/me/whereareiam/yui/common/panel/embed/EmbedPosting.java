@@ -3,7 +3,6 @@ package me.whereareiam.yui.common.panel.embed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.HomeGuild;
 import net.dv8tion.jda.api.entities.Guild;
@@ -26,7 +25,7 @@ public class EmbedPosting {
 
 	private final @NotNull HomeGuild home;
 	private final @NotNull TextService texts;
-	private final @NotNull Embeds embeds;
+	private final @NotNull EmbedStyles styles;
 
 	@NotNull String label(@NotNull EmbedDraft draft, @NotNull Fluctlight user) {
 		if (draft.editing()) return texts.resolve(MESSAGES.save(), user);
@@ -41,7 +40,7 @@ public class EmbedPosting {
 		if (channel == null) return CompletableFuture.failedFuture(new IllegalStateException(texts.resolve(PROBLEMS.gone(), user)));
 		if (draft.editing()) return edit(channel, draft, user);
 
-		return channel.sendMessageEmbeds(draft.embed(embeds)).submit().thenApply(sent -> {
+		return channel.sendMessageEmbeds(draft.embed(styles)).submit().thenApply(sent -> {
 			log.info("[Panels] {} posted the embed {} in #{}", user.getId(), sent.getId(), channel.getName());
 
 			return texts.resolve(MESSAGES.posted(channel.getAsMention()), user);
@@ -49,7 +48,7 @@ public class EmbedPosting {
 	}
 
 	private CompletableFuture<String> edit(GuildMessageChannel channel, EmbedDraft draft, Fluctlight user) {
-		return channel.editMessageEmbedsById(draft.getMessage(), draft.embed(embeds)).submit().thenApply(edited -> {
+		return channel.editMessageEmbedsById(draft.getMessage(), draft.embed(styles)).submit().thenApply(edited -> {
 			log.info("[Panels] {} edited the embed {} in #{}", user.getId(), edited.getId(), channel.getName());
 
 			return texts.resolve(MESSAGES.saved(edited.getJumpUrl()), user);

@@ -6,6 +6,9 @@ import me.whereareiam.semantica.syntax.Syntax;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.message.DeclaredTexts;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.ChosenEmbed;
+import me.whereareiam.yui.api.message.embed.EmbedChoice;
+import me.whereareiam.yui.api.message.embed.EmbedChoices;
 import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.api.style.embed.model.config.EmbedStyle;
@@ -16,7 +19,9 @@ import me.whereareiam.yui.common.message.MessageConfiguration;
 import me.whereareiam.yui.common.message.SemanticaTextService;
 import me.whereareiam.yui.common.style.config.EmbedsTemplate;
 import me.whereareiam.yui.common.style.config.PaletteTemplate;
+import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +30,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 import java.awt.Color;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -116,7 +123,7 @@ class ConfiguredEmbedsTest {
 	@Test
 	void aPluginsEmbed_IsNamedWithItsId_AndTheFileChangesOnlyWhatItWrites() {
 		ConfiguredEmbeds embeds = embeds();
-		embeds.add("feeds", Map.of("star", embed("{sender}", "[{project}] New star added", "{project.url}", null)));
+		embeds.add("feeds", Map.of("star", embed("{sender}", "[{project}] New star added", "{project.url}", null)), List.of());
 		put("feeds:star", color(StyleColor.hex("#FFD33D")));
 
 		MessageEmbed star = embeds.of("feeds:star", STAR).build();
@@ -134,9 +141,91 @@ class ConfiguredEmbedsTest {
 		put("mine", Embed.of("feeds:star"));
 		ConfiguredEmbeds embeds = embeds();
 
-		embeds.add("feeds", Map.of("star", embed(null, "[{project}] New star added", null, null)));
+		embeds.add("feeds", Map.of("star", embed(null, "[{project}] New star added", null, null)), List.of());
 
 		assertEquals("[whereareiam/Yui] New star added", embeds.of("mine", STAR).build().getTitle());
+	}
+
+	@Test
+	void aChosenEmbed_ShowsTheMessagesOwn_WithTheKindsColourAndFooter() {
+		MessageEmbed shown = embeds().of(chosen(Embed.of("primary"))).build();
+
+		assertEquals("Welcome", shown.getTitle());
+		assertEquals("Pick a language", shown.getDescription());
+		assertEquals(palette.resolve(StyleColor.named("brand")), shown.getColor());
+		assertEquals("Yui", Objects.requireNonNull(shown.getFooter()).getText());
+		assertEquals(1, shown.getFields().size());
+	}
+
+	@Test
+	void whatAChosenEmbedSets_WinsOverTheMessagesOwn_AndAnEmptyTextLeavesItOut() {
+		Embed chosen = embed(null, "Hello {sender}", "{sender.url}", null);
+		chosen.setBase("info");
+		chosen.setDescription("");
+		chosen.setFields(List.of());
+
+		MessageEmbed shown = embeds().of(chosen(chosen)).build();
+
+		assertEquals("Hello asuna", shown.getTitle());
+		assertEquals("https://github.com/asuna", shown.getUrl());
+		assertNull(shown.getDescription());
+		assertTrue(shown.getFields().isEmpty());
+	}
+
+	@Test
+	void aChosenEmbedByName_WinsWithWhatTheServersOwnEmbedSets_ButNotWithWhatYuisKindsDo() {
+		put("info", embed(null, "A kind's title", null, null));
+		Embed base = Embed.of("info");
+		base.setDescription("From the server");
+		put("base", base);
+		put("mine", Embed.of("base"));
+
+		MessageEmbed shown = embeds().of(chosen(Embed.of("mine"))).build();
+
+		assertEquals("Welcome", shown.getTitle());
+		assertEquals("From the server", shown.getDescription());
+	}
+
+	@Test
+	void aLinkAlone_IsPutOnTheMessagesOwnTitle() {
+		Embed chosen = embed(null, null, "{sender.url}", null);
+
+		MessageEmbed shown = embeds().of(chosen(chosen)).build();
+
+		assertEquals("Welcome", shown.getTitle());
+		assertEquals("https://github.com/asuna", shown.getUrl());
+	}
+
+	@Test
+	void aChosenEmbed_ReferencesTextsInItsReadersLanguage() throws IOException {
+		semantica.close();
+		Files.createDirectories(folder.resolve("messages/de"));
+		Files.writeString(folder.resolve("messages/de/words.yml"), "cancel: \"Abbrechen\"\n");
+		setUp();
+		Embed chosen = embed(null, "{@words.cancel}", null, null);
+
+		ChosenEmbed german = ChosenEmbed.builder().embed(chosen).language(DiscordLocale.GERMAN).build();
+
+		assertEquals("Abbrechen", embeds().of(german).build().getTitle());
+		assertEquals("Cancel", embeds().of(ChosenEmbed.builder().embed(chosen).build()).build().getTitle());
+	}
+
+	@Test
+	void aPluginWhoseFileChoosesAnEmbedWithAFault_DoesNotStart_AndTheFaultNamesTheSetting() {
+		ConfiguredEmbeds embeds = embeds();
+		Embed misspelt = embed(null, "Hello {membr}", null, null);
+		EmbedChoices choices = () -> List.of(
+				new EmbedChoice("settings.yml: embeds.end", misspelt, Set.of("member")),
+				new EmbedChoice("settings.yml: embeds.start", Embed.of("nothing"), Set.of()),
+				new EmbedChoice("settings.yml: embeds.welcome", Embed.of("info"), Set.of())
+		);
+
+		IllegalStateException refused = assertThrows(IllegalStateException.class,
+				() -> embeds.add("onboarding", Map.of(), List.of(choices)));
+
+		assertEquals("plugins/onboarding/settings.yml: embeds.end: title: {membr} is a value nothing gives; "
+				+ "plugins/onboarding/settings.yml: embeds.start: it extends nothing, which is no embed", refused.getMessage());
+		embeds.reload();
 	}
 
 	@Test
@@ -186,6 +275,14 @@ class ConfiguredEmbedsTest {
 		else embeds.put(name, embed);
 
 		style = new EmbedStyle(embeds);
+	}
+
+	private static ChosenEmbed chosen(Embed embed) {
+		return ChosenEmbed.builder()
+				.embed(embed)
+				.values(STAR)
+				.own(new EmbedBuilder().setTitle("Welcome").setDescription("Pick a language").addField("Members", "3", true).build())
+				.build();
 	}
 
 	private static Embed color(StyleColor color) {
