@@ -6,7 +6,6 @@ import me.whereareiam.yui.api.fact.RecordingFacts;
 import me.whereareiam.yui.api.fact.RecordingFacts.Changed;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.onboarding.api.MemberVerifiedEvent;
-import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,14 +33,11 @@ class VerifiedMembersTest {
 
 	@BeforeEach
 	void setUp() {
-		OnboardingSettings settings = new OnboardingSettings(
-				new OnboardingSettings.Triggers(),
-				EarlierMembers.ASK_ONCE,
-				new OnboardingSettings.FollowUp(List.of(),
-						new OnboardingSettings.Deadline(true, Duration.ofDays(1), DeadlineAction.NOTHING)),
-				VERIFIED_ROLE,
-				new OnboardingSettings.Welcome()
-		);
+		OnboardingSettings settings = OnboardingSettings.builder()
+				.followUp(new OnboardingSettings.FollowUp(List.of(),
+						new OnboardingSettings.Deadline(true, Duration.ofDays(1), DeadlineAction.NOTHING)))
+				.verifiedRole(VERIFIED_ROLE)
+				.build();
 		verified = new VerifiedMembers(new OnboardingTestbed.Members(), facts, OnboardingTestbed.provider(settings), published::add,
 				Clock.systemUTC());
 	}

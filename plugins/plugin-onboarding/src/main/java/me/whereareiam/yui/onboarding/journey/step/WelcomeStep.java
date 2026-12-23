@@ -1,25 +1,19 @@
 package me.whereareiam.yui.onboarding.journey.step;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.annotation.journey.JourneyStep;
 import me.whereareiam.yui.api.component.LanguagePicker;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
 import me.whereareiam.yui.api.journey.model.JourneyInstruction;
 import me.whereareiam.yui.api.journey.model.JourneySignal;
 import me.whereareiam.yui.api.journey.model.JourneyStepContext;
-import me.whereareiam.yui.api.language.LanguageNames;
-import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.onboarding.journey.Choice;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
-import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
-import me.whereareiam.yui.onboarding.message.JourneyMessages;
+import me.whereareiam.yui.onboarding.service.OnboardingEmbeds;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -39,14 +33,10 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 	 */
 	public static final String ID = "welcome";
 
-	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
-
 	private final FluctlightService fluctlights;
 	private final LanguagePicker picker;
 	private final LanguageButtons buttons;
-	private final LanguageNames names;
-	private final TextService texts;
-	private final Embeds embeds;
+	private final OnboardingEmbeds embeds;
 
 	@Override
 	public @NotNull JourneyInstruction onEnter(@NotNull JourneyStepContext<OnboardingState> context) {
@@ -54,9 +44,8 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 		Fluctlight member = fluctlights.get(state.getMember()).orElse(null);
 		if (member == null) return JourneyInstruction.fail();
 
-		Message description = member.isLanguageChosen() ? known(member) : MESSAGES.welcome().description(member.getAsMention());
 		state.getConversation().getChannel()
-				.sendMessageEmbeds(embed(member, description))
+				.sendMessageEmbeds(embeds.start(member, member.isLanguageChosen()))
 				.setComponents(rows(member, context))
 				.queue(state::setMessage);
 
@@ -75,7 +64,7 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 		if (locale == null || member == null || state.getMessage() == null) return JourneyInstruction.waitForSignal();
 
 		Fluctlight changed = fluctlights.changePrimaryLanguage(member, DiscordLocale.from(locale));
-		state.getMessage().editMessageEmbeds(embed(changed, MESSAGES.welcome().description(changed.getAsMention())))
+		state.getMessage().editMessageEmbeds(embeds.start(changed, false))
 				.setComponents(rows(changed, context))
 				.queue(state::setMessage, error -> {
 				});
@@ -89,16 +78,5 @@ public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 		List<DiscordLocale> choices = picker.offered(language -> !chosen || language != member.getPrimaryLanguage());
 
 		return buttons.rows(choices, member, chosen, context.getSession().getId());
-	}
-
-	private Message known(Fluctlight member) {
-		return MESSAGES.welcome().known(member.getAsMention(), names.name(member.getPrimaryLanguage(), member));
-	}
-
-	private MessageEmbed embed(Fluctlight member, Message description) {
-		return embeds.primary()
-				.setTitle(texts.resolve(MESSAGES.welcome().title(), member))
-				.setDescription(texts.resolve(description, member))
-				.build();
 	}
 }

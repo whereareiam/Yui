@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 public class SettingsProvider extends PluginConfigProvider<OnboardingSettings> {
 	@Override
 	protected OnboardingSettings load() {
-		return read("settings", new OnboardingSettings());
+		return read("settings", OnboardingSettings.builder().build());
 	}
 
 	@Override

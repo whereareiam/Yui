@@ -23,6 +23,11 @@ welcome:
   languages:
     de: chat-de
     ru: chat-ru
+embeds:
+  start: primary
+  languages: primary
+  end: success
+  welcome: info
 ```
 
 | Setting | Meaning |
@@ -36,6 +41,7 @@ welcome:
 | `welcome.languages` | where a member who just got verified is welcomed in public: the chat of each language of `languages.yml`, by its name there (`de`, `en-US`), as an Atlas name or an id |
 | `welcome.channel` | where members whose primary language has no chat in `welcome.languages` are welcomed; without it, they are not |
 | `welcome.earlier-members` | whether a member whose onboarding began as one of the earlier members is welcomed too; `false` without it |
+| `embeds` | the embed of each message, by name or [written in place](../configuration/index.md#choosing-a-messages-embed): `start`, the first step, which may insert `{member}` and `{language}`; `languages`, the step that asks for more languages; `end`, the last message; and `welcome`, the public welcome, which may insert `{member}` |
 
 ## Welcome
 

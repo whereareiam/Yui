@@ -11,7 +11,6 @@ import me.whereareiam.yui.api.journey.type.JourneyStatus;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
-import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
@@ -51,14 +50,11 @@ class DefaultOnboardingServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		OnboardingSettings onboarding = new OnboardingSettings(
-				new OnboardingSettings.Triggers(),
-				EarlierMembers.ASK_ONCE,
-				new OnboardingSettings.FollowUp(List.of(),
-						new OnboardingSettings.Deadline(true, Duration.ofDays(1), DeadlineAction.NOTHING)),
-				VERIFIED_ROLE,
-				new OnboardingSettings.Welcome()
-		);
+		OnboardingSettings onboarding = OnboardingSettings.builder()
+				.followUp(new OnboardingSettings.FollowUp(List.of(),
+						new OnboardingSettings.Deadline(true, Duration.ofDays(1), DeadlineAction.NOTHING)))
+				.verifiedRole(VERIFIED_ROLE)
+				.build();
 		OnboardingTestbed testbed = new OnboardingTestbed(onboarding, mock(MessageChannel.class));
 		members = testbed.getMembers();
 		conversations = testbed.getConversations();
