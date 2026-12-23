@@ -2,13 +2,13 @@ package me.whereareiam.yui.onboarding.service;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.language.NativeLanguageNames;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.onboarding.api.MemberVerifiedEvent;
-import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import net.dv8tion.jda.api.entities.Message.MentionType;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -125,15 +125,16 @@ class WelcomesTest {
 	}
 
 	private void setUp(OnboardingSettings.Welcome welcome) {
-		OnboardingSettings settings = new OnboardingSettings(new OnboardingSettings.Triggers(), EarlierMembers.ASK_ONCE,
-				new OnboardingSettings.FollowUp(), null, welcome);
+		OnboardingSettings settings = OnboardingSettings.builder().welcome(welcome).build();
 		testbed = new OnboardingTestbed(settings, mock(MessageChannel.class), event -> welcomes.onVerified((MemberVerifiedEvent) event));
 		when(testbed.getGuild().getChannelById(GuildMessageChannel.class, CHAT)).thenReturn(chat);
 		when(testbed.getGuild().getChannelById(GuildMessageChannel.class, CHAT_DE)).thenReturn(chatDe);
 		WelcomeChannels channels = new WelcomeChannels(OnboardingTestbed.provider(settings), testbed.getFluctlights(), atlas,
 				new FixedHomeGuild(testbed.getGuild()));
-		welcomes = new Welcomes(OnboardingTestbed.provider(settings), testbed.getAskedSteps(), channels, new KeyTextService(),
-				new PlainEmbeds(), Clock.fixed(NOW, ZoneOffset.UTC));
+		OnboardingEmbeds embeds = new OnboardingEmbeds(OnboardingTestbed.provider(settings), new KeyTextService(),
+				new NativeLanguageNames(), new PlainEmbeds());
+		welcomes = new Welcomes(OnboardingTestbed.provider(settings), testbed.getAskedSteps(), channels,
+				embeds, Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
 	private void speaks(DiscordLocale language) {

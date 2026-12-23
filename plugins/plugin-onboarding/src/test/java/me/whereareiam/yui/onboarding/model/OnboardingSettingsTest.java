@@ -46,7 +46,7 @@ class OnboardingSettingsTest {
 				verified-role: "123456789012345678"
 				""");
 
-		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), new OnboardingSettings());
+		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), OnboardingSettings.builder().build());
 
 		assertFalse(settings.getTriggers().isMemberJoin());
 		assertFalse(settings.getTriggers().isMemberCleared());
@@ -61,14 +61,14 @@ class OnboardingSettingsTest {
 	void askOnce_IsWrittenWithAHyphen() throws IOException {
 		Files.writeString(folder.resolve("settings.yml"), "earlier-members: ask-once\n");
 
-		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), new OnboardingSettings());
+		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), OnboardingSettings.builder().build());
 
 		assertEquals(EarlierMembers.ASK_ONCE, settings.getEarlierMembers());
 	}
 
 	@Test
 	void withoutAFile_EarlierMembersAreAskedOnceRemindedAfterHalfADayAndKickedAfterADay() {
-		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), new OnboardingSettings());
+		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), OnboardingSettings.builder().build());
 
 		assertTrue(settings.getTriggers().isMemberJoin());
 		assertEquals(EarlierMembers.ASK_ONCE, settings.getEarlierMembers());

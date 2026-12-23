@@ -8,17 +8,13 @@ import me.whereareiam.yui.api.journey.model.JourneyInstruction;
 import me.whereareiam.yui.api.journey.model.JourneyPolicyDecision;
 import me.whereareiam.yui.api.journey.model.JourneySignal;
 import me.whereareiam.yui.api.journey.model.JourneyStepContext;
-import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.onboarding.journey.Choice;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
-import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
-import me.whereareiam.yui.onboarding.message.JourneyMessages;
+import me.whereareiam.yui.onboarding.service.OnboardingEmbeds;
 import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -33,13 +29,10 @@ import java.util.List;
 @RequiredArgsConstructor
 @JourneyStep(journeyId = OnboardingJourneys.ID, stepId = "languages", order = 20)
 public class LanguagesStep implements JourneyStepDefinition<OnboardingState> {
-	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
-
 	private final FluctlightService fluctlights;
 	private final LanguagePicker picker;
 	private final LanguageButtons buttons;
-	private final TextService texts;
-	private final Embeds embeds;
+	private final OnboardingEmbeds embeds;
 
 	@Override
 	public @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull JourneyStepContext<OnboardingState> context) {
@@ -79,22 +72,15 @@ public class LanguagesStep implements JourneyStepDefinition<OnboardingState> {
 		var rows = buttons.rows(choices(member), member, true, context.getSession().getId());
 		Message message = state.getMessage();
 		if (message == null) {
-			state.getConversation().getChannel().sendMessageEmbeds(embed(member)).setComponents(rows).queue(state::setMessage);
+			state.getConversation().getChannel().sendMessageEmbeds(embeds.languages(member)).setComponents(rows).queue(state::setMessage);
 			return;
 		}
 
-		message.editMessageEmbeds(embed(member)).setComponents(rows).queue(state::setMessage, error -> {
+		message.editMessageEmbeds(embeds.languages(member)).setComponents(rows).queue(state::setMessage, error -> {
 		});
 	}
 
 	private List<DiscordLocale> choices(Fluctlight member) {
 		return picker.offered(language -> !member.speaks(language));
-	}
-
-	private MessageEmbed embed(Fluctlight member) {
-		return embeds.primary()
-				.setTitle(texts.resolve(MESSAGES.languages().title(), member))
-				.setDescription(texts.resolve(MESSAGES.languages().description(member.getAsMention()), member))
-				.build();
 	}
 }

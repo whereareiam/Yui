@@ -2,10 +2,14 @@ package me.whereareiam.yui.onboarding.model;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.extern.jackson.Jacksonized;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
@@ -18,9 +22,9 @@ import java.util.Map;
 
 /**
  * {@code plugins/onboarding/settings.yml}: when onboarding starts, what happens to the members who were there before and
- * never finished, how a member who stops answering is followed up, the role a verified member holds, and where a newly
- * verified member is welcomed. Yui reads
- * the file through the constructors marked {@code @JsonCreator}; the constructors without parameters hold the defaults.
+ * never finished, how a member who stops answering is followed up, the role a verified member holds, where a newly
+ * verified member is welcomed, and the embeds the messages are drawn with. A part of its own is read through the
+ * constructor marked {@code @JsonCreator}; the one without parameters holds its defaults.
  *
  * <pre>{@code
  * triggers:
@@ -39,23 +43,32 @@ import java.util.Map;
  *   languages:
  *     de: chat-de
  *     ru: chat-ru
+ * embeds:
+ *   end: success
+ *   welcome: { extends: info, thumbnail: "https://example.org/hello.png" }
  * }</pre>
  */
 @Getter
+@Builder
+@Jacksonized
+@AllArgsConstructor
 public class OnboardingSettings {
-	private final @NotNull Triggers triggers;
+	@Builder.Default
+	private final @NotNull Triggers triggers = new Triggers();
 
 	/**
 	 * What happens to the members who were there before and never finished.
 	 */
+	@Builder.Default
 	@JsonProperty("earlier-members")
-	private final @NotNull EarlierMembers earlierMembers;
+	private final @NotNull EarlierMembers earlierMembers = EarlierMembers.ASK_ONCE;
 
 	/**
 	 * What happens to a member who stops answering.
 	 */
+	@Builder.Default
 	@JsonProperty("follow-up")
-	private final @NotNull FollowUp followUp;
+	private final @NotNull FollowUp followUp = new FollowUp();
 
 	/**
 	 * The role a verified member holds, an Atlas name or an id; without one, members are verified and hold nothing.
@@ -66,26 +79,11 @@ public class OnboardingSettings {
 	/**
 	 * Where a member who finished onboarding is welcomed in public.
 	 */
-	private final @NotNull Welcome welcome;
+	@Builder.Default
+	private final @NotNull Welcome welcome = new Welcome();
 
-	public OnboardingSettings() {
-		this(new Triggers(), EarlierMembers.ASK_ONCE, new FollowUp(), null, new Welcome());
-	}
-
-	@JsonCreator
-	public OnboardingSettings(
-			@JsonProperty("triggers") @NotNull Triggers triggers,
-			@JsonProperty("earlier-members") @NotNull EarlierMembers earlierMembers,
-			@JsonProperty("follow-up") @NotNull FollowUp followUp,
-			@JsonProperty("verified-role") @Nullable RoleRef verifiedRole,
-			@JsonProperty("welcome") @NotNull Welcome welcome
-	) {
-		this.triggers = triggers;
-		this.earlierMembers = earlierMembers;
-		this.followUp = followUp;
-		this.verifiedRole = verifiedRole;
-		this.welcome = welcome;
-	}
+	@Builder.Default
+	private final @NotNull MessageEmbeds embeds = new MessageEmbeds();
 
 	/**
 	 * The events that start onboarding for a member who is not verified.
@@ -206,6 +204,50 @@ public class OnboardingSettings {
 			this.channel = channel;
 			this.languages = Map.copyOf(languages);
 			this.earlierMembers = earlierMembers;
+		}
+	}
+
+	/**
+	 * The embed each message is drawn with: one of {@code style/embeds.yml} by name, or one written in place. The texts
+	 * of {@code messages/<locale>/} are shown where the embed has none of its own.
+	 */
+	@Getter
+	public static class MessageEmbeds {
+		/**
+		 * The first step, where the member picks their language.
+		 */
+		private final @NotNull Embed start;
+
+		/**
+		 * The step that asks which other languages the member speaks.
+		 */
+		private final @NotNull Embed languages;
+
+		/**
+		 * The last message of the conversation.
+		 */
+		private final @NotNull Embed end;
+
+		/**
+		 * The public welcome.
+		 */
+		private final @NotNull Embed welcome;
+
+		public MessageEmbeds() {
+			this(Embed.of("primary"), Embed.of("primary"), Embed.of("success"), Embed.of("info"));
+		}
+
+		@JsonCreator
+		public MessageEmbeds(
+				@JsonProperty("start") @NotNull Embed start,
+				@JsonProperty("languages") @NotNull Embed languages,
+				@JsonProperty("end") @NotNull Embed end,
+				@JsonProperty("welcome") @NotNull Embed welcome
+		) {
+			this.start = start;
+			this.languages = languages;
+			this.end = end;
+			this.welcome = welcome;
 		}
 	}
 }

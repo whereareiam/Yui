@@ -8,31 +8,31 @@ import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.journey.model.JourneyStepContext;
 import me.whereareiam.yui.api.journey.session.model.JourneySession;
 import me.whereareiam.yui.api.journey.session.model.JourneySessionRequest;
-import me.whereareiam.yui.api.language.LanguageNames;
+import me.whereareiam.yui.api.language.NativeLanguageNames;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
-import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.service.IdleInteractionService;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
+import me.whereareiam.yui.onboarding.model.OnboardingSettings;
+import me.whereareiam.yui.onboarding.service.OnboardingEmbeds;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
-import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.requests.restaction.MessageCreateAction;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -66,7 +66,8 @@ class WelcomeStepTest {
 		PlainLanguagePicker picker = new PlainLanguagePicker(OFFERED);
 		KeyTextService texts = new KeyTextService();
 		LanguageButtons buttons = new LanguageButtons(new IdleInteractionService(), picker, texts);
-		step = new WelcomeStep(fluctlights, picker, buttons, new NativeNames(), texts, new PlainEmbeds());
+		OnboardingEmbeds embeds = new OnboardingEmbeds(settings(), texts, new NativeLanguageNames(), new PlainEmbeds());
+		step = new WelcomeStep(fluctlights, picker, buttons, embeds);
 	}
 
 	@Test
@@ -118,20 +119,10 @@ class WelcomeStepTest {
 		return new JourneyStepContext<>(JourneySession.start("s1", request, "in-memory"), null);
 	}
 
-	private static final class NativeNames implements LanguageNames {
-		@Override
-		public @NotNull String name(@NotNull DiscordLocale language, @NotNull Fluctlight reader) {
-			return name(language);
-		}
+	private static ObjectProvider<OnboardingSettings> settings() {
+		StaticListableBeanFactory beans = new StaticListableBeanFactory();
+		beans.addBean("settings", OnboardingSettings.builder().build());
 
-		@Override
-		public @NotNull String name(@NotNull DiscordLocale language) {
-			return language.getNativeName();
-		}
-
-		@Override
-		public @NotNull Optional<Emoji> emoji(@NotNull DiscordLocale language) {
-			return Optional.empty();
-		}
+		return beans.getBeanProvider(OnboardingSettings.class);
 	}
 }

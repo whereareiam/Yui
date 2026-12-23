@@ -5,15 +5,11 @@ import me.whereareiam.yui.api.annotation.journey.JourneyStep;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
 import me.whereareiam.yui.api.journey.model.JourneyInstruction;
 import me.whereareiam.yui.api.journey.model.JourneyStepContext;
-import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.OnboardingState;
-import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
-import me.whereareiam.yui.onboarding.message.JourneyMessages;
+import me.whereareiam.yui.onboarding.service.OnboardingEmbeds;
 import me.whereareiam.yui.onboarding.service.VerifiedMembers;
 import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
@@ -30,11 +26,8 @@ public class EndStep implements JourneyStepDefinition<OnboardingState> {
 	 */
 	public static final String ID = "end";
 
-	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
-
 	private final VerifiedMembers verified;
-	private final TextService texts;
-	private final Embeds embeds;
+	private final OnboardingEmbeds embeds;
 
 	@Override
 	public @NotNull JourneyInstruction onEnter(@NotNull JourneyStepContext<OnboardingState> context) {
@@ -42,17 +35,10 @@ public class EndStep implements JourneyStepDefinition<OnboardingState> {
 		if (!state.isAsking()) verified.verify(state.getMember());
 
 		Message message = state.getMessage();
-		if (message == null) state.getConversation().getChannel().sendMessageEmbeds(embed(state.getMember())).queue();
-		else message.editMessageEmbeds(embed(state.getMember())).setComponents().queue(state::setMessage, error -> {
+		if (message == null) state.getConversation().getChannel().sendMessageEmbeds(embeds.end(state.getMember())).queue();
+		else message.editMessageEmbeds(embeds.end(state.getMember())).setComponents().queue(state::setMessage, error -> {
 		});
 
 		return JourneyInstruction.complete();
-	}
-
-	private MessageEmbed embed(long member) {
-		return embeds.success()
-				.setTitle(texts.resolve(MESSAGES.end().title(), member))
-				.setDescription(texts.resolve(MESSAGES.end().description("<@" + member + ">"), member))
-				.build();
 	}
 }
