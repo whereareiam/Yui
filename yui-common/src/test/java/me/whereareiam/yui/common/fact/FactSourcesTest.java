@@ -1,9 +1,6 @@
 package me.whereareiam.yui.common.fact;
 
-import me.whereareiam.yui.api.atlas.ref.RoleRef;
-import me.whereareiam.yui.api.fact.FactRole;
 import me.whereareiam.yui.api.fact.FactSource;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,23 +36,15 @@ class FactSourcesTest {
 	}
 
 	@Test
-	void aFailingSource_AnswersNoRolesAndForgetsNothing() {
+	void aFailingSource_ForgetsNothing() {
 		Source broken = new Source("interests:picked", true);
 
-		assertEquals(List.of(), sources.roles(broken, 1L));
 		assertFalse(sources.forget(broken, 1L));
 		assertTrue(sources.forget(languages, 1L));
 	}
 
-	/** A source of one role, or one that fails. */
+	/** A source, or one that fails. */
 	private record Source(String fact, boolean failing) implements FactSource {
-		@Override
-		public @NotNull List<FactRole> roles(long member) {
-			if (failing) throw new IllegalStateException("broken");
-
-			return List.of(new FactRole(RoleRef.of("1"), true, null));
-		}
-
 		@Override
 		public void forget(long member) {
 			if (failing) throw new IllegalStateException("broken");

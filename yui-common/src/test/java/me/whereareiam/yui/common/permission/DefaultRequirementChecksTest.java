@@ -177,6 +177,11 @@ class DefaultRequirementChecksTest {
 		}
 
 		@Override
+		public @NotNull SequencedMap<String, String> conditions() {
+			return new LinkedHashMap<>();
+		}
+
+		@Override
 		public @NotNull SequencedMap<String, String> wording() {
 			return new LinkedHashMap<>();
 		}

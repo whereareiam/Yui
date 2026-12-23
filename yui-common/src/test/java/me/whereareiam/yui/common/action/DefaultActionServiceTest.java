@@ -29,7 +29,6 @@ import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.command.config.AudiencesTemplate;
 import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
-import me.whereareiam.yui.common.language.config.LanguagesProvider;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.location.ChannelTypeCondition;
@@ -94,7 +93,7 @@ class DefaultActionServiceTest {
 	@BeforeEach
 	void setUp() {
 		Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(), List.of(
-				new PermissionCondition(), new RoleCondition(MappedAtlas.empty()), new LanguageCondition(new LanguagesProvider()),
+				new PermissionCondition(), new RoleCondition(MappedAtlas.empty()), new LanguageCondition(),
 				new ScopeCondition(), new ChannelTypeCondition()
 		));
 		Audiences audiences = new AudiencesTemplate(configura).supply(new Audiences());

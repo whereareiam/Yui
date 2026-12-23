@@ -28,11 +28,9 @@ conversations:
 ```
 
 ```yaml
-# languages.yml
-ru:
-  role: russian
 # plugins/onboarding/settings.yml
-verified-role: verified
+welcome:
+  channel: chat
 # conversations.yml
 types:
   channel:
@@ -54,9 +52,9 @@ The keys of [`channels/`](../channels/index.md) and `roles/` are names too: a ca
 
 ## Using a name
 
-A setting's kind says where its name is looked up: `verified-role: verified` takes the role of `verified`, `categories: conversations` the categories of `conversations`. An id still works anywhere a name does.
+A setting's kind says where its name is looked up: `welcome.channel: chat` takes the channel of `chat`, `categories: conversations` the categories of `conversations`. An id still works anywhere a name does.
 
-- A setting of one thing, such as `verified-role` or an audit category's `channel`, refuses a name that stands for several.
+- A setting of one thing, such as `welcome.channel` or an audit category's `channel`, refuses a name that stands for several.
 - A list, such as `categories` or `staff`, takes every id of each name.
 - In a `requires:` list, `role: staff` holds when the member has any role of `staff`, and `user:` and `channels:` read names the same way.
 

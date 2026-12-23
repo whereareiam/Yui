@@ -1,7 +1,5 @@
 package me.whereareiam.yui.interests.service;
 
-import me.whereareiam.yui.api.atlas.ref.RoleRef;
-import me.whereareiam.yui.api.fact.FactRole;
 import me.whereareiam.yui.api.fact.RecordingFacts;
 import me.whereareiam.yui.api.fact.RecordingFacts.Changed;
 import me.whereareiam.yui.interests.InterestsTestbed;
@@ -21,13 +19,11 @@ class ItemPicksTest {
 	private final RecordingFacts facts = testbed.getFacts();
 
 	@Test
-	void picking_AnnouncesTheChangeAndHoldsTheItemsRoles() {
+	void picking_CountsTheItemsAndAnnouncesTheChange() {
 		picks.pick(MEMBER, "reasons", List.of("development")).join();
 
 		assertEquals(Set.of("development"), picks.active(MEMBER));
 		assertEquals(List.of(new Changed(MEMBER, ItemPicks.FACT)), facts.changes());
-		assertEquals(new FactRole(RoleRef.of("development"), true, "development"), picks.roles(MEMBER).getFirst());
-		assertEquals(new FactRole(RoleRef.of("oraylen"), false, "oraylen"), picks.roles(MEMBER).get(1));
 	}
 
 	@Test
@@ -57,7 +53,6 @@ class ItemPicksTest {
 
 		assertEquals(Set.of("oraylen"), picks.active(MEMBER));
 		assertEquals(Set.of("oraylen", "yui"), picks.picked(MEMBER));
-		assertEquals(new FactRole(RoleRef.of("yui"), false, "yui"), picks.roles(MEMBER).get(2));
 	}
 
 	@Test
@@ -93,12 +88,11 @@ class ItemPicksTest {
 	}
 
 	@Test
-	void forgetting_DropsThePicksAndTheirRoles() {
+	void forgetting_DropsThePicks() {
 		picks.pick(MEMBER, "reasons", List.of("development")).join();
 
 		picks.forget(MEMBER);
 
 		assertEquals(Set.of(), picks.picked(MEMBER));
-		assertEquals(new FactRole(RoleRef.of("development"), false, "development"), picks.roles(MEMBER).getFirst());
 	}
 }

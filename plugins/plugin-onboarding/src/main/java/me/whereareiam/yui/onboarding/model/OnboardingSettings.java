@@ -7,7 +7,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.extern.jackson.Jacksonized;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
-import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
@@ -22,9 +21,9 @@ import java.util.Map;
 
 /**
  * {@code plugins/onboarding/settings.yml}: when onboarding starts, what happens to the members who were there before and
- * never finished, how a member who stops answering is followed up, the role a verified member holds, where a newly
- * verified member is welcomed, and the embeds the messages are drawn with. A part of its own is read through the
- * constructor marked {@code @JsonCreator}; the one without parameters holds its defaults.
+ * never finished, how a member who stops answering is followed up, where a newly verified member is welcomed, and the
+ * embeds the messages are drawn with. A part of its own is read through the constructor marked {@code @JsonCreator}; the
+ * one without parameters holds its defaults.
  *
  * <pre>{@code
  * triggers:
@@ -37,7 +36,6 @@ import java.util.Map;
  *     enabled: true
  *     after: 1d
  *     action: kick
- * verified-role: verified
  * welcome:
  *   channel: chat
  *   languages:
@@ -69,12 +67,6 @@ public class OnboardingSettings {
 	@Builder.Default
 	@JsonProperty("follow-up")
 	private final @NotNull FollowUp followUp = new FollowUp();
-
-	/**
-	 * The role a verified member holds, an Atlas name or an id; without one, members are verified and hold nothing.
-	 */
-	@JsonProperty("verified-role")
-	private final @Nullable RoleRef verifiedRole;
 
 	/**
 	 * Where a member who finished onboarding is welcomed in public.

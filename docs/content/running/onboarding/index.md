@@ -3,7 +3,7 @@ title: Onboarding
 description: Greet new members in a private conversation, ask their languages and verify them.
 ---
 
-Onboarding greets each new member in a [conversation](../conversations/index.md) of its own. They pick the language they speak best, which is already picked for someone who told Yui in [another server](../servers/index.md), then any others, then read a closing text, and are verified: they get the verified role, and the condition `onboarding:verified: true` and the audience `onboarding:verified` hold for them. Other plugins add steps between, such as [Interests](../interests/index.md), and may ask a verified member their step again later: Onboarding then opens the same conversation, shows only that step and the closing text, and the member stays verified, is reminded but never meets the deadline, and is not posted to the audit trail.
+Onboarding greets each new member in a [conversation](../conversations/index.md) of its own. They pick the language they speak best, which is already picked for someone who told Yui in [another server](../servers/index.md), then any others, then read a closing text, and are verified: they get the roles that ask for it, and the condition `onboarding:verified: true` and the audience `onboarding:verified` hold for them. Other plugins add steps between, such as [Interests](../interests/index.md), and may ask a verified member their step again later: Onboarding then opens the same conversation, shows only that step and the closing text, and the member stays verified, is reminded but never meets the deadline, and is not posted to the audit trail.
 
 ```yaml
 # plugins/onboarding/settings.yml
@@ -17,7 +17,6 @@ follow-up:
     enabled: true
     after: 1d
     action: kick
-verified-role: verified
 welcome:
   channel: chat
   languages:
@@ -37,11 +36,22 @@ embeds:
 | `earlier-members` | the members who were there before and never finished: `ask-once` starts onboarding once for each of them, at the first start of Yui that finds them, and never again; `leave` leaves them to a trigger or `/yui verify` |
 | `follow-up.reminders` | how long after the member's last answer, a click or a message in their conversation, each reminder is posted there, in order |
 | `follow-up.deadline` | `after` that long without an answer, the conversation closes and the onboarding ends; `action: kick` kicks the member, `nothing` leaves them unverified |
-| `verified-role` | the role verified members hold, an [Atlas](../atlas/index.md) name or its id |
 | `welcome.languages` | where a member who just got verified is welcomed in public: the chat of each language of `languages.yml`, by its name there (`de`, `en-US`), as an Atlas name or an id |
 | `welcome.channel` | where members whose primary language has no chat in `welcome.languages` are welcomed; without it, they are not |
 | `welcome.earlier-members` | whether a member whose onboarding began as one of the earlier members is welcomed too; `false` without it |
 | `embeds` | the embed of each message, by name or [written in place](../configuration/index.md#choosing-a-messages-embed): `start`, the first step, which may insert `{member}` and `{language}`; `languages`, the step that asks for more languages; `end`, the last message; and `welcome`, the public welcome, which may insert `{member}` |
+
+## The verified role
+
+A role for verified members says so itself, in [`roles/`](../channels/index.md#who-gets-a-role):
+
+```yaml
+# roles/members.yml
+verified:
+  when: [ { onboarding:verified: true } ]
+```
+
+Yui gives it to a member who finishes onboarding, gives it back to one who rejoins, and takes it from a cleared profile.
 
 ## Welcome
 

@@ -78,12 +78,11 @@ password: "${DATABASE_PASSWORD}"
 
 ## languages.yml
 
-The languages members may say they speak, by Discord locale. A listed language is offered; its role, if any, is held by every member who speaks it.
+The languages members may say they speak, by Discord locale. A listed language is offered. A role for those who speak one is a role of `roles/` with `when: [ { language: de } ]` (see [Who gets a role](../channels/index.md#who-gets-a-role)).
 
 ```yaml
 en-US:
   emoji: "🇺🇸"
-  role: english
 de:
   emoji: "🇩🇪"
 ```

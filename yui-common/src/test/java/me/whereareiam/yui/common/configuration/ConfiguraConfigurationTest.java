@@ -40,7 +40,6 @@ import java.util.Objects;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -99,31 +98,25 @@ class ConfiguraConfigurationTest {
 				  emoji: "🇩🇪"
 				en-US:
 				  emoji: "🇺🇸"
-				  role: "200"
 				""");
 
 		Languages languages = configura.merge(file("languages"), new Languages());
 
 		assertEquals(List.of(DiscordLocale.GERMAN, DiscordLocale.ENGLISH_US), List.copyOf(languages.all().keySet()));
-		assertEquals("200", languages.get(DiscordLocale.ENGLISH_US).orElseThrow().getRole().getText());
-		assertNull(languages.get(DiscordLocale.GERMAN).orElseThrow().getRole());
+		assertEquals("🇩🇪", languages.get(DiscordLocale.GERMAN).orElseThrow().getEmoji());
 	}
 
 	@Test
 	void references_AreCheckedAgainstAtlasWhenTheFileIsRead() throws IOException {
 		Configura named = ConfiguraConfiguration.build(ConfigurationType.YAML, () -> MappedAtlas.empty()
-				.with("russian", DiscordKind.ROLE, 1206929308355137597L)
+				.with("news", DiscordKind.CHANNEL, 1206929308355137597L)
 				.with("staff", DiscordKind.ROLE, 1L, 2L)
 				.with("conversations", DiscordKind.CATEGORY, 3L, 4L, 5L));
-		write("languages.yml", """
-				ru:
-				  role: russian
-				de:
-				  role: "1206929557987401740"
-				""");
 		write("conversations.yml", """
 				defaults:
 				  staff: staff
+				  thread:
+				    parent: news
 				  channel:
 				    categories: conversations
 				  voice:
@@ -132,10 +125,9 @@ class ConfiguraConfigurationTest {
 				      - level: voice
 				""");
 
-		Languages languages = named.merge(file("languages"), new Languages());
 		Conversations conversations = named.merge(file("conversations"), new ConversationsTemplate().supply(new Conversations()));
 
-		assertEquals(RoleRef.of("russian"), languages.get(DiscordLocale.RUSSIAN).orElseThrow().getRole());
+		assertEquals(ChannelRef.of("news"), conversations.getDefaults().getThread().getParent());
 		assertEquals(List.of(CategoryRef.of("conversations")), conversations.getDefaults().getChannel().getCategories());
 		assertEquals(5, conversations.getDefaults().getVoice().getLimit());
 		assertEquals(AccessLevel.VOICE, conversations.getDefaults().getVoice().getAccess().getFirst().getLevel());
@@ -145,20 +137,20 @@ class ConfiguraConfigurationTest {
 
 	@Test
 	void aNameAtlasDoesNotKnow_StopsTheFile() throws IOException {
-		write("languages.yml", "ru:\n  role: russian\n");
+		write("conversations.yml", "defaults:\n  thread:\n    parent: news\n");
 
-		ConfigException failure = assertThrows(ConfigException.class, () -> configura.merge(file("languages"), new Languages()));
-		assertTrue(String.valueOf(failure.getMessage()).contains("russian") || String.valueOf(failure.getCause()).contains("russian"),
+		ConfigException failure = assertThrows(ConfigException.class, () -> configura.merge(file("conversations"), new Conversations()));
+		assertTrue(String.valueOf(failure.getMessage()).contains("news") || String.valueOf(failure.getCause()).contains("news"),
 				String.valueOf(failure.getMessage()));
 	}
 
 	@Test
 	void aNameOfSeveral_IsRefusedWhereOneGoes() throws IOException {
-		MappedAtlas atlas = MappedAtlas.empty().with("staff", DiscordKind.ROLE, 1L, 2L);
+		MappedAtlas atlas = MappedAtlas.empty().with("news", DiscordKind.CHANNEL, 1L, 2L);
 		Configura named = ConfiguraConfiguration.build(ConfigurationType.YAML, () -> atlas);
-		write("languages.yml", "ru:\n  role: staff\n");
+		write("conversations.yml", "defaults:\n  thread:\n    parent: news\n");
 
-		assertThrows(ConfigException.class, () -> named.merge(file("languages"), new Languages()));
+		assertThrows(ConfigException.class, () -> named.merge(file("conversations"), new Conversations()));
 	}
 
 	@Test

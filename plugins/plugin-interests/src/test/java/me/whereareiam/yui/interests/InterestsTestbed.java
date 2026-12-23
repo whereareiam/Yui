@@ -5,7 +5,6 @@ import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
-import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.config.ConfigId;
 import me.whereareiam.yui.api.fact.RecordingFacts;
 import me.whereareiam.yui.api.model.Fluctlight;
@@ -14,7 +13,6 @@ import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
-import me.whereareiam.yui.common.language.config.LanguagesProvider;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.common.permission.member.LanguageCondition;
@@ -63,7 +61,7 @@ public final class InterestsTestbed {
 	public InterestsTestbed() {
 		Configura configura = ConfiguraConfiguration.build(ConfigurationType.YAML, MappedAtlas::empty);
 		Conditions conditions = new PermissionConfiguration().conditions(configura, Clock.systemUTC(),
-				List.of(new LanguageCondition(new LanguagesProvider())));
+				List.of(new LanguageCondition()));
 		Map<String, Group> files = new LinkedHashMap<>();
 		files.put("reasons", group(configura, 10, 0, null, "[]", "development", "oraylen"));
 		files.put("software", group(configura, 20, 1, 1, "[ { interests:picked: [development] } ]", "yui", "templify"));
@@ -105,7 +103,7 @@ public final class InterestsTestbed {
 
 	private static Group group(Configura configura, int order, int min, Integer max, String requires, String... ids) {
 		Map<ConfigId, Item> items = new LinkedHashMap<>();
-		for (String id : ids) items.put(ConfigId.of(id), new Item(RoleRef.of(id), null));
+		for (String id : ids) items.put(ConfigId.of(id), new Item(null));
 
 		try {
 			return new Group(order, configura.mapper().readValue(requires, Requirements.class), min, max, items);

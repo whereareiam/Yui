@@ -106,11 +106,11 @@ Where a role says the same as an entry, the entry becomes that role's overwrite 
 | Condition | The role that stands for it |
 | --- | --- |
 | `role: staff` | the role, or each role the Atlas name stands for; `role: [a, b]` asks for both, which no role says |
-| `language: [en-US, de, ru]` | the role of each language, from `languages.yml` |
-| `onboarding:verified: true` | `verified-role` of `onboarding.yml`; `false` has no role |
-| `interests:picked: [yui, templify]` | the role of each item |
+| `language: [en-US, de, ru]` | the roles whose `when` is `language` of some of these languages |
+| `onboarding:verified: true` | the role whose `when` is the same |
+| `interests:picked: [yui, templify]` | the roles whose `when` is `interests:picked` of some of these items |
 
-Every value must have a role, and the role must exist in Discord; otherwise the entry stays per member. A condition listing several values is one overwrite for each value's role, since Discord lets a member in by any role they hold. An entry of several conditions, such as `[ { language: ru }, { onboarding:verified: true } ]`, asks for all of them, which no single role can say. Yui lays it over another entry where it can (see below); otherwise each member who passes gets an overwrite of their own, as does any member who passes a role's entry without holding its role. Members a role now lets in lose the overwrite Yui had written for them. An entry that denies what another role's entry allows also stays per member, because across roles Discord lets an allow win.
+A role of [`roles/`](#who-gets-a-role) stands for values when its `when` is that one condition. Every value must have such a role, and the role must exist in Discord; otherwise the entry stays per member. A condition listing several values is one overwrite for each value's role, since Discord lets a member in by any role they hold. An entry of several conditions, such as `[ { language: ru }, { onboarding:verified: true } ]`, asks for all of them, which no single role can say. Yui lays it over another entry where it can (see below); otherwise each member who passes gets an overwrite of their own, as does any member who passes a role's entry without holding its role. Members a role now lets in lose the overwrite Yui had written for them. An entry that denies what another role's entry allows also stays per member, because across roles Discord lets an allow win.
 
 ```yaml
 access:
@@ -156,10 +156,36 @@ forgejo-theme:
 | `color` | none | Its colour, such as `"#e67e22"`. |
 | `hoist` | `false` | Whether its members are shown apart in the member list. |
 | `mentionable` | `false` | Whether anyone may mention it. |
+| `when` | none | Who holds the role, see [Who gets a role](#who-gets-a-role); without it, Yui never gives or takes it. |
 | `permissions` | none | The server's permissions it gives, by JDA's names, such as `MESSAGE_SEND`. Yui can give only what it has itself. |
 | `order` | `0` | Where it stands among the declared roles, smallest highest; roles of one order follow their files, then their place in them. |
 
-A role's key is lower case letters, digits and `-`, unique across the files, and an Atlas name of a role: an interest's `role: anvil`, a condition `role: anvil` and a channel entry that stands on it all mean the role Yui keeps. Its name is a text, `<key>.name` in `messages/<locale>/roles.yml`, in Yui's own language; without one, the key is its name. Yui makes what is missing, keeps the name, colour, hoist, mentionable and permissions as declared, and puts the declared roles in their order in the places they hold, so roles it does not keep stay where they are. A new role starts at the bottom, and none is ever raised above Yui's own highest role: a declared role at or above it is left as it is, with a warning in the log. Roles you did not declare are never touched. A role Yui kept that left the files waits for confirmation before it is deleted, like a channel. Roles are kept before channels, so a channel's entries can stand on a role from the first start on.
+A role's key is lower case letters, digits and `-`, unique across the files, and an Atlas name of a role: a condition `role: anvil` and a channel entry that stands on it all mean the role Yui keeps. Its name is a text, `<key>.name` in `messages/<locale>/roles.yml`, in Yui's own language; without one, the key is its name. Yui makes what is missing, keeps the name, colour, hoist, mentionable and permissions as declared, and puts the declared roles in their order in the places they hold, so roles it does not keep stay where they are. A new role starts at the bottom, and none is ever raised above Yui's own highest role: a declared role at or above it is left as it is, with a warning in the log. Roles you did not declare are never touched. A role Yui kept that left the files waits for confirmation before it is deleted, like a channel. Roles are kept before channels, so a channel's entries can stand on a role from the first start on.
+
+### Who gets a role
+
+A role says itself who holds it: `when` is a list of conditions, written as in `requires:`, and Yui gives the role to a member who passes all of them and takes it from one who no longer does.
+
+```yaml
+# roles/members.yml
+german:
+  id: "1206929557987401740"
+  when: [ { language: de } ]
+verified:
+  when: [ { onboarding:verified: true } ]
+anvil:
+  when: [ { interests:picked: anvil } ]
+helper:
+  when:
+    - language: [en-US, de]
+    - onboarding:verified: true
+```
+
+A role without `when` is never given or taken by Yui, so staff roles stay in your hands.
+
+`when` takes the conditions Yui is told about when they change: `language`, and those of plugins that keep a fact, such as `onboarding:verified` and `interests:picked`, also inside `any`, `not` and an `audience`. Another condition, such as `joined: 7d` or `role`, stops Yui at startup with its path, since nothing would tell Yui when to give the role.
+
+Yui checks a member's roles when a fact they follow changes and when the member joins, so one who rejoins gets them back. A role you give or take by hand stays so until then, and a `when` you add reaches the members who were there before the same way. The log and Discord's audit log name the conditions, and the changes of one check are one `member.role` entry of the audit trail. While the plugin of a condition is stopped, everyone keeps the roles that follow it.
 
 ## When Yui checks again
 

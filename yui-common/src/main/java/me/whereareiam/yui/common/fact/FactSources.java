@@ -2,7 +2,6 @@ package me.whereareiam.yui.common.fact;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.api.fact.FactRole;
 import me.whereareiam.yui.api.fact.FactSource;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -38,20 +37,6 @@ public class FactSources {
 	 */
 	public @NotNull Optional<FactSource> find(@NotNull String fact) {
 		return all().stream().filter(source -> source.fact().equals(fact)).findFirst();
-	}
-
-	/**
-	 * @param source a source
-	 * @param member the member's user id
-	 * @return the roles the source answers for the member, or none when it failed
-	 */
-	public @NotNull List<FactRole> roles(@NotNull FactSource source, long member) {
-		try {
-			return source.roles(member);
-		} catch (RuntimeException failure) {
-			log.error("[Roles] The source of {} could not answer the roles of {}", source.fact(), member, failure);
-			return List.of();
-		}
 	}
 
 	/**

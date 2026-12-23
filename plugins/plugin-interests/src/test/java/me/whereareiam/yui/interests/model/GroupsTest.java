@@ -60,7 +60,7 @@ class GroupsTest {
 
 	private static Group group(int order, int min, Integer max, String... items) {
 		Map<ConfigId, Item> offered = new LinkedHashMap<>();
-		for (String item : items) offered.put(ConfigId.of(item), new Item(null, null));
+		for (String item : items) offered.put(ConfigId.of(item), new Item(null));
 
 		return new Group(order, Requirements.none(), min, max, offered);
 	}

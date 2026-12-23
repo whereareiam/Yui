@@ -1,33 +1,24 @@
 ---
-title: Roles from facts
-description: Keep a fact about members, such as being verified, and let Yui give and take the roles that follow it.
+title: Facts and roles
+description: Keep a fact about members, such as being verified, and let roles and channels follow it.
 ---
 
-A fact is something a plugin knows about members and keeps in its own table: that they are verified, which items they picked. A role follows it one way. The plugin never changes roles itself: it says which roles a member holds for its fact, and Yui gives and takes them.
+A fact is something a plugin knows about members and keeps in its own table: that they are verified, which items they picked. Roles follow facts one way, and the server owner says which: a role's `when` in [`roles/`](../../running/channels/index.md#who-gets-a-role) names a condition about the fact. The plugin never names or changes roles; it says when the fact changes, and Yui gives and takes them.
 
 ## A fact source
 
-A `FactSource` bean names its fact, answers the roles of a member, and forgets a member whose profile is cleared:
+A `FactSource` bean names its fact and forgets a member whose profile is cleared:
 
 ```java
 @Component
 @RequiredArgsConstructor
 public class VerifiedMembers implements FactSource {
 	private final VerifiedMemberRepository members;
-	private final ObjectProvider<OnboardingSettings> settings;
 	private final Facts facts;
 
 	@Override
 	public @NotNull String fact() {
 		return "onboarding:verified";
-	}
-
-	@Override
-	public @NotNull List<FactRole> roles(long member) {
-		RoleRef role = settings.getObject().getVerifiedRole();
-		if (role == null) return List.of();
-
-		return List.of(new FactRole(role, members.existsById(member), null));
 	}
 
 	@Override
@@ -37,7 +28,7 @@ public class VerifiedMembers implements FactSource {
 }
 ```
 
-Name the fact as its condition is named, with the plugin's id. When the condition is a `RoleBackedCondition` answering the same roles, a kept channel whose entry names only it is opened to the role rather than to each member ([Conditions](../conditions/index.md#roles-that-stand-for-a-condition)). `roles` lists every role of the fact, held or not, so a role the member should no longer hold is taken; a role the server owner did not set is left out. The third value of a `FactRole` says what the role stands for when the fact has several, such as an item.
+Name the fact as the [condition](../conditions/index.md) that reads it is named, with the plugin's id: `onboarding:verified` is the fact and the condition. A `when` takes only conditions with a fact, since nothing else tells Yui when to check again.
 
 ## When the fact changes
 
@@ -48,12 +39,13 @@ members.save(new VerifiedMemberEntity(member, clock.instant()));
 facts.changed(member, this);
 ```
 
-Yui publishes `FactChangedEvent`, so whatever depends on the member's facts is checked again, such as who may see a [kept channel](../channels/index.md), and once the change is committed it makes the member hold the roles `roles` answers. Only roles the member does not hold as asked change; the reason in Discord's audit log and Yui's log is the fact and the value, such as `interests:picked yui`, and the changes of one call are posted together as the audit entry `member.role`.
+Yui publishes `FactChangedEvent`, so whatever depends on the member's facts is checked again, such as who may see a [kept channel](../channels/index.md), and once the change is committed it checks the roles whose `when` names the fact. Only roles the member does not hold as they should change; the reason in Discord's audit log and Yui's log is the role's conditions, such as `interests:picked`, and the changes of one check are posted together as the audit entry `member.role`.
 
 ## What Yui does on its own
 
-- A member who joins, also one who rejoins, gets the roles of every fact source.
-- `/yui clear` has every source forget the member, takes the roles and publishes `FactChangedEvent` for each fact. A listener of `FluctlightClearedEvent` finds the facts forgotten already.
-- A role removed by hand stays removed until that fact of the member changes again or they rejoin.
+- A member who joins, also one who rejoins, gets every role whose `when` they pass.
+- `/yui clear` has every source forget the member and publishes `FactChangedEvent` for each fact, which takes the roles. A listener of `FluctlightClearedEvent` finds the facts forgotten already.
+- A role removed by hand stays removed until a fact it follows changes again for the member or they rejoin.
+- While a plugin is stopped, the roles that follow its facts stay as they are.
 
-Yui's own languages are a fact source too, named `language`. A plugin's sources are asked while it runs and go with it.
+Yui's own languages are a fact too, named `language`. A plugin's sources go with it.

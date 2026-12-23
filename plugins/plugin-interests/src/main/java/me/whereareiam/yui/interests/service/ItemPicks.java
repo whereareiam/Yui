@@ -2,15 +2,12 @@ package me.whereareiam.yui.interests.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import me.whereareiam.yui.api.atlas.ref.RoleRef;
-import me.whereareiam.yui.api.fact.FactRole;
 import me.whereareiam.yui.api.fact.FactSource;
 import me.whereareiam.yui.api.fact.Facts;
 import me.whereareiam.yui.interests.condition.GroupChecks;
 import me.whereareiam.yui.interests.entity.ItemPickEntity;
 import me.whereareiam.yui.interests.model.Group;
 import me.whereareiam.yui.interests.model.Groups;
-import me.whereareiam.yui.interests.model.Item;
 import me.whereareiam.yui.interests.repository.ItemPickRepository;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;
@@ -21,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -29,9 +25,8 @@ import java.util.stream.IntStream;
 
 /**
  * Owns the items each member picked: keeps them in {@code interests_item_picks} with whether their group is shown to the
- * member, and answers Yui, as a {@link FactSource}, that a member holds the role of each picked item of a shown group.
- * Each change of what counts as picked is announced through {@link Facts}. A picked item of a group that stops being
- * shown is kept and counts again once the group is shown again.
+ * member, which makes them count. Each change of what counts as picked is announced through {@link Facts}. A picked item
+ * of a group that stops being shown is kept and counts again once the group is shown again.
  */
 @Slf4j
 @Component
@@ -50,24 +45,6 @@ public class ItemPicks implements FactSource {
 	@Override
 	public @NotNull String fact() {
 		return FACT;
-	}
-
-	@Override
-	public @NotNull List<FactRole> roles(long member) {
-		Set<String> active = active(member);
-
-		return groups.getObject().all().values().stream()
-				.flatMap(group -> group.getItems().entrySet().stream())
-				.filter(item -> item.getValue().getRole() != null)
-				.map(item -> new FactRole(item.getValue().getRole(), active.contains(item.getKey()), item.getKey()))
-				.toList();
-	}
-
-	/**
-	 * @return the role of an item, empty when the item has none or no group offers it
-	 */
-	public @NotNull Optional<RoleRef> role(@NotNull String item) {
-		return groups.getObject().item(item).map(Item::getRole);
 	}
 
 	@Override
@@ -180,13 +157,13 @@ public class ItemPicks implements FactSource {
 		return changed;
 	}
 
-	// A pick of an item no group offers any more counts as not picked; its role, unknown now, is the server's to take.
+	// A pick of an item no group offers any more counts as not picked.
 	private void hideOrphans(long member, Groups now) {
 		for (ItemPickEntity row : picks.findByUserId(member))
 			if (row.isShown() && now.groupOf(row.getItem()).isEmpty()) picks.save(new ItemPickEntity(member, row.getItem(), false));
 	}
 
-	// Announces the change, which makes the roles follow, when what counts as picked changed.
+	// Announces the change when what counts as picked changed.
 	private void announce(long member, Set<String> before) {
 		if (!active(member).equals(before)) facts.changed(member, this);
 	}

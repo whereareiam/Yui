@@ -74,21 +74,21 @@ What the reason's `values()` answers is inserted into the text by name. A reason
 
 ## Roles that stand for a condition
 
-Where a role says the same as a condition, a channel whose entry names only that condition is kept by the role's overwrite instead of one overwrite per member, which keeps large channels within Discord's 100 overwrites (see [Roles or members](../../running/channels/index.md#roles-or-members)). A condition type says which roles by implementing `RoleBackedCondition` with the same settings:
+Where a role says the same as a condition, a channel whose entry names only that condition is kept by the role's overwrite instead of one overwrite per member, which keeps large channels within Discord's 100 overwrites (see [Roles or members](../../running/channels/index.md#roles-or-members)). Yui finds those roles in `roles/`, by their `when`. For that it has to know which values a condition lists, any of which holds; a condition type says them by implementing `AnyOfCondition` with the same settings:
 
 ```java
-public final class VerifiedCondition implements ConditionType.Single<Actor, VerifiedCondition.Settings>,
-		RoleBackedCondition<VerifiedCondition.Settings> {
-	private final VerifiedMembers members;
-
+public final class PickedCondition implements ConditionType.Single<Actor, PickedCondition.Settings>,
+		AnyOfCondition<PickedCondition.Settings> {
 	@Override
-	public @NotNull Optional<List<RoleRef>> roles(@NotNull Settings settings) {
-		return settings.isVerified() ? members.role().map(List::of) : Optional.empty();
+	public @NotNull Set<String> values(@NotNull Settings settings) {
+		return Set.copyOf(settings.getItems());
 	}
 }
 ```
 
-A member who holds any of the roles passes the condition. Answer nothing when no role says it, such as `onboarding:verified: false`, or a value without a role. A condition that lists values, any of which holds, answers the role of each through `RoleBackedCondition.all(settings.getItems(), picks::role)`, which answers nothing as soon as one value has no role. The roles come from what your [fact source](../facts/index.md) gives, so a role and its condition say the same.
+A condition without a list has one value, such as `Set.of(settings.isVerified())`. Leave the interface out when holding does not mean "one of these", as for an age or a permission.
+
+To let roles follow the condition in `when`, keep what it reads as a [fact](../facts/index.md) of the same name.
 
 ## Audiences
 

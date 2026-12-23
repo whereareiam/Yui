@@ -1,7 +1,6 @@
 package me.whereareiam.yui.onboarding.model;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
-import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.ConfigurationType;
@@ -43,7 +42,6 @@ class OnboardingSettingsTest {
 				    enabled: true
 				    after: 3d
 				    action: nothing
-				verified-role: "123456789012345678"
 				""");
 
 		OnboardingSettings settings = reader.read(ConfigPath.of(folder).resolve("settings"), OnboardingSettings.builder().build());
@@ -54,7 +52,6 @@ class OnboardingSettingsTest {
 		assertEquals(List.of(1L, 2L), settings.getFollowUp().getReminders().stream().map(Duration::toDays).toList());
 		assertEquals(Duration.ofDays(3), settings.getFollowUp().getDeadline().getAfter());
 		assertEquals(DeadlineAction.NOTHING, settings.getFollowUp().getDeadline().getAction());
-		assertEquals(RoleRef.of("123456789012345678"), settings.getVerifiedRole());
 	}
 
 	@Test
