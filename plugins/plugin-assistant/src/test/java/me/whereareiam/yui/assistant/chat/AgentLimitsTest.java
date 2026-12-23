@@ -40,7 +40,7 @@ class AgentLimitsTest {
 		Parley parley = Parley.of(new ParleySettings(List.of(), List.of(), List.of(), HealthSettings.defaults()), List.of(), clock);
 		AgentSettings settings = AgentSettings.builder().name("chatty").chain("c").instructions("").build();
 		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
-		agent = new RunningAgent("chatty", entry, parts, null, null, ChatMessages.triggers(heard -> false), List.of());
+		agent = new RunningAgent("chatty", entry, parts, null, null, ChatMessages.triggers(heard -> false), null, List.of());
 	}
 
 	@Test

@@ -16,6 +16,7 @@ import me.whereareiam.yui.assistant.agent.AgentParts;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
+import me.whereareiam.yui.assistant.type.Attention;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
@@ -75,9 +76,9 @@ class AddressingTest {
 		Optional<Addressing.Address> aside = addressing.of(message(502L, post, BOB, "Try again", false), List.of(helper), null).join();
 
 		assertEquals(ChatScope.thread("500"), starter.orElseThrow().getScope());
-		assertTrue(starter.orElseThrow().isOverheard());
-		assertFalse(named.orElseThrow().isOverheard());
-		assertTrue(aside.orElseThrow().isOverheard());
+		assertEquals(Attention.OVERHEARD, starter.orElseThrow().getAttention());
+		assertEquals(Attention.ADDRESSED, named.orElseThrow().getAttention());
+		assertEquals(Attention.OVERHEARD, aside.orElseThrow().getAttention());
 	}
 
 	@Test
@@ -98,8 +99,8 @@ class AddressingTest {
 		clock.add(Duration.ofMinutes(4));
 		Optional<Addressing.Address> later = addressing.of(message(12L, general, BOB, "anyone?", false), List.of(chatty), null).join();
 
-		assertFalse(named.orElseThrow().isOverheard());
-		assertTrue(after.orElseThrow().isOverheard());
+		assertEquals(Attention.ADDRESSED, named.orElseThrow().getAttention());
+		assertEquals(Attention.OVERHEARD, after.orElseThrow().getAttention());
 		assertTrue(later.isEmpty());
 	}
 
@@ -114,7 +115,27 @@ class AddressingTest {
 		assertEquals(List.of(new Heard("@Yui hi", true, false, Duration.ofMinutes(9))), heard);
 	}
 
+	@Test
+	void aMessageNamingAnAgent_ReachesItWithoutAddressingIt() {
+		RunningAgent chatty = agent(AgentMode.CHAT, Heard::isMention, heard -> heard.getText().contains("yui"));
+		MessageChannelUnion general = ChatMessages.text("100");
+
+		Optional<Addressing.Address> silent = addressing.of(message(9L, general, ANN, "hello all", false), List.of(chatty), null).join();
+		Optional<Addressing.Address> named = addressing.of(message(10L, general, ANN, "yui is new", false), List.of(chatty), null).join();
+		Optional<Addressing.Address> both = addressing.of(message(11L, general, ANN, "@Yui hi yui", true), List.of(chatty), null).join();
+		Optional<Addressing.Address> after = addressing.of(message(12L, general, BOB, "is she?", false), List.of(chatty), null).join();
+
+		assertTrue(silent.isEmpty());
+		assertEquals(Attention.NAMED, named.orElseThrow().getAttention());
+		assertEquals(Attention.ADDRESSED, both.orElseThrow().getAttention());
+		assertEquals(Attention.OVERHEARD, after.orElseThrow().getAttention());
+	}
+
 	private RunningAgent agent(AgentMode mode, Predicate<Heard> triggers) {
+		return agent(mode, triggers, heard -> false);
+	}
+
+	private RunningAgent agent(AgentMode mode, Predicate<Heard> triggers, Predicate<Heard> considers) {
 		AgentEntry entry = new AgentEntry();
 		entry.setMode(mode);
 		entry.setChannels(List.of(ChannelRef.of("100")));
@@ -124,7 +145,8 @@ class AddressingTest {
 		AgentSettings settings = AgentSettings.builder().name("yui").chain("smart").instructions("").build();
 
 		AgentParts parts = new AgentParts(parley, settings, new MemoryTranscript(), List.of());
-		return new RunningAgent(mode.name().toLowerCase(), entry, parts, null, null, ChatMessages.triggers(triggers), List.of());
+		return new RunningAgent(mode.name().toLowerCase(), entry, parts, null, null, ChatMessages.triggers(triggers),
+				ChatMessages.triggers(considers), List.of());
 	}
 
 	private static MessageChannelUnion thread(long id, String parent) {

@@ -72,6 +72,17 @@ public class AgentEntry {
 	private @Nullable Requirements triggers;
 
 	/**
+	 * What makes it consider a message that did not trigger it, in the same conditions, such as its name: the message may
+	 * be about it, so its judge decides whether it is said to it, and if not, it stays silent or joins in with what a command does.
+	 */
+	private @Nullable Requirements considers;
+
+	/**
+	 * Whether it knows Yui's commands, as {@code /help} lists them, and which of them the member may use.
+	 */
+	private boolean commands = true;
+
+	/**
 	 * How long it keeps listening to a chat channel after it was addressed there.
 	 */
 	private @NotNull Duration listen = Duration.ofMinutes(3);

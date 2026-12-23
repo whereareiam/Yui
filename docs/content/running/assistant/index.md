@@ -3,7 +3,7 @@ title: Assistant
 description: AI agents that answer in help channels from given knowledge and talk in chat channels.
 ---
 
-Assistant puts AI agents into your server. Every agent answers when its **triggers** hold, by default when someone mentions Yui or replies to her. A **help** agent also answers the other messages in its channels that ask for help with its topics, from what it was given to know (your docs, your source code, your own notes), and leaves chat, thanks and remarks to others alone; a cheap judge can tell them apart before the agent answers. A **chat** agent talks in chat channels and, once triggered, keeps listening to that channel for a few minutes afterwards, answering only what is meant for it, which a cheap judge can decide before the agent answers. Agents are built on [Parley](https://github.com/whereareiam/parley).
+Assistant puts AI agents into your server. Every agent answers when its **triggers** hold, by default when someone mentions Yui or replies to her, and it can **consider** messages that name her, which may be said to her or only be about her. A **help** agent also answers the other messages in its channels that ask for help with its topics, from what it was given to know (your docs, your source code, your own notes), and leaves chat, thanks and remarks to others alone; a cheap judge can tell them apart before the agent answers. A **chat** agent talks in chat channels and, once triggered, keeps listening to that channel for a few minutes afterwards, answering only what is meant for it, which a cheap judge can decide before the agent answers. Agents are built on [Parley](https://github.com/whereareiam/parley).
 
 ## Providers and chains
 
@@ -80,23 +80,20 @@ chatty:
       say: "They are new here; be extra welcoming and offer help."
     - when: [time: {from: "23:00", to: "06:00"}]
       say: "It is late; you are a little sleepy and soft-spoken." 
-  triggers:
-    - any:
-        - assistant:mention:
-        - assistant:reply:
-        - assistant:words: [yui, юи]
+  considers:
+    - assistant:words: [yui, юи]
   instructions: |
     You like to chat. Keep answers short.
   standing:
     bands:
       - { name: angry, up-to: -60, instruction: "Be curt and visibly annoyed, but never insulting." }
+      - { name: cold, up-to: -20, instruction: "Be cool and short." }
+      - { name: neutral, up-to: 19, instruction: "Be friendly." }
+      - { name: warm, up-to: 100, instruction: "Be warm and a little playful." }
     grudges:
       fade: 5
       forgiven: cold
       forgive-every: 1d
-      - { name: cold, up-to: -20, instruction: "Be cool and short." }
-      - { name: neutral, up-to: 19, instruction: "Be friendly." }
-      - { name: warm, up-to: 100, instruction: "Be warm and a little playful." }
     alert:
       band: angry
       roles: [admins]
@@ -122,6 +119,8 @@ chatty:
 | `history` | The most earlier messages it reads. | `30` |
 | `history-age` | How old an earlier message may be for it to read it, such as `15m`: it then reads the messages of the last 15 minutes, at most `history` of them, so a greeting in a quiet channel is not answered with a topic from hours earlier. The message it answers is always read. It holds for every `scope`. A reply always shows whom it replies to and the first 200 characters of what they said, however old that message is, so a reply to the agent after hours still carries what it said. | any age |
 | `triggers` | Conditions that make the agent answer, whatever its mode; see below. | a mention or a reply |
+| `considers` | Conditions that make the agent consider a message that did not trigger it, such as one with its name; see [Being talked about](#being-talked-about). | none |
+| `commands` | It knows Yui's commands, as `/help` lists them; see [Commands](#commands). | `true` |
 | `listen` | How long a chat agent keeps listening to a channel after it was addressed there. | `3m` |
 | `listen-judge` | A judge of `settings.yml` that decides, while a chat agent listens, which messages are meant for it; see [Judging while listening](#judging-while-listening). | off |
 | `request-judge` | A judge of `settings.yml` that decides which messages that did not trigger a help agent ask for help with its topics; see [Judging help requests](#judging-help-requests). | off |
@@ -164,6 +163,10 @@ A persona named without its file stops the plugin and names the file.
 | `interests:pick` | changes the [interests](../interests/index.md#picking-through-assistant) the member who wrote picked in one group, once they agree |
 | `<plugin>:<name>` | a tool another plugin offers, see [Tools for Assistant's agents](../../plugins/assistant-tools/index.md) |
 
+### Commands
+
+An agent knows the commands of Yui and of every running plugin, so it can say what `/ticket` does or which command someone needs. It reads the list `/help` shows, with each command's description in the member's language and whether that member may use it, anew for every message; a command that is off or has `hide: true` is not in it. The list takes a few hundred tokens of every answer; `commands: false` leaves it out. An agent never runs a command itself.
+
 ### Memory
 
 With `memory`, an agent keeps short notes about members (what they like, build or are learning) in `assistant_notes` and reads a member's latest when they talk again, in any channel. It is told never to note passwords, secrets or private details.
@@ -203,9 +206,27 @@ triggers:
 
 Here a mention, the word *yui*, or, half the time, a question after half an hour of quiet wakes the agent, except for members with the muted role. An unknown condition stops the plugin with the path `agents.<name>.triggers`. Help agents take the same triggers: a message that triggers one is always answered, and its judge decides about the rest.
 
+### Being talked about
+
+A message that names Yui may be said to her ("yui, tell me a joke") or be about her ("I updated yui yesterday"). Name her in `considers` rather than in `triggers`, which always makes her answer:
+
+```yaml
+considers:
+  - assistant:words: [yui, юи]
+```
+
+`considers` takes the same conditions as `triggers`, which come first: a message that holds both is always answered. The agent's judge (`listen-judge` or `request-judge`) then decides about the rest. It is asked whether the message is said to her, a question of its own with a threshold of `0.5`, whatever the judge's `question` and `threshold` are:
+
+- Said to her, the message is answered as if it had triggered the agent.
+- Otherwise a help agent's judge is also asked its own question, so "how do I set up yui?" in her help channel is answered as a request for help.
+- What is left is about her. The judge is asked once more, with the list of her [commands](#commands), whether the talk is about what one of them does, and if so, about each command alone, to find the one that fits best. Then she joins in with one short line of what it does; otherwise, or when the judge cannot answer that, she stays silent. An agent with `commands: false` always stays silent.
+- Without a judge, or when the judge cannot answer, the agent tells itself whether the message is said to it.
+
+So a message that names the agent costs a judgement or two, in a help channel up to three, and one more for each command when the talk is about one; an answer's tokens it costs only when the judge finds something to answer. A chat agent listens to the channel afterwards, as after a trigger. An unknown condition stops the plugin with the path `agents.<name>.considers`.
+
 ### Judging while listening
 
-While a chat agent listens to a channel, it is not triggered, so it has to tell whether a message is meant for it at all. Without `listen-judge` the agent decides that itself: every message goes to its full answer, with its persona, history and chain, and the model answers or stays silent, so each message costs about a whole answer's tokens. With `listen-judge`, a much cheaper **judge** reads the last few messages and the new one first, and the agent answers only when the judge holds the message meant for it. Messages that trigger the agent (a mention, a reply, its trigger words) skip the judge, and the agent is told it may stay silent only on a message it listens to: a message that triggered it is always answered. Should its model still leave one unanswered, the log says so, with how the model's answer ended, such as `its answer was empty (it ended CUT_OFF, with nothing)`, as it does for a message left unanswered because the member was already told the day's limit is reached; neither line quotes the message. A model that only thought is asked once to write its answer, and a model that refuses to answer a message addressed to the agent is answered for with `refused` of `messages/<locale>/assistant.yml`, a kind word in the member's language.
+While a chat agent listens to a channel, it is not triggered, so it has to tell whether a message is meant for it at all. Without `listen-judge` the agent decides that itself: every message goes to its full answer, with its persona, history and chain, and the model answers or stays silent, so each message costs about a whole answer's tokens. With `listen-judge`, a much cheaper **judge** reads the last few messages and the new one first, and the agent answers only when the judge holds the message meant for it. Messages that trigger the agent (a mention, a reply, its trigger words) skip the judge and are always answered; the agent is told it may stay silent only on a message it listens to or [considers](#being-talked-about). Should its model still leave one unanswered, the log says so, with how the model's answer ended, such as `its answer was empty (it ended CUT_OFF, with nothing)`, as it does for a message left unanswered because the member was already told the day's limit is reached; neither line quotes the message. A model that only thought is asked once to write its answer, and a model that refuses to answer a message addressed to the agent is answered for with `refused` of `messages/<locale>/assistant.yml`, a kind word in the member's language.
 
 [TypeSafe](https://typesafe.ai)'s Jev is made for this. Put a provider with its key and a judge in `settings.yml`, and name the judge on the agent:
 
@@ -281,6 +302,16 @@ Each judgement is logged with its probability, such as `helper judged a message 
 
 With `standing`, an agent regards each member by points between `lowest` and `highest` (`-100` and `100`). With each answer it notes how the member's message came across, by at most `max-delta` (`5`) either way, and the band the points fall in sets its tone towards them. A band holds the points up to and including its `up-to`, and the bands must reach `highest`. Points are kept per agent in the table `assistant_standing`.
 
+Points below zero are a grudge. Without `standing.grudges`, it lasts until the member's own words make up for it. With it, a grudge heals in two ways:
+
+| Key | What it does | Default |
+| --- | --- | --- |
+| `fade` | How many points a grudge loses in a day, up to 0. Points above zero stay. | `0` |
+| `forgiven` | The band a sincere apology lifts a member to from any lower one, once the agent accepts it. It must lie below 0. | none: an apology only counts as kind words |
+| `forgive-every` | How long after an accepted apology the agent accepts none from the same member, so nobody insults it and takes it back each time. Until then it does not say that it forgives them. | `1d` |
+
+Whether an apology is sincere is for the agent to tell. A `forgiven` that names no band, or one that reaches 0, stops the plugin.
+
 With `standing.alert`, the agent calls for help when a member's points fall into the alert's `band`, such as when they keep bullying her. In the channel where they wrote, in the server's language, she calls one member of the alert's `roles` (Atlas names or ids) who is online, by name: "Mara-san, @Bob is being mean to me 🥺". The call pings only that person, never the member it is about, and it is never that member who is called. The roles take turns: the next call goes to the next of them who is online. When none of them is online, she mentions the roles instead. Each call is also an audit entry, `assistant.standing` in the moderation category, with the member, the channel, a link to the message that tipped it and their points. A member is called about once, and again only after their points climbed out of the band and fell back into it. An alert naming a band the agent does not have stops the plugin.
 
 Who is online needs the presence intent: `GUILD_PRESENCES` among `intents` in `settings.yml`, which it is by default, and "Presence Intent" switched on for the bot in Discord's developer portal. Without it, nobody counts as online and she always mentions the roles. The call's texts are `bullied` and `bullied-nobody-online` in `messages/<locale>/assistant.yml`, and the audit entry's are in `audit.yml` beside it.
@@ -296,18 +327,8 @@ With `knowledge`, an agent reads a prepared folder, its **sandbox**, with tools 
 
 ## When no model can answer
 
-When every model of its chain failed, an agent that was triggered says in the member's language that it cannot answer right now (`messages/<locale>/assistant.yml`); one answering a message that did not trigger it stays silent, as it does when its judge cannot answer. The log names each model and why it failed.
+When every model of its chain failed, an agent that was triggered says in the member's language that it cannot answer right now (`messages/<locale>/assistant.yml`); one answering a message that did not trigger it, or that it only considered, stays silent, as it does when its judge cannot answer. The log names each model and why it failed.
 
 ## /assistant sync
 
 `/assistant sync <agent>` fills an agent's knowledge anew and says when it is done. By default it needs `audience: operator`; change it in `plugins/assistant/commands.yml`.
-Points below zero are a grudge. Without `standing.grudges`, it lasts until the member's own words make up for it. With it, a grudge heals in two ways:
-
-| Key | What it does | Default |
-| --- | --- | --- |
-| `fade` | How many points a grudge loses in a day, up to 0. Points above zero stay. | `0` |
-| `forgiven` | The band a sincere apology lifts a member to from any lower one, once the agent accepts it. It must lie below 0. | none: an apology only counts as kind words |
-| `forgive-every` | How long after an accepted apology the agent accepts none from the same member, so nobody insults it and takes it back each time. Until then it does not say that it forgives them. | `1d` |
-
-Whether an apology is sincere is for the agent to tell. A `forgiven` that names no band, or one that reaches 0, stops the plugin.
-

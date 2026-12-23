@@ -1,7 +1,10 @@
 package me.whereareiam.yui.assistant.chat;
 
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
+import lombok.With;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.conditia.result.Verdict;
@@ -13,6 +16,7 @@ import me.whereareiam.yui.api.permission.RequirementChecks;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
+import me.whereareiam.yui.assistant.type.Attention;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
@@ -33,7 +37,8 @@ import java.util.stream.Collectors;
 
 /**
  * Decides which agent, if any, answers a message, and in which scope. Every agent answers when its triggers hold for
- * the message and its author. A help agent overhears every other message in its channels and their threads, and answers
+ * the message and its author. A message that holds what an agent considers, such as its name, reaches the agent too, which
+ * may stay silent on it. A help agent overhears every other message in its channels and their threads, and answers
  * the ones that ask for help with its topics. A chat agent then listens to that channel for a while, answering what is
  * judged meant for it. The first agent of {@code agents/} that answers wins.
  */
@@ -69,7 +74,7 @@ public class Addressing {
 	 * @param message the message, by a member in a server
 	 * @param agents  the running agents, in order
 	 * @param quiet   how quiet its channel was before it
-	 * @return completes with the agent, the scope and whether it only overheard the message; empty when none answers
+	 * @return completes with the agent, the scope and how the message concerns the agent; empty when none answers
 	 */
 	public @NotNull CompletableFuture<Optional<Address>> of(
 			@NotNull Message message,
@@ -95,24 +100,35 @@ public class Addressing {
 		Set<Long> channels = channels(agent.getEntry());
 		if (!channels.contains(home) && !channels.contains(channel.getIdLong())) return CompletableFuture.completedFuture(Optional.empty());
 
-		return triggered(agent.getTriggers(), message, quiet).thenApply(passed -> agent.getEntry().getMode() == AgentMode.HELP
-				? Optional.of(new Address(agent, scope(agent.getEntry(), message), !passed))
-				: listen(message, agent, passed));
+		return attention(message, agent, quiet).thenApply(attention -> agent.getEntry().getMode() == AgentMode.HELP
+				? Optional.of(new Address(agent, scope(agent.getEntry(), message), attention))
+				: listen(message, agent, attention));
 	}
 
-	// Triggered, a chat agent answers and then listens to the channel for a while; otherwise it answers while it listens.
-	private Optional<Address> listen(Message message, RunningAgent agent, boolean triggered) {
+	// The triggers come first, so a mention that also names the agent addresses it.
+	private CompletableFuture<Attention> attention(Message message, RunningAgent agent, Duration quiet) {
+		return holds(agent.getTriggers(), message, quiet).thenCompose(triggered -> {
+			if (triggered) return CompletableFuture.completedFuture(Attention.ADDRESSED);
+			if (agent.getConsiders() == null) return CompletableFuture.completedFuture(Attention.OVERHEARD);
+
+			return holds(agent.getConsiders(), message, quiet).thenApply(named -> named ? Attention.NAMED : Attention.OVERHEARD);
+		});
+	}
+
+	// Triggered or named, a chat agent hears the message and then listens to the channel for a while; otherwise it hears
+	// the message only while it listens.
+	private Optional<Address> listen(Message message, RunningAgent agent, Attention attention) {
 		String key = agent.getName() + ":" + message.getChannel().getId();
 		Instant now = clock.instant();
-		if (triggered) {
+		if (attention != Attention.OVERHEARD) {
 			listening.put(key, now.plusSeconds(agent.getEntry().getListen().getSeconds()));
-			return Optional.of(new Address(agent, scope(agent.getEntry(), message), false));
+			return Optional.of(new Address(agent, scope(agent.getEntry(), message), attention));
 		}
 
 		Instant until = listening.get(key);
 		if (until == null || !now.isBefore(until)) return Optional.empty();
 
-		return Optional.of(new Address(agent, scope(agent.getEntry(), message), true));
+		return Optional.of(new Address(agent, scope(agent.getEntry(), message), attention));
 	}
 
 	// The agent's channels by id; Atlas names are read at every message, so a renamed or reloaded name takes at once.
@@ -120,12 +136,12 @@ public class Addressing {
 		return entry.getChannels().stream().flatMap(channel -> atlas.ids(channel).stream()).collect(Collectors.toSet());
 	}
 
-	private CompletableFuture<Boolean> triggered(DeferredPlace triggers, Message message, Duration quiet) {
+	private CompletableFuture<Boolean> holds(DeferredPlace place, Message message, Duration quiet) {
 		Heard heard = heard(message, quiet);
 
-		return checks.check(triggers, message, situation -> situation.and(TriggerParts.HEARD, heard)).thenApply(verdict -> {
+		return checks.check(place, message, situation -> situation.and(TriggerParts.HEARD, heard)).thenApply(verdict -> {
 			if (verdict instanceof Verdict.Broken broken)
-				log.warn("[Assistant] The trigger {} of {} broke", broken.condition(), broken.path(), broken.error());
+				log.warn("[Assistant] The condition {} of {} broke", broken.condition(), broken.path(), broken.error());
 
 			return verdict.passed();
 		});
@@ -155,13 +171,42 @@ public class Addressing {
 	}
 
 	/**
-	 * Who answers a message: the agent, whose history it reads, and whether it only overheard the message, which did not
-	 * trigger it, so it may stay silent.
+	 * Who hears a message: the agent, whose history it reads, and how the message concerns it, which decides whether it
+	 * may stay silent.
 	 */
 	@Value
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	public static class Address {
 		@NotNull RunningAgent agent;
 		@NotNull ChatScope scope;
-		boolean overheard;
+
+		@With
+		@NotNull Attention attention;
+
+		/**
+		 * The command it is about, as {@code /path: description}, when it is {@link Attention#DISCUSSED}.
+		 */
+		@Nullable String command;
+
+		/**
+		 * Creates the address of a message that is about no command.
+		 *
+		 * @param agent     the agent
+		 * @param scope     whose history it reads
+		 * @param attention how the message concerns it
+		 */
+		public Address(@NotNull RunningAgent agent, @NotNull ChatScope scope, @NotNull Attention attention) {
+			this(agent, scope, attention, null);
+		}
+
+		/**
+		 * The same address for a message that is about one of the agent's commands.
+		 *
+		 * @param command the command, as {@code /path: description}
+		 * @return the address
+		 */
+		public @NotNull Address about(@NotNull String command) {
+			return new Address(agent, scope, Attention.DISCUSSED, command);
+		}
 	}
 }

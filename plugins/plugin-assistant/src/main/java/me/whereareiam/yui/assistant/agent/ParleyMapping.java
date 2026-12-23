@@ -88,6 +88,38 @@ public final class ParleyMapping {
 	}
 
 	/**
+	 * The same judge, asked whether a message that names the agent is said to it.
+	 *
+	 * @param judge the agent's judge
+	 * @param name  Yui's name in the server
+	 * @return Parley's listen settings
+	 */
+	public static @NotNull ListenSettings named(@NotNull MessageJudgeEntry judge, @NotNull String name) {
+		return aboutName(judge, MessageJudgeEntry.NAMED_QUESTION.replace("{name}", name));
+	}
+
+	/**
+	 * The judge of an agent for a message that is only about it: whether one of its commands does what the talk is about.
+	 *
+	 * @param judge    the judge's entry
+	 * @param name     Yui's name in the server
+	 * @param commands its commands, one a line
+	 * @return Parley's listen settings
+	 */
+	public static @NotNull ListenSettings commands(@NotNull MessageJudgeEntry judge, @NotNull String name, @NotNull String commands) {
+		return aboutName(judge, MessageJudgeEntry.COMMANDS_QUESTION.replace("{name}", name).replace("{commands}", commands));
+	}
+
+	private static ListenSettings aboutName(MessageJudgeEntry judge, String question) {
+		return ListenSettings.builder()
+				.judge(judge.getJudge())
+				.question(question)
+				.threshold(MessageJudgeEntry.NAMED_THRESHOLD)
+				.lines(judge.getLines())
+				.build();
+	}
+
+	/**
 	 * An agent of {@code agents/}.
 	 *
 	 * @param name         its name

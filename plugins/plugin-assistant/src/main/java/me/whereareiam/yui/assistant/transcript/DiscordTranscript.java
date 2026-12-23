@@ -2,6 +2,8 @@ package me.whereareiam.yui.assistant.transcript;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.Transcript;
+import me.whereareiam.parley.model.chat.Attachment;
+import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.chat.Speaker;
 import me.whereareiam.parley.model.chat.Utterance;
@@ -42,6 +44,20 @@ public final class DiscordTranscript implements Transcript {
 						message.getTimeCreated().toInstant()))
 				.filter(utterance -> !utterance.getText().isBlank())
 				.toList();
+	}
+
+	/**
+	 * A Discord message as what an agent answers, or a judge judges.
+	 *
+	 * @param message the message
+	 * @param scope   whose history belongs to it
+	 * @param files   the files attached to it that are read
+	 * @return the exchange
+	 */
+	public static @NotNull Exchange exchange(@NotNull Message message, @NotNull ChatScope scope, @NotNull List<Attachment> files) {
+		String text = MessageText.of(message, message.getJDA().getSelfUser().getIdLong());
+
+		return new Exchange(message.getId(), scope, speaker(message), text, files);
 	}
 
 	/**
