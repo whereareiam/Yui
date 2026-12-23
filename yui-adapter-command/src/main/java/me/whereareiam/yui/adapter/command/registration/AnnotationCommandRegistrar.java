@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -21,16 +22,19 @@ import java.util.function.Function;
 public final class AnnotationCommandRegistrar<S> {
 	private final CommandDefinitionParser<S> definitionParser;
 	private final YuiAnnotationParser<S> annotationParser;
+	private final Function<CommandDefinition, Optional<String>> root;
 
 	private Function<String, CommandDefinition> definitionLookup;
 
 	public AnnotationCommandRegistrar(
 			@NotNull CommandDefinitionParser<S> definitionParser,
 			@NotNull Class<S> senderType,
-			@NotNull Function<String, CommandDefinition> definitionLookup
+			@NotNull Function<String, CommandDefinition> definitionLookup,
+			@NotNull Function<CommandDefinition, Optional<String>> root
 	) {
 		this.definitionParser = Objects.requireNonNull(definitionParser, "definitionParser");
 		this.definitionLookup = Objects.requireNonNull(definitionLookup, "definitionLookup");
+		this.root = Objects.requireNonNull(root, "root");
 
 		this.annotationParser = YuiAnnotationParser.create(definitionParser.getCommandManager(), senderType);
 	}
@@ -45,7 +49,7 @@ public final class AnnotationCommandRegistrar<S> {
 	/**
 	 * Registers all commands present in the given containers, using Yui annotations and CommandDefinitions.
 	 */
-	public void register(@Nullable String rootCommand, @NotNull Object... containers) {
+	public void register(@NotNull Object... containers) {
 		for (Command<S> parsed : this.annotationParser.parse(containers)) {
 			String definitionId = definitionId(parsed);
 			if (definitionId == null) {
@@ -66,15 +70,12 @@ public final class AnnotationCommandRegistrar<S> {
 				continue;
 			}
 
-			// Decide whether this should be registered as subcommand based on usage
-			String effectiveRoot = isSubcommand(rootCommand, definition) ? rootCommand : null;
-			
 			// Apply CommandDefinition overrides to the parsed command
 			List<Command.Builder<S>> builders = definitionParser.applyOverrides(
 					definition,
 					definitionId,
 					parsed,
-					effectiveRoot
+					root.apply(definition).orElse(null)
 			);
 
 			for (Command.Builder<S> builder : builders) {
@@ -87,10 +88,5 @@ public final class AnnotationCommandRegistrar<S> {
 		return parsed.commandMeta()
 				.optional(YuiCommandMetaKeys.DEFINITION)
 				.orElse(null);
-	}
-
-	private boolean isSubcommand(@Nullable String rootCommand, @NotNull CommandDefinition definition) {
-		String usage = definition.getUsage();
-		return rootCommand != null && usage != null && usage.contains("{command}");
 	}
 }

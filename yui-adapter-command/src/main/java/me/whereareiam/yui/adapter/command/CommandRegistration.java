@@ -14,7 +14,6 @@ import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.command.model.CommandDefinition;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
@@ -77,7 +76,7 @@ class CommandRegistration {
 		if (registrar == null) {
 			CommandDefinitionParser<Interaction> definitionParser =
 					new CommandDefinitionParser<>(commandManager, definitionRegistry::texts);
-			this.registrar = new AnnotationCommandRegistrar<>(definitionParser, Interaction.class, _ -> null);
+			this.registrar = new AnnotationCommandRegistrar<>(definitionParser, Interaction.class, _ -> null, definitionRegistry::root);
 		}
 
 		return registrar;
@@ -103,7 +102,7 @@ class CommandRegistration {
 
 		AnnotationCommandRegistrar<Interaction> reg = registrar();
 		reg.setDefinitionLookup(snapshot.definitions()::get);
-		reg.register(snapshot.rootAlias(), containers.toArray());
+		reg.register(containers.toArray());
 	}
 
 	// The definitions every provider gives now, kept in the registry with the provider they came from.
@@ -114,30 +113,8 @@ class CommandRegistration {
 			definitionRegistry.put(entry.getKey(), entry.getValue());
 		}
 
-		String rootAlias = selectRootAlias(mergedDefinitions);
-
-		return new DefinitionSnapshot(Map.copyOf(mergedDefinitions), rootAlias);
+		return new DefinitionSnapshot(Map.copyOf(mergedDefinitions));
 	}
 
-	private @Nullable String selectRootAlias(Map<String, CommandDefinition> definitions) {
-		CommandDefinition main = definitions.get("main");
-		if (main == null || !main.isEnabled()) return null;
-
-		return firstNonBlankAlias(main.getAliases());
-	}
-
-	private @Nullable String firstNonBlankAlias(@Nullable List<String> aliases) {
-		if (aliases == null) return null;
-
-		for (String alias : aliases) {
-			if (alias == null) continue;
-
-			String trimmed = alias.trim();
-			if (!trimmed.isEmpty()) return trimmed;
-		}
-
-		return null;
-	}
-
-	private record DefinitionSnapshot(Map<String, CommandDefinition> definitions, @Nullable String rootAlias) {}
+	private record DefinitionSnapshot(Map<String, CommandDefinition> definitions) {}
 }

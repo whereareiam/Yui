@@ -10,9 +10,8 @@ import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.annotation.command.Optional;
 import me.whereareiam.yui.api.command.CommandService;
-import me.whereareiam.yui.api.command.CommandTexts;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.command.model.CommandDefinition;
+import me.whereareiam.yui.api.command.model.ListedCommand;
 import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.Words;
@@ -31,9 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 /**
  * {@code /help [category]}: without a category, every category {@code /help} lists with what it is for, and a menu to
@@ -113,24 +110,13 @@ public class HelpCommand {
 		embed.setTitle(texts.resolve(specific.title(categoryName), fluctlight));
 		embed.setDescription(texts.resolve(specific.description(categoryName), fluctlight));
 
-		// Get commands for this category, showing only primary command names (first alias)
-		for (Map.Entry<String, CommandDefinition> entry : commandService.getDefinitions().entrySet().stream()
-				.filter(e -> e.getValue().getCategory() == category)
-				.filter(e -> !e.getValue().isHide())
-				.sorted(Comparator.comparing(e -> {
-					List<String> aliases = e.getValue().getAliases();
-					return (aliases == null || aliases.isEmpty()) ? "" : aliases.getFirst();
-				}))
-				.toList()) {
-
-			CommandDefinition def = entry.getValue();
-			List<String> aliases = def.getAliases();
-			if (aliases == null || aliases.isEmpty()) continue;
-
-			CommandTexts command = commandService.texts(entry.getKey());
+		List<ListedCommand> commands = commandService.listed().stream()
+				.filter(command -> command.getDefinition().getCategory() == category)
+				.toList();
+		for (ListedCommand command : commands) {
 			embed.addField(
-					texts.resolve(specific.headFormat(aliases.getFirst()), fluctlight),
-					texts.resolve(specific.footFormat(command.example(), command.description()), fluctlight),
+					texts.resolve(specific.headFormat(command.getDefinition().getAliases().getFirst()), fluctlight),
+					texts.resolve(specific.footFormat(command.getTexts().example(), command.getTexts().description()), fluctlight),
 					false
 			);
 		}

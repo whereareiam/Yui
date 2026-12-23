@@ -3,13 +3,17 @@ package me.whereareiam.yui.api.command;
 import me.whereareiam.yui.api.command.exception.CommandException;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
 import me.whereareiam.yui.api.command.model.CommandDefinition;
+import me.whereareiam.yui.api.command.model.ListedCommand;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.embed.Embeds;
+import net.dv8tion.jda.api.entities.Message;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 /**
@@ -117,6 +121,25 @@ public interface CommandService {
 	 * registered programmatically through this service.
 	 */
 	@NotNull Map<String, CommandDefinition> getDefinitions();
+
+	/**
+	 * The commands Yui shows to members, as {@code /help} lists them: those that are on, not hidden and in a category
+	 * members see, of Yui and every running plugin.
+	 *
+	 * @return the commands, by what a member types
+	 */
+	@NotNull List<ListedCommand> listed();
+
+	/**
+	 * Whether the author of a message may use a command where they wrote it: its {@code requires:} hold for them. It
+	 * starts no cooldown and never waits on Discord.
+	 *
+	 * @param id      the command's id
+	 * @param message the message
+	 * @return completes with whether they may; false for a command that is unknown or off, and fails when Discord could
+	 * not say whether the author is a member
+	 */
+	@NotNull CompletableFuture<Boolean> mayUse(@NotNull String id, @NotNull Message message);
 
 	/**
 	 * @param id a command's id
