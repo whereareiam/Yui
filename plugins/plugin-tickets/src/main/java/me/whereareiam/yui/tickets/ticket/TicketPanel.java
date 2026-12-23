@@ -4,17 +4,13 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.yui.api.action.ActionButton;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.panel.Panel;
 import me.whereareiam.yui.api.panel.PanelDrawing;
 import me.whereareiam.yui.api.panel.PanelService;
 import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.tickets.Tickets;
 import me.whereareiam.yui.tickets.entity.TicketEntity;
-import me.whereareiam.yui.tickets.message.GeneratedTicketMessages;
-import me.whereareiam.yui.tickets.message.TicketMessages;
 import me.whereareiam.yui.tickets.repository.TicketRepository;
-import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import org.jetbrains.annotations.NotNull;
@@ -22,7 +18,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
 
 /**
  * A ticket's panel, kept as the first message of its thread through Yui's panels: the description, the openers, who
@@ -32,13 +27,10 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 public class TicketPanel {
-	private static final TicketMessages MESSAGES = new GeneratedTicketMessages();
-
 	private final @NotNull PanelService panels;
 	private final @NotNull TicketRepository repository;
-	private final @NotNull TicketTopics topics;
 	private final @NotNull TextService texts;
-	private final @NotNull Embeds embeds;
+	private final @NotNull TicketEmbeds embeds;
 	private final @NotNull HomeGuild home;
 
 	/**
@@ -88,33 +80,13 @@ public class TicketPanel {
 		ThreadChannel thread = home.channel(ThreadChannel.class, ticket.getChannelId());
 		if (thread == null) return CompletableFuture.completedFuture(null);
 
-		MessageEmbed closed = embeds.secondary()
-				.setTitle(texts.resolve(MESSAGES.close().closed()))
-				.setDescription(texts.resolve(MESSAGES.close().description("<@" + member + ">", reason)))
-				.build();
-
-		return thread.sendMessageEmbeds(closed).setAllowedMentions(List.of()).submit()
+		return thread.sendMessageEmbeds(embeds.closing(ticket, member, reason)).setAllowedMentions(List.of()).submit()
 				.<Void>thenApply(sent -> null)
 				.exceptionally(failure -> null);
 	}
 
 	private MessageEmbed draw(long thread) {
-		TicketEntity ticket = repository.findByChannelId(thread).orElse(null);
-		if (ticket == null) return embeds.secondary().setDescription(texts.resolve(MESSAGES.opened().gone())).build();
-
-		String claimer = ticket.getClaimerId() == null ? texts.resolve(MESSAGES.opened().unclaimed()) : "<@" + ticket.getClaimerId() + ">";
-		String openers = ticket.getOpeners().stream().map(opener -> "<@" + opener + ">").collect(Collectors.joining(", "));
-		MessageEmbed.Field closed = ticket.isOpen() ? null : new MessageEmbed.Field(texts.resolve(MESSAGES.opened().closed()),
-				String.valueOf(ticket.getClosure().getReason()), false);
-
-		EmbedBuilder embed = (ticket.isOpen() ? embeds.primary() : embeds.secondary())
-				.setTitle(texts.resolve(MESSAGES.opened().title(ticket.getNumber(), topics.name(ticket.getTopic(), null))))
-				.setDescription(ticket.getDescription())
-				.addField(texts.resolve(MESSAGES.opened().openers()), openers, true)
-				.addField(texts.resolve(MESSAGES.opened().claimer()), claimer, true);
-		if (closed != null) embed.addField(closed);
-
-		return embed.build();
+		return repository.findByChannelId(thread).map(embeds::panel).orElseGet(embeds::gone);
 	}
 
 	private static String id(long thread) {

@@ -25,6 +25,7 @@ import me.whereareiam.yui.tickets.model.Topic;
 import me.whereareiam.yui.tickets.model.Topics;
 import me.whereareiam.yui.tickets.repository.TicketRepository;
 import me.whereareiam.yui.tickets.ticket.TicketConversations;
+import me.whereareiam.yui.tickets.ticket.TicketEmbeds;
 import me.whereareiam.yui.tickets.ticket.TicketPanel;
 import me.whereareiam.yui.tickets.ticket.TicketTopics;
 import me.whereareiam.yui.tickets.ticket.TopicSuggestions;
@@ -94,7 +95,7 @@ public final class TicketsTestbed {
 		topics = beans.getBeanProvider(Topics.class);
 		settings = beans.getBeanProvider(TicketSettings.class);
 
-		panel = new TicketPanel(panels, repository, names, texts, new PlainEmbeds(), home);
+		panel = new TicketPanel(panels, repository, texts, new TicketEmbeds(settings, names, texts, new PlainEmbeds()), home);
 		tickets = new TicketConversations(conversations, access, repository, topics, settings, panel, texts, clock);
 		suggestions = new TopicSuggestions(conditions, new DefaultRequirementChecks(new FixedHomeGuild(null), fluctlights), topics);
 	}
