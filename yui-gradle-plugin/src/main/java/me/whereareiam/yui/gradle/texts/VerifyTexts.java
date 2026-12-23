@@ -26,7 +26,7 @@ import java.util.List;
  */
 @CacheableTask
 public abstract class VerifyTexts extends DefaultTask {
-	/** The defaults the processor wrote, {@code META-INF/semantica/en-US} of the compiled classes. */
+	/** The defaults the processor wrote, {@code META-INF/semantica} of the compiled classes. */
 	@InputFiles
 	@IgnoreEmptyDirectories
 	@PathSensitive(PathSensitivity.RELATIVE)

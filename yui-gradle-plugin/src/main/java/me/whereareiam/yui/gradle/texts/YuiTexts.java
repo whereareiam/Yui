@@ -14,7 +14,7 @@ import java.util.Map;
  * {@code me.whereareiam.yui.texts}: how a module of Yui or a plugin declares its texts and ships them. It compiles with
  * Semantica's processor, which writes the defaults of {@code @Messages} in English, and checks with
  * {@code verifyTexts} that the texts the module ships for other locales, under
- * {@code src/main/resources/META-INF/semantica/<locale>/}, match those defaults.
+ * {@code src/main/resources/META-INF/semantica/}, match those defaults.
  */
 public class YuiTexts implements Plugin<Project> {
 	/** The locale the processor writes the defaults in. */
@@ -42,7 +42,7 @@ public class YuiTexts implements Plugin<Project> {
 		TaskProvider<VerifyTexts> verify = project.getTasks().register("verifyTexts", VerifyTexts.class, task -> {
 			task.setGroup(LifecycleBasePlugin.VERIFICATION_GROUP);
 			task.setDescription("Checks that the texts shipped for other locales match the declared defaults.");
-			task.getDefaults().set(compile.flatMap(it -> it.getDestinationDirectory().dir("META-INF/semantica/" + DEFAULT_LOCALE)));
+			task.getDefaults().set(compile.flatMap(it -> it.getDestinationDirectory().dir("META-INF/semantica")));
 			task.getShipped().set(project.getLayout().getProjectDirectory().dir("src/main/resources/META-INF/semantica"));
 			task.getLimits().set(DISCORD);
 			task.getReport().set(project.getLayout().getBuildDirectory().file("verify-texts/report.txt"));

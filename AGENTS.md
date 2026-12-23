@@ -23,8 +23,9 @@ each `yui-adapter-*` holds one technology; `yui-launcher` assembles them; Yui's 
 
 - Yui never writes its configuration files. A file that is missing, or a setting it leaves out, takes its default.
   Nothing reads an old shape of a file or of stored data: there are no upgrades and no `_version` keys.
-- Each config file has a text file of the same name in `messages/<locale>/`; nothing a member reads is in a config
-  file. A plugin's keys start with its id.
+- Nothing a member reads is in a config file. Texts are in `messages/`: a folder per language with a file per config
+  file or subject, `messages/<locale>/<subject>.yml`, or one file per language, `messages/<locale>.yml`, whose first
+  level is the subjects. A plugin's keys start with its id.
 - A role follows facts, and only the role says so: its `when` in `roles/` names the conditions, and no other setting names
   a role to give. The owner of a fact (Yui for languages, a plugin for its own) is a `FactSource` that calls
   `Facts.changed` when it changes, with a condition of the fact's name; it keeps the fact in its own table, never in the

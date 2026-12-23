@@ -22,7 +22,7 @@ panels/               messages Yui keeps in channels, such as the rules, see Pan
 style/
   palette.yml         named colours
   embeds.yml          how each kind of embed looks
-messages/<locale>/    texts, see Texts
+messages/             texts, a folder or a file per language, see Texts
 plugins/<id>/         each plugin's own files, the same shape
 servers/<name>/       one server's own files, the same shape, see Several servers
 ```

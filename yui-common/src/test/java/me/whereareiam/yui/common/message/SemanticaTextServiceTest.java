@@ -175,6 +175,17 @@ class SemanticaTextServiceTest {
 	}
 
 	@Test
+	void aLanguageInOneFile_HoldsItsSubjectsAsTheFirstLevel() throws IOException {
+		write("plugins/greeting/messages/de.yml", "hello:\n  reply: \"Hallo {name}\"\n");
+		write("plugins/greeting/messages/ru/hello.yml", "reply: \"Привет, {name}\"\n");
+
+		new PluginTextLayers(semantica).add("greeting", GreetingMessages.class, ConfigPath.of(folder).resolve("plugins/greeting/messages"));
+
+		assertEquals("Hallo Asuna", texts.resolve(GREETING.reply("Asuna"), DiscordLocale.GERMAN));
+		assertEquals("Привет, Asuna", texts.resolve(GREETING.reply("Asuna"), DiscordLocale.RUSSIAN));
+	}
+
+	@Test
 	void aKey_MayBeANumber_AsThePlaceOfAPostsButton() throws IOException {
 		write("plugins/greeting/messages/en-US/posts/server.yml", "guide:\n  buttons:\n    0: \"Open a ticket\"\n");
 		new PluginTextLayers(semantica).add("greeting", GreetingMessages.class, ConfigPath.of(folder).resolve("plugins/greeting/messages"));

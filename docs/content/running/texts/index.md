@@ -1,6 +1,6 @@
 ---
 title: Texts
-description: Translate Yui and change what it says, file by file, in messages/<locale>/.
+description: Translate Yui and change what it says, in a file or a folder per language in messages/.
 ---
 
 Everything Yui says is a text with a key. Yui brings its texts in English, Russian and German; you change them, or add another language, in `messages/<locale>/`, a folder per Discord locale, with one file per subject. A text you write there replaces the one Yui brings, and only that text:
@@ -42,7 +42,25 @@ en-US:
   name: "Englisch"
 ```
 
-A plugin's texts work the same way in `plugins/<id>/messages/<locale>/`, with its own file names.
+A plugin's texts work the same way in `plugins/<id>/messages/`, with its own file names.
+
+## One file per language
+
+A language with few texts of yours may be one file, named by its locale, instead of a folder or beside it. The names of the folder's files are then the first level inside it:
+
+```yaml
+# messages/de.yml
+commands:
+  clear:
+    success: "Das Profil von {user} wurde gelöscht."
+languages:
+  de:
+    name: "Deutsch"
+```
+
+This is the same as `clear.success` in `messages/de/commands.yml` and `de.name` in `messages/de/languages.yml`. In `plugins/<id>/messages/de.yml` the first level is the plugin's own subjects. Write a text in one place only: when the file and the folder both have it, Yui says so in the log and uses one of them.
+
+## How a text is written
 
 Texts are ICU messages: values go in braces, and plurals and choices are written in the text itself:
 
