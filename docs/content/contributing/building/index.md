@@ -3,7 +3,7 @@ title: Building and testing
 description: Build Yui, its plugins and the example, and run the tests on every database.
 ---
 
-Yui builds with Gradle and a Java 25 toolchain, which Gradle downloads when the machine has none:
+Yui is written for Java 25. Run Gradle on a JDK 25 or newer, because the code checks read the sources with the parser of the Java that runs Gradle:
 
 ```bash
 ./gradlew build
