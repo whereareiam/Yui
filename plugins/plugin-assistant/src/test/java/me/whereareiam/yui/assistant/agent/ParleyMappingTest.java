@@ -3,6 +3,7 @@ package me.whereareiam.yui.assistant.agent;
 import me.whereareiam.parley.feature.knowledge.sandbox.model.SandboxPart;
 import me.whereareiam.parley.feature.knowledge.source.files.FilesSource;
 import me.whereareiam.parley.feature.knowledge.source.git.GitSource;
+import me.whereareiam.parley.feature.standing.points.model.GrudgeSettings;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.judge.JudgeSettings;
@@ -15,6 +16,9 @@ import me.whereareiam.yui.assistant.agent.knowledge.model.config.KnowledgeEntry;
 import me.whereareiam.yui.assistant.agent.knowledge.model.config.SourceEntry;
 import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.assistant.agent.model.config.MessageJudgeEntry;
+import me.whereareiam.yui.assistant.agent.standing.model.config.BandEntry;
+import me.whereareiam.yui.assistant.agent.standing.model.config.GrudgeEntry;
+import me.whereareiam.yui.assistant.agent.standing.model.config.StandingEntry;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
 import me.whereareiam.yui.assistant.model.config.JudgeEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
@@ -32,6 +36,23 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ParleyMappingTest {
+	@Test
+	void grudges_LastUnlessTheStandingSaysHowTheyHeal() {
+		StandingEntry standing = standing();
+		assertEquals(GrudgeSettings.lasting(), ParleyMapping.points(standing).getGrudges());
+
+		standing.setGrudges(grudges("hurt"));
+		assertEquals(new GrudgeSettings(5, "hurt", java.time.Duration.ofDays(1)), ParleyMapping.points(standing).getGrudges());
+	}
+
+	@Test
+	void anApologyThatLiftsToAnUnknownBand_IsRefused() {
+		StandingEntry standing = standing();
+		standing.setGrudges(grudges("sulky"));
+
+		assertThrows(IllegalArgumentException.class, () -> ParleyMapping.points(standing));
+	}
+
 	@Test
 	void theProvidersAndChains_BecomeParleysSettings() {
 		ProviderEntry willow = new ProviderEntry();
@@ -214,5 +235,28 @@ class ParleyMappingTest {
 		entry.setInstructions("You are Yui.");
 
 		return entry;
+	}
+
+	private static StandingEntry standing() {
+		StandingEntry standing = new StandingEntry();
+		standing.setBands(List.of(band("angry", -50), band("hurt", -15), band("neutral", 100)));
+
+		return standing;
+	}
+
+	private static GrudgeEntry grudges(String forgiven) {
+		GrudgeEntry grudges = new GrudgeEntry();
+		grudges.setFade(5);
+		grudges.setForgiven(forgiven);
+
+		return grudges;
+	}
+
+	private static BandEntry band(String name, int upTo) {
+		BandEntry band = new BandEntry();
+		band.setName(name);
+		band.setUpTo(upTo);
+
+		return band;
 	}
 }
