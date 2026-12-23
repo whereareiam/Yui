@@ -2,6 +2,7 @@ package me.whereareiam.yui.assistant.chat.answer;
 
 import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.feature.standing.StandingStore;
+import me.whereareiam.parley.feature.standing.model.Regard;
 import me.whereareiam.parley.feature.standing.points.PointsStanding;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
@@ -33,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -49,7 +51,7 @@ class StandingWatchTest {
 	private final RecordingAuditService audit = new RecordingAuditService();
 	private final StandingAlerts alerts = new StandingAlerts(new StaffPick(), MappedAtlas.empty(), new KeyTextService(),
 			new PlainEmbeds(), audit);
-	private final Points store = new Points();
+	private final Regards store = new Regards();
 	private final RunningAgent agent = agent();
 	private final Speaker ann = new Speaker(String.valueOf(ANN), "Ann");
 
@@ -102,7 +104,7 @@ class StandingWatchTest {
 		AgentParts parts = new AgentParts(parley, AgentSettings.builder().name("chatty").chain("c").instructions("").build(),
 				new MemoryTranscript(), List.of());
 
-		return new RunningAgent("chatty", entry, parts, null, new PointsStanding(ParleyMapping.points(standing), store),
+		return new RunningAgent("chatty", entry, parts, null, new PointsStanding(ParleyMapping.points(standing), store, Clock.systemUTC()),
 				ChatMessages.triggers(heard -> false), List.of());
 	}
 
@@ -127,18 +129,18 @@ class StandingWatchTest {
 		return message;
 	}
 
-	// Members' points in memory.
-	private static final class Points implements StandingStore {
-		private final Map<String, Integer> points = new HashMap<>();
+	// Members' regards in memory.
+	private static final class Regards implements StandingStore {
+		private final Map<String, Regard> regards = new HashMap<>();
 
 		@Override
-		public int points(@NotNull String speakerId) {
-			return points.getOrDefault(speakerId, 0);
+		public @NotNull Optional<Regard> regard(@NotNull String speakerId) {
+			return Optional.ofNullable(regards.get(speakerId));
 		}
 
 		@Override
-		public void save(@NotNull String speakerId, int points) {
-			this.points.put(speakerId, points);
+		public void save(@NotNull String speakerId, @NotNull Regard regard) {
+			regards.put(speakerId, regard);
 		}
 	}
 }

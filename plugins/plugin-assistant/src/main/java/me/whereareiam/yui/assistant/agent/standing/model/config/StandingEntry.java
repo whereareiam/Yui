@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * {@code standing} of an agent: members' points between {@code lowest} and {@code highest}, moved by at most
- * {@code max-delta} a message, the bands that set its tone, and the band in which it calls for help.
+ * {@code max-delta} a message, the bands that set its tone, how a grudge heals, and the band in which it calls for help.
  */
 @Getter
 @Setter
@@ -23,6 +23,11 @@ public class StandingEntry {
 	private int maxDelta = 5;
 
 	private @NotNull List<BandEntry> bands = new ArrayList<>();
+
+	/**
+	 * How points below zero heal; without it, only the member's own words make up for them.
+	 */
+	private @Nullable GrudgeEntry grudges;
 
 	private @Nullable AlertEntry alert;
 }

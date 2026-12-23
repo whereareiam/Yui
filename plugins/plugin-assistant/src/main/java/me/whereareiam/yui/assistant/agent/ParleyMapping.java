@@ -8,6 +8,7 @@ import me.whereareiam.parley.feature.knowledge.source.files.FilesSource;
 import me.whereareiam.parley.feature.knowledge.source.git.GitSource;
 import me.whereareiam.parley.feature.knowledge.source.git.model.GitSettings;
 import me.whereareiam.parley.feature.standing.points.model.Band;
+import me.whereareiam.parley.feature.standing.points.model.GrudgeSettings;
 import me.whereareiam.parley.feature.standing.points.model.PointsSettings;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
@@ -23,6 +24,7 @@ import me.whereareiam.yui.assistant.agent.knowledge.model.config.SourceEntry;
 import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.assistant.agent.model.config.MessageJudgeEntry;
 import me.whereareiam.yui.assistant.agent.standing.model.config.AlertEntry;
+import me.whereareiam.yui.assistant.agent.standing.model.config.GrudgeEntry;
 import me.whereareiam.yui.assistant.agent.standing.model.config.StandingEntry;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
 import me.whereareiam.yui.assistant.model.config.HealthEntry;
@@ -30,6 +32,7 @@ import me.whereareiam.yui.assistant.model.config.JudgeEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -126,7 +129,8 @@ public final class ParleyMapping {
 	 *
 	 * @param entry its {@code standing}
 	 * @return the points settings
-	 * @throws IllegalArgumentException when the bands do not reach {@code highest}, or its alert names a band it has not
+	 * @throws IllegalArgumentException when the bands do not reach {@code highest}, its alert names a band it has not, or an
+	 *                                  apology lifts to one it has not or that reaches 0
 	 */
 	public static @NotNull PointsSettings points(@NotNull StandingEntry entry) {
 		AlertEntry alert = entry.getAlert();
@@ -135,7 +139,13 @@ public final class ParleyMapping {
 
 		List<Band> bands = entry.getBands().stream().map(band -> new Band(band.getName(), band.getUpTo(), band.getInstruction())).toList();
 
-		return new PointsSettings(entry.getLowest(), entry.getHighest(), entry.getMaxDelta(), bands);
+		return new PointsSettings(entry.getLowest(), entry.getHighest(), entry.getMaxDelta(), bands, grudges(entry.getGrudges()));
+	}
+
+	private static GrudgeSettings grudges(@Nullable GrudgeEntry entry) {
+		if (entry == null) return GrudgeSettings.lasting();
+
+		return new GrudgeSettings(entry.getFade(), entry.getForgiven(), Duration.ofSeconds(entry.getForgiveEvery().getSeconds()));
 	}
 
 	/**

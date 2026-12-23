@@ -90,6 +90,10 @@ chatty:
   standing:
     bands:
       - { name: angry, up-to: -60, instruction: "Be curt and visibly annoyed, but never insulting." }
+    grudges:
+      fade: 5
+      forgiven: cold
+      forgive-every: 1d
       - { name: cold, up-to: -20, instruction: "Be cool and short." }
       - { name: neutral, up-to: 19, instruction: "Be friendly." }
       - { name: warm, up-to: 100, instruction: "Be warm and a little playful." }
@@ -297,3 +301,13 @@ When every model of its chain failed, an agent that was triggered says in the me
 ## /assistant sync
 
 `/assistant sync <agent>` fills an agent's knowledge anew and says when it is done. By default it needs `audience: operator`; change it in `plugins/assistant/commands.yml`.
+Points below zero are a grudge. Without `standing.grudges`, it lasts until the member's own words make up for it. With it, a grudge heals in two ways:
+
+| Key | What it does | Default |
+| --- | --- | --- |
+| `fade` | How many points a grudge loses in a day, up to 0. Points above zero stay. | `0` |
+| `forgiven` | The band a sincere apology lifts a member to from any lower one, once the agent accepts it. It must lie below 0. | none: an apology only counts as kind words |
+| `forgive-every` | How long after an accepted apology the agent accepts none from the same member, so nobody insults it and takes it back each time. Until then it does not say that it forgives them. | `1d` |
+
+Whether an apology is sincere is for the agent to tell. A `forgiven` that names no band, or one that reaches 0, stops the plugin.
+

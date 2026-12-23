@@ -63,7 +63,7 @@ public class AgentFactory {
 		List<AgentFeature> features = new ArrayList<>();
 		PointsStanding standing = entry.getStanding() == null
 				? null
-				: new PointsStanding(ParleyMapping.points(entry.getStanding()), stores.standing(name));
+				: new PointsStanding(ParleyMapping.points(entry.getStanding()), stores.standing(name), clock);
 		if (standing != null) features.add(new StandingFeature(standing));
 		if (entry.getMemory() != null) features.add(new NotesFeature(stores.notes(name), clock, entry.getMemory().getNotes(), 200));
 
