@@ -29,32 +29,33 @@ public final class CountedChat implements ChatProtocol {
 		return new ChatModel() {
 			@Override
 			public ChatResponse chat(ChatRequest request) {
-				budget.check();
-				ChatResponse response = asked(built, request);
-				count(model, response.tokenUsage());
+				try (Budget.Request counted = budget.request(model)) {
+					ChatResponse response = asked(built, request, counted);
+					count(counted, response.tokenUsage());
 
-				return response;
+					return response;
+				}
 			}
 		};
 	}
 
-	private ChatResponse asked(ChatModel built, ChatRequest request) {
+	private static ChatResponse asked(ChatModel built, ChatRequest request, Budget.Request counted) {
 		try {
 			return built.chat(request);
 		} catch (LangChain4jException failure) {
-			budget.fail(failure);
+			counted.fail(failure);
 			throw failure;
 		}
 	}
 
-	private void count(String model, TokenUsage usage) {
+	private static void count(Budget.Request counted, TokenUsage usage) {
 		if (usage == null) return;
 
-		budget.spend(model + " input", number(usage.inputTokenCount()));
-		budget.spend(model + " output", number(usage.outputTokenCount()));
+		counted.spend("input", number(usage.inputTokenCount()));
+		counted.spend("output", number(usage.outputTokenCount()));
 		if (usage instanceof AnthropicTokenUsage claude) {
-			budget.spend(model + " cache written", number(claude.cacheCreationInputTokens()));
-			budget.spend(model + " cache read", number(claude.cacheReadInputTokens()));
+			counted.spend("cache written", number(claude.cacheCreationInputTokens()));
+			counted.spend("cache read", number(claude.cacheReadInputTokens()));
 		}
 	}
 

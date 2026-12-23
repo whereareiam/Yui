@@ -62,7 +62,7 @@ A message has `by` and `says` (`@Yui` mentions her), and `reply: true` when it r
 | --- | --- |
 | `config` | The folder `plugins/assistant` of your configuration; a server's own folder over the shared one follows after a comma. |
 | `conversations` | The folder with `rules.yml` and `conversations/`. |
-| `tokens` | The most tokens the run may spend, cached ones included. Once they are spent, no further request is sent, and the run says what it did not finish. |
+| `tokens` | The most tokens the run may spend, cached ones included. A request is sent only when one as large as the largest so far still fits beside those running; the first one without room ends the run, which says what it did not finish. |
 | `only` | Starts of the conversations' names, separated by commas: `forgiveness/` for a file, `forgiveness/plain-sorry` for one. All, when left out. |
 | `times` | How often each is played, `1` when left out. Repeat one whose result you doubt, since a model answers differently each time. |
 | `knowledge` | Where the agents' knowledge is kept between runs. |
