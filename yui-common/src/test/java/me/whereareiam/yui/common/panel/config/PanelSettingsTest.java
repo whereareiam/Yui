@@ -3,7 +3,6 @@ package me.whereareiam.yui.common.panel.config;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.panel.type.PanelKind;
-import me.whereareiam.yui.api.panel.type.PanelStyle;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
 import me.whereareiam.yui.common.configuration.ConfiguraReader;
@@ -43,19 +42,24 @@ class PanelSettingsTest {
 				  newest:
 				    after: 30
 				    quiet: 5m
+				notice:
+				  channel: "3"
+				  style: { extends: warning, thumbnail: "https://example.org/cat.png" }
 				""");
 
 		Map<String, PanelSettings> panels = reader.readMap(ConfigPath.of(folder).resolve("server"), PanelSettings.class);
 		PanelSettings rules = panels.get("rules");
 		PanelSettings guide = panels.get("chat-guide");
+		PanelSettings notice = panels.get("notice");
 
 		assertEquals(PanelKind.PINNED, rules.getKind());
-		assertEquals(PanelStyle.PRIMARY, rules.getStyle());
+		assertEquals("primary", rules.getStyle().getBase());
 		assertTrue(rules.isTranslate());
 		assertEquals(15, rules.getNewest().getAfter());
 
 		assertEquals(PanelKind.NEWEST, guide.getKind());
-		assertEquals(PanelStyle.INFO, guide.getStyle());
+		assertEquals("info", guide.getStyle().getBase());
+		assertEquals("https://example.org/cat.png", notice.getStyle().getThumbnail());
 		assertFalse(guide.isTranslate());
 		assertEquals(30, guide.getNewest().getAfter());
 		assertEquals(5, guide.getNewest().getQuiet().toMinutes());

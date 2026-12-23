@@ -131,6 +131,24 @@ Every text and address is written in the message syntax of [Texts](../texts/inde
 
 Yui's own kinds take their author and footer from `messages/<locale>/embeds.yml`.
 
+### Choosing a message's embed
+
+Settings that take an embed, such as `embeds` of [Onboarding](../onboarding/index.md), [Tickets](../tickets/index.md) and [Rooms](../rooms/index.md), the `style` of a [panel](../panels/index.md) and the events of a [feed](../feeds/index.md#shaping-posts), take either the name of one of `style/embeds.yml` or one written in place:
+
+```yaml
+embeds:
+  start: my-embed                 # one of style/embeds.yml
+  end:                            # written in place, with the slots above
+    extends: success
+    color: "#8b5cf6"
+    title: "Welcome, {member}"
+    footer: { text: "" }
+```
+
+What the embed sets, itself or through one of your own it extends, is shown in place of the message's own; what it leaves unset keeps the message's texts of `messages/<locale>/`, and below them the colour, author and footer of the kind it extends. An embed written in place that names no `extends` keeps the kind the setting has by default. Its texts may insert the values the setting's guide lists, and Yui refuses a start or a reload with one that inserts any other.
+
+Text written here is the same for everyone. To show each reader their language, reference a translated text, such as `{@onboarding.journey.end.title}`.
+
 ## commands.yml
 
 Each command can be switched off, renamed, limited to some members and given a cooldown. What a file names replaces the default; the rest stays.

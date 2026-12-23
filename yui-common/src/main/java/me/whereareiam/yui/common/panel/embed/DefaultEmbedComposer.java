@@ -3,11 +3,11 @@ package me.whereareiam.yui.common.panel.embed;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.dialog.DialogService;
 import me.whereareiam.yui.api.message.Replies;
-import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.panel.EmbedComposer;
-import me.whereareiam.yui.api.panel.type.PanelStyle;
 import me.whereareiam.yui.api.service.HomeGuild;
+import me.whereareiam.yui.common.panel.embed.page.LookPage;
+import me.whereareiam.yui.common.panel.embed.page.TextPage;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -17,7 +17,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -37,7 +36,7 @@ public class DefaultEmbedComposer implements EmbedComposer {
 	private final @NotNull TextPage text;
 	private final @NotNull LookPage look;
 	private final @NotNull EmbedPosting posting;
-	private final @NotNull Embeds embeds;
+	private final @NotNull EmbedStyles styles;
 	private final @NotNull Replies replies;
 	private final @NotNull HomeGuild home;
 
@@ -83,13 +82,10 @@ public class DefaultEmbedComposer implements EmbedComposer {
 		draft.setText(embed.getDescription());
 		if (embed.getImage() != null) draft.setImage(embed.getImage().getUrl());
 
-		Arrays.stream(PanelStyle.values())
-				.filter(style -> style.embed(embeds).build().getColorRaw() == embed.getColorRaw())
-				.findFirst()
-				.ifPresent(draft::setStyle);
+		styles.colored(embed.getColorRaw()).ifPresent(draft::setStyle);
 	}
 
 	private void open(IReplyCallback interaction, Fluctlight user, EmbedDraft draft) {
-		dialogs.open(interaction, user, new EmbedDialog(draft, List.of(text, look), posting, embeds));
+		dialogs.open(interaction, user, new EmbedDialog(draft, List.of(text, look), posting, styles));
 	}
 }

@@ -3,7 +3,7 @@ package me.whereareiam.yui.api.panel;
 import lombok.Builder;
 import lombok.Value;
 import me.whereareiam.semantica.Message;
-import me.whereareiam.yui.api.panel.type.PanelStyle;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * PanelTexts.builder()
  *         .title(MESSAGES.rules().title())
  *         .description(MESSAGES.rules().description())
- *         .style(PanelStyle.INFO)
+ *         .style(Embed.of("info"))
  *         .translate(true)
  *         .build();
  * }</pre>
@@ -34,8 +34,12 @@ public class PanelTexts implements PanelContent {
 	 */
 	@Nullable Message image;
 
+	/**
+	 * The embed it is drawn with, one of {@code style/embeds.yml} by name or one written in place. What it sets itself is
+	 * shown in place of these texts.
+	 */
 	@Builder.Default
-	@NotNull PanelStyle style = PanelStyle.PRIMARY;
+	@NotNull Embed style = Embed.of("primary");
 
 	/**
 	 * Whether it carries the button that shows its texts to a member in their own language, after its other controls.

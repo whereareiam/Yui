@@ -1,4 +1,4 @@
-package me.whereareiam.yui.common.panel.embed;
+package me.whereareiam.yui.common.panel.embed.page;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.dialog.DialogField;
@@ -6,6 +6,9 @@ import me.whereareiam.yui.api.dialog.DialogPage;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
+import me.whereareiam.yui.common.panel.embed.EmbedDraft;
+import me.whereareiam.yui.common.panel.embed.EmbedMessages;
+import me.whereareiam.yui.common.panel.embed.GeneratedEmbedMessages;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;

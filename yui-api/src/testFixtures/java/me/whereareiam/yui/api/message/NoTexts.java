@@ -52,6 +52,21 @@ public final class NoTexts implements TextService {
 	}
 
 	@Override
+	public @NotNull String resolve(@NotNull Content content, @NotNull Map<String, ? extends Value> values, @NotNull DiscordLocale locale) {
+		return content.getSource();
+	}
+
+	@Override
+	public @NotNull String plain(@NotNull Content content, @NotNull Map<String, ? extends Value> values, @NotNull DiscordLocale locale) {
+		return content.getSource();
+	}
+
+	@Override
+	public @NotNull DiscordLocale language(long user) {
+		return DiscordLocale.ENGLISH_US;
+	}
+
+	@Override
 	public @NotNull List<String> faults(@NotNull Content content, @NotNull Predicate<String> known) {
 		return List.of();
 	}

@@ -3,8 +3,6 @@ package me.whereareiam.yui.common.panel.embed;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
-import me.whereareiam.yui.api.message.embed.Embeds;
-import me.whereareiam.yui.api.panel.type.PanelStyle;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;
@@ -31,7 +29,7 @@ public class EmbedDraft {
 
 	private @Nullable String title;
 	private @Nullable String text;
-	private @NotNull PanelStyle style = PanelStyle.PRIMARY;
+	private @NotNull String style = "primary";
 	private @Nullable String image;
 
 	/**
@@ -49,11 +47,11 @@ public class EmbedDraft {
 	}
 
 	/**
-	 * @param embeds Yui's embeds, for the style
+	 * @param styles the styles it may have
 	 * @return the embed it makes
 	 */
-	public @NotNull MessageEmbed embed(@NotNull Embeds embeds) {
-		EmbedBuilder embed = style.embed(embeds);
+	public @NotNull MessageEmbed embed(@NotNull EmbedStyles styles) {
+		EmbedBuilder embed = styles.embed(style);
 		if (title != null && !title.isBlank()) embed.setTitle(title);
 		if (text != null && !text.isBlank()) embed.setDescription(text);
 		if (image != null && !image.isBlank() && imageValid()) embed.setImage(image);

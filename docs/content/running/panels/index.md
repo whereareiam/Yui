@@ -30,7 +30,7 @@ chat-guide:
 | `channel` | The channel, an [Atlas](../atlas/index.md) name or its id. | needed |
 | `kind` | `kept`: one message, edited in place. `pinned`: the same, and pinned in its channel. `newest`: kept at the bottom of a channel people talk in. | `kept` |
 | `translate` | Adds **Read in my language**, which shows the panel to a member in their language, in a reply only they see. | `false` |
-| `style` | An embed of `style/embeds.yml`: `primary`, `secondary`, `success`, `warning`, `error` or `info`. | `primary` |
+| `style` | The embed it is drawn with: one of `style/embeds.yml` by name, or one [written in place](../configuration/index.md#choosing-a-messages-embed). It inserts no values. | `primary` |
 | `newest.after`, `newest.quiet` | A `newest` panel moves down once this many messages came after it and the channel was then quiet this long. | `15`, `2m` |
 | `buttons` | Buttons under the panel, each setting off an action; see [Buttons](#buttons). | none |
 

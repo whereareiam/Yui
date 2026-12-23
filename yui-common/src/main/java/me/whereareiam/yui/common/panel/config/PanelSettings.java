@@ -11,7 +11,7 @@ import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.panel.type.PanelKind;
-import me.whereareiam.yui.api.panel.type.PanelStyle;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -66,8 +66,11 @@ public class PanelSettings {
 	 */
 	private final boolean translate;
 
+	/**
+	 * The embed it is drawn with: one of {@code style/embeds.yml} by name, or one written in place.
+	 */
 	@Builder.Default
-	private final @NotNull PanelStyle style = PanelStyle.PRIMARY;
+	private final @NotNull Embed style = Embed.of("primary");
 
 	@Builder.Default
 	private final @NotNull Newest newest = new Newest();

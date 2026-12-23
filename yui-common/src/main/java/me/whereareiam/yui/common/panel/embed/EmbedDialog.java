@@ -3,7 +3,6 @@ package me.whereareiam.yui.common.panel.embed;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.dialog.Dialog;
 import me.whereareiam.yui.api.dialog.DialogPage;
-import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;
@@ -19,7 +18,7 @@ final class EmbedDialog implements Dialog<EmbedDraft> {
 	private final @NotNull EmbedDraft draft;
 	private final @NotNull List<DialogPage<EmbedDraft>> pages;
 	private final @NotNull EmbedPosting posting;
-	private final @NotNull Embeds embeds;
+	private final @NotNull EmbedStyles styles;
 
 	@Override
 	public @NotNull EmbedDraft start() {
@@ -33,7 +32,7 @@ final class EmbedDialog implements Dialog<EmbedDraft> {
 
 	@Override
 	public @NotNull MessageEmbed preview(@NotNull EmbedDraft state, @NotNull Fluctlight user) {
-		return state.embed(embeds);
+		return state.embed(styles);
 	}
 
 	@Override

@@ -479,6 +479,29 @@ class DefaultActionServiceTest {
 		}
 
 		@Override
+		public @NotNull String resolve(
+				@NotNull Content content,
+				@NotNull Map<String, ? extends Value> values,
+				@NotNull DiscordLocale locale
+		) {
+			return KEYS.resolve(content, values, locale);
+		}
+
+		@Override
+		public @NotNull String plain(
+				@NotNull Content content,
+				@NotNull Map<String, ? extends Value> values,
+				@NotNull DiscordLocale locale
+		) {
+			return KEYS.plain(content, values, locale);
+		}
+
+		@Override
+		public @NotNull DiscordLocale language(long user) {
+			return KEYS.language(user);
+		}
+
+		@Override
 		public @NotNull List<String> faults(@NotNull Content content, @NotNull Predicate<String> known) {
 			return KEYS.faults(content, known);
 		}

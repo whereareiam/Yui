@@ -1,6 +1,7 @@
 package me.whereareiam.yui.api.message;
 
 import me.whereareiam.semantica.Value;
+import me.whereareiam.yui.api.message.embed.ChosenEmbed;
 import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -12,7 +13,8 @@ import java.util.function.Predicate;
 
 /**
  * Starts every kind of embed empty, without a style: for tests that build embeds and read only what they put in. An
- * embed asked for by name is titled with its name, so a test sees which one was asked for.
+ * embed asked for by name is titled with its name, so a test sees which one was asked for; one a server chose for a
+ * message shows the message's own.
  */
 public final class PlainEmbeds implements Embeds {
 	@Override
@@ -58,6 +60,11 @@ public final class PlainEmbeds implements Embeds {
 	@Override
 	public @NotNull EmbedBuilder of(@NotNull Embed embed, @NotNull Map<String, ? extends Value> values) {
 		return new EmbedBuilder().setTitle(embed.getBase());
+	}
+
+	@Override
+	public @NotNull EmbedBuilder of(@NotNull ChosenEmbed chosen) {
+		return chosen.getOwn() == null ? new EmbedBuilder().setTitle(chosen.getEmbed().getBase()) : new EmbedBuilder(chosen.getOwn());
 	}
 
 	@Override

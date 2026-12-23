@@ -63,6 +63,21 @@ public final class CommandDescriptions implements TextService {
 	}
 
 	@Override
+	public @NotNull String resolve(@NotNull Content content, @NotNull Map<String, ? extends Value> values, @NotNull DiscordLocale locale) {
+		return keys.resolve(content, values, locale);
+	}
+
+	@Override
+	public @NotNull String plain(@NotNull Content content, @NotNull Map<String, ? extends Value> values, @NotNull DiscordLocale locale) {
+		return keys.plain(content, values, locale);
+	}
+
+	@Override
+	public @NotNull DiscordLocale language(long user) {
+		return keys.language(user);
+	}
+
+	@Override
 	public @NotNull List<String> faults(@NotNull Content content, @NotNull Predicate<String> known) {
 		return keys.faults(content, known);
 	}

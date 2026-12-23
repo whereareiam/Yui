@@ -4,6 +4,8 @@ import me.whereareiam.semantica.Content;
 import me.whereareiam.semantica.Value;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.ChosenEmbed;
+import me.whereareiam.yui.api.message.embed.EmbedChoices;
 import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.api.style.model.config.Palette;
@@ -17,12 +19,14 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
  * The embeds of {@code style/embeds.yml} and of the running plugins ({@link EmbedCatalog}), read as they stand at each
  * call. An embed with a fault is refused when Yui starts, on every reload and when the plugin that ships it starts, so
- * Yui never runs with it; one that extends an embed of a plugin that is not running waits for that plugin.
+ * Yui never runs with it; one that extends an embed of a plugin that is not running waits for that plugin. The embeds
+ * a plugin's files choose for its messages ({@link EmbedChoices}) are checked with them.
  */
 @Component
 public class ConfiguredEmbeds implements Embeds, Reloadable {
@@ -33,6 +37,8 @@ public class ConfiguredEmbeds implements Embeds, Reloadable {
 	private final @NotNull EmbedFilling filling;
 	private final @NotNull TextService texts;
 	private final @NotNull ObjectProvider<Palette> palette;
+	// What each running plugin's files choose, by its id.
+	private final Map<String, List<EmbedChoices>> choices = new ConcurrentHashMap<>();
 
 	public ConfiguredEmbeds(
 			@NotNull EmbedCatalog catalog,
@@ -48,32 +54,39 @@ public class ConfiguredEmbeds implements Embeds, Reloadable {
 	}
 
 	/**
-	 * @throws IllegalStateException when an embed has a fault, naming each
+	 * @throws IllegalStateException when an embed has a fault, naming each with its file
 	 */
 	@Override
 	public void reload() {
 		List<String> faults = new ArrayList<>();
 		for (String name : catalog.names()) {
-			if (!catalog.present(name) || waiting(name)) continue;
+			if (waiting(name)) continue;
 
-			faults(Embed.of(name), ANY).forEach(fault -> faults.add(name + ": " + fault));
+			faults(Embed.of(name), ANY).forEach(fault -> faults.add("style/embeds.yml: " + name + ": " + fault));
 		}
+		choices.forEach((plugin, chosen) -> chosen.stream()
+				.flatMap(each -> each.choices().stream())
+				.filter(choice -> !waiting(choice.getEmbed().getBase()))
+				.forEach(choice -> faults(choice.getEmbed(), choice.getValues()::contains)
+						.forEach(fault -> faults.add("plugins/" + plugin + "/" + choice.getSetting() + ": " + fault))));
 
-		if (!faults.isEmpty()) throw new IllegalStateException("style/embeds.yml: " + String.join("; ", faults));
+		if (!faults.isEmpty()) throw new IllegalStateException(String.join("; ", faults));
 	}
 
 	/**
 	 * @param plugin a starting plugin's id
 	 * @param own    its embeds by bare name
+	 * @param chosen the embeds its files choose for its messages
 	 * @throws IllegalStateException when one of them, or an embed that waited for them, has a fault; they are not added
 	 *                               then
 	 */
-	public void add(@NotNull String plugin, @NotNull Map<String, Embed> own) {
+	public void add(@NotNull String plugin, @NotNull Map<String, Embed> own, @NotNull List<EmbedChoices> chosen) {
 		catalog.add(plugin, own);
+		choices.put(plugin, List.copyOf(chosen));
 		try {
 			reload();
 		} catch (IllegalStateException fault) {
-			catalog.remove(plugin);
+			remove(plugin);
 			throw fault;
 		}
 	}
@@ -83,6 +96,7 @@ public class ConfiguredEmbeds implements Embeds, Reloadable {
 	 */
 	public void remove(@NotNull String plugin) {
 		catalog.remove(plugin);
+		choices.remove(plugin);
 	}
 
 	@Override
@@ -129,10 +143,12 @@ public class ConfiguredEmbeds implements Embeds, Reloadable {
 
 	@Override
 	public @NotNull EmbedBuilder of(@NotNull Embed embed, @NotNull Map<String, ? extends Value> values) {
-		List<String> faults = faults(embed, ANY);
-		if (!faults.isEmpty()) throw new IllegalArgumentException(String.join("; ", faults));
+		return filling.fill(sound(embed), values);
+	}
 
-		return filling.fill(catalog.complete(embed), values);
+	@Override
+	public @NotNull EmbedBuilder of(@NotNull ChosenEmbed chosen) {
+		return filling.fill(sound(chosen.getEmbed()), catalog.written(chosen.getEmbed()), chosen);
 	}
 
 	@Override
@@ -160,8 +176,15 @@ public class ConfiguredEmbeds implements Embeds, Reloadable {
 		return faults;
 	}
 
-	// Whether the embed extends, at some step, an embed of a plugin that is not running, whose start checks it.
-	private boolean waiting(String name) {
+	private Embed sound(Embed embed) {
+		List<String> faults = faults(embed, ANY);
+		if (!faults.isEmpty()) throw new IllegalArgumentException(String.join("; ", faults));
+
+		return catalog.complete(embed);
+	}
+
+	// Whether the embed is, or extends at some step, an embed of a plugin that is not running, whose start checks it.
+	private boolean waiting(@Nullable String name) {
 		String base = name;
 		for (int step = 0; base != null && step <= catalog.names().size(); step++) {
 			if (!catalog.present(base)) return true;

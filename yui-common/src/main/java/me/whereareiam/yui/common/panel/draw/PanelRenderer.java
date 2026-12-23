@@ -10,6 +10,7 @@ import me.whereareiam.yui.api.action.ActionMenu;
 import me.whereareiam.yui.api.action.ActionPicker;
 import me.whereareiam.yui.api.component.ButtonGrid;
 import me.whereareiam.yui.api.message.TextService;
+import me.whereareiam.yui.api.message.embed.ChosenEmbed;
 import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.panel.Panel;
@@ -27,9 +28,11 @@ import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
 import net.dv8tion.jda.api.components.selections.SelectOption;
 import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -101,7 +104,7 @@ public class PanelRenderer {
 	 */
 	public @NotNull List<MessageEmbed> embeds(@NotNull Panel panel) {
 		return switch (panel.getContent()) {
-			case PanelTexts fixed -> written(fixed) ? List.of(embed(fixed, texts::resolve)) : List.of();
+			case PanelTexts fixed -> written(fixed) ? List.of(styled(fixed, null)) : List.of();
 			case PanelDrawing drawing -> List.copyOf(drawing.draw());
 		};
 	}
@@ -196,20 +199,21 @@ public class PanelRenderer {
 	 * @return the texts in the member's language
 	 */
 	public @NotNull MessageEmbed embed(@NotNull PanelTexts fixed, @NotNull Fluctlight reader) {
-		return embed(fixed, message -> texts.resolve(message, reader));
+		return styled(fixed, reader.getPrimaryLanguage());
 	}
 
 	private boolean written(PanelTexts fixed) {
 		return has(fixed.getTitle()) || has(fixed.getDescription());
 	}
 
-	private MessageEmbed embed(PanelTexts fixed, Function<Message, String> resolve) {
-		EmbedBuilder embed = fixed.getStyle().embed(embeds);
-		Optional.ofNullable(fixed.getTitle()).filter(this::has).map(resolve).ifPresent(embed::setTitle);
-		Optional.ofNullable(fixed.getDescription()).filter(this::has).map(resolve).ifPresent(embed::setDescription);
-		Optional.ofNullable(fixed.getImage()).filter(this::has).map(resolve).ifPresent(embed::setImage);
+	private MessageEmbed styled(PanelTexts fixed, @Nullable DiscordLocale language) {
+		Function<Message, String> resolve = message -> language == null ? texts.resolve(message) : texts.resolve(message, language);
+		EmbedBuilder own = new EmbedBuilder();
+		Optional.ofNullable(fixed.getTitle()).filter(this::has).map(resolve).ifPresent(own::setTitle);
+		Optional.ofNullable(fixed.getDescription()).filter(this::has).map(resolve).ifPresent(own::setDescription);
+		Optional.ofNullable(fixed.getImage()).filter(this::has).map(resolve).ifPresent(own::setImage);
 
-		return embed.build();
+		return embeds.of(ChosenEmbed.builder().embed(fixed.getStyle()).own(own.build()).language(language).build()).build();
 	}
 
 	private boolean has(Message message) {

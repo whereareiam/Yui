@@ -10,11 +10,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /**
  * The embeds by name: those of {@code style/embeds.yml}, as the file stands at each call, over the embeds running plugins
@@ -24,6 +26,11 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 @RequiredArgsConstructor
 public class EmbedCatalog {
+	/**
+	 * Yui's own kinds, which every message is made of in the end.
+	 */
+	public static final List<String> KINDS = List.of("primary", "secondary", "success", "warning", "error", "info");
+
 	private final @NotNull ObjectProvider<EmbedStyle> style;
 	// The embeds each running plugin ships, by its id, under their full names.
 	private final Map<String, Map<String, Embed>> plugins = new ConcurrentHashMap<>();
@@ -57,7 +64,7 @@ public class EmbedCatalog {
 	/**
 	 * @return the name of every embed, the file's and the running plugins'
 	 */
-	@NotNull Set<String> names() {
+	public @NotNull Set<String> names() {
 		Set<String> names = new LinkedHashSet<>(style.getObject().all().keySet());
 		plugins.values().forEach(embeds -> names.addAll(embeds.keySet()));
 
@@ -82,10 +89,23 @@ public class EmbedCatalog {
 	 * @throws IllegalArgumentException when an {@code extends} names no embed, or the embeds name each other in a circle
 	 */
 	@NotNull Embed complete(@NotNull Embed embed) {
+		return complete(embed, name -> false);
+	}
+
+	/**
+	 * @param embed an embed a server chose for a message
+	 * @return the embed as {@link #complete} gives it, without what Yui's own {@link #KINDS kinds} add: what the server
+	 * wants in place of what the message shows by itself
+	 */
+	@NotNull Embed written(@NotNull Embed embed) {
+		return complete(embed, KINDS::contains);
+	}
+
+	private Embed complete(Embed embed, Predicate<String> end) {
 		Set<String> seen = new LinkedHashSet<>();
 		Embed completed = embed;
 		String base = embed.getBase();
-		while (base != null) {
+		while (base != null && !end.test(base)) {
 			if (!seen.add(base))
 				throw new IllegalArgumentException("its extends go round in a circle: " + String.join(" → ", seen) + " → " + base);
 

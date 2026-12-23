@@ -1,7 +1,9 @@
 package me.whereareiam.yui.api.style.embed.model.config;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import me.whereareiam.yui.api.style.model.config.StyleColor;
 import org.jetbrains.annotations.NotNull;
@@ -14,6 +16,9 @@ import java.util.List;
  * description, fields, thumbnail, image, footer and timestamp. Every text and address is written in the message syntax,
  * so it holds the values the code gives it ({@code {sender}}, {@code {project.url}}) and references to translated texts
  * ({@code {@embeds.primary.footer}}). A text that comes out empty is left out of the embed.
+ *
+ * <p>Wherever a file takes an embed it also takes the name of one, {@code my-issue}, which is that embed unchanged, as
+ * {@code { extends: my-issue }} is.</p>
  *
  * <p>A slot left unset takes the value of the embed {@code extends} names, and an embed of the same name a plugin
  * ships is completed the same way, so a file changes what it writes and keeps the rest.</p>
@@ -33,6 +38,7 @@ import java.util.List;
  */
 @Getter
 @Setter
+@NoArgsConstructor
 public class Embed {
 	/**
 	 * The embed whose slots this one takes where it leaves its own unset; null for none.
@@ -69,6 +75,7 @@ public class Embed {
 	 * @param base the name of an embed
 	 * @return an embed that is that one, unchanged
 	 */
+	@JsonCreator(mode = JsonCreator.Mode.DELEGATING)
 	public static @NotNull Embed of(@NotNull String base) {
 		Embed embed = new Embed();
 		embed.setBase(base);

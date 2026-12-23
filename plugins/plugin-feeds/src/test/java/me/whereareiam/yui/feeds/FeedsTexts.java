@@ -56,7 +56,7 @@ public final class FeedsTexts implements AutoCloseable {
 		ObjectProvider<Palette> palette = provider(Palette.class, new PaletteTemplate().supply(new Palette()));
 		EmbedCatalog catalog = new EmbedCatalog(provider(EmbedStyle.class, style));
 		embeds = new ConfiguredEmbeds(catalog, new EmbedFilling(texts, palette), texts, palette);
-		embeds.add(Feeds.ID, new FeedEmbeds().embeds());
+		embeds.add(Feeds.ID, new FeedEmbeds().embeds(), List.of());
 	}
 
 	@Override

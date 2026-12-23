@@ -67,6 +67,15 @@ public interface Embeds {
 	@NotNull EmbedBuilder of(@NotNull Embed embed, @NotNull Map<String, ? extends Value> values);
 
 	/**
+	 * Fills in the embed the server chose for a message, over what the code shows by itself.
+	 *
+	 * @param chosen the embed, its values and the code's own
+	 * @return the embed filled in
+	 * @throws IllegalArgumentException when it has one of the {@link #faults faults} that stop it from being filled in
+	 */
+	@NotNull EmbedBuilder of(@NotNull ChosenEmbed chosen);
+
+	/**
 	 * @param embed an embed a plugin's file writes, or one of {@code style/embeds.yml} by {@link Embed#of(String)}
 	 * @param known whether the code gives a value of that name, such as {@code sender.url}
 	 * @return what is wrong with it: an {@code extends} that names no embed or goes round in a circle, a text that is
