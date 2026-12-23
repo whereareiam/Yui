@@ -28,6 +28,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -74,9 +75,10 @@ class AnnotationCommandRegistrarIntegrationTest {
 
 		CommandManager<Object> manager = new TestCommandManager();
 		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(manager);
-		AnnotationCommandRegistrar<Object> registrar = new AnnotationCommandRegistrar<>(parser, Object.class, _ -> null);
+		AnnotationCommandRegistrar<Object> registrar =
+				new AnnotationCommandRegistrar<>(parser, Object.class, _ -> null, _ -> Optional.empty());
 
-		registrar.register(null, new NoDefinitionCmd());
+		registrar.register(new NoDefinitionCmd());
 
 		Collection<org.incendo.cloud.Command<Object>> commands = manager.commands();
 		assertEquals(1, commands.size(), "Command should be registered even without definition id");
@@ -94,9 +96,10 @@ class AnnotationCommandRegistrarIntegrationTest {
 
 		CommandManager<Object> manager = new TestCommandManager();
 		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(manager);
-		AnnotationCommandRegistrar<Object> registrar = new AnnotationCommandRegistrar<>(parser, Object.class, _ -> null);
+		AnnotationCommandRegistrar<Object> registrar =
+				new AnnotationCommandRegistrar<>(parser, Object.class, _ -> null, _ -> Optional.empty());
 
-		registrar.register(null, new MissingDefCmd());
+		registrar.register(new MissingDefCmd());
 
 		Collection<org.incendo.cloud.Command<Object>> commands = manager.commands();
 		assertEquals(1, commands.size());
@@ -126,9 +129,10 @@ class AnnotationCommandRegistrarIntegrationTest {
 
 		CommandManager<Object> manager = new TestCommandManager();
 		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(manager);
-		AnnotationCommandRegistrar<Object> registrar = new AnnotationCommandRegistrar<>(parser, Object.class, defs::get);
+		AnnotationCommandRegistrar<Object> registrar =
+				new AnnotationCommandRegistrar<>(parser, Object.class, defs::get, _ -> Optional.empty());
 
-		registrar.register(null, new DisabledCmd());
+		registrar.register(new DisabledCmd());
 
 		assertEquals(0, manager.commands().size(), "Disabled definition should prevent registration");
 	}
@@ -153,9 +157,10 @@ class AnnotationCommandRegistrarIntegrationTest {
 
 		CommandManager<Object> manager = new TestCommandManager();
 		CommandDefinitionParser<Object> parser = new CommandDefinitionParser<>(manager);
-		AnnotationCommandRegistrar<Object> registrar = new AnnotationCommandRegistrar<>(parser, Object.class, defs::get);
+		AnnotationCommandRegistrar<Object> registrar =
+				new AnnotationCommandRegistrar<>(parser, Object.class, defs::get, _ -> Optional.of("yui"));
 
-		registrar.register("yui", new ReloadCmd());
+		registrar.register(new ReloadCmd());
 
 		Collection<org.incendo.cloud.Command<Object>> commands = manager.commands();
 		assertEquals(1, commands.size(), "Should register enabled command");
@@ -289,8 +294,9 @@ class AnnotationCommandRegistrarIntegrationTest {
 		Map<String, CommandDefinition> defs = merged.entrySet().stream()
 				.collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getDefinition()));
 
-		AnnotationCommandRegistrar<Object> registrar = new AnnotationCommandRegistrar<>(parser, Object.class, defs::get);
-		registrar.register(null, containers.toArray());
+		AnnotationCommandRegistrar<Object> registrar =
+				new AnnotationCommandRegistrar<>(parser, Object.class, defs::get, _ -> Optional.empty());
+		registrar.register(containers.toArray());
 
 		merged.forEach(defRegistry::put);
 

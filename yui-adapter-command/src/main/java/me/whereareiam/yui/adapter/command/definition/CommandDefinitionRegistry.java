@@ -19,6 +19,9 @@ import java.util.stream.Collectors;
  */
 @Component
 public class CommandDefinitionRegistry {
+	// The id of the root command.
+	private static final String MAIN = "main";
+
 	private final Map<String, ProvidedDefinition> definitions = new ConcurrentHashMap<>();
 	private final Map<ApplicationContext, Set<String>> definitionIdsByContext = new ConcurrentHashMap<>();
 
@@ -34,6 +37,20 @@ public class CommandDefinitionRegistry {
 
 	public @NotNull Optional<CommandDefinition> get(@NotNull String id) {
 		return Optional.ofNullable(definitions.get(id)).map(ProvidedDefinition::getDefinition);
+	}
+
+	/**
+	 * The command that a command stands below, such as {@code yui} of {@code /yui reload}: the first alias of {@code main},
+	 * for a command whose usage starts from {@code {command}}.
+	 *
+	 * @param definition a command's definition
+	 * @return the root command's name, or empty when the command stands on its own or {@code main} is off
+	 */
+	public @NotNull Optional<String> root(@NotNull CommandDefinition definition) {
+		if (definition.getUsage() == null || !definition.getUsage().contains("{command}")) return Optional.empty();
+
+		return get(MAIN).filter(CommandDefinition::isEnabled)
+				.flatMap(main -> main.getAliases().stream().map(String::trim).filter(alias -> !alias.isEmpty()).findFirst());
 	}
 
 	/**

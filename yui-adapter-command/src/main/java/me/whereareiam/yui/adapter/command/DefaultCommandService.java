@@ -12,7 +12,9 @@ import me.whereareiam.yui.api.command.Interaction;
 import me.whereareiam.yui.api.command.exception.CommandException;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
 import me.whereareiam.yui.api.command.model.CommandDefinition;
+import me.whereareiam.yui.api.command.model.ListedCommand;
 import me.whereareiam.yui.api.type.Source;
+import net.dv8tion.jda.api.entities.Message;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationContext;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 /**
@@ -42,6 +45,7 @@ public class DefaultCommandService implements CommandService, ApplicationListene
 	private final @NotNull DefaultExceptionHandlerRegistry exceptionHandlerRegistry;
 	private final @NotNull CommandRegistration registration;
 	private final @NotNull CommandUnregistration unregistration;
+	private final @NotNull CommandListing listing;
 
 	@Override
 	public void register(@NotNull ApplicationContext context, @NotNull Collection<?> beans) {
@@ -100,6 +104,16 @@ public class DefaultCommandService implements CommandService, ApplicationListene
 	@Override
 	public @NotNull Map<String, CommandDefinition> getDefinitions() {
 		return definitionRegistry.getAll();
+	}
+
+	@Override
+	public @NotNull List<ListedCommand> listed() {
+		return listing.listed();
+	}
+
+	@Override
+	public @NotNull CompletableFuture<Boolean> mayUse(@NotNull String id, @NotNull Message message) {
+		return listing.mayUse(id, message);
 	}
 
 	@Override
