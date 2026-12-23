@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 /**
  * A {@link Scheduler} for tests, without threads: work to run now runs at once, on the caller's thread, and timed jobs
  * run when the test calls {@link #runDue}, once the clock it was given reached their time. A failure is thrown to the
- * test, not logged.
+ * test, not logged; that of {@link #submit} is in the future it returns, as Yui's own has it.
  *
  * <pre>{@code
  * MutableClock clock = MutableClock.of(NOON, ZoneOffset.UTC);
@@ -61,7 +61,11 @@ public final class ManualScheduler implements Scheduler.Scope {
 
 	@Override
 	public <T> @NotNull CompletableFuture<T> submit(@NotNull String name, @NotNull Supplier<T> work) {
-		return CompletableFuture.completedFuture(work.get());
+		try {
+			return CompletableFuture.completedFuture(work.get());
+		} catch (RuntimeException failure) {
+			return CompletableFuture.failedFuture(failure);
+		}
 	}
 
 	@Override
