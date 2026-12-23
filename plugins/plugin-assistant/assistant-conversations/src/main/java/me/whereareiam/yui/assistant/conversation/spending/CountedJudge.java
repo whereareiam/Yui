@@ -26,17 +26,22 @@ public final class CountedJudge implements JudgeProtocol {
 		Judge built = protocol.judge(provider, model);
 
 		return (scene, question) -> {
-			budget.check();
-			try {
-				Estimate estimate = built.estimate(scene, question);
-				budget.spend(model + " input", estimate.getUsage().getInput());
-				budget.spend(model + " output", estimate.getUsage().getOutput());
-
-				return estimate;
-			} catch (JudgeFailedException failure) {
-				budget.fail(failure);
-				throw failure;
+			try (Budget.Request counted = budget.request(model)) {
+				return estimated(built, scene, question, counted);
 			}
 		};
+	}
+
+	private static Estimate estimated(Judge built, String scene, String question, Budget.Request counted) {
+		try {
+			Estimate estimate = built.estimate(scene, question);
+			counted.spend("input", estimate.getUsage().getInput());
+			counted.spend("output", estimate.getUsage().getOutput());
+
+			return estimate;
+		} catch (JudgeFailedException failure) {
+			counted.fail(failure);
+			throw failure;
+		}
 	}
 }
