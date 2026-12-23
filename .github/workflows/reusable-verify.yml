@@ -50,7 +50,12 @@ jobs:
         with:
           version: ${{ inputs.version }}
 
+      # The code checks read the sources with the parser of the Java that runs Gradle, so it is the one Yui is written
+      # for. The Gradle plugin compiles with a Java 21 toolchain.
       - uses: whereareiam/devops/primitive/setup/gradle@v3
+        with:
+          java-version: "25"
+          toolchain-versions: "21"
 
       # The database tests start PostgreSQL in Docker, which the runner provides.
       - name: Build and test
