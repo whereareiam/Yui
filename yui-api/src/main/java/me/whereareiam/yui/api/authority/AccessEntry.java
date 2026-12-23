@@ -6,7 +6,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.ToString;
 import me.whereareiam.conditia.model.Requirements;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import net.dv8tion.jda.api.Permission;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

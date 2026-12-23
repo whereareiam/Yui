@@ -31,7 +31,7 @@ import java.lang.reflect.Type;
  * <p>
  * Every command it registers runs only once {@link CommandAdmission} lets the use run: Cloud's postprocessors cannot
  * wait for a result, so the admission goes before the command's own handler instead, and what refuses the use fails
- * the handler's future with its {@link me.whereareiam.yui.api.exception.command.CommandException}.
+ * the handler's future with its {@link me.whereareiam.yui.api.command.exception.CommandException}.
  */
 @Getter
 public final class YuiCommandManager extends JDA6CommandManager<Interaction> {

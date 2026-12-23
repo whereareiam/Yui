@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.atlas.file;
 
 import me.whereareiam.configura.Configura;
-import me.whereareiam.yui.common.config.provider.DefaultConfigProvider;
+import me.whereareiam.yui.common.configuration.DefaultConfigProvider;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;

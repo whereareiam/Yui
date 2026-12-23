@@ -1,6 +1,6 @@
 package me.whereareiam.yui.common.authority.access;
 
-import me.whereareiam.yui.api.model.config.channels.AuthoritySettings;
+import me.whereareiam.yui.api.channel.model.config.AuthoritySettings;
 import me.whereareiam.yui.common.authority.AuthorityProvider;
 import org.jetbrains.annotations.NotNull;
 

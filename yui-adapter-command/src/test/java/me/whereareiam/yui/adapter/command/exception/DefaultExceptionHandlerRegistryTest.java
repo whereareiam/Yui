@@ -1,8 +1,8 @@
 package me.whereareiam.yui.adapter.command.exception;
 
 import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.command.exception.CooldownActiveException;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
-import me.whereareiam.yui.api.exception.command.CooldownActiveException;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.model.Fluctlight;

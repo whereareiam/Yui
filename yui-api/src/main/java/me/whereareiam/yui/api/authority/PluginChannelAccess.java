@@ -1,10 +1,8 @@
 package me.whereareiam.yui.api.authority;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.authority.AccessEntry;
-import me.whereareiam.yui.api.authority.ChannelAccess;
-import me.whereareiam.yui.api.type.authority.AccessChange;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
+import me.whereareiam.yui.api.authority.type.AccessChange;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;

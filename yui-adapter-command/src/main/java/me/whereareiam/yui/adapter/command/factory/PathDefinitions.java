@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
 import me.whereareiam.yui.adapter.command.manager.YuiCommandMetaKeys;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.model.command.CommandDefinition;
+import me.whereareiam.yui.api.command.model.CommandDefinition;
 import org.incendo.cloud.component.CommandComponent;
 import org.incendo.cloud.internal.CommandNode;
 import org.jetbrains.annotations.NotNull;

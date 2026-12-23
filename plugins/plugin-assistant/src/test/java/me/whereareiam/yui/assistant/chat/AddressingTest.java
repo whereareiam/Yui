@@ -14,7 +14,7 @@ import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import me.whereareiam.yui.assistant.agent.AgentParts;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import net.dv8tion.jda.api.entities.Message;

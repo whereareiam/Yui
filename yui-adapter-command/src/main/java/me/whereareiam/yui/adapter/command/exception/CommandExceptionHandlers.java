@@ -2,7 +2,7 @@ package me.whereareiam.yui.adapter.command.exception;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.exception.command.CommandException;
+import me.whereareiam.yui.api.command.exception.CommandException;
 import org.incendo.cloud.exception.ArgumentParseException;
 import org.incendo.cloud.exception.CommandExecutionException;
 import org.incendo.cloud.exception.InvalidCommandSenderException;

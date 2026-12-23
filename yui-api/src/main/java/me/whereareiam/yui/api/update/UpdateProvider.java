@@ -1,6 +1,6 @@
 package me.whereareiam.yui.api.update;
 
-import me.whereareiam.yui.api.model.update.UpdateSource;
+import me.whereareiam.yui.api.update.model.UpdateSource;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;

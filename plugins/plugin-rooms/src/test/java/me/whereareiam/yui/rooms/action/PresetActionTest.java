@@ -8,7 +8,7 @@ import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.RecordingReplies;
 import me.whereareiam.yui.api.panel.Panel;
 import me.whereareiam.yui.api.type.ConfigurationType;
-import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
 import me.whereareiam.yui.rooms.RoomsTestbed;
 import me.whereareiam.yui.rooms.model.RoomSettings;
 import me.whereareiam.yui.rooms.model.Setup;

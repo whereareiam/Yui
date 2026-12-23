@@ -1,0 +1,35 @@
+package me.whereareiam.yui.common.style.config;
+
+import me.whereareiam.yui.api.Constants;
+import me.whereareiam.yui.api.config.ConfigPath;
+import me.whereareiam.yui.api.style.embed.model.config.EmbedStyle;
+import me.whereareiam.yui.common.configuration.DefaultConfigProvider;
+import org.jetbrains.annotations.NotNull;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+/**
+ * Reads {@code style/embeds.yml}: how each kind of embed (primary, error, success and so on) looks, its colour and
+ * decoration. A kind the file leaves out takes the value of {@link EmbedsTemplate}.
+ */
+@Component
+public class EmbedsProvider extends DefaultConfigProvider<EmbedStyle> {
+	@Autowired
+	private EmbedsTemplate template;
+
+
+	@Override
+	protected @NotNull ConfigPath folder() {
+		return super.folder().resolve(Constants.Structure.stylesDir);
+	}
+
+	@Override
+	protected EmbedStyle load() {
+		return read("embeds", template.supply(new EmbedStyle()));
+	}
+
+	@Override
+	public Class<EmbedStyle> getObjectType() {
+		return EmbedStyle.class;
+	}
+}

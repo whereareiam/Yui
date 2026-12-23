@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

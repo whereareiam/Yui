@@ -9,7 +9,7 @@ import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.persistence.core.LimitPersistence;
 import me.whereareiam.yui.assistant.agent.AgentParts;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.common.limit.DefaultLimits;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

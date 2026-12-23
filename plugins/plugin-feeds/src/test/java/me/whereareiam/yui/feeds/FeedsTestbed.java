@@ -13,7 +13,7 @@ import me.whereareiam.yui.api.scheduler.ManualScheduler;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
-import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;

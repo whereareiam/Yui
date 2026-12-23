@@ -2,8 +2,8 @@ package me.whereareiam.yui.common.journey.engine;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.model.journey.JourneyInstruction;
-import me.whereareiam.yui.api.model.journey.session.JourneySession;
+import me.whereareiam.yui.api.journey.model.JourneyInstruction;
+import me.whereareiam.yui.api.journey.session.model.JourneySession;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

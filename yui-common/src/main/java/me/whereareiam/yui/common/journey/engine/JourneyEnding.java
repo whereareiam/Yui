@@ -6,10 +6,10 @@ import me.whereareiam.yui.api.event.journey.JourneyCancelledEvent;
 import me.whereareiam.yui.api.event.journey.JourneyCompletedEvent;
 import me.whereareiam.yui.api.event.journey.JourneyEvent;
 import me.whereareiam.yui.api.event.journey.JourneyFailedEvent;
+import me.whereareiam.yui.api.journey.definition.model.JourneyDefinition;
 import me.whereareiam.yui.api.journey.session.JourneySessionService;
-import me.whereareiam.yui.api.model.journey.definition.JourneyDefinition;
-import me.whereareiam.yui.api.model.journey.session.JourneySession;
-import me.whereareiam.yui.api.type.journey.JourneyStatus;
+import me.whereareiam.yui.api.journey.session.model.JourneySession;
+import me.whereareiam.yui.api.journey.type.JourneyStatus;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationEventPublisher;
 

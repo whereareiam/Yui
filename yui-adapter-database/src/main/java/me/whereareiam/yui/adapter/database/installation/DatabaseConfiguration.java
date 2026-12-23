@@ -2,10 +2,10 @@ package me.whereareiam.yui.adapter.database.installation;
 
 import com.zaxxer.hikari.HikariDataSource;
 import me.whereareiam.yui.adapter.database.SchemaDataSource;
-import me.whereareiam.yui.api.model.config.persistence.EmbeddedPersistence;
-import me.whereareiam.yui.api.model.config.persistence.Persistence;
-import me.whereareiam.yui.api.model.config.persistence.Pool;
-import me.whereareiam.yui.api.model.config.persistence.ServerPersistence;
+import me.whereareiam.yui.api.persistence.model.config.EmbeddedPersistence;
+import me.whereareiam.yui.api.persistence.model.config.Persistence;
+import me.whereareiam.yui.api.persistence.model.config.Pool;
+import me.whereareiam.yui.api.persistence.model.config.ServerPersistence;
 import me.whereareiam.yui.api.type.DatabaseType;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Qualifier;

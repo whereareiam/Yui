@@ -1,10 +1,10 @@
 package me.whereareiam.yui.common.service;
 
+import me.whereareiam.yui.api.language.model.config.Language;
+import me.whereareiam.yui.api.language.model.config.Languages;
 import me.whereareiam.yui.api.model.config.Settings;
-import me.whereareiam.yui.api.model.config.languages.Language;
-import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.persistence.core.fluctlight.LanguagePersistence;
-import me.whereareiam.yui.common.config.provider.LanguagesProvider;
+import me.whereareiam.yui.common.language.config.LanguagesProvider;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

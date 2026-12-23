@@ -2,9 +2,9 @@ package me.whereareiam.yui.common.authority.access;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.api.permission.RequirementChecks;
 import me.whereareiam.yui.api.service.HomeGuild;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
 import me.whereareiam.yui.common.authority.AuthorityProvider;
 import me.whereareiam.yui.common.authority.access.plan.AccessPlan;
 import me.whereareiam.yui.common.authority.access.plan.Overwrite;

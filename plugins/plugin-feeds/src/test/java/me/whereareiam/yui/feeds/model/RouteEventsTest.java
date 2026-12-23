@@ -2,10 +2,10 @@ package me.whereareiam.yui.feeds.model;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
-import me.whereareiam.yui.api.model.config.style.StyleColor;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
+import me.whereareiam.yui.api.style.model.config.StyleColor;
 import me.whereareiam.yui.api.type.ConfigurationType;
-import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import org.junit.jupiter.api.Test;

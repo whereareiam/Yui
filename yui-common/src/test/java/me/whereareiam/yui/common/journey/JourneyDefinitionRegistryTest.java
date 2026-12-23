@@ -1,8 +1,8 @@
 package me.whereareiam.yui.common.journey;
 
+import me.whereareiam.yui.api.journey.definition.descriptor.model.JourneyStepDescriptor;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
-import me.whereareiam.yui.api.model.journey.JourneyInstruction;
-import me.whereareiam.yui.api.model.journey.definition.descriptor.JourneyStepDescriptor;
+import me.whereareiam.yui.api.journey.model.JourneyInstruction;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

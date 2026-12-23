@@ -3,7 +3,7 @@ package me.whereareiam.yui.assistant.behaviour;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import me.whereareiam.yui.api.config.ConfigPath;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;

@@ -11,7 +11,7 @@ import me.whereareiam.yui.adapter.command.registration.AnnotationCommandRegistra
 import me.whereareiam.yui.adapter.command.registration.CommandScanner;
 import me.whereareiam.yui.api.annotation.command.Definition;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.model.command.CommandDefinition;
+import me.whereareiam.yui.api.command.model.CommandDefinition;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

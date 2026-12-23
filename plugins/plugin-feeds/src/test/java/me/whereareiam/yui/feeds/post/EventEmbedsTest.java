@@ -1,8 +1,8 @@
 package me.whereareiam.yui.feeds.post;
 
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
-import me.whereareiam.yui.api.model.config.style.StyleColor;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
+import me.whereareiam.yui.api.style.model.config.StyleColor;
 import me.whereareiam.yui.feeds.FeedsTestbed;
 import me.whereareiam.yui.feeds.api.model.FeedCommit;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;

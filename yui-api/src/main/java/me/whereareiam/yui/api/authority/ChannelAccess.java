@@ -1,7 +1,7 @@
 package me.whereareiam.yui.api.authority;
 
-import me.whereareiam.yui.api.type.authority.AccessChange;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
+import me.whereareiam.yui.api.authority.type.AccessChange;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;

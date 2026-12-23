@@ -2,9 +2,9 @@ package me.whereareiam.yui.common.journey.position;
 
 import me.whereareiam.yui.api.event.journey.session.JourneySessionRemovedEvent;
 import me.whereareiam.yui.api.event.journey.step.JourneyStepEnteredEvent;
-import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
-import me.whereareiam.yui.api.model.journey.session.JourneySession;
-import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
+import me.whereareiam.yui.api.journey.session.model.JourneyPosition;
+import me.whereareiam.yui.api.journey.session.model.JourneySession;
+import me.whereareiam.yui.api.journey.session.model.JourneySessionRequest;
 import me.whereareiam.yui.api.persistence.core.JourneyPositionPersistence;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;

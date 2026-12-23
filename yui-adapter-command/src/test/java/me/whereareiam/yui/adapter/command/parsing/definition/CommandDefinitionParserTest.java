@@ -6,7 +6,7 @@ import me.whereareiam.yui.adapter.command.parsing.annotation.YuiAnnotationParser
 import me.whereareiam.yui.api.annotation.command.Argument;
 import me.whereareiam.yui.api.annotation.command.Command;
 import me.whereareiam.yui.api.annotation.command.Definition;
-import me.whereareiam.yui.api.model.command.CommandDefinition;
+import me.whereareiam.yui.api.command.model.CommandDefinition;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.component.CommandComponent;
 import org.incendo.cloud.context.CommandContext;

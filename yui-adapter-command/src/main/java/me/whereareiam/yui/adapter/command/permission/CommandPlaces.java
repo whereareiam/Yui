@@ -5,7 +5,7 @@ import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
 import me.whereareiam.yui.api.Reloadable;
-import me.whereareiam.yui.api.model.command.CommandDefinition;
+import me.whereareiam.yui.api.command.model.CommandDefinition;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.annotation.DependsOn;

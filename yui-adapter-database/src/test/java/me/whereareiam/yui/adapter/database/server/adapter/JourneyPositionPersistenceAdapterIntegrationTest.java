@@ -4,7 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import me.whereareiam.yui.adapter.database.TestDatabases;
 import me.whereareiam.yui.adapter.database.server.TestServer;
-import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
+import me.whereareiam.yui.api.journey.session.model.JourneyPosition;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;

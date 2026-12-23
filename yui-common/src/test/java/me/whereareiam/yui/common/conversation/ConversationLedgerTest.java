@@ -5,7 +5,7 @@ import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.exception.ConversationRefusedException.Reason;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.type.ConversationType;
-import me.whereareiam.yui.common.config.template.ConversationsTemplate;
+import me.whereareiam.yui.common.conversation.config.ConversationsTemplate;
 import me.whereareiam.yui.common.conversation.held.OpenConversation;
 import me.whereareiam.yui.common.conversation.venue.ConversationVenue;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;

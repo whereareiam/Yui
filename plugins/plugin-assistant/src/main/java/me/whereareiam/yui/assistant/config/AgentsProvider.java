@@ -2,8 +2,8 @@ package me.whereareiam.yui.assistant.config;
 
 import me.whereareiam.yui.api.config.ConfigReader.Uniqueness;
 import me.whereareiam.yui.api.config.PluginConfigProvider;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.assistant.model.AgentEntries;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
 import org.springframework.stereotype.Component;
 
 /**

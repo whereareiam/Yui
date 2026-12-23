@@ -10,7 +10,7 @@ import me.whereareiam.yui.api.action.ActionControl;
 import me.whereareiam.yui.api.action.ActionMenu;
 import me.whereareiam.yui.api.component.ButtonGrid;
 import me.whereareiam.yui.api.model.type.Duration;
-import me.whereareiam.yui.api.type.panel.PanelKind;
+import me.whereareiam.yui.api.panel.type.PanelKind;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;

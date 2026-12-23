@@ -2,8 +2,8 @@ package me.whereareiam.yui.installation.config;
 
 import me.whereareiam.configura.merge.defaults.DefaultsProvider;
 import me.whereareiam.yui.api.model.type.Duration;
-import me.whereareiam.yui.api.type.update.UpdateCheck;
-import me.whereareiam.yui.api.type.update.UpdateWarning;
+import me.whereareiam.yui.api.update.type.UpdateCheck;
+import me.whereareiam.yui.api.update.type.UpdateWarning;
 import me.whereareiam.yui.installation.api.model.config.InstallationSettings;
 import me.whereareiam.yui.installation.api.model.config.UpdaterSettings;
 import me.whereareiam.yui.installation.api.model.config.WebSettings;

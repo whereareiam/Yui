@@ -1,7 +1,7 @@
 package me.whereareiam.yui.api.message.embed;
 
 import me.whereareiam.semantica.Value;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import net.dv8tion.jda.api.EmbedBuilder;
 import org.jetbrains.annotations.NotNull;
 

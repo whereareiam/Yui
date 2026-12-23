@@ -1,11 +1,11 @@
 package me.whereareiam.yui.common.language;
 
+import me.whereareiam.yui.api.language.model.config.Language;
+import me.whereareiam.yui.api.language.model.config.Languages;
 import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.NoTexts;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.languages.Language;
-import me.whereareiam.yui.api.model.config.languages.Languages;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.interactions.DiscordLocale;

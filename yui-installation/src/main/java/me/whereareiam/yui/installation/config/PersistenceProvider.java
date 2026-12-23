@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.config.ConfigProvider;
 import me.whereareiam.yui.api.config.ConfigReader;
-import me.whereareiam.yui.api.model.config.persistence.Persistence;
+import me.whereareiam.yui.api.persistence.model.config.Persistence;
 import me.whereareiam.yui.api.type.DatabaseType;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;

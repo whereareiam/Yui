@@ -1,10 +1,10 @@
 package me.whereareiam.yui.common.authority;
 
-import me.whereareiam.yui.api.model.config.channels.Channels;
-import me.whereareiam.yui.api.model.config.channels.DeclaredCategory;
-import me.whereareiam.yui.api.model.config.channels.DeclaredChannel;
-import me.whereareiam.yui.api.model.config.roles.DeclaredRole;
-import me.whereareiam.yui.api.model.config.roles.Roles;
+import me.whereareiam.yui.api.channel.model.config.Channels;
+import me.whereareiam.yui.api.channel.model.config.DeclaredCategory;
+import me.whereareiam.yui.api.channel.model.config.DeclaredChannel;
+import me.whereareiam.yui.api.role.model.config.DeclaredRole;
+import me.whereareiam.yui.api.role.model.config.Roles;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.atlas.FixedAtlasFiles;
 import me.whereareiam.yui.common.atlas.file.AtlasIndex;

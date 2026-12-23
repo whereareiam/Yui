@@ -1,7 +1,7 @@
 package me.whereareiam.yui.feeds.model;
 
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.feeds.type.PostLook;
 import org.junit.jupiter.api.Test;
 

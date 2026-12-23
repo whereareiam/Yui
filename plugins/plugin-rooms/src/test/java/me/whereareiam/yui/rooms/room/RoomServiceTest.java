@@ -2,9 +2,9 @@ package me.whereareiam.yui.rooms.room;
 
 import me.whereareiam.yui.api.action.ActionButton;
 import me.whereareiam.yui.api.authority.AccessEntry;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.api.conversation.InMemoryVoiceConversation;
 import me.whereareiam.yui.api.panel.Panel;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
 import me.whereareiam.yui.rooms.RoomsTestbed;
 import me.whereareiam.yui.rooms.model.Setup;
 import me.whereareiam.yui.rooms.type.Admission;

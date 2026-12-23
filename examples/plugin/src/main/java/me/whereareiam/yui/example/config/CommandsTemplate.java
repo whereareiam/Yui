@@ -1,8 +1,8 @@
 package me.whereareiam.yui.example.config;
 
 import me.whereareiam.yui.api.command.CommandDefaults;
-import me.whereareiam.yui.api.model.command.CommandCooldown;
-import me.whereareiam.yui.api.model.command.CommandDefinition;
+import me.whereareiam.yui.api.command.model.CommandCooldown;
+import me.whereareiam.yui.api.command.model.CommandDefinition;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.CommandCategory;
 import org.jetbrains.annotations.NotNull;

@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.authority.access.plan;
 import me.whereareiam.conditia.model.Node;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.authority.AccessEntry;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import net.dv8tion.jda.api.Permission;
 import org.junit.jupiter.api.Test;
 

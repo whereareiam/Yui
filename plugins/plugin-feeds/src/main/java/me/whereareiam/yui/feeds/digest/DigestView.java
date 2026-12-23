@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.Value;
 import me.whereareiam.yui.api.message.embed.Embeds;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.feeds.api.type.EventKind;
 import me.whereareiam.yui.feeds.entity.DigestEntryEntity;
 import me.whereareiam.yui.feeds.message.DigestMessages;

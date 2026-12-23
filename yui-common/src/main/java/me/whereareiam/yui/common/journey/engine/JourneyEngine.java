@@ -1,12 +1,12 @@
 package me.whereareiam.yui.common.journey.engine;
 
+import me.whereareiam.yui.api.journey.definition.descriptor.model.JourneyStepDescriptor;
+import me.whereareiam.yui.api.journey.definition.model.JourneyDefinition;
+import me.whereareiam.yui.api.journey.model.JourneyInstruction;
+import me.whereareiam.yui.api.journey.model.JourneySignal;
 import me.whereareiam.yui.api.journey.session.JourneySessionService;
-import me.whereareiam.yui.api.model.journey.JourneyInstruction;
-import me.whereareiam.yui.api.model.journey.JourneySignal;
-import me.whereareiam.yui.api.model.journey.definition.JourneyDefinition;
-import me.whereareiam.yui.api.model.journey.definition.descriptor.JourneyStepDescriptor;
-import me.whereareiam.yui.api.model.journey.session.JourneySession;
-import me.whereareiam.yui.api.type.journey.JourneyStatus;
+import me.whereareiam.yui.api.journey.session.model.JourneySession;
+import me.whereareiam.yui.api.journey.type.JourneyStatus;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;

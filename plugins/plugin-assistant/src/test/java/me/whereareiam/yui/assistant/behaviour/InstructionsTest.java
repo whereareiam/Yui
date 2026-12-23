@@ -1,7 +1,7 @@
 package me.whereareiam.yui.assistant.behaviour;
 
 import me.whereareiam.yui.api.config.ConfigPath;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

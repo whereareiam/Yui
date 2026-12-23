@@ -1,6 +1,6 @@
 package me.whereareiam.yui.api.persistence.core;
 
-import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
+import me.whereareiam.yui.api.journey.session.model.JourneyPosition;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;

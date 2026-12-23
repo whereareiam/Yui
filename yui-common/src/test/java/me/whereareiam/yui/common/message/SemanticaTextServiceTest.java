@@ -15,7 +15,7 @@ import me.whereareiam.yui.api.message.GeneratedWords;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.Words;
 import me.whereareiam.yui.api.model.config.Settings;
-import me.whereareiam.yui.common.config.template.SettingsTemplate;
+import me.whereareiam.yui.common.configuration.settings.SettingsTemplate;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

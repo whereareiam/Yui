@@ -6,11 +6,11 @@ import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChange
 import me.whereareiam.yui.api.fact.FactRole;
 import me.whereareiam.yui.api.fact.RecordingFacts;
 import me.whereareiam.yui.api.fact.RecordingFacts.Changed;
+import me.whereareiam.yui.api.language.model.config.Language;
+import me.whereareiam.yui.api.language.model.config.Languages;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.languages.Language;
-import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.service.InMemoryFluctlightService;
-import me.whereareiam.yui.common.config.provider.LanguagesProvider;
+import me.whereareiam.yui.common.language.config.LanguagesProvider;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.BeforeEach;

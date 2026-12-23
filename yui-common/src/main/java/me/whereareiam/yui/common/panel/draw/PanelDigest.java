@@ -2,7 +2,7 @@ package me.whereareiam.yui.common.panel.draw;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import me.whereareiam.yui.api.type.panel.PanelKind;
+import me.whereareiam.yui.api.panel.type.PanelKind;
 import net.dv8tion.jda.api.components.actionrow.ActionRowChildComponent;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
