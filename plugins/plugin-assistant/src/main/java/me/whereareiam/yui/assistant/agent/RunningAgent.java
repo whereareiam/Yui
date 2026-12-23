@@ -5,10 +5,13 @@ import me.whereareiam.conditia.DeferredPlace;
 import me.whereareiam.parley.Agent;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.feature.knowledge.sandbox.FolderSandbox;
-import me.whereareiam.parley.feature.standing.Standing;
+import me.whereareiam.parley.feature.standing.points.ImpressionJudges;
+import me.whereareiam.parley.feature.standing.points.PointsStanding;
+import me.whereareiam.parley.feature.standing.points.StandingFeature;
 import me.whereareiam.parley.judge.ListenJudge;
 import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.assistant.agent.model.config.MessageJudgeEntry;
+import me.whereareiam.yui.assistant.agent.standing.model.config.StandingEntry;
 import me.whereareiam.yui.assistant.behaviour.Piece;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -31,7 +34,7 @@ public class RunningAgent {
 	/**
 	 * How it regards each member, when its entry has a {@code standing}.
 	 */
-	@Nullable Standing standing;
+	@Nullable PointsStanding standing;
 
 	/**
 	 * What addresses it; closed when the agents are built again.
@@ -101,6 +104,21 @@ public class RunningAgent {
 		if (judge == null) return Optional.empty();
 
 		return Optional.of(parts.listenJudge(ParleyMapping.commands(judge, name, commands)));
+	}
+
+	/**
+	 * Its standing for one message, which judges how the message came across and tells the agent how it regards its writer.
+	 *
+	 * @param name Yui's name in the message's server
+	 * @return the feature, or empty when the agent has no standing
+	 * @throws IllegalArgumentException when the standing's judge is unknown
+	 */
+	public @NotNull Optional<StandingFeature> standing(@NotNull String name) {
+		StandingEntry settings = entry.getStanding();
+		if (standing == null || settings == null) return Optional.empty();
+
+		return Optional.of(new StandingFeature(standing,
+				ImpressionJudges.of(name, question -> parts.listenJudge(ParleyMapping.impression(settings, question)))));
 	}
 
 	/**

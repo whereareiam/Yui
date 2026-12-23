@@ -85,6 +85,7 @@ chatty:
   instructions: |
     You like to chat. Keep answers short.
   standing:
+    judge: jev
     bands:
       - { name: angry, up-to: -60, instruction: "Be curt and visibly annoyed, but never insulting." }
       - { name: cold, up-to: -20, instruction: "Be cool and short." }
@@ -300,17 +301,17 @@ Each judgement is logged with its probability, such as `helper judged a message 
 
 ### Standing
 
-With `standing`, an agent regards each member by points between `lowest` and `highest` (`-100` and `100`). With each answer it notes how the member's message came across, by at most `max-delta` (`5`) either way, and the band the points fall in sets its tone towards them. A band holds the points up to and including its `up-to`, and the bands must reach `highest`. Points are kept per agent in the table `assistant_standing`.
+With `standing`, an agent regards each member by points between `lowest` and `highest` (`-100` and `100`). Before each answer, the `judge` it names, one of the [judges](#judging-while-listening) of `settings.yml`, decides how the member's message came across: hostile to her, an apology, or kind. That moves the points by at most `max-delta` (`5`), the more the surer the judge; an ordinary message moves nothing. The band the points then fall in sets the agent's tone in that same answer. The agent itself does not rate anyone. Judging takes one to three small requests a message, which count towards the agent's limits; when the judge cannot be reached, the points stay and she answers all the same. A standing without a `judge`, or with one `settings.yml` lacks, stops the plugin. A band holds the points up to and including its `up-to`, and the bands must reach `highest`. Points are kept per agent in the table `assistant_standing`.
 
 Points below zero are a grudge. Without `standing.grudges`, it lasts until the member's own words make up for it. With it, a grudge heals in two ways:
 
 | Key | What it does | Default |
 | --- | --- | --- |
 | `fade` | How many points a grudge loses in a day, up to 0. Points above zero stay. | `0` |
-| `forgiven` | The band a sincere apology lifts a member to from any lower one, once the agent accepts it. It must lie below 0. | none: an apology only counts as kind words |
+| `forgiven` | The band a sincere apology lifts a member to from any lower one. It must lie below 0. | none: an apology only counts as kind words |
 | `forgive-every` | How long after an accepted apology the agent accepts none from the same member, so nobody insults it and takes it back each time. Until then it does not say that it forgives them. | `1d` |
 
-Whether an apology is sincere is for the agent to tell. A `forgiven` that names no band, or one that reaches 0, stops the plugin.
+The judge tells whether a message is an apology. One that carries a new insult is hostile, and is not accepted. A `forgiven` that names no band, or one that reaches 0, stops the plugin.
 
 With `standing.alert`, the agent calls for help when a member's points fall into the alert's `band`, such as when they keep bullying her. In the channel where they wrote, in the server's language, she calls one member of the alert's `roles` (Atlas names or ids) who is online, by name: "Mara-san, @Bob is being mean to me 🥺". The call pings only that person, never the member it is about, and it is never that member who is called. The roles take turns: the next call goes to the next of them who is online. When none of them is online, she mentions the roles instead. Each call is also an audit entry, `assistant.standing` in the moderation category, with the member, the channel, a link to the message that tipped it and their points. A member is called about once, and again only after their points climbed out of the band and fell back into it. An alert naming a band the agent does not have stops the plugin.
 

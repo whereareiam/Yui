@@ -62,7 +62,7 @@ public final class StickerFeature implements AgentFeature {
 
 		chosen.set(found.get());
 
-		return "The sticker " + found.get().getName() + " goes with your answer.";
+		return "The sticker " + found.get().getName() + " goes with your answer. " + ReactionFeature.UNPOSTED;
 	}
 
 	private String list() {

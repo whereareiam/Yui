@@ -11,7 +11,6 @@ import me.whereareiam.parley.feature.knowledge.sandbox.SandboxFeature;
 import me.whereareiam.parley.feature.knowledge.sandbox.model.SandboxSettings;
 import me.whereareiam.parley.feature.memory.notes.NotesFeature;
 import me.whereareiam.parley.feature.standing.points.PointsStanding;
-import me.whereareiam.parley.feature.standing.points.StandingFeature;
 import me.whereareiam.parley.type.ScopeKind;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.assistant.agent.knowledge.model.config.KnowledgeEntry;
@@ -64,7 +63,6 @@ public class AgentFactory {
 		PointsStanding standing = entry.getStanding() == null
 				? null
 				: new PointsStanding(ParleyMapping.points(entry.getStanding()), stores.standing(name), clock);
-		if (standing != null) features.add(new StandingFeature(standing));
 		if (entry.getMemory() != null) features.add(new NotesFeature(stores.notes(name), clock, entry.getMemory().getNotes(), 200));
 
 		KnowledgeEntry knowledge = entry.getKnowledge();
@@ -80,8 +78,12 @@ public class AgentFactory {
 
 		AgentParts parts = new AgentParts(parley, ParleyMapping.agent(name, entry, instructions), transcript, List.copyOf(features));
 
-		return new RunningAgent(name, entry, parts, sandbox, standing, conditions.triggers(name, entry), conditions.considers(name, entry),
-				conditions.pieces(name, entry));
+		RunningAgent agent = new RunningAgent(name, entry, parts, sandbox, standing, conditions.triggers(name, entry),
+				conditions.considers(name, entry), conditions.pieces(name, entry));
+		// An unknown judge of its standing stops the plugin now, not its first answer.
+		agent.standing(name);
+
+		return agent;
 	}
 
 	// The general tools the entry names: Parley's clock, and the dice and choice of chance, and Yui's version.
