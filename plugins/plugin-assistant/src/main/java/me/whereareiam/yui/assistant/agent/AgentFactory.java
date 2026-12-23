@@ -80,7 +80,8 @@ public class AgentFactory {
 
 		AgentParts parts = new AgentParts(parley, ParleyMapping.agent(name, entry, instructions), transcript, List.copyOf(features));
 
-		return new RunningAgent(name, entry, parts, sandbox, standing, conditions.triggers(name, entry), conditions.pieces(name, entry));
+		return new RunningAgent(name, entry, parts, sandbox, standing, conditions.triggers(name, entry), conditions.considers(name, entry),
+				conditions.pieces(name, entry));
 	}
 
 	// The general tools the entry names: Parley's clock, and the dice and choice of chance, and Yui's version.

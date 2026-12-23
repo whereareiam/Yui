@@ -39,6 +39,12 @@ public class RunningAgent {
 	@NotNull DeferredPlace triggers;
 
 	/**
+	 * What makes it consider a message that did not trigger it, when its entry names something; closed when the agents are
+	 * built again.
+	 */
+	@Nullable DeferredPlace considers;
+
+	/**
 	 * Its situational pieces; closed when the agents are built again.
 	 */
 	@NotNull List<Piece> pieces;
@@ -69,10 +75,40 @@ public class RunningAgent {
 	}
 
 	/**
-	 * Closes its triggers and pieces, as the agents are built again.
+	 * The same judge for one message that names the agent: whether it is said to the agent.
+	 *
+	 * @param name Yui's name in the message's server
+	 * @return the judge, or empty when the agent decides itself
+	 * @throws IllegalArgumentException when the judge is unknown
+	 */
+	public @NotNull Optional<ListenJudge> namedJudge(@NotNull String name) {
+		MessageJudgeEntry judge = entry.judge();
+		if (judge == null) return Optional.empty();
+
+		return Optional.of(parts.listenJudge(ParleyMapping.named(judge, name)));
+	}
+
+	/**
+	 * The same judge for one message that is only about the agent: whether one of its commands does what the talk is about.
+	 *
+	 * @param name     Yui's name in the message's server
+	 * @param commands its commands, one a line
+	 * @return the judge, or empty when the agent decides itself
+	 * @throws IllegalArgumentException when the judge is unknown
+	 */
+	public @NotNull Optional<ListenJudge> commandsJudge(@NotNull String name, @NotNull String commands) {
+		MessageJudgeEntry judge = entry.judge();
+		if (judge == null) return Optional.empty();
+
+		return Optional.of(parts.listenJudge(ParleyMapping.commands(judge, name, commands)));
+	}
+
+	/**
+	 * Closes its conditions, as the agents are built again.
 	 */
 	void close() {
 		triggers.close();
+		if (considers != null) considers.close();
 		pieces.forEach(piece -> piece.getWhen().close());
 	}
 }

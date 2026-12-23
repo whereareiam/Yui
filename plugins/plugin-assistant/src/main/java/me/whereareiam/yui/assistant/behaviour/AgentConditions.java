@@ -9,14 +9,15 @@ import me.whereareiam.yui.api.config.ConfigReader;
 import me.whereareiam.yui.api.permission.PermissionParts;
 import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Binds an agent's conditions, its {@code triggers} and the {@code when} of its situational pieces, each about the
- * member who wrote, where they wrote and what the agent heard.
+ * Binds an agent's conditions, its {@code triggers}, what it {@code considers} and the {@code when} of its situational
+ * pieces, each about the member who wrote, where they wrote and what the agent heard.
  */
 @Component
 @RequiredArgsConstructor
@@ -39,6 +40,16 @@ public class AgentConditions {
 		Requirements requires = entry.getTriggers() == null ? reader.parse(DEFAULT_TRIGGERS, Requirements.class) : entry.getTriggers();
 
 		return bind("agents." + name + ".triggers", requires);
+	}
+
+	/**
+	 * @param name  the agent's name
+	 * @param entry its entry
+	 * @return what makes it consider a message, bound, or {@code null} when its entry names nothing
+	 * @throws IllegalArgumentException when it names a condition that does not exist
+	 */
+	public @Nullable DeferredPlace considers(@NotNull String name, @NotNull AgentEntry entry) {
+		return entry.getConsiders() == null ? null : bind("agents." + name + ".considers", entry.getConsiders());
 	}
 
 	/**

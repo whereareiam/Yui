@@ -105,7 +105,7 @@ class StandingWatchTest {
 				new MemoryTranscript(), List.of());
 
 		return new RunningAgent("chatty", entry, parts, null, new PointsStanding(ParleyMapping.points(standing), store, Clock.systemUTC()),
-				ChatMessages.triggers(heard -> false), List.of());
+				ChatMessages.triggers(heard -> false), null, List.of());
 	}
 
 	private static BandEntry band(String name, int upTo) {

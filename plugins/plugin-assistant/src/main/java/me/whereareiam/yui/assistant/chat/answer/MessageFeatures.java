@@ -4,13 +4,16 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.feature.profile.tool.ProfileFeature;
 import me.whereareiam.parley.feature.trigger.model.Heard;
+import me.whereareiam.yui.api.command.CommandService;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.permission.RequirementChecks;
 import me.whereareiam.yui.api.plugin.collection.PluginCollection;
 import me.whereareiam.yui.api.service.FluctlightService;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
 import me.whereareiam.yui.assistant.api.AssistantTool;
 import me.whereareiam.yui.assistant.api.model.ToolContext;
-import me.whereareiam.yui.assistant.behaviour.OverheardFeature;
+import me.whereareiam.yui.assistant.behaviour.AttentionFeature;
+import me.whereareiam.yui.assistant.behaviour.CommandsFeature;
 import me.whereareiam.yui.assistant.behaviour.SituationalFeature;
 import me.whereareiam.yui.assistant.chat.Addressing;
 import me.whereareiam.yui.assistant.chat.StandingAlerts;
@@ -32,9 +35,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
- * What an agent has for one message only: its situational pieces checked against the message and its author, the
- * member's profile, the staff button of a help agent, reactions to the message, the server's emojis and stickers, the tools
- * plugins offer, the watch of the member's standing, and, for a message it only listens to, that it may stay silent.
+ * What an agent has for one message only: its situational pieces checked against the message and its author, Yui's
+ * commands and which of them the member may use, the member's profile, the staff button of a help agent, reactions to
+ * the message, the server's emojis and stickers, the tools plugins offer, the watch of the member's standing, and, for a
+ * message not surely meant for it, that it may stay silent.
  */
 @Component
 @RequiredArgsConstructor
@@ -43,26 +47,31 @@ public class MessageFeatures {
 	private final @NotNull RequirementChecks checks;
 	private final @NotNull PluginCollection<AssistantTool> tools;
 	private final @NotNull StandingAlerts alerts;
+	private final @NotNull CommandService commands;
+	private final @NotNull TextService texts;
 
 	/**
 	 * The features of an agent bound to a message.
 	 *
-	 * @param address the agent and whether it only overheard the message
+	 * @param address the agent and how the message concerns it
 	 * @param message the message, by a member of the server
 	 * @param heard   the message as its triggers judge it
-	 * @return completes with the features once the agent's pieces were checked
+	 * @return completes with the features once the agent's pieces and the commands were checked
 	 */
 	public @NotNull CompletableFuture<BoundFeatures> of(@NotNull Addressing.Address address, @NotNull Message message,
 														@NotNull Heard heard) {
-		return SituationalFeature.of(address.getAgent().getPieces(), checks, message, heard)
-				.thenApply(pieces -> bound(address, message, pieces));
+		CompletableFuture<SituationalFeature> pieces = SituationalFeature.of(address.getAgent().getPieces(), checks, message, heard);
+		if (!address.getAgent().getEntry().isCommands())
+			return pieces.thenApply(situational -> bound(address, message, List.of(situational)));
+
+		return pieces.thenCombine(CommandsFeature.of(commands, texts, message),
+				(situational, known) -> bound(address, message, List.of(situational, known)));
 	}
 
-	private BoundFeatures bound(Addressing.Address address, Message message, SituationalFeature pieces) {
+	private BoundFeatures bound(Addressing.Address address, Message message, List<AgentFeature> checked) {
 		RunningAgent agent = address.getAgent();
-		List<AgentFeature> features = new ArrayList<>();
-		features.add(pieces);
-		if (address.isOverheard()) features.add(new OverheardFeature(agent.getEntry().getMode()));
+		List<AgentFeature> features = new ArrayList<>(checked);
+		features.add(new AttentionFeature(agent.getEntry().getMode(), address.getAttention(), address.getCommand()));
 
 		List<String> named = agent.getEntry().getTools();
 		if (named.contains(OwnTool.MEMBER_INFO.getId())) features.add(new ProfileFeature(new DiscordProfiles(message, fluctlights)));

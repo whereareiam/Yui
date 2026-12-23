@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A judge of {@code settings.yml} that decides, for a message that did not trigger an agent, whether the agent answers
- * it: a chat agent's {@code listen-judge}, while it only listens to a channel, asks whether the message is meant for it;
+ * it: a chat agent's {@code listen-judge}, while it listens to a channel or is named, asks whether the message is meant for it;
  * a help agent's {@code request-judge} asks whether the message asks for help with its topics. Messages that trigger
  * the agent skip the judge.
  *
@@ -35,6 +35,29 @@ public class MessageJudgeEntry {
 	 */
 	public static final String REQUEST_QUESTION = "Does the last message ask for help with {topics}: a real question or request "
 			+ "about it? Not when it is chat, thanks, or a remark to someone else.";
+
+	/**
+	 * The question a judge of either mode answers about a message that names the agent; {@code {name}} stands for Yui's name in
+	 * the server. It is another question than those of the modes: a follow-up without a name is easily meant for her, a
+	 * remark with her name as easily about her.
+	 */
+	public static final String NAMED_QUESTION = "The last message names {name} (Yui, Юи), the server's AI girl. Is it said to her: does "
+			+ "its writer greet her, ask her, thank her, tell her something or want her to do something? Not when it tells other "
+			+ "people about her, such as what she can do, what happened to her or what someone did with her.";
+
+	/**
+	 * The question a judge of either mode answers about a message that is only about the agent; {@code {name}} stands for
+	 * Yui's name in the server and {@code {commands}} for its commands, one a line.
+	 */
+	public static final String COMMANDS_QUESTION = "People talk about {name} (Yui, Юи), a bot with these commands:\n{commands}\nIs the "
+			+ "last message, together with what it refers to in the messages before it, about what one of these commands does: does "
+			+ "someone need it, ask about it, or say that {name} has or knows something for it? Not when it is about {name} in "
+			+ "general, such as how she behaves, runs, is hosted or was made.";
+
+	/**
+	 * How likely a message that names the agent must be said to it, or be about one of its commands, for the agent to answer.
+	 */
+	public static final double NAMED_THRESHOLD = 0.5;
 
 	/**
 	 * The judge's name in {@code settings.yml}.
