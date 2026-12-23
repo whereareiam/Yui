@@ -3,7 +3,7 @@ package me.whereareiam.yui.feeds.post;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.message.embed.Embeds;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.type.EventAction;
 import me.whereareiam.yui.feeds.api.type.EventKind;

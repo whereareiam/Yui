@@ -7,10 +7,10 @@ import me.whereareiam.yui.api.event.fluctlight.language.FluctlightLanguageChange
 import me.whereareiam.yui.api.fact.FactRole;
 import me.whereareiam.yui.api.fact.FactSource;
 import me.whereareiam.yui.api.fact.Facts;
+import me.whereareiam.yui.api.language.model.config.Languages;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.languages.Languages;
 import me.whereareiam.yui.api.service.FluctlightService;
-import me.whereareiam.yui.common.config.provider.LanguagesProvider;
+import me.whereareiam.yui.common.language.config.LanguagesProvider;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;

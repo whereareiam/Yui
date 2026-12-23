@@ -12,7 +12,7 @@ import me.whereareiam.yui.api.persistence.core.LimitPersistence;
 import me.whereareiam.yui.api.plugin.PluginBeans;
 import me.whereareiam.yui.api.plugin.PluginManager;
 import me.whereareiam.yui.api.service.FluctlightService;
-import me.whereareiam.yui.common.config.provider.command.CommandFile;
+import me.whereareiam.yui.common.command.config.CommandFile;
 import me.whereareiam.yui.common.service.lifecycle.ReloadableRegistry;
 import me.whereareiam.yui.installation.api.Installation;
 import me.whereareiam.yui.installation.server.RunningServers;

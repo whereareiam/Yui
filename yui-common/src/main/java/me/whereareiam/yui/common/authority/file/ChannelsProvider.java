@@ -1,8 +1,8 @@
 package me.whereareiam.yui.common.authority.file;
 
-import me.whereareiam.yui.api.model.config.channels.Channels;
-import me.whereareiam.yui.common.config.ConfigFolder;
-import me.whereareiam.yui.common.config.provider.DefaultConfigProvider;
+import me.whereareiam.yui.api.channel.model.config.Channels;
+import me.whereareiam.yui.common.configuration.ConfigFolder;
+import me.whereareiam.yui.common.configuration.DefaultConfigProvider;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;

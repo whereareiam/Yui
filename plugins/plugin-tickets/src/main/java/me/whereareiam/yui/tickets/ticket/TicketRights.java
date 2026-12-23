@@ -3,7 +3,7 @@ package me.whereareiam.yui.tickets.ticket;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import me.whereareiam.yui.api.authority.ChannelAccess;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.tickets.entity.TicketEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

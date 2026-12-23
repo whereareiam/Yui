@@ -3,7 +3,7 @@ package me.whereareiam.yui.assistant.tool;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.chat.Speaker;
-import me.whereareiam.yui.assistant.model.config.agent.EmojisEntry;
+import me.whereareiam.yui.assistant.agent.model.config.EmojisEntry;
 import net.dv8tion.jda.api.entities.emoji.CustomEmoji;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
 import org.junit.jupiter.api.Test;

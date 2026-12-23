@@ -4,7 +4,7 @@ import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.type.ConfigurationType;
-import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

@@ -2,8 +2,8 @@ package me.whereareiam.yui.api.plugin.optional;
 
 import me.whereareiam.chassis.model.InstalledExtension;
 import me.whereareiam.chassis.type.ExtensionState;
-import me.whereareiam.yui.api.model.update.UpdateConfiguration;
 import me.whereareiam.yui.api.plugin.PluginManager;
+import me.whereareiam.yui.api.update.model.UpdateConfiguration;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;

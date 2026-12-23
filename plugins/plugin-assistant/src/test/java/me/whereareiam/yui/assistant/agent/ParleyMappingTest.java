@@ -11,13 +11,13 @@ import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.assistant.agent.knowledge.model.config.KnowledgeEntry;
+import me.whereareiam.yui.assistant.agent.knowledge.model.config.SourceEntry;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
+import me.whereareiam.yui.assistant.agent.model.config.MessageJudgeEntry;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
 import me.whereareiam.yui.assistant.model.config.JudgeEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.model.config.agent.MessageJudgeEntry;
-import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
-import me.whereareiam.yui.assistant.model.config.agent.knowledge.SourceEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import org.junit.jupiter.api.Test;
 

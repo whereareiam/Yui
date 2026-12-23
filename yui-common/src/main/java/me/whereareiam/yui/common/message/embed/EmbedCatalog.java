@@ -1,8 +1,8 @@
 package me.whereareiam.yui.common.message.embed;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
-import me.whereareiam.yui.api.model.config.style.embed.EmbedStyle;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.EmbedStyle;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;

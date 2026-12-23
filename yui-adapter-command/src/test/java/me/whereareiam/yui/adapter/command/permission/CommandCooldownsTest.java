@@ -1,7 +1,7 @@
 package me.whereareiam.yui.adapter.command.permission;
 
-import me.whereareiam.yui.api.exception.command.CooldownActiveException;
-import me.whereareiam.yui.api.model.command.CommandCooldown;
+import me.whereareiam.yui.api.command.exception.CooldownActiveException;
+import me.whereareiam.yui.api.command.model.CommandCooldown;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.persistence.core.LimitPersistence;
 import me.whereareiam.yui.common.limit.DefaultLimits;

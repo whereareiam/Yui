@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.persistence.core.fluctlight.LanguagePersistence;
-import me.whereareiam.yui.common.config.provider.LanguagesProvider;
+import me.whereareiam.yui.common.language.config.LanguagesProvider;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.ObjectProvider;

@@ -7,7 +7,7 @@ import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.api.type.DiscordKind;
-import me.whereareiam.yui.assistant.model.config.agent.standing.AlertEntry;
+import me.whereareiam.yui.assistant.agent.standing.model.config.AlertEntry;
 import net.dv8tion.jda.api.OnlineStatus;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;

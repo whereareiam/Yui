@@ -1,8 +1,8 @@
 package me.whereareiam.yui.feeds.post;
 
 import me.whereareiam.yui.api.message.embed.EmbedDefaults;
-import me.whereareiam.yui.api.model.config.style.StyleColor;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
+import me.whereareiam.yui.api.style.model.config.StyleColor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;

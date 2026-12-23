@@ -1,7 +1,6 @@
 package me.whereareiam.yui.api.event.journey;
 
-import me.whereareiam.yui.api.event.journey.JourneyEvent;
-import me.whereareiam.yui.api.model.journey.session.JourneySession;
+import me.whereareiam.yui.api.journey.session.model.JourneySession;
 import org.jetbrains.annotations.NotNull;
 
 /**

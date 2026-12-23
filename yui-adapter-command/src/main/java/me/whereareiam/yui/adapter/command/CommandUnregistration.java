@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.adapter.command.definition.CommandDefinitionRegistry;
 import me.whereareiam.yui.api.command.Interaction;
-import me.whereareiam.yui.api.model.command.CommandDefinition;
+import me.whereareiam.yui.api.command.model.CommandDefinition;
 import org.incendo.cloud.CloudCapability;
 import org.incendo.cloud.discord.jda6.JDA6CommandManager;
 import org.jetbrains.annotations.NotNull;

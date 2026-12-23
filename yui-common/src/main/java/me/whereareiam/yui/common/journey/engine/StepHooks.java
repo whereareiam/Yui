@@ -1,11 +1,11 @@
 package me.whereareiam.yui.common.journey.engine;
 
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.journey.definition.descriptor.model.JourneyStepDescriptor;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
-import me.whereareiam.yui.api.model.journey.JourneyStepContext;
-import me.whereareiam.yui.api.model.journey.definition.JourneyDefinition;
-import me.whereareiam.yui.api.model.journey.definition.descriptor.JourneyStepDescriptor;
-import me.whereareiam.yui.api.model.journey.session.JourneySession;
+import me.whereareiam.yui.api.journey.definition.model.JourneyDefinition;
+import me.whereareiam.yui.api.journey.model.JourneyStepContext;
+import me.whereareiam.yui.api.journey.session.model.JourneySession;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.BiConsumer;

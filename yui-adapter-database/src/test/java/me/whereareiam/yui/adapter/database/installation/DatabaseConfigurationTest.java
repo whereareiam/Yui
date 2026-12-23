@@ -1,7 +1,7 @@
 package me.whereareiam.yui.adapter.database.installation;
 
-import me.whereareiam.yui.api.model.config.persistence.EmbeddedPersistence;
-import me.whereareiam.yui.api.model.config.persistence.ServerPersistence;
+import me.whereareiam.yui.api.persistence.model.config.EmbeddedPersistence;
+import me.whereareiam.yui.api.persistence.model.config.ServerPersistence;
 import me.whereareiam.yui.api.type.DatabaseType;
 import org.junit.jupiter.api.Test;
 

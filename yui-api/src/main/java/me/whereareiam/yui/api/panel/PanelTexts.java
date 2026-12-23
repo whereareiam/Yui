@@ -3,7 +3,7 @@ package me.whereareiam.yui.api.panel;
 import lombok.Builder;
 import lombok.Value;
 import me.whereareiam.semantica.Message;
-import me.whereareiam.yui.api.type.panel.PanelStyle;
+import me.whereareiam.yui.api.panel.type.PanelStyle;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

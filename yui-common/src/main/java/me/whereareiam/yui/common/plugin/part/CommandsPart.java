@@ -7,7 +7,7 @@ import me.whereareiam.yui.api.command.CommandService;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.config.ConfigReader;
 import me.whereareiam.yui.api.type.Source;
-import me.whereareiam.yui.common.config.provider.command.CommandFile;
+import me.whereareiam.yui.common.command.config.CommandFile;
 import me.whereareiam.yui.common.plugin.OwnBeans;
 import me.whereareiam.yui.common.service.lifecycle.ReloadableRegistry;
 import org.jetbrains.annotations.NotNull;

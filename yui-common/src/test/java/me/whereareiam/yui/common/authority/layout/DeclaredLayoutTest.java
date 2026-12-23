@@ -2,11 +2,11 @@ package me.whereareiam.yui.common.authority.layout;
 
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.authority.AccessEntry;
-import me.whereareiam.yui.api.model.config.channels.Channels;
-import me.whereareiam.yui.api.model.config.channels.DeclaredCategory;
-import me.whereareiam.yui.api.model.config.channels.DeclaredChannel;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
-import me.whereareiam.yui.api.type.authority.DeclaredChannelType;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
+import me.whereareiam.yui.api.authority.type.DeclaredChannelType;
+import me.whereareiam.yui.api.channel.model.config.Channels;
+import me.whereareiam.yui.api.channel.model.config.DeclaredCategory;
+import me.whereareiam.yui.api.channel.model.config.DeclaredChannel;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;

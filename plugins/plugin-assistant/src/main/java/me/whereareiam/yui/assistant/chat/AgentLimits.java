@@ -6,7 +6,7 @@ import me.whereareiam.yui.api.limit.Limit;
 import me.whereareiam.yui.api.limit.Limits;
 import me.whereareiam.yui.api.limit.Subject;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
-import me.whereareiam.yui.assistant.model.config.agent.LimitsEntry;
+import me.whereareiam.yui.assistant.agent.model.config.LimitsEntry;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 

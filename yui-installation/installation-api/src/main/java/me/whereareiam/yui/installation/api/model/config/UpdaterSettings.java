@@ -3,8 +3,8 @@ package me.whereareiam.yui.installation.api.model.config;
 import lombok.Getter;
 import lombok.Setter;
 import me.whereareiam.yui.api.model.type.Duration;
-import me.whereareiam.yui.api.type.update.UpdateCheck;
-import me.whereareiam.yui.api.type.update.UpdateWarning;
+import me.whereareiam.yui.api.update.type.UpdateCheck;
+import me.whereareiam.yui.api.update.type.UpdateWarning;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Set;

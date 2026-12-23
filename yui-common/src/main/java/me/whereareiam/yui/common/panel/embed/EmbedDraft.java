@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import me.whereareiam.yui.api.message.embed.Embeds;
-import me.whereareiam.yui.api.type.panel.PanelStyle;
+import me.whereareiam.yui.api.panel.type.PanelStyle;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;

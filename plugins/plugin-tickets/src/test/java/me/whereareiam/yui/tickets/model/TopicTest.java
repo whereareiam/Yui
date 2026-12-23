@@ -3,11 +3,11 @@ package me.whereareiam.yui.tickets.model;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.authority.AccessEntry;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.type.ConfigurationType;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
-import me.whereareiam.yui.common.config.ConfiguraConfiguration;
-import me.whereareiam.yui.common.config.ConfiguraReader;
+import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
+import me.whereareiam.yui.common.configuration.ConfiguraReader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

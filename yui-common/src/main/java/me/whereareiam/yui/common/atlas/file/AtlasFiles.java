@@ -5,8 +5,8 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.yui.api.config.ConfigPath;
-import me.whereareiam.yui.api.model.config.style.StyleColor;
-import me.whereareiam.yui.common.config.ConfigFolder;
+import me.whereareiam.yui.api.style.model.config.StyleColor;
+import me.whereareiam.yui.common.configuration.ConfigFolder;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;

@@ -1,9 +1,9 @@
 package me.whereareiam.yui.common.authority.file;
 
-import me.whereareiam.yui.api.model.config.channels.Channels;
-import me.whereareiam.yui.api.model.config.channels.DeclaredCategory;
-import me.whereareiam.yui.api.model.config.channels.DeclaredChannel;
-import me.whereareiam.yui.api.model.config.style.StyleColor;
+import me.whereareiam.yui.api.channel.model.config.Channels;
+import me.whereareiam.yui.api.channel.model.config.DeclaredCategory;
+import me.whereareiam.yui.api.channel.model.config.DeclaredChannel;
+import me.whereareiam.yui.api.style.model.config.StyleColor;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;

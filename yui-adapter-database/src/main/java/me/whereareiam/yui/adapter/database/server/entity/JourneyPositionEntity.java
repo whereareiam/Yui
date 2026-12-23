@@ -10,7 +10,7 @@ import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
+import me.whereareiam.yui.api.journey.session.model.JourneyPosition;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

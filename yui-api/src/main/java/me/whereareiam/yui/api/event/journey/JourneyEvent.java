@@ -1,7 +1,7 @@
 package me.whereareiam.yui.api.event.journey;
 
 import lombok.Getter;
-import me.whereareiam.yui.api.model.journey.session.JourneySession;
+import me.whereareiam.yui.api.journey.session.model.JourneySession;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.Instant;

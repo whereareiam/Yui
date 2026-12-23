@@ -1,12 +1,12 @@
 package me.whereareiam.yui.adapter.command.permission;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.exception.command.CooldownActiveException;
+import me.whereareiam.yui.api.command.exception.CooldownActiveException;
+import me.whereareiam.yui.api.command.model.CommandCooldown;
 import me.whereareiam.yui.api.limit.Allowance;
 import me.whereareiam.yui.api.limit.Limit;
 import me.whereareiam.yui.api.limit.Limits;
 import me.whereareiam.yui.api.limit.Subject;
-import me.whereareiam.yui.api.model.command.CommandCooldown;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;

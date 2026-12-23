@@ -11,7 +11,7 @@ import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.yui.api.atlas.Atlas;
 import me.whereareiam.yui.api.permission.RequirementChecks;
 import me.whereareiam.yui.assistant.agent.RunningAgent;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;

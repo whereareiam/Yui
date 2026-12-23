@@ -3,8 +3,8 @@ package me.whereareiam.yui.installation.server;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.api.type.ConfigurationType;
-import me.whereareiam.yui.common.config.ConfiguraConfiguration;
-import me.whereareiam.yui.common.config.ConfiguraReader;
+import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
+import me.whereareiam.yui.common.configuration.ConfiguraReader;
 import me.whereareiam.yui.installation.config.InstallationSettingsProvider;
 import me.whereareiam.yui.installation.config.InstallationSettingsTemplate;
 

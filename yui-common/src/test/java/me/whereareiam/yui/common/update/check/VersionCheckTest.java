@@ -1,8 +1,8 @@
 package me.whereareiam.yui.common.update.check;
 
 import me.whereareiam.yui.api.event.update.UpdateAvailableEvent;
-import me.whereareiam.yui.api.model.update.UpdateSource;
 import me.whereareiam.yui.api.update.UpdateProvider;
+import me.whereareiam.yui.api.update.model.UpdateSource;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 

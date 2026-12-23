@@ -2,9 +2,9 @@ package me.whereareiam.yui.onboarding.journey;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.journey.model.JourneySignal;
+import me.whereareiam.yui.api.journey.type.JourneySignalType;
 import me.whereareiam.yui.api.model.Key;
-import me.whereareiam.yui.api.model.journey.JourneySignal;
-import me.whereareiam.yui.api.type.journey.JourneySignalType;
 
 import java.util.Optional;
 

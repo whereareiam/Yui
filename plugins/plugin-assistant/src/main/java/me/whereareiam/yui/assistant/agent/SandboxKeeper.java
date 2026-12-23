@@ -4,7 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.parley.feature.knowledge.sandbox.FolderSandbox;
 import me.whereareiam.yui.api.scheduler.ScheduledJob;
 import me.whereareiam.yui.api.scheduler.Scheduler;
-import me.whereareiam.yui.assistant.model.config.agent.knowledge.KnowledgeEntry;
+import me.whereareiam.yui.assistant.agent.knowledge.model.config.KnowledgeEntry;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 

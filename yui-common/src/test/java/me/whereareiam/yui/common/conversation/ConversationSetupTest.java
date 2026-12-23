@@ -4,14 +4,14 @@ import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.atlas.ref.CategoryRef;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.authority.AccessEntry;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.conversation.config.ThreadOptions;
 import me.whereareiam.yui.api.conversation.config.VoiceOptions;
 import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.ConversationType;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
-import me.whereareiam.yui.common.config.template.ConversationsTemplate;
+import me.whereareiam.yui.common.conversation.config.ConversationsTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

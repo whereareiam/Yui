@@ -3,7 +3,7 @@ package me.whereareiam.yui.common.message.embed;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.yui.api.message.embed.EmbedDefaults;
-import me.whereareiam.yui.api.model.config.style.embed.Embed;
+import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import me.whereareiam.yui.common.plugin.OwnBeans;
 import me.whereareiam.yui.common.plugin.part.PluginPart;
 import org.jetbrains.annotations.NotNull;

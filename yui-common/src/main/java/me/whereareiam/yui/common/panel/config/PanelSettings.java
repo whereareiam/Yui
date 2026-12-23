@@ -10,8 +10,8 @@ import lombok.extern.jackson.Jacksonized;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.type.Duration;
-import me.whereareiam.yui.api.type.panel.PanelKind;
-import me.whereareiam.yui.api.type.panel.PanelStyle;
+import me.whereareiam.yui.api.panel.type.PanelKind;
+import me.whereareiam.yui.api.panel.type.PanelStyle;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

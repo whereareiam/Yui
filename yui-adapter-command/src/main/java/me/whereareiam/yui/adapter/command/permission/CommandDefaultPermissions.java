@@ -3,7 +3,7 @@ package me.whereareiam.yui.adapter.command.permission;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.conditia.model.Node;
 import me.whereareiam.conditia.model.Requirements;
-import me.whereareiam.yui.api.model.command.CommandDefinition;
+import me.whereareiam.yui.api.command.model.CommandDefinition;
 import me.whereareiam.yui.api.model.config.Audiences;
 import net.dv8tion.jda.api.Permission;
 import org.jetbrains.annotations.NotNull;

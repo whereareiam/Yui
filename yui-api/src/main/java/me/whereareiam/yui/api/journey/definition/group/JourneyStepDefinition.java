@@ -1,9 +1,9 @@
 package me.whereareiam.yui.api.journey.definition.group;
 
-import me.whereareiam.yui.api.model.journey.JourneyInstruction;
-import me.whereareiam.yui.api.model.journey.JourneyPolicyDecision;
-import me.whereareiam.yui.api.model.journey.JourneySignal;
-import me.whereareiam.yui.api.model.journey.JourneyStepContext;
+import me.whereareiam.yui.api.journey.model.JourneyInstruction;
+import me.whereareiam.yui.api.journey.model.JourneyPolicyDecision;
+import me.whereareiam.yui.api.journey.model.JourneySignal;
+import me.whereareiam.yui.api.journey.model.JourneyStepContext;
 import org.jetbrains.annotations.NotNull;
 
 /**

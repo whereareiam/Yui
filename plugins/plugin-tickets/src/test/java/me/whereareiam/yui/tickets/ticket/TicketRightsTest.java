@@ -1,7 +1,7 @@
 package me.whereareiam.yui.tickets.ticket;
 
 import me.whereareiam.yui.api.authority.RecordingChannelAccess;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.tickets.entity.TicketEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

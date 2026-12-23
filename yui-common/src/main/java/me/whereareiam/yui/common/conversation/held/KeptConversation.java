@@ -2,7 +2,7 @@ package me.whereareiam.yui.common.conversation.held;
 
 import lombok.Getter;
 import me.whereareiam.yui.api.authority.AccessEntry;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.ConversationUpkeep;
 import me.whereareiam.yui.common.conversation.venue.ConversationVenue;

@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.update;
 
 import com.sun.net.httpserver.HttpServer;
-import me.whereareiam.yui.api.model.update.UpdateSource;
+import me.whereareiam.yui.api.update.model.UpdateSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

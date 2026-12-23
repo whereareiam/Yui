@@ -1,8 +1,8 @@
 package me.whereareiam.yui.common.conversation.held;
 
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.api.conversation.ChannelConversation;
 import me.whereareiam.yui.api.conversation.Conversation;
-import me.whereareiam.yui.api.type.authority.AccessLevel;
 import me.whereareiam.yui.common.conversation.ConversationSetup;
 import me.whereareiam.yui.common.conversation.ConversationUpkeep;
 import me.whereareiam.yui.common.conversation.venue.ConversationVenue;

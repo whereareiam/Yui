@@ -5,7 +5,7 @@ import me.whereareiam.yui.api.action.ActionContext;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.message.RecordingReplies;
 import me.whereareiam.yui.api.type.ConfigurationType;
-import me.whereareiam.yui.common.config.ConfiguraConfiguration;
+import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
 import me.whereareiam.yui.rooms.RoomsTestbed;
 import me.whereareiam.yui.rooms.model.Setup;
 import me.whereareiam.yui.rooms.room.Room;

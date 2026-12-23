@@ -2,8 +2,8 @@ package me.whereareiam.yui.adapter.command.exception;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.command.Interaction;
+import me.whereareiam.yui.api.command.exception.CommandException;
 import me.whereareiam.yui.api.command.exception.ExceptionResponse;
-import me.whereareiam.yui.api.exception.command.CommandException;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.embed.Embeds;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;

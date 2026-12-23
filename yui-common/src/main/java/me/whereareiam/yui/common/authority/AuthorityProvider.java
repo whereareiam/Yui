@@ -1,8 +1,8 @@
 package me.whereareiam.yui.common.authority;
 
-import me.whereareiam.yui.api.model.config.channels.AuthoritySettings;
-import me.whereareiam.yui.common.config.provider.DefaultConfigProvider;
-import me.whereareiam.yui.common.config.template.AuthorityTemplate;
+import me.whereareiam.yui.api.channel.model.config.AuthoritySettings;
+import me.whereareiam.yui.common.authority.config.AuthorityTemplate;
+import me.whereareiam.yui.common.configuration.DefaultConfigProvider;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.DependsOn;

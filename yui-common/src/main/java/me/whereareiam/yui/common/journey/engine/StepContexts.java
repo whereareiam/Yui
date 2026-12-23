@@ -2,9 +2,9 @@ package me.whereareiam.yui.common.journey.engine;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import me.whereareiam.yui.api.model.journey.JourneySignal;
-import me.whereareiam.yui.api.model.journey.JourneyStepContext;
-import me.whereareiam.yui.api.model.journey.session.JourneySession;
+import me.whereareiam.yui.api.journey.model.JourneySignal;
+import me.whereareiam.yui.api.journey.model.JourneyStepContext;
+import me.whereareiam.yui.api.journey.session.model.JourneySession;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

@@ -7,7 +7,7 @@ import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.parley.feature.trigger.conditia.TriggerParts;
 import me.whereareiam.yui.api.config.ConfigReader;
 import me.whereareiam.yui.api.permission.PermissionParts;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 

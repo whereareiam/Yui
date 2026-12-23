@@ -3,7 +3,7 @@ package me.whereareiam.yui.assistant.tool;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.feature.Contribution;
-import me.whereareiam.yui.assistant.model.config.agent.EmojisEntry;
+import me.whereareiam.yui.assistant.agent.model.config.EmojisEntry;
 import net.dv8tion.jda.api.entities.emoji.CustomEmoji;
 import org.jetbrains.annotations.NotNull;
 

@@ -7,9 +7,9 @@ import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.feature.knowledge.sandbox.FolderSandbox;
 import me.whereareiam.parley.feature.standing.Standing;
 import me.whereareiam.parley.judge.ListenJudge;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
+import me.whereareiam.yui.assistant.agent.model.config.MessageJudgeEntry;
 import me.whereareiam.yui.assistant.behaviour.Piece;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
-import me.whereareiam.yui.assistant.model.config.agent.MessageJudgeEntry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

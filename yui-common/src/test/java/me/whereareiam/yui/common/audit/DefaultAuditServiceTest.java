@@ -2,9 +2,9 @@ package me.whereareiam.yui.common.audit;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
+import me.whereareiam.yui.api.audit.model.config.AuditRoute;
+import me.whereareiam.yui.api.audit.model.config.AuditTrail;
 import me.whereareiam.yui.api.model.config.Settings;
-import me.whereareiam.yui.api.model.config.audit.AuditRoute;
-import me.whereareiam.yui.api.model.config.audit.AuditTrail;
 import me.whereareiam.yui.api.persistence.core.AuditPersistence;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.type.AuditCategory;

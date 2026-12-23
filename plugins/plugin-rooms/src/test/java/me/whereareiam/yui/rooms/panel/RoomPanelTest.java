@@ -4,7 +4,7 @@ import me.whereareiam.yui.api.action.ActionControl;
 import me.whereareiam.yui.api.action.ActionPicker;
 import me.whereareiam.yui.api.panel.Panel;
 import me.whereareiam.yui.api.panel.PanelDrawing;
-import me.whereareiam.yui.api.type.panel.PanelKind;
+import me.whereareiam.yui.api.panel.type.PanelKind;
 import me.whereareiam.yui.rooms.RoomsTestbed;
 import me.whereareiam.yui.rooms.model.Setup;
 import me.whereareiam.yui.rooms.room.Room;

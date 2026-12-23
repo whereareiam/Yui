@@ -1,7 +1,7 @@
 package me.whereareiam.yui.assistant.model;
 
 import lombok.Getter;
-import me.whereareiam.yui.assistant.model.config.agent.AgentEntry;
+import me.whereareiam.yui.assistant.agent.model.config.AgentEntry;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;

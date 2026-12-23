@@ -7,7 +7,7 @@ import me.whereareiam.yui.api.dialog.DialogPage;
 import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.type.panel.PanelStyle;
+import me.whereareiam.yui.api.panel.type.PanelStyle;
 import net.dv8tion.jda.api.components.selections.SelectOption;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;

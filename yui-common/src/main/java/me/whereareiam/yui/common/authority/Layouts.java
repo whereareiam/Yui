@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.authority;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.model.config.channels.Channels;
+import me.whereareiam.yui.api.channel.model.config.Channels;
 import me.whereareiam.yui.common.authority.access.AuthorityWorker;
 import me.whereareiam.yui.common.authority.file.RolesProvider;
 import me.whereareiam.yui.common.authority.layout.ChannelLayout;

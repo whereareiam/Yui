@@ -1,7 +1,7 @@
 package me.whereareiam.yui.common.panel.config;
 
 import me.whereareiam.yui.api.config.ConfigReader;
-import me.whereareiam.yui.common.config.provider.DefaultConfigProvider;
+import me.whereareiam.yui.common.configuration.DefaultConfigProvider;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.DependsOn;

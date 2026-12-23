@@ -1,10 +1,10 @@
 package me.whereareiam.yui.api.journey;
 
-import me.whereareiam.yui.api.model.journey.JourneySignal;
-import me.whereareiam.yui.api.model.journey.session.JourneyPosition;
-import me.whereareiam.yui.api.model.journey.session.JourneySession;
-import me.whereareiam.yui.api.model.journey.session.JourneySessionRequest;
-import me.whereareiam.yui.api.type.journey.JourneyStatus;
+import me.whereareiam.yui.api.journey.model.JourneySignal;
+import me.whereareiam.yui.api.journey.session.model.JourneyPosition;
+import me.whereareiam.yui.api.journey.session.model.JourneySession;
+import me.whereareiam.yui.api.journey.session.model.JourneySessionRequest;
+import me.whereareiam.yui.api.journey.type.JourneyStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

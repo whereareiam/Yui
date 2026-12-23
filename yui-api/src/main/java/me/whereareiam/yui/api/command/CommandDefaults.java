@@ -1,6 +1,6 @@
 package me.whereareiam.yui.api.command;
 
-import me.whereareiam.yui.api.model.command.CommandDefinition;
+import me.whereareiam.yui.api.command.model.CommandDefinition;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
