@@ -23,6 +23,8 @@ semantica = "0.0.1-dev.66+1a7a400"
 attache = "2.0.0-dev.13+89523b1"
 chassis = "0.0.1-dev.36+0398b04"
 parley = "0.0.1-dev.23+3fbad48"
+# what Parley talks to its models with, for reading what a request cost in the assistant's tests; keep it at Parley's version
+langchain4j = "1.25.0"
 # what Feeds' sources read JSON with: Yui's own Jackson 2, which JDA brings and whose annotations Yui hands plugins;
 # keep it at JDA's version
 jackson = "2.22.2"
@@ -110,6 +112,7 @@ parley-memory = { module = "me.whereareiam.parley:parley-memory-notes" }
 parley-profiles = { module = "me.whereareiam.parley:parley-profile-tool" }
 parley-clock = { module = "me.whereareiam.parley:parley-clock" }
 parley-chance = { module = "me.whereareiam.parley:parley-chance" }
+langchain4j-anthropic = { group = "dev.langchain4j", name = "langchain4j-anthropic", version.ref = "langchain4j" }
 parley-testing = { module = "me.whereareiam.parley:parley-testing" }
 
 # testing

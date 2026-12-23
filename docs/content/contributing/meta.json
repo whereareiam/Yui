@@ -5,6 +5,7 @@
   "root": true,
   "pages": [
     "building",
-    "modules"
+    "modules",
+    "conversations"
   ]
 }
