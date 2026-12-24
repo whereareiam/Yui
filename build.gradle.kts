@@ -158,7 +158,7 @@ shipshape {
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.scheduler.DefaultScheduler",
         "Submitted work hands its failure, whatever it is, to whoever waits for it before the scheduler logs it")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.adapter.web.WebhookExchange",
-        "A webhook receiver is a plugin's code; whatever it throws is answered with 500 and logged, so its service may send again")
+        "A webhook handler is a plugin's code; whatever it throws is answered with 500 and logged, so its service may send again")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.installation.server.RunningServers",
         "One server that cannot start, for whatever reason, must not keep the others from running")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.service.lifecycle.DefaultReloads",

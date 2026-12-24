@@ -1,24 +1,24 @@
 package me.whereareiam.yui.installation.server;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.web.WebhookReceiver;
-import me.whereareiam.yui.api.web.WebhookReceivers;
+import me.whereareiam.yui.api.web.WebhookHandler;
+import me.whereareiam.yui.api.web.WebhookHandlers;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
 /**
- * The webhook receivers of every server, each below its server's name: {@code friends/feeds-github} is the receiver
+ * The webhook handlers of every server, each below its server's name: {@code friends/feeds-github} is the handler
  * {@code feeds-github} of the server {@code friends}.
  */
 @Component
 @RequiredArgsConstructor
-public class ServerWebhooks implements WebhookReceivers {
+public class ServerWebhooks implements WebhookHandlers {
 	private final @NotNull RunningServers servers;
 
 	@Override
-	public @NotNull Optional<WebhookReceiver> find(@NotNull String path) {
+	public @NotNull Optional<WebhookHandler> find(@NotNull String path) {
 		int end = path.indexOf('/');
 		if (end < 0) return Optional.empty();
 

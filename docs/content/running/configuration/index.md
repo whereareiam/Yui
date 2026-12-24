@@ -57,7 +57,7 @@ web:
 | `updater.interval` | `1d` | How often Yui looks for new versions. |
 | `updater.check` | `yui`, `plugins` | What it looks for. |
 | `updater.warn` | `updates`, `devBuilds` | What it warns about in the log: a newer release, and for a development build a newer published development build. The audit trail's system category gets both either way. |
-| `web.port` | none | The port Yui takes the webhooks of outside services on, such as [Feeds](../feeds/index.md)' GitHub App's. Without it Yui listens nowhere. |
+| `web.port` | none | The port Yui takes the webhooks of outside services on, such as [Feeds](../feeds/index.md)' GitHub App's, and the requests of services that wait for an answer. Without it Yui listens nowhere. |
 | `web.address` | `0.0.0.0` | The address it listens on. |
 
 With a port, Yui answers `POST` requests below `/webhooks/`, one path for each server and plugin that receives webhooks, such as `/webhooks/friends/feeds-github`, and nothing else. The server is named as in `servers`, or by its id when it has no name there. It speaks plain HTTP: put it behind a reverse proxy or an ingress that adds HTTPS, and make only `/webhooks/` public.
