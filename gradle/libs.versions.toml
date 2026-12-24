@@ -4,7 +4,7 @@
 java = "25"
 
 # build
-toolkit = "0.5.0-dev.34+7b1f4db"
+toolkit = "0.5.0-dev.35+a09ef11"
 freefair = "9.8.3"
 buildconfig = "6.1.2"
 spring-dependency-management = "1.1.7"
