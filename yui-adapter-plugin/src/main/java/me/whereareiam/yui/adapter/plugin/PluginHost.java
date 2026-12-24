@@ -43,6 +43,9 @@ public class PluginHost implements PluginManager {
 			"org.springframework", "net.dv8tion.jda", "jakarta.persistence", "jakarta.annotation", "org.slf4j",
 			// JetBrains' annotations: the jar holds both packages.
 			"org.jetbrains.annotations", "org.intellij.lang.annotations",
+			// The libraries Spring's own methods name: a plugin that loads another part of Spring itself, such as its web
+			// client, hands Yui's Spring a log or an observation, which must be the ones Yui's Spring knows.
+			"org.apache.commons.logging", "io.micrometer",
 			// Jackson: a plugin's models carry its annotations (also Lombok's @Jacksonized), and Yui's mapper reads them, so a
 			// plugin that reads JSON itself does it with the same Jackson.
 			"com.fasterxml.jackson",
