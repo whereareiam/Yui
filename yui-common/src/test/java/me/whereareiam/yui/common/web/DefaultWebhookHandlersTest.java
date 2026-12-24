@@ -11,32 +11,34 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Keeps each running plugin's webhook receivers at their paths.
+ * Keeps each running plugin's webhook handlers at their paths.
  */
-class DefaultWebhookReceiversTest {
-	private final DefaultWebhookReceivers receivers = new DefaultWebhookReceivers();
+class DefaultWebhookHandlersTest {
+	private static final WebhookReceiver NOTHING = request -> { };
+
+	private final DefaultWebhookHandlers handlers = new DefaultWebhookHandlers();
 
 	@Test
 	void aReceiver_IsAtItsPluginsPath_OrBelowIt_UntilItIsTakenAway() {
 		WebhookReceiver own = request -> { };
 		WebhookReceiver named = new Named("releases");
 
-		Runnable undo = receivers.add("feeds-github", own);
-		receivers.add("feeds-github", named);
+		Runnable undo = handlers.add("feeds-github", own);
+		handlers.add("feeds-github", named);
 
-		assertEquals(Optional.of(own), receivers.find("feeds-github"));
-		assertEquals(Optional.of(named), receivers.find("feeds-github/releases"));
+		assertEquals(Optional.of(own), handlers.find("feeds-github"));
+		assertEquals(Optional.of(named), handlers.find("feeds-github/releases"));
 
 		undo.run();
-		assertTrue(receivers.find("feeds-github").isEmpty());
+		assertTrue(handlers.find("feeds-github").isEmpty());
 	}
 
 	@Test
 	void aPathThatIsNoSegment_OrIsTakenAlready_IsRefused() {
-		receivers.add("feeds-github", request -> { });
+		handlers.add("feeds-github", NOTHING);
 
-		assertThrows(IllegalArgumentException.class, () -> receivers.add("feeds-github", new Named("../admin")));
-		assertThrows(IllegalStateException.class, () -> receivers.add("feeds-github", request -> { }));
+		assertThrows(IllegalArgumentException.class, () -> handlers.add("feeds-github", new Named("../admin")));
+		assertThrows(IllegalStateException.class, () -> handlers.add("feeds-github", NOTHING));
 	}
 
 	/**

@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Where Yui listens for the webhooks of outside services, which plugins receive through a
- * {@link me.whereareiam.yui.api.web.WebhookReceiver}. Without a port Yui listens nowhere.
+ * {@link me.whereareiam.yui.api.web.WebhookHandler}. Without a port Yui listens nowhere.
  */
 @Getter
 @Setter

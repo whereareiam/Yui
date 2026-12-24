@@ -16,32 +16,32 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Serves a plugin's own webhook receivers while it runs.
+ * Serves a plugin's own webhook handlers while it runs.
  */
-class WebhookReceiversPartTest {
+class WebhookHandlersPartTest {
 	@TempDir
 	Path folder;
 
-	private final DefaultWebhookReceivers receivers = new DefaultWebhookReceivers();
+	private final DefaultWebhookHandlers handlers = new DefaultWebhookHandlers();
 
 	@Test
 	void aPluginsReceivers_AreServedWhileItRuns() throws Exception {
-		try (PluginStage plugins = new PluginStage(new WebhookReceiversPart(receivers), folder)) {
+		try (PluginStage plugins = new PluginStage(new WebhookHandlersPart(handlers), folder)) {
 			plugins.start(new PluginStage.Plugin("feeds-github", GitHub.class, List.of(), List.of()));
-			assertTrue(receivers.find("feeds-github").isPresent());
+			assertTrue(handlers.find("feeds-github").isPresent());
 
 			plugins.stop("feeds-github");
-			assertTrue(receivers.find("feeds-github").isEmpty());
+			assertTrue(handlers.find("feeds-github").isEmpty());
 		}
 	}
 
 	@Test
 	void aPluginWithTwoReceiversAtOnePath_DoesNotStart_AndLeavesNoneBehind() throws Exception {
-		try (PluginStage plugins = new PluginStage(new WebhookReceiversPart(receivers), folder)) {
+		try (PluginStage plugins = new PluginStage(new WebhookHandlersPart(handlers), folder)) {
 			assertThrows(RuntimeException.class, () -> plugins.start(new PluginStage.Plugin("twice", Twice.class, List.of(), List.of())));
 		}
 
-		assertTrue(receivers.find("twice").isEmpty());
+		assertTrue(handlers.find("twice").isEmpty());
 	}
 
 	@Configuration(proxyBeanMethods = false)

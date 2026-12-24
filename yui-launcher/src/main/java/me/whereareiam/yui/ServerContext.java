@@ -3,7 +3,7 @@ package me.whereareiam.yui;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.yui.api.web.WebhookReceivers;
+import me.whereareiam.yui.api.web.WebhookHandlers;
 import me.whereareiam.yui.common.fluctlight.SharedLanguages;
 import me.whereareiam.yui.installation.api.Reloads;
 import me.whereareiam.yui.installation.api.model.Server;
@@ -26,8 +26,8 @@ final class ServerContext implements ServerSpace {
 	}
 
 	@Override
-	public @NotNull WebhookReceivers webhooks() {
-		return context.getBean(WebhookReceivers.class);
+	public @NotNull WebhookHandlers webhooks() {
+		return context.getBean(WebhookHandlers.class);
 	}
 
 	@Override

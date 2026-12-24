@@ -1,8 +1,9 @@
 package me.whereareiam.yui.installation.server;
 
 import me.whereareiam.yui.api.config.ConfigPath;
+import me.whereareiam.yui.api.web.WebhookHandler;
+import me.whereareiam.yui.api.web.WebhookHandlers;
 import me.whereareiam.yui.api.web.WebhookReceiver;
-import me.whereareiam.yui.api.web.WebhookReceivers;
 import me.whereareiam.yui.installation.api.model.Server;
 import me.whereareiam.yui.installation.config.InstallationSettingsProvider;
 import net.dv8tion.jda.api.JDA;
@@ -126,7 +127,7 @@ class RunningServersTest {
 		servers.settle();
 		ServerWebhooks webhooks = new ServerWebhooks(servers);
 
-		WebhookReceiver receiver = webhooks.find("second/feeds-github").orElseThrow();
+		WebhookHandler receiver = webhooks.find("second/feeds-github").orElseThrow();
 
 		assertSame(((Space) space("second")).receiver, receiver);
 		assertTrue(webhooks.find("feeds-github").isEmpty());
@@ -170,7 +171,7 @@ class RunningServersTest {
 		}
 
 		@Override
-		public WebhookReceivers webhooks() {
+		public WebhookHandlers webhooks() {
 			return path -> path.equals("feeds-github") ? Optional.of(receiver) : Optional.empty();
 		}
 
