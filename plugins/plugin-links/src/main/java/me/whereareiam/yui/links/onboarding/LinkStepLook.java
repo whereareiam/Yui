@@ -19,8 +19,12 @@ import net.dv8tion.jda.api.utils.messages.MessageEditData;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Shows the step on the onboarding message: the source's invitation, with its button and one to go on without.
+ * Shows the step on the onboarding message: the source's invitation with its button, and one to go on
+ * without where the accounts are not required.
  */
 @Component
 @RequiredArgsConstructor
@@ -35,13 +39,14 @@ class LinkStepLook {
 	 */
 	static final String LATER = "onboarding-later";
 
+	private final @NotNull AskedTargets targets;
 	private final @NotNull LinkSources sources;
 	private final @NotNull Embeds embeds;
 	private final @NotNull OnboardingService onboarding;
 	private final @NotNull InteractionService interactions;
 
 	/**
-	 * @param target  what is to be linked, which both buttons carry
+	 * @param target  what is to be linked, which the buttons carry
 	 * @param named   whether the message names the target, since there are several
 	 * @param session the member's journey
 	 * @param reader  the member, the only one who may use the buttons
@@ -57,9 +62,11 @@ class LinkStepLook {
 		Button link = invitation.getPage() == null
 				? interactions.createButton(ButtonStyle.PRIMARY, LINK, invitation.getButton(), carried, attributes).getButton()
 				: Button.link(invitation.getPage(), invitation.getButton());
-		Button later = interactions.createButton(ButtonStyle.SECONDARY, LATER,
-				onboarding.notNow(reader), carried, attributes).getButton();
+		List<Button> buttons = new ArrayList<>(List.of(link));
+		if (!targets.isRequired())
+			buttons.add(interactions.createButton(ButtonStyle.SECONDARY, LATER,
+					onboarding.notNow(reader), carried, attributes).getButton());
 
-		return new MessageEditBuilder().setEmbeds(embed.build()).setComponents(ActionRow.of(link, later)).build();
+		return new MessageEditBuilder().setEmbeds(embed.build()).setComponents(ActionRow.of(buttons)).build();
 	}
 }

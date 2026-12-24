@@ -17,9 +17,9 @@ import java.util.List;
 
 /**
  * The step {@code links} of onboarding: the member links their accounts, one target after the other, or goes on
- * with Not now. It moves on by itself once the source says the account is linked, and is skipped for a member who has
- * nothing left to link. While nobody can tell whether they are linked the step is shown all the same, since Not now is
- * always there and the source says who is linked once it knows.
+ * with Not now where the accounts are not required. It moves on by itself once the source says the account is linked, and
+ * is skipped for a member who has nothing left to link. While nobody can tell whether they are linked the step is shown
+ * all the same, since the source says who is linked once it knows.
  */
 @Component
 @RequiredArgsConstructor
@@ -60,7 +60,10 @@ public class LinkStep implements JourneyStepDefinition<Object> {
 		// A second click, or a link of a target the member is past, moves nothing.
 		if (done == null || !answers.isAwaited(member, done)) return JourneyInstruction.waitForSignal();
 
-		return show(context, targets.openAfter(member, done));
+		// Not now of a message shown before the accounts were required: the member is asked again, without it.
+		boolean refused = signal.getType() == LinkStepAnswers.Signal.LATER && targets.isRequired();
+
+		return show(context, refused ? targets.open(member) : targets.openAfter(member, done));
 	}
 
 	@Override

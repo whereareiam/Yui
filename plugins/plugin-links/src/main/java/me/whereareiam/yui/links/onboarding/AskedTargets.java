@@ -42,6 +42,13 @@ class AskedTargets {
 	}
 
 	/**
+	 * @return whether a member goes on only once they linked an account of each, as Onboarding's settings stand
+	 */
+	boolean isRequired() {
+		return onboarding.settings(LinkStep.ID, LinkStepSettings.class).map(LinkStepSettings::isRequired).orElse(false);
+	}
+
+	/**
 	 * @return the targets a running plugin links, in the order they are asked
 	 */
 	@NotNull List<LinkTarget> all() {
