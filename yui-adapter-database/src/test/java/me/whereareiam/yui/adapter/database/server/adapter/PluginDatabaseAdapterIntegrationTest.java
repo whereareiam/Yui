@@ -8,6 +8,7 @@ import me.whereareiam.yui.adapter.database.TestDatabases;
 import me.whereareiam.yui.adapter.database.server.TestServer;
 import me.whereareiam.yui.api.type.DatabaseType;
 import org.example.tables.GreetingTables;
+import org.example.tables.WordEraser;
 import org.example.tables.entity.WordEntity;
 import org.example.tables.repository.WordRepository;
 import org.junit.jupiter.api.Nested;
@@ -103,6 +104,18 @@ class PluginDatabaseAdapterIntegrationTest {
 					.getVersion()
 					.getVersion();
 			assertEquals("1", current);
+		}
+
+		@Test
+		void aPluginsTransactionalMethod_RunsInATransaction() {
+			try (AnnotationConfigApplicationContext plugin = plugin("greeting")) {
+				WordRepository words = plugin.getBean(WordRepository.class);
+				words.save(new WordEntity(2L, "Bye", Instant.now()));
+
+				plugin.getBean(WordEraser.class).accept("Bye");
+
+				assertTrue(words.findById(2L).isEmpty());
+			}
 		}
 
 		@Test

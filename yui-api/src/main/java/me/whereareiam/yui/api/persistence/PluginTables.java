@@ -11,6 +11,7 @@ import org.springframework.context.annotation.ImportAware;
 import org.springframework.core.annotation.AnnotationAttributes;
 import org.springframework.core.type.AnnotationMetadata;
 import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.util.ClassUtils;
 
 import java.util.Map;
@@ -18,8 +19,12 @@ import java.util.Map;
 /**
  * The persistence unit and transactions of a plugin that carries {@link Tables}, in the plugin's own context. Yui's
  * {@link PluginDatabase} opens the unit; the context closes it when the plugin stops.
+ *
+ * <p>{@link EnableTransactionManagement} stands here and not on {@link Tables}: Spring only wraps the beans when a
+ * configuration class carries it itself, and does nothing for one that has it through another annotation.</p>
  */
 @Configuration(proxyBeanMethods = false)
+@EnableTransactionManagement(proxyTargetClass = true)
 public class PluginTables implements ImportAware {
 	/**
 	 * The name of the plugin's entity manager factory.

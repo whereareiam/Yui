@@ -2,7 +2,6 @@ package me.whereareiam.yui.api.persistence;
 
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
@@ -32,7 +31,6 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Import(PluginTables.class)
-@EnableTransactionManagement
 @EnableJpaRepositories(
 		entityManagerFactoryRef = PluginTables.ENTITY_MANAGER_FACTORY,
 		transactionManagerRef = PluginTables.TRANSACTION_MANAGER
