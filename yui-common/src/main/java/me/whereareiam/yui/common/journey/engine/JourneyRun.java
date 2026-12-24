@@ -1,19 +1,27 @@
 package me.whereareiam.yui.common.journey.engine;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.event.journey.step.JourneyStepCompletedEvent;
 import me.whereareiam.yui.api.event.journey.step.JourneyStepWaitingEvent;
 import me.whereareiam.yui.api.journey.definition.model.JourneyDefinition;
 import me.whereareiam.yui.api.journey.model.JourneyInstruction;
+import me.whereareiam.yui.api.journey.model.JourneyPolicyDecision;
 import me.whereareiam.yui.api.journey.session.JourneySessionService;
 import me.whereareiam.yui.api.journey.session.model.JourneySession;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.util.Objects;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletionException;
+
 /**
- * Follows the instructions of a journey's steps from one step on, until the journey waits for a signal or ends.
+ * Follows the instructions of a journey's steps from one step on, until the journey waits for a signal, for a
+ * decision of its configuration, or ends.
  */
+@Slf4j
 @RequiredArgsConstructor
 final class JourneyRun {
 	private final @NotNull JourneySessionService sessionService;
@@ -28,11 +36,63 @@ final class JourneyRun {
 			@Nullable JourneyInstruction instruction
 	) {
 		JourneyInstruction first = instruction == null ? JourneyInstruction.waitForSignal() : instruction;
-		Turn<S> turn = new Turn.Next<>(session, stepId, first, 0);
-		while (turn instanceof Turn.Next<S> next)
-			turn = follow(next, definition);
+
+		return run(new Turn.Next<>(session, stepId, first, 0), definition);
+	}
+
+	private <S> @NotNull JourneySession<S> run(@NotNull Turn<S> begun, @NotNull JourneyDefinition<Object> definition) {
+		Turn<S> turn = begun;
+		while (!(turn instanceof Turn.Stop<S>))
+			turn = switch (turn) {
+				case Turn.Next<S> next -> follow(next, definition);
+				case Turn.Deciding<S> deciding when deciding.getDecision().isDone() -> decide(deciding, definition);
+				case Turn.Deciding<S> deciding -> await(deciding, definition);
+				case Turn.Stop<S> stop -> stop;
+			};
 
 		return turn.getSession();
+	}
+
+	private <S> @NotNull Turn<S> decide(@NotNull Turn.Deciding<S> deciding, @NotNull JourneyDefinition<Object> definition) {
+		JourneyPolicyDecision decision;
+		try {
+			decision = deciding.getDecision().join();
+		} catch (CompletionException | CancellationException failure) {
+			return undecided(deciding, definition, failure);
+		}
+
+		return entry.decided(deciding, decision, definition);
+	}
+
+	private <S> @NotNull Turn<S> undecided(
+			@NotNull Turn.Deciding<S> deciding,
+			@NotNull JourneyDefinition<Object> definition,
+			@NotNull Throwable failure
+	) {
+		JourneySession<S> session = deciding.getSession();
+		log.warn("[Journeys] Could not decide on the step {} of the {} journey of {}",
+				deciding.getStepId(), session.getJourneyId(), session.getParticipantId(), failure);
+
+		return ending.fail(session, definition);
+	}
+
+	// Leaves the journey where it is, and goes on from there once decided, unless it moved or ended meanwhile.
+	private <S> @NotNull Turn<S> await(@NotNull Turn.Deciding<S> deciding, @NotNull JourneyDefinition<Object> definition) {
+		JourneySession<S> left = deciding.getSession();
+		deciding.getDecision().whenComplete((decision, failure) -> {
+			if (stands(left)) sessionService.withLock(left.getId(), () -> {
+				if (stands(left)) run(deciding, definition);
+			});
+		});
+
+		return new Turn.Stop<>(left);
+	}
+
+	private boolean stands(@NotNull JourneySession<?> left) {
+		return sessionService.findAny(left.getId())
+				.filter(now -> now.getLifecycle().getUpdatedAt().equals(left.getLifecycle().getUpdatedAt()))
+				.filter(now -> Objects.equals(now.getLifecycle().getCurrentStepId(), left.getLifecycle().getCurrentStepId()))
+				.isPresent();
 	}
 
 	private <S> @NotNull Turn<S> follow(@NotNull Turn.Next<S> next, @NotNull JourneyDefinition<Object> definition) {

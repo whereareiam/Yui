@@ -1,4 +1,4 @@
-package me.whereareiam.yui.onboarding.journey;
+package me.whereareiam.yui.onboarding.journey.conversation;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.conversation.config.ClosingTexts;

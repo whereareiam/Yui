@@ -6,6 +6,7 @@ import me.whereareiam.yui.api.event.journey.JourneyFailedEvent;
 import me.whereareiam.yui.api.event.journey.session.JourneySessionStartedEvent;
 import me.whereareiam.yui.api.event.journey.step.JourneyStepCompletedEvent;
 import me.whereareiam.yui.api.event.journey.step.JourneyStepEnteredEvent;
+import me.whereareiam.yui.api.journey.definition.JourneyConfigurationDefinition;
 import me.whereareiam.yui.api.journey.definition.descriptor.model.JourneyStepDescriptor;
 import me.whereareiam.yui.api.journey.definition.group.JourneyGroupDefinition;
 import me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition;
@@ -39,6 +40,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Queue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -119,6 +121,99 @@ class DefaultJourneyServiceTest {
 				.resumedFrom(new JourneyPosition("onboarding", 6L, "gone", BEGAN, BEGAN)));
 
 		assertEquals("welcome", session.getLifecycle().getCurrentStepId());
+	}
+
+	@Test
+	void aJourney_StaysWhereItIs_UntilItsConfigurationDecided() {
+		CompletableFuture<JourneyPolicyDecision> decision = new CompletableFuture<>();
+		advancingSteps(decision);
+
+		String session = begin();
+		service.signal(session, Object.class, JourneySignal.of(TestSignal.GO));
+		assertEquals("welcome", step(session));
+
+		decision.complete(JourneyPolicyDecision.allow());
+
+		assertEquals("languages", step(session));
+	}
+
+	@Test
+	void aDecision_IsTakenOnce_WhenTheMemberWentOnTwice() {
+		CompletableFuture<JourneyPolicyDecision> decision = new CompletableFuture<>();
+		AtomicInteger entered = advancingSteps(decision);
+
+		String session = begin();
+		service.signal(session, Object.class, JourneySignal.of(TestSignal.GO));
+		service.signal(session, Object.class, JourneySignal.of(TestSignal.GO));
+		decision.complete(JourneyPolicyDecision.allow());
+
+		assertEquals(1, entered.get());
+	}
+
+	@Test
+	void aDecision_OfAJourneyThatEndedMeanwhile_ChangesNothing() {
+		CompletableFuture<JourneyPolicyDecision> decision = new CompletableFuture<>();
+		AtomicInteger entered = advancingSteps(decision);
+
+		String session = begin();
+		service.signal(session, Object.class, JourneySignal.of(TestSignal.GO));
+		service.cancel(session);
+		decision.complete(JourneyPolicyDecision.allow());
+
+		assertEquals(0, entered.get());
+	}
+
+	@Test
+	void aDecisionThatFails_FailsTheJourney() {
+		CompletableFuture<JourneyPolicyDecision> decision = new CompletableFuture<>();
+		advancingSteps(decision);
+
+		String session = begin();
+		service.signal(session, Object.class, JourneySignal.of(TestSignal.GO));
+		decision.completeExceptionally(new IllegalStateException("Discord did not answer"));
+
+		assertTrue(service.findSession(session, Object.class).isEmpty());
+		verify(events).publishEvent(any(JourneyFailedEvent.class));
+	}
+
+	// Two steps, the second entered as the decision says; counts how often it is.
+	private AtomicInteger advancingSteps(CompletableFuture<JourneyPolicyDecision> decision) {
+		AtomicInteger entered = new AtomicInteger();
+		ApplicationContext context = mock(ApplicationContext.class);
+		definitions.registerStep(context, "onboarding", new JourneyStepDescriptor<Object>("welcome", new JourneyStepDefinition<>() {
+			@Override
+			public @NonNull JourneyInstruction onEnter(@NonNull JourneyStepContext<Object> context) {
+				return JourneyInstruction.waitForSignal();
+			}
+
+			@Override
+			public @NonNull JourneyInstruction onSignal(@NonNull JourneyStepContext<Object> context, @NonNull JourneySignal signal) {
+				return JourneyInstruction.next();
+			}
+		}, "", 10));
+		definitions.registerStep(context, "onboarding", new JourneyStepDescriptor<Object>("languages", _ -> {
+			entered.incrementAndGet();
+			return JourneyInstruction.waitForSignal();
+		}, "", 20));
+		definitions.registerConfiguration(context, "onboarding", new JourneyConfigurationDefinition() {
+			@Override
+			public @NonNull CompletableFuture<JourneyPolicyDecision> evaluatePolicy(
+					@NonNull String stepId,
+					@NonNull JourneyStepContext<Object> context
+			) {
+				return stepId.equals("languages") ? decision : CompletableFuture.completedFuture(JourneyPolicyDecision.allow());
+			}
+		});
+
+		return entered;
+	}
+
+	private String begin() {
+		return service.start(JourneySessionRequest.builder("onboarding", 7L, Object.class, new Object()).build()).getId();
+	}
+
+	private String step(String session) {
+		return service.findSession(session, Object.class).orElseThrow().getLifecycle().getCurrentStepId();
 	}
 
 	private void waitingSteps() {

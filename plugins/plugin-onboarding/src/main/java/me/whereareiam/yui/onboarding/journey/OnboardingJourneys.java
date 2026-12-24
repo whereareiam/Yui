@@ -4,10 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.annotation.journey.JourneyConfiguration;
 import me.whereareiam.yui.api.conversation.Conversation;
-import me.whereareiam.yui.api.conversation.ConversationService;
-import me.whereareiam.yui.api.conversation.config.ConversationOptions;
 import me.whereareiam.yui.api.event.journey.step.JourneyStepEnteredEvent;
-import me.whereareiam.yui.api.journey.JourneyKeys;
 import me.whereareiam.yui.api.journey.JourneyService;
 import me.whereareiam.yui.api.journey.definition.JourneyConfigurationDefinition;
 import me.whereareiam.yui.api.journey.model.JourneyPolicyDecision;
@@ -16,33 +13,28 @@ import me.whereareiam.yui.api.journey.session.model.JourneyPosition;
 import me.whereareiam.yui.api.journey.session.model.JourneySession;
 import me.whereareiam.yui.api.journey.session.model.JourneySessionRequest;
 import me.whereareiam.yui.api.journey.type.JourneyStatus;
-import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Fluctlight;
-import me.whereareiam.yui.api.model.config.Conversations;
 import me.whereareiam.yui.api.service.FluctlightService;
+import me.whereareiam.yui.onboarding.journey.conversation.OnboardingConversations;
 import me.whereareiam.yui.onboarding.journey.step.EndStep;
-import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
-import me.whereareiam.yui.onboarding.message.JourneyMessages;
-import me.whereareiam.yui.onboarding.model.OnboardingSettings;
+import me.whereareiam.yui.onboarding.journey.step.ListedSteps;
 import me.whereareiam.yui.onboarding.service.AskedSteps;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import net.dv8tion.jda.api.utils.messages.MessageEditData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * The journey {@code onboarding}: welcome (the primary language), languages (the others) and end, in a conversation
- * of the purpose {@code onboarding}. The conversation closes when the journey ends, and closes on its own as
+ * The journey {@code onboarding}: welcome (the primary language), the steps {@code settings.yml} lists and end, in a
+ * conversation of the purpose {@code onboarding}. The conversation closes when the journey ends, and closes on its own as
  * {@code follow-up} says, with its reminders, once the member stops answering; when it closes before the journey
  * ends, the journey ends with it ({@code ConversationListener}). After a restart the plugin takes up its
  * conversations as it starts ({@link #takeUp()}), and each journey is rebuilt from the member's conversation and the
@@ -60,16 +52,13 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 	public static final String ID = "onboarding";
 
 	private static final Set<JourneyStatus> ACTIVE = EnumSet.of(JourneyStatus.RUNNING, JourneyStatus.WAITING);
-	private static final JourneyMessages MESSAGES = new GeneratedJourneyMessages();
 	private static final int STEP_MESSAGE_SEARCH = 25;
 
 	private final JourneyService journeys;
-	private final ConversationService conversations;
+	private final OnboardingConversations conversations;
 	private final FluctlightService fluctlights;
-	private final ObjectProvider<OnboardingSettings> settings;
-	private final TextService texts;
-	private final JourneyClosingTexts closingTexts;
 	private final AskedSteps asked;
+	private final ListedSteps listed;
 	private volatile CompletableFuture<?> takenUp = CompletableFuture.completedFuture(null);
 
 	public boolean isRunning(long member) {
@@ -94,7 +83,7 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 
 		log.info("[Onboarding] Rebuilding the onboarding of {} ({}) at the step {}", fluctlight.getName(), member, position.getStepId());
 
-		return takenUp.thenCompose(ignored -> conversation(member, fluctlight, asked.running(member).isEmpty()))
+		return takenUp.thenCompose(ignored -> conversations.open(fluctlight, asked.running(member).isEmpty()))
 				.thenCompose(conversation -> stepMessage(conversation).thenApply(message -> {
 					OnboardingState state = new OnboardingState(member, conversation, null, asked.running(member));
 					state.setMessage(message);
@@ -109,22 +98,31 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 	 * Takes up the onboarding conversations that were open when Yui stopped, before the journeys are rebuilt in them.
 	 */
 	public void takeUp() {
-		takenUp = conversations.resume(ID, stored -> ConversationOptions.builder()
-				.close(close(stored.getPeople().keySet().stream().noneMatch(member -> !asked.running(member).isEmpty())))
-				.texts(new ConversationOptions.Texts(null, null, closingTexts))
-				.build());
+		takenUp = conversations.takeUp(member -> !asked.running(member).isEmpty());
 	}
 
 	/**
-	 * A verified member asked again takes only the steps they are asked, and the end; anyone else takes every step.
+	 * The steps are taken as {@code settings.yml} lists them, whatever order they were registered with.
 	 */
 	@Override
-	public @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull String stepId, @NotNull JourneyStepContext<Object> context) {
-		if (!(context.state() instanceof OnboardingState state) || !state.isAsking()) return JourneyPolicyDecision.allow();
+	public int order(@NotNull String stepId, int order) {
+		return listed.order(stepId);
+	}
 
-		boolean taken = EndStep.ID.equals(stepId) || state.getAsked().contains(stepId);
+	/**
+	 * A member takes the listed steps whose group is asked of them; a verified member asked again only those of them they
+	 * are asked, and the end.
+	 */
+	@Override
+	public @NotNull CompletableFuture<JourneyPolicyDecision> evaluatePolicy(
+			@NotNull String stepId,
+			@NotNull JourneyStepContext<Object> context
+	) {
+		boolean asking = context.state() instanceof OnboardingState state && state.isAsking() && !state.getAsked().contains(stepId);
+		if (asking && !EndStep.ID.equals(stepId)) return CompletableFuture.completedFuture(JourneyPolicyDecision.skip());
 
-		return taken ? JourneyPolicyDecision.allow() : JourneyPolicyDecision.skip();
+		return listed.isAsked(stepId, context.getSession().getParticipantId())
+				.thenApply(asked -> asked ? JourneyPolicyDecision.allow() : JourneyPolicyDecision.skip());
 	}
 
 	/**
@@ -165,7 +163,7 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 		Fluctlight fluctlight = fluctlights.get(member).orElse(null);
 		if (fluctlight == null) return CompletableFuture.completedFuture(false);
 
-		return conversation(member, fluctlight, steps.isEmpty())
+		return conversations.open(fluctlight, steps.isEmpty())
 				.thenApply(conversation -> {
 					begin(member, conversation, initiator, steps);
 					return true;
@@ -185,13 +183,6 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 		return session(member).map(session -> journeys.cancel(session.getId())).orElse(false);
 	}
 
-	// The member's open onboarding conversation, or a new one; one that asks again never closes on its own.
-	private CompletableFuture<Conversation> conversation(long member, Fluctlight fluctlight, boolean deadline) {
-		return conversations.find(member, ID)
-				.map(CompletableFuture::completedFuture)
-				.orElseGet(() -> conversations.open(ID, List.of(member), options(fluctlight, deadline)));
-	}
-
 	private void begin(long member, Conversation conversation, @Nullable Long initiator, Set<String> steps) {
 		asked.ask(member, steps);
 		OnboardingState state = new OnboardingState(member, conversation, initiator, steps);
@@ -208,27 +199,6 @@ public class OnboardingJourneys implements JourneyConfigurationDefinition {
 						.filter(message -> message.getAuthor().getIdLong() == self && !message.getComponents().isEmpty())
 						.findFirst()
 						.orElse(null));
-	}
-
-	private ConversationOptions options(Fluctlight fluctlight, boolean deadline) {
-		String name = texts.resolve(MESSAGES.conversation().name(fluctlight.getName()), fluctlight);
-		String message = texts.resolve(MESSAGES.conversation().message(fluctlight.getAsMention()), fluctlight);
-
-		return ConversationOptions.builder()
-				.texts(new ConversationOptions.Texts(name, message, closingTexts))
-				.close(close(deadline))
-				.build();
-	}
-
-	// Closes once the member stopped answering for the deadline, with the reminders before; the journey closes it when it
-	// ends. A verified member asked again is reminded but meets no deadline.
-	private Conversations.Close close(boolean deadline) {
-		OnboardingSettings.FollowUp followUp = settings.getObject().getFollowUp();
-		Conversations.Close close = new Conversations.Close();
-		close.setRemind(followUp.getReminders());
-		if (deadline && followUp.getDeadline().isEnabled()) close.setIdle(followUp.getDeadline().getAfter());
-
-		return close;
 	}
 
 	private Optional<JourneySession<OnboardingState>> session(long member) {

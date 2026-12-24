@@ -9,8 +9,8 @@ import lombok.extern.jackson.Jacksonized;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.style.embed.model.config.Embed;
-import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
+import me.whereareiam.yui.onboarding.type.EarlierMembers;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -21,15 +21,18 @@ import java.util.Map;
 
 /**
  * {@code plugins/onboarding/settings.yml}: when onboarding starts, what happens to the members who were there before and
- * never finished, how a member who stops answering is followed up, where a newly verified member is welcomed, and the
- * embeds the messages are drawn with. A part of its own is read through the constructor marked {@code @JsonCreator}; the
- * one without parameters holds its defaults.
+ * never finished, which steps are asked and whom, how a member who stops answering is followed up, where a newly verified
+ * member is welcomed, and the embeds the messages are drawn with. A part of its own is read through the constructor marked
+ * {@code @JsonCreator}; the one without parameters holds its defaults.
  *
  * <pre>{@code
  * triggers:
  *   member-join: true
  *   member-cleared: true
  * earlier-members: ask-once
+ * steps:
+ *   - group: profile
+ *     steps: [languages, interests]
  * follow-up:
  *   reminders: [12h]
  *   deadline:
@@ -60,6 +63,13 @@ public class OnboardingSettings {
 	@Builder.Default
 	@JsonProperty("earlier-members")
 	private final @NotNull EarlierMembers earlierMembers = EarlierMembers.ASK_ONCE;
+
+	/**
+	 * What is asked between the first step and the last, in this order. Without it, only the other languages.
+	 */
+	@Builder.Default
+	private final @NotNull StepGroups steps =
+			new StepGroups(List.of(new StepGroup("profile", List.of(ListedStep.of("languages")))));
 
 	/**
 	 * What happens to a member who stops answering.

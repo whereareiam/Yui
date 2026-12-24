@@ -10,7 +10,7 @@ A step that asks one question, shortened:
 ```java
 @Component
 @RequiredArgsConstructor
-@JourneyStep(journeyId = "onboarding", stepId = "badges", order = 40)
+@JourneyStep(journeyId = "onboarding", stepId = "badges")
 public class BadgesStep implements JourneyStepDefinition<Object> {
 	private final OnboardingService onboarding;
 	private final JourneyService journeys;
@@ -50,7 +50,7 @@ public class BadgesStep implements JourneyStepDefinition<Object> {
 }
 ```
 
-- `order` places the step: Onboarding's welcome is 10, languages 20, end 999; Interests uses 30.
+- The server decides whether, where and whom your step is asked, by [listing its id](../../running/onboarding/index.md#steps) in Onboarding's settings; name the id on your plugin's page. In a journey that does not decide the order itself, `order` of `@JourneyStep` places the step.
 - `evaluatePolicy` skips the step when it has nothing to ask.
 - `onEnter` shows the step and returns `waitForSignal()`; a click sends a signal, and `onSignal` answers `next()` to go on.
 - A signal's type is a constant of the plugin's own enum implementing `JourneySignalType`; a step tells the signals it hears apart by comparing with those constants.
@@ -79,27 +79,43 @@ public void onJourneyCancelled(JourneyStepContext<Object> context) {
 
 The step is entered again after a restart, which ends every dialog, so it hosts its dialog again from the start with what the member chose already kept.
 
-## Asking a verified member again
+## Settings of a step
 
-A member who onboarded before your step existed never saw it. `OnboardingService.askOnce` asks your step once of every verified member who was never asked it, as Interests does when its `earlier-members` is `ask-once`:
+What a step needs to know from the server is written where it is listed, `- badges: { most: 3 }`, not in a file of your plugin. Read it with a class of your own:
 
 ```java
-if (settings.getEarlierMembers() == EarlierMembers.ASK_ONCE) onboarding.askOnce("badges");
+int most = onboarding.settings("badges", BadgesSettings.class).map(BadgesSettings::getMost).orElse(3);
 ```
 
-Onboarding records every step a member enters, in their onboarding or asked again, so nobody is asked a step twice, whether they answered or not, and a member who onboards after your step was added counts as asked. `EarlierMembers` is in `onboarding-api`, for your own `earlier-members` setting.
+Read it once as your plugin starts, so that a mistake stops the plugin with the place it is written at, and again whenever the step needs it, since `/yui reload` may change it.
+
+## Asking a verified member again
+
+A member who onboarded before your step existed never saw it. Offer the step once your plugin can tell who still has something to answer in it, usually as it starts:
+
+```java
+onboarding.offer("badges", member -> !badges.missing(member).isEmpty());
+```
+
+The server decides whether those members are asked, with `earlier-members` of the group that lists your step. If so, Onboarding asks each verified member once, together with the other steps offered as Yui starts. It records every step a member enters, in their onboarding or asked again, so nobody is asked a step twice, whether they answered or not.
 
 `OnboardingService.ask(member, steps)` asks one member some steps again by hand. Either way the member is asked in the onboarding conversation and stays verified: only the named steps and Onboarding's closing text are taken, they are reminded but never meet the deadline, and nothing is posted to the audit trail. A member who is not verified onboards in full, your step among the others.
 
 ## A journey that decides its steps
 
-A journey of your own may skip or redirect any of its steps, including those other plugins add, by implementing `evaluatePolicy(stepId, context)` on its `@JourneyConfiguration`. It is asked before every step, ahead of the step's group and the step itself; Onboarding uses it to take only the asked steps:
+A journey of your own may place, skip or redirect any of its steps, including those other plugins add, on its `@JourneyConfiguration`. `order(stepId, order)` gives each step its place, and `evaluatePolicy(stepId, context)` is asked before every step, ahead of the step's group and the step itself. The journey waits for its answer, so it may follow from conditions. Onboarding uses both for the steps its settings list:
 
 ```java
 @Override
-public @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull String stepId, @NotNull JourneyStepContext<Object> context) {
-	MyState state = (MyState) context.state();
+public int order(@NotNull String stepId, int order) {
+	return settings.getSteps().contains(stepId) ? settings.getSteps().indexOf(stepId) : order;
+}
 
-	return state.asks(stepId) ? JourneyPolicyDecision.allow() : JourneyPolicyDecision.skip();
+@Override
+public @NotNull CompletableFuture<JourneyPolicyDecision> evaluatePolicy(@NotNull String stepId, @NotNull JourneyStepContext<Object> context) {
+	return checks.check(place(stepId), context.getSession().getParticipantId())
+			.thenApply(verdict -> verdict.passed() ? JourneyPolicyDecision.allow() : JourneyPolicyDecision.skip());
 }
 ```
+
+`JourneyStepsChangedEvent` tells which steps the journey has once every plugin is attached, and again when a plugin that brings one is attached later.

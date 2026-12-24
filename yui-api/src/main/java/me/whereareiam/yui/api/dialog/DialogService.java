@@ -55,7 +55,7 @@ public interface DialogService {
 	 * restarts.
 	 *
 	 * <pre>{@code
-	 * @JourneyStep(journeyId = "onboarding", stepId = "badges", order = 40)
+	 * @JourneyStep(journeyId = "onboarding", stepId = "badges")
 	 * public JourneyInstruction onEnter(JourneyStepContext<Object> context) {
 	 *     handle = dialogs.host(message -> onboarding.show(member, message), user, new BadgesDialog(member));
 	 *     return JourneyInstruction.waitForSignal();

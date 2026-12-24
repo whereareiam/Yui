@@ -3,7 +3,7 @@ title: Onboarding
 description: Greet new members in a private conversation, ask their languages and verify them.
 ---
 
-Onboarding greets each new member in a [conversation](../conversations/index.md) of its own. They pick the language they speak best, which is already picked for someone who told Yui in [another server](../servers/index.md), then any others, then read a closing text, and are verified: they get the roles that ask for it, and the condition `onboarding:verified: true` and the audience `onboarding:verified` hold for them. Other plugins add steps between, such as [Interests](../interests/index.md), and may ask a verified member their step again later: Onboarding then opens the same conversation, shows only that step and the closing text, and the member stays verified, is reminded but never meets the deadline, and is not posted to the audit trail.
+Onboarding greets each new member in a [conversation](../conversations/index.md) of its own. They pick the language they speak best, which is already picked for someone who told Yui in [another server](../servers/index.md), then take the steps you list, such as any other languages they speak, read a closing text, and are verified: they get the roles that ask for it, and the condition `onboarding:verified: true` and the audience `onboarding:verified` hold for them. Other plugins bring steps, such as [Interests](../interests/index.md), which you list too. A verified member may be asked a step later: Onboarding then opens the same conversation, shows only that step and the closing text, and the member stays verified, is reminded but never meets the deadline, and is not posted to the audit trail.
 
 ```yaml
 # plugins/onboarding/settings.yml
@@ -11,6 +11,9 @@ triggers:
   member-join: true
   member-cleared: true
 earlier-members: ask-once
+steps:
+  - group: profile
+    steps: [languages, interests]
 follow-up:
   reminders: [12h]
   deadline:
@@ -34,12 +37,40 @@ embeds:
 | `triggers.member-join` | a member who joins starts onboarding |
 | `triggers.member-cleared` | a member whose profile is cleared with `/yui clear` is no longer verified and starts again |
 | `earlier-members` | the members who were there before and never finished: `ask-once` starts onboarding once for each of them, at the first start of Yui that finds them, and never again; `leave` leaves them to a trigger or `/yui verify` |
+| `steps` | what a member is asked between the first step and the closing text, see [Steps](#steps); only the other languages without it |
 | `follow-up.reminders` | how long after the member's last answer, a click or a message in their conversation, each reminder is posted there, in order |
 | `follow-up.deadline` | `after` that long without an answer, the conversation closes and the onboarding ends; `action: kick` kicks the member, `nothing` leaves them unverified |
 | `welcome.languages` | where a member who just got verified is welcomed in public: the chat of each language of `languages.yml`, by its name there (`de`, `en-US`), as an Atlas name or an id |
 | `welcome.channel` | where members whose primary language has no chat in `welcome.languages` are welcomed; without it, they are not |
 | `welcome.earlier-members` | whether a member whose onboarding began as one of the earlier members is welcomed too; `false` without it |
 | `embeds` | the embed of each message, by name or [written in place](../configuration/index.md#choosing-a-messages-embed): `start`, the first step, which may insert `{member}` and `{language}`; `languages`, the step that asks for more languages; `end`, the last message; and `welcome`, the public welcome, which may insert `{member}` |
+
+## Steps
+
+Every member first picks their language and reads the closing text at the end. What comes between is yours to list, in groups that are taken in the order they are written:
+
+```yaml
+# plugins/onboarding/settings.yml
+steps:
+  - group: profile
+    earlier-members: ask-once
+    steps: [languages, interests]
+  - group: accounts
+    when: [ { language: [ru, de] } ]
+    steps:
+      - badges: { most: 3 }
+```
+
+| Setting | Meaning |
+| --- | --- |
+| `group` | the group's name, for you and the log; two groups cannot share one |
+| `steps` | the steps, in order. `languages` is Onboarding's own, the others come from plugins, and a plugin's page names its step. A step that takes settings is written as a map of its id to them |
+| `when` | whom the group is asked, a [requires list](../permissions/index.md) of any member conditions; everyone without it. It is checked as each step comes up, so it may follow from what the member answered before |
+| `earlier-members` | the verified members who never saw a step of the group: `ask-once` asks each of them once, at the first start of Yui that finds them, and never again, whether they answered or not; `leave`, without it, leaves them alone |
+
+A step you do not list is not asked, even when its plugin runs. A listed step whose plugin is not installed or is stopped is skipped. The log names both once Yui has started and after `/yui reload`, which also applies a changed list. Moving a step to another group or place asks nobody again.
+
+To try a new step yourself first, keep the group on `leave` and use `/yui clear` on yourself; set `ask-once` when you are ready.
 
 ## The verified role
 

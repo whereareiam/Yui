@@ -26,7 +26,7 @@ import java.util.List;
  */
 @Component
 @RequiredArgsConstructor
-@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = WelcomeStep.ID, order = 10)
+@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = WelcomeStep.ID)
 public class WelcomeStep implements JourneyStepDefinition<OnboardingState> {
 	/**
 	 * The step's id: a member who entered it was asked to onboard.
