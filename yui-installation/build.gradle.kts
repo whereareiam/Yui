@@ -6,4 +6,5 @@ description = "What the servers of one Yui share: its connection to Discord, its
 
 dependencies {
     testImplementation(projects.yuiCommon)
+    testImplementation(libs.threeten.extra)
 }

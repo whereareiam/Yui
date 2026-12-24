@@ -8,6 +8,7 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 import net.dv8tion.jda.api.events.GenericEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
+import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.session.ReadyEvent;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.when;
 
 class ServerEventsTest {
 	private static final long DIRECT_MESSAGE = 7L;
+	private static final long NOTE = 8L;
 
 	private final Server first = server(1);
 	private final Server second = server(2);
@@ -34,6 +36,16 @@ class ServerEventsTest {
 		@Override
 		public boolean belongs(long channel, Server server) {
 			return channel == DIRECT_MESSAGE && server == second;
+		}
+
+		@Override
+		public void giveNote(long message, Server server) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public boolean belongs(long channel, long message, Server server) {
+			return message == NOTE ? server == first : belongs(channel, server);
 		}
 	};
 	private final List<String> heard = new ArrayList<>();
@@ -65,6 +77,14 @@ class ServerEventsTest {
 	}
 
 	@Test
+	void aButtonUnderANote_IsHeardByTheServerThatSentIt() {
+		happen(clicked(NOTE));
+		happen(clicked(9L));
+
+		assertEquals(List.of("1", "2"), heard);
+	}
+
+	@Test
 	void whatConcernsNoServer_IsHeardByAll() {
 		happen(mock(ReadyEvent.class));
 
@@ -82,6 +102,14 @@ class ServerEventsTest {
 		events.onEvent(mock(ReadyEvent.class));
 
 		assertEquals(List.of("after"), heard);
+	}
+
+	private static ButtonInteractionEvent clicked(long message) {
+		ButtonInteractionEvent click = mock(ButtonInteractionEvent.class);
+		when(click.getChannelIdLong()).thenReturn(DIRECT_MESSAGE);
+		when(click.getMessageIdLong()).thenReturn(message);
+
+		return click;
 	}
 
 	private void happen(GenericEvent event) {

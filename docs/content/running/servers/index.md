@@ -74,7 +74,7 @@ The languages a person speaks follow them: someone who picked theirs in one serv
 
 `/yui clear` has one server forget a member. Their languages stay, as they are the person's in every server.
 
-In a direct message, Yui speaks for the server that last opened a conversation there with the member, and for your own server before any did. Its commands exist in servers only.
+In a direct message, Yui speaks for the server that last opened a conversation there with the member, and for your own server before any did. The buttons of a single message, such as a notice, stay with the server that sent it. Its commands exist in servers only.
 
 ## When a server is removed
 

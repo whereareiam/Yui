@@ -65,8 +65,13 @@ class InstallationConfiguration {
 		return builder.build().awaitReady();
 	}
 
+	@Bean
+	public @NotNull Clock clock() {
+		return Clock.systemUTC();
+	}
+
 	@Bean(destroyMethod = "close")
-	public @NotNull DefaultScheduler scheduler() {
-		return DefaultScheduler.start(Clock.systemUTC());
+	public @NotNull DefaultScheduler scheduler(@NotNull Clock clock) {
+		return DefaultScheduler.start(clock);
 	}
 }

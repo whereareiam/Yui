@@ -63,6 +63,10 @@ public class ServerEvents implements InitializingBean, DisposableBean {
 
 		Long directMessage = EventOrigin.directMessage(event);
 
-		return directMessage == null || directMessages.belongs(directMessage, server);
+		if (directMessage == null) return true;
+
+		Long usedUnder = EventOrigin.usedUnder(event);
+
+		return usedUnder == null ? directMessages.belongs(directMessage, server) : directMessages.belongs(directMessage, usedUnder, server);
 	}
 }

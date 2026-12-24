@@ -12,6 +12,8 @@ import net.dv8tion.jda.api.events.channel.forum.GenericForumTagEvent;
 import net.dv8tion.jda.api.events.emoji.GenericEmojiEvent;
 import net.dv8tion.jda.api.events.guild.GenericGuildEvent;
 import net.dv8tion.jda.api.events.interaction.GenericInteractionCreateEvent;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.component.GenericComponentInteractionCreateEvent;
 import net.dv8tion.jda.api.events.message.GenericMessageEvent;
 import net.dv8tion.jda.api.events.message.MessageBulkDeleteEvent;
 import net.dv8tion.jda.api.events.role.GenericRoleEvent;
@@ -65,6 +67,19 @@ final class EventOrigin {
 			case GenericInteractionCreateEvent interaction -> interaction.getChannelIdLong();
 			case UserTypingEvent typing -> typing.getChannel().getIdLong();
 			case GenericChannelEvent channel when channel.isFromType(ChannelType.PRIVATE) -> channel.getChannel().getIdLong();
+			default -> null;
+		};
+	}
+
+	/**
+	 * @param event an event that happened in a direct message
+	 * @return the id of the message whose button or menu was used, also to open the form that was sent, or {@code null}
+	 * for any other event
+	 */
+	static @Nullable Long usedUnder(@NotNull GenericEvent event) {
+		return switch (event) {
+			case GenericComponentInteractionCreateEvent component -> component.getMessageIdLong();
+			case ModalInteractionEvent form when form.getMessage() != null -> form.getMessage().getIdLong();
 			default -> null;
 		};
 	}

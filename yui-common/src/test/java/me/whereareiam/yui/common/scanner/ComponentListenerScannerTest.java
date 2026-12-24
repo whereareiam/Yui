@@ -149,5 +149,14 @@ class ComponentListenerScannerTest {
 		public boolean belongs(long channel, @NotNull Server server) {
 			return false;
 		}
+
+		@Override
+		public void giveNote(long message, @NotNull Server server) {
+		}
+
+		@Override
+		public boolean belongs(long channel, long message, @NotNull Server server) {
+			return false;
+		}
 	}
 }
