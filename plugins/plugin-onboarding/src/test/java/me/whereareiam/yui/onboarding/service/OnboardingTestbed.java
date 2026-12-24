@@ -115,7 +115,8 @@ public final class OnboardingTestbed {
 		offered = new OfferedSteps(home, verified, askedSteps, listed, journeys);
 
 		OnboardingAudit onboardingAudit = new OnboardingAudit(new KeyTextService(), new PlainEmbeds(), audit);
-		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, askedSteps, listed, offered, home);
+		service = new DefaultOnboardingService(verified, journeys, onboardingAudit, askedSteps, listed, offered,
+				new KeyTextService(), home);
 		unfinished = new UnfinishedOnboardings(journeys, onboardingAudit, provider(onboarding), new KeyTextService(), home);
 	}
 

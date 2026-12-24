@@ -20,6 +20,12 @@ public interface JourneyMessages {
 
 	Reminder reminder();
 
+	/**
+	 * The button of a step that goes on without an answer, in the steps of other plugins too.
+	 */
+	@Default("Not now")
+	Message notNow();
+
 	interface Conversation {
 		/**
 		 * The channel or thread's name; {@code {name}} is the member's name.

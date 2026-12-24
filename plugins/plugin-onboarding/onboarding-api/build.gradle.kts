@@ -1,6 +1,7 @@
 import me.whereareiam.toolkit.architecture.model.ArchitectureExtension
 
 plugins {
+    `java-test-fixtures`
     id("module-java")
     id("packaging-publication")
 }

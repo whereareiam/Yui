@@ -33,3 +33,4 @@ reminder:
     - "{mention}, du bist nur ein paar Klicks vom Server entfernt."
     - ""
     - "Mach in der Nachricht oben weiter, wo du aufgehört hast, bevor {deadline}."
+not-now: "Nicht jetzt"
