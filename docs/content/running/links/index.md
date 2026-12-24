@@ -48,15 +48,33 @@ steps:
       - links: { accounts: [identica:lantern] }
 ```
 
-`accounts` are asked one after the other. Where the step stands, whom it is asked and whether the members verified before are asked too is the [group's](../onboarding/index.md#steps) to say.
+| Setting | Meaning |
+| --- | --- |
+| `accounts` | what members are asked to link an account of, one after the other |
+| `required` | whether a member goes on only once each of them is linked; `false` without it, which also lets them go on with **Not now** |
 
-The step shows how to link, with a button that begins it or opens the page for it, and **Not now**, and Yui moves the member on by itself once the account is linked. **Not now** goes on without an account. A member who is linked already is not asked. Being verified never depends on it.
+Where the step stands, whom it is asked and whether the members verified before are asked too is the [group's](../onboarding/index.md#steps) to say.
+
+The step shows how to link, with a button that begins it or opens the page for it, and **Not now**, and Yui moves the member on by itself once the account is linked. **Not now** goes on without an account and is not there when the accounts are `required`. A member who is linked already is not asked.
 
 - The time a member takes counts towards Onboarding's `follow-up.deadline`, which can kick, so give it enough time.
 - With `earlier-members: ask-once`, Yui waits until it is known who is linked with every one of `accounts`, then opens a conversation with every verified member who has an account left to link, all in one go. They stay verified and are not asked again, whether they linked or not.
-- While a plugin cannot tell who is linked, such as while a network is not connected, the step is shown all the same, and members can go on with **Not now**.
+- While a plugin cannot tell who is linked, such as while a network is not connected, the step is shown all the same, and members can go on with **Not now**, or wait when the accounts are `required`.
+- An account no running plugin links is not asked, even a `required` one, and verifying does not wait for it.
 
 Onboarding installed or switched on while Links runs gets the step after `/yui plugin reload links`.
+
+### Letting in linked members alone
+
+`required` says how a member onboards, not what holds afterwards: they may unlink the account later. Give the role that opens your channels both conditions, so that it goes with the account and comes back with it:
+
+```yaml
+# roles/members.yml
+verified:
+  when:
+    - onboarding:verified: true
+    - links:linked: identica:lantern
+```
 
 ## Changing how it looks
 

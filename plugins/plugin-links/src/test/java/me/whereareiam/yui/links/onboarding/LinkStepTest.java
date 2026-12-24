@@ -39,6 +39,7 @@ import static org.mockito.Mockito.when;
  */
 class LinkStepTest {
 	private static final String ONE = "accounts: [identica:lantern]";
+	private static final String REQUIRED = "{ accounts: [identica:lantern], required: true }";
 	private static final Map<Long, Set<String>> LINKED = Map.of(MEMBER, Set.of("a"));
 
 	private LinksTestbed links;
@@ -100,6 +101,29 @@ class LinkStepTest {
 
 		answers().onLater(click());
 		assertEquals(1, links.getJourneys().signals().size());
+	}
+
+	@Test
+	void aRequiredAccount_LeavesNoWayOnButLinkingIt() {
+		start(REQUIRED);
+		assertWaits(step().onEnter(context));
+		assertEquals(List.of("Link account"), labels());
+
+		links.links().linked(LANTERN, MEMBER, "a");
+
+		assertGoesOn(answerLast());
+	}
+
+	@Test
+	void notNow_OfAMessageFromBefore_AsksARequiredAccountAgain() {
+		start(REQUIRED);
+		step().onEnter(context);
+
+		answers().onLater(click());
+
+		assertWaits(answerLast());
+		assertEquals(2, links.getOnboarding().shown().size());
+		assertEquals(List.of("Link account"), labels());
 	}
 
 	@Test
