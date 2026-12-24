@@ -17,6 +17,6 @@ Database tests run on H2, and on PostgreSQL and MariaDB through Testcontainers w
 cd yui-gradle-plugin && ../gradlew test
 ```
 
-The workflow **Development build** publishes a build to `registry.whereareiam.me/maven/packages` under one version: `yui` (`Yui.jar`), `api`, `common`, `onboarding-api`, `plugin-onboarding` and `plugin-interests` from the main build, and `yui-gradle-plugin` with the markers of its two ids from its own. A module is published when it applies `packaging-publication`, or `packaging-plugin` for a plugin's jar.
+The workflow **Development build** publishes a build to `registry.whereareiam.me/maven/packages` under one version: `yui` (`Yui.jar`), `api`, `common`, and of the plugins their jars (`plugin-onboarding`) and APIs (`onboarding-api`, `links-api`) from the main build, and `yui-gradle-plugin` with the markers of its two ids from its own. A module is published when it applies `packaging-publication`, or `packaging-plugin` for a plugin's jar.
 
 To try a change, start `Yui.jar` with `-Dapp.dir=` pointing at a folder with a test server's `settings.yml`, and copy the plugin jars into its `plugins/`.

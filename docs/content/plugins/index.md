@@ -29,7 +29,7 @@ dependencies {
 }
 ```
 
-The Gradle plugin, Yui's API and `me.whereareiam.yui:onboarding-api`, what other plugins use of Onboarding, come from Yui's repository, which `settings.gradle.kts` names for plugins and for dependencies:
+The Gradle plugin, Yui's API and what other plugins use of Yui's own, such as `me.whereareiam.yui:onboarding-api` and `links-api`, come from Yui's repository, which `settings.gradle.kts` names for plugins and for dependencies:
 
 ```kotlin
 pluginManagement {

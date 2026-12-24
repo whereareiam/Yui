@@ -84,7 +84,8 @@ read.
 Areas for server owners and members:
 
 `Atlas`, `Audit`, `Authority`, `Commands`, `Configuration`, `Database`, `Journeys`, `Languages`, `Plugins`, `Roles`,
-`Scheduler`, `Servers`, `Updates`, `Onboarding`, `Panels`, `Interests`, `Assistant`, `Tickets`, `Rooms`, `Feeds`
+`Scheduler`, `Servers`, `Updates`, `Onboarding`, `Panels`, `Interests`, `Assistant`, `Tickets`, `Rooms`, `Feeds`,
+`Links`, `Identica`
 
 - reuse an existing area whenever one fits; a new command is `Commands`, a new setting in a plugin's file belongs to
   that plugin's area
