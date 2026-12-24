@@ -58,6 +58,19 @@ if (alreadyOpen(member)) {
 
 `success`, `info`, `warning` and `error` take a text; `show` takes an embed you made, such as a list. An interaction that was answered or deferred already gets the reply as a follow-up.
 
+## A note in a direct message
+
+`Replies` answer someone who just did something. To tell a person something out of the blue, inject `DirectNotes`:
+
+```java
+notes.send(member.getId(), new MessageCreateBuilder()
+		.setEmbeds(embeds.success().setTitle(texts.resolve(MESSAGES.sold(), member)).build())
+		.setComponents(ActionRow.of(interactions.createKeyedButton(ButtonStyle.SECONDARY, "receipt", order.getId(), label)))
+		.build()).exceptionally(unreachable -> tellThemElsewhere(member));
+```
+
+`send` completes with the message's id, for `edit` later, and fails when the person takes no direct messages from Yui. Use keyed buttons and menus, which still work after a restart. A person has one direct message with Yui for all servers they share with it; Yui remembers for 90 days which server sent a note with buttons, so only that server's listener hears of a click. Members' answers in writing belong in a [conversation](../conversations/index.md).
+
 ## Picking a language
 
 Inject `LanguagePicker` for the buttons members pick a language with, the same as Yui's `/language` and Onboarding's steps: a button per language, showing its emoji from `languages.yml`, or its name in the reader's language when it has none Discord takes. A plugin's picker qualifies the path with the plugin's id:
