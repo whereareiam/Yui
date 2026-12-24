@@ -50,5 +50,7 @@ body:
         - Tickets
         - Rooms
         - Feeds
+        - Links
+        - Identica
         - API
         - Other

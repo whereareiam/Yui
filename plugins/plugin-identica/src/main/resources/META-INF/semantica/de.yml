@@ -1,0 +1,122 @@
+identica:
+  link:
+    invitation:
+      title: "Verknüpfe deinen Minecraft-Account"
+      description: |-
+        1. Tritt dem Server bei und schreib `/link`.
+        2. Drück hier auf **Account verknüpfen** und gib den Code ein.
+        3. Bestätige deinen Discord-Namen im Spiel.
+    form:
+      title: "Verknüpfe deinen Minecraft-Account"
+      code: "Der Code aus dem Spiel"
+    result:
+      confirm-in-game: "**Bestätige es im Spiel**: Der Server fragt **{account}**, ob dieser Discord-Account dir gehört."
+      linked: "**{account}** ist jetzt mit deinem Discord-Account verknüpft."
+      declined: "**{account}** wurde nicht verknüpft: Es wurde im Spiel abgelehnt."
+    problem:
+      unknown-code: "Dieser Code ist unbekannt oder zu alt. Schreib im Spiel `/link`, um einen neuen zu bekommen."
+      too-many-tries: "Zu viele Versuche. Warte eine Weile und versuch es noch einmal."
+      already-linked: "Dieser Minecraft-Account ist mit einem anderen Discord-Account verknüpft."
+      too-many-accounts: "Dein Discord-Account hat schon so viele Minecraft-Accounts, wie er haben darf."
+  account:
+    overview:
+      status:
+        online: "**Online** seit {since}."
+        offline: "**Offline**{seen, select, none {} other {, zuletzt gesehen {seen}}}."
+        blocked: "**Gesperrt** seit {since}. Niemand kann sich einloggen, bis du ihn entsperrst."
+      logins:
+        confirmed: "Jeder Login **wartet auf dein Ja** in Discord."
+        noticed: "Logins werden in Discord **nicht bestätigt**. Du bekommst bei jedem neuen Login eine Nachricht."
+        silent: "Logins werden in Discord **nicht bestätigt**, und du bekommst keine Nachrichten darüber."
+    none:
+      title: "Noch kein Account verknüpft"
+      description: "Tritt dem Server bei, schreib `/link` und gib den Code ein, den du dort bekommst."
+      button: "Code eingeben"
+    choice:
+      title: "Welcher Account?"
+      description: "Mit deinem Discord-Account sind mehrere Minecraft-Accounts verknüpft."
+      placeholder: "Wähl einen Account"
+    button:
+      kick: "Kicken"
+      block: "Sperren"
+      block-account: "Account sperren"
+      unblock: "Entsperren"
+      unlink: "Trennen"
+      reset-password: "Passwort zurücksetzen"
+      confirmation:
+        turn-on: "Logins bestätigen: einschalten"
+        turn-off: "Logins bestätigen: ausschalten"
+      notices:
+        turn-on: "Login-Nachrichten: einschalten"
+        turn-off: "Login-Nachrichten: ausschalten"
+    password:
+      title: "Wähl ein neues Passwort"
+      description: "Tritt als **{account}** bei und gib den Befehl unten ein, wenn der Server nach deinem Passwort fragt, oder während du eingeloggt bist. Der Code gilt bis {until}. Zeig ihn niemandem: Unser Team fragt nie danach."
+      code: "Code"
+      command: "`/resetpassword <Code> <neues Passwort>`"
+      command-with-recovery: "`/resetpassword <Code> <neues Passwort> <Wiederherstellungscode>`\nDu brauchst auch einen deiner Wiederherstellungscodes, weil deine Logins in Discord bestätigt werden."
+    blocked:
+      title: "Account gesperrt"
+      description: "**{account}** wurde gekickt, und niemand kann sich jetzt einloggen. Wähl ein neues Passwort und entsperr ihn dann."
+    unblocked:
+      title: "Account entsperrt"
+      description: "**{account}** kann sich wieder einloggen."
+    result:
+      kicked: "Gekickt."
+      finish-in-game: "Schließ es im Spiel ab: Der Server fragt den Account dort."
+    problem:
+      not-linked: "Dieser Minecraft-Account ist nicht mit deinem Discord-Account verknüpft."
+      not-online: "Der Account ist nicht online."
+      join-first: "Tritt dem Server zuerst mit diesem Account bei: Du schließt das im Spiel ab."
+      confirmation-on: "Für diesen Account werden Logins bestätigt. Schalt das zuerst aus, was du im Spiel abschließt, und trenn ihn dann."
+      not-available: "Der Server bietet das für deinen Account nicht an."
+      unreachable: "Yui kann dir keine Direktnachricht schicken, und dort würde es dich fragen. Erlaube Direktnachrichten von Mitgliedern dieses Discord-Servers und versuch es dann noch einmal."
+  login:
+    introduction: "Hier fragt dich Yui, ob ein Login von dir ist. Die Bestätigung ist erst an, wenn du sie im Spiel abschließt."
+    question:
+      title: "Bist du das?"
+      description: |-
+        Jemand loggt sich mit deinem Passwort als **{account}** ein.
+
+        Drück nur auf Ja, wenn du gerade selbst beitrittst. Unser Team bittet dich nie darum.
+      field:
+        address: "Adresse"
+        server: "Server"
+        asked: "Gefragt"
+        time: "{asked}, für {minutes, plural, one {# Minute} other {# Minuten}}"
+      answer:
+        "yes": "Ja, lass mich rein"
+        "no": "Nein, ablehnen"
+    result:
+      confirmed:
+        title: "Login bestätigt"
+        description: "**{account}** hat sich um {at} eingeloggt."
+      refused:
+        title: "Login abgelehnt"
+        description: "Wer das versucht hat, kennt das Passwort von **{account}**. Wähl ein neues."
+      elsewhere:
+        title: "Im Spiel beantwortet"
+        description: "Dieser Login braucht hier keine Antwort mehr."
+      expired:
+        title: "Wartet nicht mehr"
+        description: "Dieser Login endete ohne Antwort. Tritt noch einmal bei, um neu gefragt zu werden."
+    notice:
+      new-address:
+        title: "Login von einer neuen Adresse"
+        description: "**{account}** hat sich von einer Adresse eingeloggt, die du noch nicht benutzt hast."
+        time: "Zeit"
+      known-address:
+        description: "**{account}** hat sich auf {network} von **{address}** eingeloggt."
+      not-me: "Das war ich nicht"
+  network:
+    problem:
+      offline: "**{network}** ist gerade nicht mit Discord verbunden. Versuch es gleich noch einmal."
+      no-answer: "**{network}** hat nicht rechtzeitig geantwortet, es kann also passiert sein oder nicht. Sieh dir deinen Account an, bevor du es noch einmal versuchst."
+      failed: "Auf dem Server ist etwas schiefgegangen. Versuch es noch einmal, und sag dem Team Bescheid, wenn es so bleibt."
+      unknown: "Dieser Button gehört zu einem Netzwerk, das es hier nicht mehr gibt."
+      which-one: "Dieser Server hat mehrere Netzwerke, und dieser Button sagt nicht, welches er meint: {networks}."
+  actions:
+    link:
+      label: "Account verknüpfen"
+    account:
+      label: "Mein Account"

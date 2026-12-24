@@ -100,6 +100,8 @@ dependencies {
     "testPluginJars"(project(":plugins:plugin-interests"))
     "testPluginJars"(project(":plugins:plugin-tickets"))
     "testPluginJars"(project(":plugins:plugin-rooms"))
+    "testPluginJars"(project(":plugins:plugin-links"))
+    "testPluginJars"(project(":plugins:plugin-identica"))
     "testPluginJars"(project(":plugins:plugin-feeds"))
     "testPluginJars"(project(":plugins:plugin-feeds:feeds-source:source-github"))
     "testPluginJars"(project(":plugins:plugin-feeds:feeds-source:source-forgejo"))
