@@ -9,7 +9,8 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Keeps the panels of {@code panels/} once plugins have started, so their controls may name the plugins' actions;
+ * Keeps the panels of {@code panels/} once plugins have started, so their controls may name the plugins' actions, and
+ * once Yui has made the channels of {@code channels/}, so a panel may be in one of them from the first start on;
  * {@link FilePanels} takes them again on every {@code /yui reload}.
  */
 @Component
@@ -24,7 +25,7 @@ class PanelsTask implements LifecycleTask {
 
 	@Override
 	public @NotNull List<String> getDependencies() {
-		return List.of("INIT_PLUGINS", "SCAN_JDA_LISTENERS", "SCAN_COMPONENT_LISTENERS");
+		return List.of("INIT_PLUGINS", "SCAN_JDA_LISTENERS", "SCAN_COMPONENT_LISTENERS", "AUTHORITY");
 	}
 
 	@Override

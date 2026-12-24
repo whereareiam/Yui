@@ -8,6 +8,7 @@ import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.persistence.core.AuditPersistence;
 import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.type.AuditCategory;
+import me.whereareiam.yui.api.type.DiscordKind;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,7 +54,7 @@ class DefaultAuditServiceTest {
 		when(settingsProvider.getObject()).thenReturn(settings);
 
 		service = new DefaultAuditService(provider, stores, settingsProvider, new FixedHomeGuild(null), Clock.fixed(NOW, ZoneOffset.UTC),
-				MappedAtlas.empty());
+				MappedAtlas.empty().with("audit", DiscordKind.CHANNEL));
 	}
 
 	@Test
@@ -79,6 +80,18 @@ class DefaultAuditServiceTest {
 
 		assertFalse(service.isPosted(AuditCategory.MEMBERS, "member.leave"));
 		assertEquals(Optional.of("100"), service.channel(AuditCategory.MEMBERS, "member.join"));
+	}
+
+	@Test
+	void anEntryWhoseChannelIsNotMadeYet_IsKeptAndNotPosted() {
+		trail.getStore().setEnabled(true);
+		trail.getCategories().put(AuditCategory.SYSTEM, category("audit"));
+
+		service.text(AuditCategory.SYSTEM, "authority.channel-created", locale -> "Made");
+
+		assertFalse(service.isPosted(AuditCategory.SYSTEM, "authority.channel-created"));
+		AuditPersistence.Record kept = new AuditPersistence.Record(AuditCategory.SYSTEM, "authority.channel-created", NOW, "Made");
+		assertEquals(List.of(kept), persistence.records());
 	}
 
 	@Test
