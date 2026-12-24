@@ -14,6 +14,7 @@ import me.whereareiam.yui.api.service.FixedHomeGuild;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
+import me.whereareiam.yui.common.message.PluginTexts;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
 import me.whereareiam.yui.feeds.api.model.FeedEvent;
 import me.whereareiam.yui.feeds.api.model.FeedProject;
@@ -36,6 +37,7 @@ import me.whereareiam.yui.feeds.model.RouteSettings;
 import me.whereareiam.yui.feeds.post.AnnouncementView;
 import me.whereareiam.yui.feeds.post.ChannelWebhooks;
 import me.whereareiam.yui.feeds.post.EventEmbeds;
+import me.whereareiam.yui.feeds.post.FeedEmbeds;
 import me.whereareiam.yui.feeds.post.FeedPosts;
 import me.whereareiam.yui.feeds.repository.DigestEntryRepository;
 import me.whereareiam.yui.feeds.route.FeedRouter;
@@ -94,7 +96,7 @@ public final class FeedsTestbed {
 	/**
 	 * Yui's and Feeds' texts and embeds, in English, shared by every testbed.
 	 */
-	public static final FeedsTexts TEXTS = new FeedsTexts();
+	public static final PluginTexts TEXTS = new PluginTexts(Feeds.ID, Feeds.class, new FeedEmbeds());
 
 	private final MutableClock clock = MutableClock.of(Instant.parse("2026-12-13T10:00:00Z"), ZoneOffset.UTC);
 	private final ManualScheduler scheduler = new ManualScheduler(clock);

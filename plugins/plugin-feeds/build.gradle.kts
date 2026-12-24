@@ -11,6 +11,7 @@ dependencies {
 
     testImplementation(projects.yuiCommon)
     testImplementation(testFixtures(projects.yuiApi))
+    testImplementation(testFixtures(projects.yuiCommon))
     testImplementation(libs.spring.boot.data.jpa)
     testImplementation(libs.threeten.extra)
 }

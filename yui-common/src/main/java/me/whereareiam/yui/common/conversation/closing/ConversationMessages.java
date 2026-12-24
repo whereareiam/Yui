@@ -1,4 +1,4 @@
-package me.whereareiam.yui.common.message;
+package me.whereareiam.yui.common.conversation.closing;
 
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;
