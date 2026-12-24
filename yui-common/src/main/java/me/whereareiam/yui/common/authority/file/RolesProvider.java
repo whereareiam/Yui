@@ -15,8 +15,8 @@ import java.util.Map;
 
 /**
  * Reads every file under {@code roles/}, in any folders, into the declared roles, highest first: by their
- * {@code order}, then by file and place in it. A key taken in two files, or one that is no key, stops Yui, naming the
- * files. Without the folder Yui keeps no role.
+ * {@code order}, those without one last, then by file and place in it. A key taken in two files, or one that is no key,
+ * stops Yui, naming the files. Without the folder Yui keeps no role.
  */
 @Component
 @DependsOn("atlasProvider")
@@ -32,7 +32,7 @@ public class RolesProvider extends DefaultConfigProvider<Roles> {
 
 		Map<String, DeclaredRole> ordered = new LinkedHashMap<>();
 		read.entrySet().stream()
-				.sorted(Comparator.comparingInt(role -> role.getValue().getOrder()))
+				.sorted(Comparator.comparing(role -> role.getValue().getOrder(), Comparator.nullsLast(Comparator.naturalOrder())))
 				.forEach(role -> ordered.put(role.getKey(), role.getValue()));
 
 		return new Roles(ordered);

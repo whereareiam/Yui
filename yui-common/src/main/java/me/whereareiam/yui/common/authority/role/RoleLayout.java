@@ -16,8 +16,8 @@ import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
+import net.dv8tion.jda.api.managers.RoleManager;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
@@ -26,15 +26,16 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Makes Discord's roles what {@code roles/} declares: makes each missing role, or takes over the one its {@code id:}
- * names, keeps its name, colour, whether it is shown apart and mentionable, and its permissions, and puts the declared
- * roles in their order, in the places they hold. A role at or above Yui's own is left as it is, since Discord lets Yui
- * change none of it, and none is ever raised above it. Roles Yui did not make or take over are never touched; what it
- * kept that left the files is found, for an operator to confirm deleting. Runs on Authority's thread.
+ * names, keeps what is written of its name, colour, whether it is shown apart and mentionable, and its permissions, and
+ * puts the roles with an order in it, in the places they hold. What is not written stays as it is in Discord. A role at
+ * or above Yui's own is left as it is, since Discord lets Yui change none of it, and none is ever raised above it. Roles
+ * Yui did not make or take over are never touched; what it kept that left the files is found, for an operator to confirm
+ * deleting. Runs on Authority's thread.
  */
 @Slf4j
 @Component
@@ -59,7 +60,7 @@ public class RoleLayout {
 		Member self = guild.getSelfMember();
 		Map<String, Long> made = persistence.madeRoles();
 		Map<String, Long> ids = new LinkedHashMap<>();
-		List<Role> kept = new ArrayList<>();
+		List<Role> ordered = new ArrayList<>();
 		declared.all().forEach((key, role) -> {
 			Optional<Role> existing = Optional.ofNullable(made.get(key)).map(guild::getRoleById)
 					.or(() -> takeOver.take(guild, key, role.getId()));
@@ -71,10 +72,10 @@ public class RoleLayout {
 			}
 
 			if (existing.isPresent()) keep(self, key, role, found);
-			kept.add(found);
+			if (role.getOrder() != null) ordered.add(found);
 		});
 
-		OrderSlots.sort(guild.modifyRolePositions(false), kept);
+		OrderSlots.sort(guild.modifyRolePositions(false), ordered);
 
 		return ids;
 	}
@@ -124,11 +125,11 @@ public class RoleLayout {
 	// A new role, which Discord puts at the bottom, below Yui's own.
 	private Role create(Guild guild, Member self, String key, DeclaredRole declared) {
 		Role role = guild.createRole()
-				.setName(name(key))
-				.setColor(color(key, declared))
-				.setHoisted(declared.isHoist())
-				.setMentionable(declared.isMentionable())
-				.setPermissions(permissions(self, key, declared))
+				.setName(name(key).orElse(key))
+				.setColor(color(key, declared).orElse(null))
+				.setHoisted(Boolean.TRUE.equals(declared.getHoist()))
+				.setMentionable(Boolean.TRUE.equals(declared.getMentionable()))
+				.setPermissions(permissions(self, key, declared).orElseGet(() -> EnumSet.noneOf(Permission.class)))
 				.reason("Declared in roles/ as " + key)
 				.complete();
 		persistence.madeRole(key, role.getIdLong());
@@ -138,49 +139,55 @@ public class RoleLayout {
 		return role;
 	}
 
-	// Its name, colour, hoist, mentionable and permissions, changed only when one differs.
+	// What is written of its name, colour, hoist, mentionable and permissions, changed only where it differs.
 	private void keep(Member self, String key, DeclaredRole declared, Role role) {
-		String name = name(key);
-		Integer color = color(key, declared);
-		EnumSet<Permission> permissions = permissions(self, key, declared);
-		boolean same = role.getName().equals(name)
-				&& role.getColorRaw() == Objects.requireNonNullElse(color, Role.DEFAULT_COLOR_RAW)
-				&& role.isHoisted() == declared.isHoist()
-				&& role.isMentionable() == declared.isMentionable()
-				&& role.getPermissions().equals(permissions);
-		if (same) return;
+		List<Consumer<RoleManager>> changes = new ArrayList<>();
+		name(key).filter(name -> !name.equals(role.getName()))
+				.ifPresent(name -> changes.add(manager -> manager.setName(name)));
+		color(key, declared).filter(color -> color != role.getColorRaw())
+				.ifPresent(color -> changes.add(manager -> manager.setColor(color)));
+		Optional.ofNullable(declared.getHoist()).filter(hoist -> hoist != role.isHoisted())
+				.ifPresent(hoist -> changes.add(manager -> manager.setHoisted(hoist)));
+		Optional.ofNullable(declared.getMentionable()).filter(mentionable -> mentionable != role.isMentionable())
+				.ifPresent(mentionable -> changes.add(manager -> manager.setMentionable(mentionable)));
 
-		role.getManager().setName(name).setColor(color).setHoisted(declared.isHoist()).setMentionable(declared.isMentionable())
-				.setPermissions(permissions).reason("Kept as roles/ declares " + key).complete();
+		permissions(self, key, declared).filter(permissions -> !permissions.equals(role.getPermissions()))
+				.ifPresent(permissions -> changes.add(manager -> manager.setPermissions(permissions)));
+		if (changes.isEmpty()) return;
+
+		RoleManager manager = role.getManager();
+		changes.forEach(change -> change.accept(manager));
+		manager.reason("Kept as roles/ declares " + key).complete();
 	}
 
 	// A text of messages/<locale>/roles.yml, in Yui's own language: Discord shows one name to everyone.
-	private String name(String key) {
+	private Optional<String> name(String key) {
 		Message name = Message.of("roles." + key + ".name");
 
-		return texts.has(name) ? texts.resolve(name, settings.getObject().getLocale()) : key;
+		return texts.has(name) ? Optional.of(texts.resolve(name, settings.getObject().getLocale())) : Optional.empty();
 	}
 
-	private static @Nullable Integer color(String key, DeclaredRole declared) {
+	private static Optional<Integer> color(String key, DeclaredRole declared) {
 		String color = declared.getColor();
-		if (color == null || color.isBlank()) return null;
+		if (color == null || color.isBlank()) return Optional.empty();
 
 		String hex = color.strip().startsWith("#") ? color.strip().substring(1) : color.strip();
 		if (!hex.matches("[0-9a-fA-F]{6}"))
 			throw new IllegalStateException("roles/: " + key + ".color is no colour like #e67e22: " + color);
 
-		return Integer.parseInt(hex, 16);
+		return Optional.of(Integer.parseInt(hex, 16));
 	}
 
 	// Discord lets Yui give a role only permissions Yui has itself.
-	private static EnumSet<Permission> permissions(Member self, String key, DeclaredRole declared) {
-		EnumSet<Permission> permissions = declared.getPermissions().isEmpty()
-				? EnumSet.noneOf(Permission.class)
-				: EnumSet.copyOf(declared.getPermissions());
+	private static Optional<EnumSet<Permission>> permissions(Member self, String key, DeclaredRole declared) {
+		if (declared.getPermissions() == null) return Optional.empty();
+
+		EnumSet<Permission> permissions = EnumSet.noneOf(Permission.class);
+		permissions.addAll(declared.getPermissions());
 		if (!self.hasPermission(permissions))
 			throw new IllegalStateException("roles/: " + key + ".permissions gives what Yui itself may not: " + permissions);
 
-		return permissions;
+		return Optional.of(permissions);
 	}
 
 	/**
