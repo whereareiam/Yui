@@ -10,6 +10,7 @@ import me.whereareiam.yui.api.authority.AccessEntry;
 import me.whereareiam.yui.api.authority.type.AccessChange;
 import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.api.channel.model.config.AuthoritySettings;
+import me.whereareiam.yui.api.channel.model.config.Channels;
 import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.role.model.config.DeclaredRole;
 import me.whereareiam.yui.api.role.model.config.Roles;
@@ -19,6 +20,7 @@ import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.authority.StoredAuthority;
 import me.whereareiam.yui.common.authority.config.AuthorityTemplate;
+import me.whereareiam.yui.common.authority.file.FixedChannels;
 import me.whereareiam.yui.common.authority.pending.Pending;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
 import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
@@ -436,7 +438,9 @@ class DefaultChannelAccessTest {
 		ChannelState state = new ChannelState(roles, writer);
 		AccessChecks checks = new AccessChecks(home, new FixedAuthority(file), requirements, kept, state, writer, worker);
 
-		return new DefaultChannelAccess(kept, checks, writer, worker);
+		ChannelEntries entries = new ChannelEntries(new FixedChannels(new Channels()), stored, home);
+
+		return new DefaultChannelAccess(kept, entries, checks, writer, worker);
 	}
 
 	// The roles as they are declared at that moment.

@@ -37,6 +37,11 @@ public final class RecordingChannelAccess implements ChannelAccess {
 	}
 
 	@Override
+	public synchronized @NotNull List<AccessEntry> entries(long channel) {
+		return of(channel).map(Keep::getEntries).orElse(List.of());
+	}
+
+	@Override
 	public synchronized void release(long channel) {
 		kept.remove(channel);
 	}

@@ -38,6 +38,7 @@ public class DefaultChannelAccess implements ChannelAccess {
 	));
 
 	private final @NotNull KeptChannels kept;
+	private final @NotNull ChannelEntries entries;
 	private final @NotNull AccessChecks checks;
 	private final @NotNull AccessWriter writer;
 	private final @NotNull AuthorityWorker worker;
@@ -52,6 +53,11 @@ public class DefaultChannelAccess implements ChannelAccess {
 	@Override
 	public @NotNull CompletableFuture<Optional<AccessLevel>> level(long channel, long member) {
 		return checks.level(channel, member);
+	}
+
+	@Override
+	public @NotNull List<AccessEntry> entries(long channel) {
+		return entries.of(channel);
 	}
 
 	@Override

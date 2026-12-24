@@ -1,7 +1,11 @@
 package me.whereareiam.yui.rooms;
 
 import lombok.Getter;
+import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.atlas.MappedAtlas;
+import me.whereareiam.yui.api.authority.AccessEntry;
+import me.whereareiam.yui.api.authority.RecordingChannelAccess;
+import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
 import me.whereareiam.yui.api.conversation.InMemoryVoiceConversation;
 import me.whereareiam.yui.api.deadline.prompt.InMemoryPrompts;
@@ -40,6 +44,7 @@ import me.whereareiam.yui.rooms.room.RoomOpening;
 import me.whereareiam.yui.rooms.room.RoomOptions;
 import me.whereareiam.yui.rooms.room.RoomRegistry;
 import me.whereareiam.yui.rooms.room.RoomService;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.VoiceChannel;
@@ -74,6 +79,11 @@ public final class RoomsTestbed {
 	public static final long ROOM = 50L;
 
 	/**
+	 * The category it is in, by id; everyone sees it unless a test says otherwise.
+	 */
+	public static final long CATEGORY = 60L;
+
+	/**
 	 * When everything happens.
 	 */
 	public static final Instant NOON = Instant.parse("2026-12-13T12:00:00Z");
@@ -86,7 +96,9 @@ public final class RoomsTestbed {
 	private final InMemoryPrompts prompts = new InMemoryPrompts();
 	private final SetupStore setups = new SetupStore(new LastSetups(), new Presets());
 	private final RoomRegistry registry = new RoomRegistry(conversations, store());
-	private final RoomEntries entries = new RoomEntries(reader);
+	private final RecordingChannelAccess access = new RecordingChannelAccess();
+	private final Guild guild = mock(Guild.class);
+	private final RoomEntries entries = new RoomEntries(access, new FixedHomeGuild(guild));
 	private final RoomTexts words = new RoomTexts(texts, new NativeLanguageNames(), new FixedHomeGuild(null));
 	private final RoomOptions options = new RoomOptions(entries, words);
 	private final RoomView view;
@@ -105,18 +117,30 @@ public final class RoomsTestbed {
 		when(sent.submit()).thenReturn(new CompletableFuture<>());
 		when(channel.sendMessage(anyString())).thenReturn(sent);
 		when(channel.getIdLong()).thenReturn(ROOM);
+		when(channel.getParentCategoryIdLong()).thenReturn(CATEGORY);
+		when(guild.getChannelById(VoiceChannel.class, ROOM)).thenReturn(channel);
+		category(new AccessEntry(AccessLevel.READ, Requirements.none(), null, null));
 
 		view = new RoomView(file, texts, new PlainEmbeds(), words);
 		panel = new RoomPanel(panels, registry, view, setups, file);
 		leaving = new LeavingPrompt(prompts, texts, words, file, Clock.fixed(NOON, ZoneOffset.UTC));
 		rooms = new RoomService(conversations, registry, entries, words, setups, panel, new RoomNotices(texts), leaving);
 		departures = new RoomDepartures(registry, rooms, leaving, file);
-		opening = new RoomOpening(conversations, registry, options, panel, setups,
+		opening = new RoomOpening(conversations, registry, options, rooms, setups,
 				new RoomDoors(file, MappedAtlas.empty(), new FixedHomeGuild(null)), file);
 	}
 
 	public RoomsTestbed() {
 		this(RoomSettings.builder().build());
+	}
+
+	/**
+	 * Says who sees the category the rooms are in.
+	 *
+	 * @param seeing its access entries
+	 */
+	public void category(@NotNull AccessEntry... seeing) {
+		access.keep(CATEGORY, "channels.categories.rooms.access", List.of(seeing));
 	}
 
 	/**

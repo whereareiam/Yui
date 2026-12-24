@@ -8,7 +8,7 @@ import me.whereareiam.yui.api.role.model.config.Roles;
 import me.whereareiam.yui.api.type.DiscordKind;
 import me.whereareiam.yui.common.atlas.FixedAtlasFiles;
 import me.whereareiam.yui.common.atlas.file.AtlasIndex;
-import me.whereareiam.yui.common.authority.file.ChannelsProvider;
+import me.whereareiam.yui.common.authority.file.FixedChannels;
 import me.whereareiam.yui.common.authority.file.RolesProvider;
 import me.whereareiam.yui.common.authority.layout.DeclaredKey;
 import org.jetbrains.annotations.NotNull;
@@ -107,19 +107,6 @@ class DeclaredNamesTest {
 		@Override
 		protected @NotNull Roles load() {
 			return roles;
-		}
-	}
-
-	private static final class FixedChannels extends ChannelsProvider {
-		private final @NotNull Channels channels;
-
-		private FixedChannels(@NotNull Channels channels) {
-			this.channels = channels;
-		}
-
-		@Override
-		protected @NotNull Channels load() {
-			return channels;
 		}
 	}
 }

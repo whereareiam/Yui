@@ -10,7 +10,6 @@ import me.whereareiam.yui.rooms.channel.RoomDoors;
 import me.whereareiam.yui.rooms.model.KeptRoom;
 import me.whereareiam.yui.rooms.model.RoomSettings;
 import me.whereareiam.yui.rooms.model.Setup;
-import me.whereareiam.yui.rooms.panel.RoomPanel;
 import me.whereareiam.yui.rooms.persistence.SetupStore;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.middleman.AudioChannel;
@@ -39,7 +38,7 @@ public class RoomOpening {
 	private final @NotNull ConversationService conversations;
 	private final @NotNull RoomRegistry registry;
 	private final @NotNull RoomOptions options;
-	private final @NotNull RoomPanel panel;
+	private final @NotNull RoomService rooms;
 	private final @NotNull SetupStore setups;
 	private final @NotNull RoomDoors doors;
 	private final @NotNull ObjectProvider<RoomSettings> settings;
@@ -100,11 +99,7 @@ public class RoomOpening {
 	}
 
 	private Room opened(Member member, VoiceConversation conversation, Setup setup) {
-		KeptRoom kept = KeptRoom.builder().channel(conversation.getChannel().getIdLong()).setup(setup).build();
-		registry.add(kept);
-		setups.remember(member.getIdLong(), setup);
-		Room room = new Room(conversation, kept);
-		panel.keep(room);
+		Room room = rooms.opened(conversation, member.getIdLong(), setup);
 		if (member.getVoiceState() != null && member.getVoiceState().inAudioChannel()) moveIn(member, room);
 
 		return room;

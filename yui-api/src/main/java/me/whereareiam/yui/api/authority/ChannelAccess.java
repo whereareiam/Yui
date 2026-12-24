@@ -72,6 +72,20 @@ public interface ChannelAccess {
 	@NotNull CompletableFuture<Optional<AccessLevel>> level(long channel, long member);
 
 	/**
+	 * Who sees a channel or category of the server, as entries: those {@code channels/} declares for it, and where its
+	 * permissions are left to Discord, one for each overwrite and role that lets members see it or keeps them from it.
+	 * They follow the files and Discord, so ask again after {@code /yui reload}.
+	 *
+	 * <pre>{@code
+	 * boolean open = channelAccess.entries(category.getIdLong()).stream().anyMatch(AccessEntry::isForEveryone);
+	 * }</pre>
+	 *
+	 * @param channel the channel or category, by id
+	 * @return the entries; none when nobody but Yui sees it, or the server has no such channel
+	 */
+	@NotNull List<AccessEntry> entries(long channel);
+
+	/**
 	 * Stops keeping a channel. Its overwrites stay as they are; a deleted channel is let go by itself.
 	 *
 	 * @param channel the channel, by id
