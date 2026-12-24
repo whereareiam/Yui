@@ -16,6 +16,7 @@ import net.dv8tion.jda.api.requests.restaction.ChannelAction;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -49,7 +50,8 @@ public class VenueChannels {
 	}
 
 	/**
-	 * Shuts a channel being made to everyone but Yui, who keeps what it needs to manage it.
+	 * Shuts a channel being made to everyone but Yui, who keeps what it needs to manage it and what everyone is denied:
+	 * Discord lets Yui give the people it lets in only what it has there itself.
 	 *
 	 * @param action the channel being made
 	 * @param guild  its server
@@ -61,9 +63,12 @@ public class VenueChannels {
 			@NotNull Guild guild,
 			@NotNull Set<Permission> denied
 	) {
+		Set<Permission> self = EnumSet.copyOf(DefaultChannelAccess.SELF);
+		self.addAll(denied);
+
 		return action
 				.addRolePermissionOverride(guild.getPublicRole().getIdLong(), null, denied)
-				.addMemberPermissionOverride(guild.getSelfMember().getIdLong(), DefaultChannelAccess.SELF, null);
+				.addMemberPermissionOverride(guild.getSelfMember().getIdLong(), self, null);
 	}
 
 	/**

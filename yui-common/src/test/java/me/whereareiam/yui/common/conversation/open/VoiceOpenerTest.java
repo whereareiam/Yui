@@ -91,13 +91,16 @@ class VoiceOpenerTest {
 				.texts(new ConversationOptions.Texts("Mara's room", "Welcome", null))
 				.build();
 
+		EnumSet<Permission> self = EnumSet.copyOf(DefaultChannelAccess.SELF);
+		self.add(Permission.VOICE_CONNECT);
+
 		ConversationVenue venue = opener.open("rooms", Map.of(MARA, ConversationPart.MEMBER), setup(options)).join();
 
 		assertSame(channel, venue.getChannel());
 		assertEquals(ConversationType.VOICE, venue.getType());
 		verify(action).setUserlimit(5);
 		verify(action).addRolePermissionOverride(100L, null, EnumSet.of(Permission.VIEW_CHANNEL, Permission.VOICE_CONNECT));
-		verify(action).addMemberPermissionOverride(200L, DefaultChannelAccess.SELF, null);
+		verify(action).addMemberPermissionOverride(200L, self, null);
 		verify(action).submit();
 		verifyNoMoreInteractions(action);
 		verify(channel).sendMessage("<@7> Welcome");

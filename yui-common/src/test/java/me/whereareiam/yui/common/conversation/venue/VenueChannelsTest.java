@@ -18,6 +18,7 @@ import net.dv8tion.jda.api.requests.restaction.ChannelAction;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -55,7 +56,7 @@ class VenueChannelsTest {
 
 	@Test
 	@SuppressWarnings("unchecked")
-	void shut_DeniesEveryoneWhatItSaysAndKeepsYuiIn() {
+	void shut_DeniesEveryoneWhatItSaysAndLeavesItToYui() {
 		Guild guild = mock(Guild.class);
 		Role everyone = mock(Role.class);
 		SelfMember self = mock(SelfMember.class);
@@ -67,10 +68,13 @@ class VenueChannelsTest {
 		when(action.addRolePermissionOverride(anyLong(), any(), any())).thenReturn(action);
 		when(action.addMemberPermissionOverride(anyLong(), any(), any())).thenReturn(action);
 
-		VenueChannels.shut(action, guild, Set.of(Permission.VIEW_CHANNEL));
+		EnumSet<Permission> kept = EnumSet.copyOf(DefaultChannelAccess.SELF);
+		kept.add(Permission.VOICE_CONNECT);
 
-		verify(action).addRolePermissionOverride(100L, null, Set.of(Permission.VIEW_CHANNEL));
-		verify(action).addMemberPermissionOverride(200L, DefaultChannelAccess.SELF, null);
+		VenueChannels.shut(action, guild, Set.of(Permission.VIEW_CHANNEL, Permission.VOICE_CONNECT));
+
+		verify(action).addRolePermissionOverride(100L, null, Set.of(Permission.VIEW_CHANNEL, Permission.VOICE_CONNECT));
+		verify(action).addMemberPermissionOverride(200L, kept, null);
 		verifyNoMoreInteractions(action);
 	}
 

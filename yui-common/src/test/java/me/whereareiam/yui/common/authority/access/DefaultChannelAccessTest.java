@@ -159,6 +159,15 @@ class DefaultChannelAccessTest {
 	}
 
 	@Test
+	void yuisOwnOverwrite_LeavesOutWhatOnlyAnAdministratorMayWrite() throws IOException {
+		access.keep(CHANNEL, "channels.channels.s-help-ru.access", List.of(entry(AccessLevel.WRITE, "- language: ru")));
+		settle();
+
+		verify(manager).putMemberPermissionOverride(eq(SELF), argThat(allowed -> allowed.contains(Permission.VIEW_CHANNEL)
+				&& allowed.contains(Permission.MANAGE_CHANNEL) && !allowed.contains(Permission.MANAGE_PERMISSIONS)), eq(Set.of()));
+	}
+
+	@Test
 	void theEveryoneOverwrite_KeepsOutWithoutTakingWhatWriteGives() throws IOException {
 		PermissionOverride before = mock(PermissionOverride.class);
 		when(before.getAllowed()).thenReturn(EnumSet.noneOf(Permission.class));

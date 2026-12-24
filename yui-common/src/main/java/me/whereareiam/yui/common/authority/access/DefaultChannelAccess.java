@@ -29,10 +29,11 @@ import java.util.concurrent.CompletableFuture;
 public class DefaultChannelAccess implements ChannelAccess {
 	/**
 	 * What Yui keeps for itself on every channel it keeps, so it can go on managing it; a channel Yui makes for Authority
-	 * to keep starts with it.
+	 * to keep starts with it. Managing the channel's permissions is not in it: Discord lets only an administrator write
+	 * that into an overwrite, and Yui has it from its role.
 	 */
 	public static final @NotNull Set<Permission> SELF = Collections.unmodifiableSet(EnumSet.of(
-			Permission.VIEW_CHANNEL, Permission.MANAGE_CHANNEL, Permission.MANAGE_PERMISSIONS,
+			Permission.VIEW_CHANNEL, Permission.MANAGE_CHANNEL,
 			Permission.MESSAGE_SEND, Permission.MESSAGE_EMBED_LINKS, Permission.MESSAGE_HISTORY
 	));
 
