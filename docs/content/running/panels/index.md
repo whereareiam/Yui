@@ -68,6 +68,7 @@ help-guide:
 | --- | --- | --- |
 | `action` | The action, `<plugin>:<name>`. The plugin's guide lists the actions it offers. | needed |
 | `with` | What the action takes, as its guide describes. | nothing |
+| `style` | How it looks: `primary` (blurple), `secondary` (grey), `success` (green) or `danger` (red). | `primary` |
 | `requires` | Who may press it: a list of the conditions of [Permissions](../permissions/index.md), checked before the action's own. | everyone |
 
 A member who does not meet `requires`, or whom the action itself turns away, is told why in a reply only they see. A message holds at most 25 buttons, **Read in my language** among them. **Read in my language** is itself an action of Yui's, `translate`, which you may also list among the buttons.

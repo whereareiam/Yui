@@ -100,6 +100,8 @@ Panel.builder()
 | `ActionMenu` | its `with`, and the chosen option's value under `input`: one value, or a list when `max` is above 1 |
 | `ActionPicker` | its `with`, and the picked members', roles' or channels' ids under `input`: one id, or a list when `max` is above 1 |
 
+A button is blurple; its `style` makes it grey (`PanelButtonStyle.SECONDARY`), green (`SUCCESS`) or red (`DANGER`).
+
 Buttons stand side by side, five to a row; each menu and picker takes a row of its own; a message holds five rows. A label of the control's own (`label`, a menu's placeholder) replaces the action's when the installation wrote it.
 
 Controls keep working after a restart: a click finds the panel by its message and the control by its place among the panel's controls. `keep` checks every control after Yui started and throws `IllegalArgumentException` for one that names no action or whose input or requirements do not fit; while Yui starts, the panel is posted once every plugin started, and such a control stops Yui.

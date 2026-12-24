@@ -10,12 +10,16 @@ import me.whereareiam.yui.api.message.KeyTextService;
 import me.whereareiam.yui.api.message.PlainEmbeds;
 import me.whereareiam.yui.api.panel.Panel;
 import me.whereareiam.yui.api.panel.PanelDrawing;
+import me.whereareiam.yui.api.panel.type.PanelButtonStyle;
 import me.whereareiam.yui.api.panel.type.PanelKind;
 import me.whereareiam.yui.api.service.IdleInteractionService;
+import me.whereareiam.yui.common.panel.DefaultPanelService;
 import me.whereareiam.yui.common.panel.KeptPanel;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.MessageTopLevelComponentUnion;
 import net.dv8tion.jda.api.components.actionrow.ActionRowChildComponentUnion;
+import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
@@ -59,6 +63,20 @@ class PanelRendererTest {
 				List.of("panel_picker#8")
 		), rows);
 		assertEquals(5, PanelRenderer.rows(controls));
+	}
+
+	@Test
+	void aButton_IsPrimary_UnlessItHasAStyle_AndTheTranslateButtonStandsAside() {
+		List<ActionControl> controls = List.of(
+				button(),
+				ActionButton.builder().action("rooms:close").style(PanelButtonStyle.DANGER).build(),
+				ActionButton.builder().action(DefaultPanelService.TRANSLATE).build()
+		);
+
+		MessageCreateData message = renderer.message(kept(controls), List.of(embed()));
+
+		assertEquals(List.of(ButtonStyle.PRIMARY, ButtonStyle.DANGER, ButtonStyle.SECONDARY),
+				message.getComponents().getFirst().asActionRow().getButtons().stream().map(Button::getStyle).toList());
 	}
 
 	@Test

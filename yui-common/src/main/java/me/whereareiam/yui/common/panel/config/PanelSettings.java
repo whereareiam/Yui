@@ -10,6 +10,7 @@ import lombok.extern.jackson.Jacksonized;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.atlas.ref.ChannelRef;
 import me.whereareiam.yui.api.model.type.Duration;
+import me.whereareiam.yui.api.panel.type.PanelButtonStyle;
 import me.whereareiam.yui.api.panel.type.PanelKind;
 import me.whereareiam.yui.api.style.embed.model.config.Embed;
 import org.jetbrains.annotations.NotNull;
@@ -104,23 +105,27 @@ public class PanelSettings {
 
 	/**
 	 * A button of a panel: the action it sets off by its full name ({@code tickets:open}), the action's input, read into
-	 * the type the action takes, and what the member who presses it must meet, the conditions of {@code commands.yml}.
+	 * the type the action takes, what the member who presses it must meet, the conditions of {@code commands.yml}, and how
+	 * it looks.
 	 */
 	@Getter
 	public static class ButtonSettings {
 		private final @NotNull String action;
 		private final @NotNull Map<String, Object> with;
 		private final @NotNull Requirements requires;
+		private final @Nullable PanelButtonStyle style;
 
 		@JsonCreator
 		public ButtonSettings(
 				@JsonProperty(value = "action", required = true) @NotNull String action,
 				@JsonProperty("with") @Nullable Map<String, Object> with,
-				@JsonProperty("requires") @Nullable Requirements requires
+				@JsonProperty("requires") @Nullable Requirements requires,
+				@JsonProperty("style") @Nullable PanelButtonStyle style
 		) {
 			this.action = action;
 			this.with = with == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(with));
 			this.requires = requires == null ? Requirements.none() : requires;
+			this.style = style;
 		}
 	}
 }
