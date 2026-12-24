@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -91,8 +92,7 @@ class VoiceOpenerTest {
 				.texts(new ConversationOptions.Texts("Mara's room", "Welcome", null))
 				.build();
 
-		EnumSet<Permission> self = EnumSet.copyOf(DefaultChannelAccess.SELF);
-		self.add(Permission.VOICE_CONNECT);
+		Set<Permission> self = DefaultChannelAccess.self(Set.of(Permission.VOICE_CONNECT));
 
 		ConversationVenue venue = opener.open("rooms", Map.of(MARA, ConversationPart.MEMBER), setup(options)).join();
 

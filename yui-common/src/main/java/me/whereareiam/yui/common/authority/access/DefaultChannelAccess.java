@@ -27,12 +27,9 @@ import java.util.concurrent.CompletableFuture;
 @Component
 @RequiredArgsConstructor
 public class DefaultChannelAccess implements ChannelAccess {
-	/**
-	 * What Yui keeps for itself on every channel it keeps, so it can go on managing it; a channel Yui makes for Authority
-	 * to keep starts with it. Managing the channel's permissions is not in it: Discord lets only an administrator write
-	 * that into an overwrite, and Yui has it from its role.
-	 */
-	public static final @NotNull Set<Permission> SELF = Collections.unmodifiableSet(EnumSet.of(
+	// Managing the channel's permissions is not in it: Discord lets only an administrator write that into an overwrite, and
+	// Yui has it from its role.
+	private static final @NotNull Set<Permission> SELF = Collections.unmodifiableSet(EnumSet.of(
 			Permission.VIEW_CHANNEL, Permission.MANAGE_CHANNEL,
 			Permission.MESSAGE_SEND, Permission.MESSAGE_EMBED_LINKS, Permission.MESSAGE_HISTORY
 	));
@@ -42,6 +39,21 @@ public class DefaultChannelAccess implements ChannelAccess {
 	private final @NotNull AccessChecks checks;
 	private final @NotNull AccessWriter writer;
 	private final @NotNull AuthorityWorker worker;
+
+	/**
+	 * What Yui keeps for itself on a channel it keeps or makes, so it can go on managing it: what that takes, and all that
+	 * is denied to {@code @everyone} there, which would be denied to Yui too. Discord lets Yui allow or deny in a channel,
+	 * and in the channels of a category, only what it has there itself.
+	 *
+	 * @param denied what {@code @everyone} is denied on the channel
+	 * @return the permissions of Yui's own overwrite
+	 */
+	public static @NotNull Set<Permission> self(@NotNull Set<Permission> denied) {
+		EnumSet<Permission> self = EnumSet.copyOf(SELF);
+		self.addAll(denied);
+
+		return self;
+	}
 
 	@Override
 	public void keep(long channel, @NotNull String path, @NotNull List<AccessEntry> entries, @NotNull AccessChange change) {

@@ -11,6 +11,7 @@ import me.whereareiam.yui.common.authority.pending.Pending;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.IPermissionHolder;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.PermissionOverride;
 import net.dv8tion.jda.api.entities.Role;
@@ -24,15 +25,17 @@ import org.springframework.stereotype.Component;
 
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * Writes a channel's plan in one request, with {@code @everyone} kept out, or given the entries for everyone, and Yui
- * itself kept in so it can go on managing the channel, and remembers which members' and roles' overwrites Yui wrote. A
- * plan that would leave the channel more overwrites than Discord allows is not sent: the channel stays as it is, and a
- * warning names it and its entries written per member. A private thread has no overwrites: its plan adds members to it
- * and takes them out, and Yui remembers whom it added. Takes that wait are handed to the queue.
+ * itself kept in with all that takes from everyone so it can go on managing the channel, and remembers which members'
+ * and roles' overwrites Yui wrote. A plan that would leave the channel more overwrites than Discord allows is not sent:
+ * the channel stays as it is, and a warning names it and its entries written per member. A private thread has no
+ * overwrites: its plan adds members to it and takes them out, and Yui remembers whom it added. Takes that wait are
+ * handed to the queue.
  */
 @Slf4j
 @Component
@@ -82,8 +85,10 @@ class AccessWriter {
 	private void write(Guild guild, IPermissionContainer container, KeptChannels.Kept kept, AccessPlan plan, boolean whole) {
 		long channel = container.getIdLong();
 		IPermissionContainerManager<?, ?> manager = container.getManager();
-		boolean changed = everyone(manager, container, guild.getPublicRole(), kept.everyone().orElse(null))
-				| keepSelf(manager, container, guild.getSelfMember());
+		Overwrite now = present(container, guild.getPublicRole());
+		Overwrite everyone = kept.everyone().orElseGet(() -> keptOut(now));
+		boolean changed = everyone(manager, now, guild.getPublicRole(), everyone)
+				| keepSelf(manager, container, guild.getSelfMember(), everyone.getDeny());
 
 		Changes members = plan.getMembers();
 		Changes roles = plan.getRoles();
@@ -173,40 +178,38 @@ class AccessWriter {
 		pending.take(channel, new Pending.Take(channel, container.getName(), Set.copyOf(plan.getHeld()), Set.copyOf(plan.getHeldRoles())));
 	}
 
-	// The entries for everyone are @everyone's overwrite; without them @everyone cannot see the channel.
-	private static boolean everyone(IPermissionContainerManager<?, ?> manager, IPermissionContainer container, Role everyone,
-									@Nullable Overwrite wanted) {
-		if (wanted == null) return keepOut(manager, container, everyone);
-
-		PermissionOverride now = container.getPermissionOverride(everyone);
-		if (now != null && now.getAllowed().equals(wanted.getAllow()) && now.getDenied().equals(wanted.getDeny())) return false;
+	// Whether @everyone's overwrite is to be written, because it is not yet the wanted one.
+	private static boolean everyone(IPermissionContainerManager<?, ?> manager, @Nullable Overwrite now, Role everyone, Overwrite wanted) {
+		if (wanted.equals(now)) return false;
 
 		manager.putRolePermissionOverride(everyone.getIdLong(), wanted.getAllow(), wanted.getDeny());
 
 		return true;
 	}
 
-	private static boolean keepOut(IPermissionContainerManager<?, ?> manager, IPermissionContainer container, Role everyone) {
-		PermissionOverride now = container.getPermissionOverride(everyone);
-		if (now != null && now.getDenied().contains(Permission.VIEW_CHANNEL)) return false;
+	// What @everyone has without entries for everyone: as before, but not seeing the channel.
+	private static Overwrite keptOut(@Nullable Overwrite now) {
+		Overwrite shut = new Overwrite(Set.of(), Set.of(Permission.VIEW_CHANNEL));
 
-		EnumSet<Permission> allow = now == null ? EnumSet.noneOf(Permission.class) : EnumSet.copyOf(now.getAllowed());
-		EnumSet<Permission> deny = now == null ? EnumSet.noneOf(Permission.class) : EnumSet.copyOf(now.getDenied());
-		allow.remove(Permission.VIEW_CHANNEL);
-		deny.add(Permission.VIEW_CHANNEL);
-		manager.putRolePermissionOverride(everyone.getIdLong(), allow, deny);
+		return Overwrite.combined(now == null ? List.of(shut) : List.of(now, shut)).orElse(shut);
+	}
+
+	private static boolean keepSelf(IPermissionContainerManager<?, ?> manager, IPermissionContainer container, Member self,
+									Set<Permission> denied) {
+		Set<Permission> wanted = DefaultChannelAccess.self(denied);
+		Overwrite now = present(container, self);
+		if (now != null && now.getAllow().containsAll(wanted)) return false;
+
+		EnumSet<Permission> allow = EnumSet.copyOf(wanted);
+		if (now != null) allow.addAll(now.getAllow());
+		manager.putMemberPermissionOverride(self.getIdLong(), allow, EnumSet.noneOf(Permission.class));
 
 		return true;
 	}
 
-	private static boolean keepSelf(IPermissionContainerManager<?, ?> manager, IPermissionContainer container, Member self) {
-		PermissionOverride now = container.getPermissionOverride(self);
-		if (now != null && now.getAllowed().containsAll(DefaultChannelAccess.SELF)) return false;
+	private static @Nullable Overwrite present(IPermissionContainer container, IPermissionHolder holder) {
+		PermissionOverride override = container.getPermissionOverride(holder);
 
-		EnumSet<Permission> allow = EnumSet.copyOf(DefaultChannelAccess.SELF);
-		if (now != null) allow.addAll(now.getAllowed());
-		manager.putMemberPermissionOverride(self.getIdLong(), allow, EnumSet.noneOf(Permission.class));
-
-		return true;
+		return override == null ? null : new Overwrite(override.getAllowed(), override.getDenied());
 	}
 }

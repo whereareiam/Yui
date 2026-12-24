@@ -228,6 +228,19 @@ class DefaultChannelAccessTest {
 	}
 
 	@Test
+	void whatEveryoneIsDenied_YuiKeeps() throws IOException {
+		Set<Permission> denied = EnumSet.of(Permission.MESSAGE_SEND_IN_THREADS, Permission.MESSAGE_ADD_REACTION);
+
+		access.keep(CHANNEL, "channels.categories.news.access",
+				List.of(new AccessEntry(AccessLevel.READ, Requirements.none(), null, denied)));
+		settle();
+
+		verify(manager).putRolePermissionOverride(GUILD, AccessLevel.READ.getPermissions(), denied);
+		verify(manager).putMemberPermissionOverride(eq(SELF), argThat(allowed -> allowed.containsAll(denied)
+				&& allowed.contains(Permission.MANAGE_CHANNEL)), eq(Set.of()));
+	}
+
+	@Test
 	void aChosenChange_TakesAtOnce() throws IOException {
 		AuthoritySettings strict = new AuthorityTemplate(configura).supply(new AuthoritySettings());
 		strict.setMassTake(0);
