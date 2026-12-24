@@ -2,6 +2,7 @@ package me.whereareiam.yui.common.panel.config;
 
 import me.whereareiam.yui.api.atlas.MappedAtlas;
 import me.whereareiam.yui.api.config.ConfigPath;
+import me.whereareiam.yui.api.panel.type.PanelButtonStyle;
 import me.whereareiam.yui.api.panel.type.PanelKind;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
@@ -17,6 +18,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -77,6 +79,7 @@ class PanelSettingsTest {
 				      requires:
 				        - audience: customer
 				    - action: tickets:list
+				      style: secondary
 				""");
 
 		PanelSettings guide = reader.readMap(ConfigPath.of(folder).resolve("help"), PanelSettings.class).get("help-guide");
@@ -85,6 +88,8 @@ class PanelSettingsTest {
 		assertEquals("tickets:open", buttons.get(0).getAction());
 		assertEquals(Map.of("topic", "socialismus"), buttons.get(0).getWith());
 		assertEquals(1, buttons.get(0).getRequires().getConditions().items().size());
+		assertNull(buttons.get(0).getStyle());
+		assertEquals(PanelButtonStyle.SECONDARY, buttons.get(1).getStyle());
 		assertEquals(Map.of(), buttons.get(1).getWith());
 		assertTrue(buttons.get(1).getRequires().getConditions().items().isEmpty());
 	}

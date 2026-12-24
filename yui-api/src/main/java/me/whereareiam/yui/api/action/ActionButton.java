@@ -5,6 +5,7 @@ import lombok.Singular;
 import lombok.Value;
 import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.semantica.Message;
+import me.whereareiam.yui.api.panel.type.PanelButtonStyle;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,7 +13,7 @@ import java.util.Map;
 
 /**
  * A button that sets off an action, as an installation or a plugin writes it: the action by its full name, its input,
- * who may press it, and a label of its own.
+ * who may press it, how it looks, and a label of its own.
  *
  * <pre>{@code
  * ActionButton.builder()
@@ -43,6 +44,10 @@ public class ActionButton implements ActionControl {
 	@Builder.Default
 	@NotNull Requirements requires = Requirements.none();
 
+	/**
+	 * How it looks; {@code null} for the usual: primary, and secondary for Yui's translate button.
+	 */
+	@Nullable PanelButtonStyle style;
 	/**
 	 * A label of its own, in place of the action's, used when the installation wrote this text.
 	 */

@@ -84,6 +84,7 @@ public class FilePanels implements Reloadable {
 					.action(button.getAction())
 					.with(button.getWith())
 					.requires(button.getRequires())
+					.style(button.getStyle())
 					.label(Message.of(texts + ".buttons." + index))
 					.build());
 		}

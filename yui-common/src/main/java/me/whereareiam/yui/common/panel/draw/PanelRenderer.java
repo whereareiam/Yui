@@ -16,6 +16,7 @@ import me.whereareiam.yui.api.model.Fluctlight;
 import me.whereareiam.yui.api.panel.Panel;
 import me.whereareiam.yui.api.panel.PanelDrawing;
 import me.whereareiam.yui.api.panel.PanelTexts;
+import me.whereareiam.yui.api.panel.type.PanelButtonStyle;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.common.panel.DefaultPanelService;
 import me.whereareiam.yui.common.panel.KeptPanel;
@@ -23,7 +24,6 @@ import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.actionrow.ActionRowChildComponent;
 import net.dv8tion.jda.api.components.buttons.Button;
-import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
 import net.dv8tion.jda.api.components.selections.SelectOption;
 import net.dv8tion.jda.api.components.selections.StringSelectMenu;
@@ -220,11 +220,13 @@ public class PanelRenderer {
 		return message != null && texts.has(message);
 	}
 
-	// The translate button stands aside from the panel's own controls.
+	// Without a style of its own, the translate button stands aside from the panel's other controls.
 	private Button button(ActionButton button, String key, String label) {
-		ButtonStyle style = DefaultPanelService.TRANSLATE.equals(button.getAction()) ? ButtonStyle.SECONDARY : ButtonStyle.PRIMARY;
+		boolean translates = DefaultPanelService.TRANSLATE.equals(button.getAction());
+		PanelButtonStyle usual = translates ? PanelButtonStyle.SECONDARY : PanelButtonStyle.PRIMARY;
+		PanelButtonStyle style = button.getStyle() == null ? usual : button.getStyle();
 
-		return interactions.createKeyedButton(style, BUTTON, key, label);
+		return interactions.createKeyedButton(style.getDiscord(), BUTTON, key, label);
 	}
 
 	private StringSelectMenu menu(ActionMenu menu, String key, String label, Function<Message, String> resolve) {
