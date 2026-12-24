@@ -62,6 +62,13 @@ public class RoomRegistry {
 	}
 
 	/**
+	 * @return every open room
+	 */
+	public @NotNull List<Room> all() {
+		return kept.keySet().stream().map(this::at).flatMap(Optional::stream).toList();
+	}
+
+	/**
 	 * @return what an earlier run kept, by channel
 	 */
 	public @NotNull List<KeptRoom> stored() {

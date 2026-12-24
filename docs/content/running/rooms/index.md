@@ -9,7 +9,7 @@ A room is a voice [conversation](../conversations/index.md) of its owner: Yui ma
 
 ## Setting it up
 
-Make a category for rooms and a voice channel to serve as the door, such as `➕ New room`, and name both in `rooms.yml`, by their [Atlas](../atlas/index.md) names or ids. Every room opens in `category`, whether it was opened through a door, `/room` or `rooms:open`, beneath the category's own permissions, so moderators keep what the category gives them.
+Make a category for rooms and a voice channel to serve as the door, such as `➕ New room`, and name both in `rooms.yml`, by their [Atlas](../atlas/index.md) names or ids. Every room opens in `category`, whether it was opened through a door, `/room` or `rooms:open`, and only those who see the category see it; whom the category's `access` gives `moderate` moderate every room.
 
 The door may sit in any category, such as right below your main voice channel, while the rooms open in their own. Here the door `new-room` is in your main category and every room opens in `rooms`:
 
@@ -107,7 +107,9 @@ The owner picks one rule at a time; they and the members they invite may always 
 | Members who speak | Members who speak one of the languages picked, as their profile says. |
 | Only invited members | Nobody else. |
 
-The owner and invited members are the people of the room's conversation, so Yui lets them in itself; the rule, kicks and whether others see the room are its access entries. Authority keeps the room as it keeps the channels of `channels/`: every member let in gets a permission overwrite of their own, so any language works, with or without a role in `languages.yml`, and nobody else can join. A room for everyone, or seen by everyone, is kept with `@everyone`'s overwrite instead. Yui checks members again when a fact about them changes, such as a language they add to their profile, when their roles change, and every hour.
+The owner and invited members are the people of the room's conversation, so Yui lets them in itself; the rule, kicks and whether others see the room are its access entries. Authority keeps the room as it keeps the channels of `channels/`: a role that says the same as an entry gets an overwrite, any other member let in gets one of their own, so any language works, with or without a role in `languages.yml`, and nobody else can join.
+
+A room never lets anyone further than its category does. Who sees the category is what its `access` in `channels/` says, or Discord's own permissions where Yui does not keep it; who does not see it neither sees nor joins a room in it, whatever the rule, unless the owner invites them. An open room changes with the category's `access` on `/yui reload`. Yui checks members again when a fact about them changes, such as a language they add to their profile, when their roles change, and every hour.
 
 A room not open to everyone is seen by members who may not join, who can then ask to be invited, unless the owner hides it. A kicked member is denied joining, and seeing a hidden room. A locked room lets in only its owner and invited members.
 

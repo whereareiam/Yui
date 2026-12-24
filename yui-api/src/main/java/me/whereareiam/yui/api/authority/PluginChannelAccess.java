@@ -29,6 +29,11 @@ public class PluginChannelAccess implements ChannelAccess {
 	}
 
 	@Override
+	public @NotNull List<AccessEntry> entries(long channel) {
+		return delegate.entries(channel);
+	}
+
+	@Override
 	public void release(long channel) {
 		delegate.release(channel);
 	}

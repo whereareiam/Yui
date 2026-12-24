@@ -2,7 +2,9 @@ package me.whereareiam.yui.rooms.room;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.Reloadable;
 import me.whereareiam.yui.api.conversation.ConversationService;
+import me.whereareiam.yui.api.conversation.VoiceConversation;
 import me.whereareiam.yui.rooms.channel.RoomEntries;
 import me.whereareiam.yui.rooms.channel.RoomTexts;
 import me.whereareiam.yui.rooms.departure.LeavingPrompt;
@@ -23,12 +25,12 @@ import java.util.concurrent.CompletableFuture;
 /**
  * What a room's owner changes, and what is decided for a room: a new setup, invites, kicks, the lock, handing it over
  * and closing it. Each change is kept, brought to the room's conversation, shown on its panel and, where others should
- * know, said in its chat.
+ * know, said in its chat. On {@code /yui reload} every open room lets in anew whom its category does.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RoomService {
+public class RoomService implements Reloadable {
 	private final @NotNull ConversationService conversations;
 	private final @NotNull RoomRegistry registry;
 	private final @NotNull RoomEntries entries;
@@ -37,6 +39,31 @@ public class RoomService {
 	private final @NotNull RoomPanel panel;
 	private final @NotNull RoomNotices notices;
 	private final @NotNull LeavingPrompt leaving;
+
+	@Override
+	public void reload() {
+		registry.all().forEach(this::admit);
+	}
+
+	/**
+	 * Keeps a room whose conversation just opened: its category is known now that its channel is made, so it lets in whom
+	 * its setup does, and its panel is posted.
+	 *
+	 * @param conversation the voice conversation
+	 * @param owner        its owner, by user id
+	 * @param setup        what it opened with, which the owner's next room also starts from
+	 * @return the room
+	 */
+	public @NotNull Room opened(@NotNull VoiceConversation conversation, long owner, @NotNull Setup setup) {
+		KeptRoom kept = KeptRoom.builder().channel(conversation.getChannel().getIdLong()).setup(setup).build();
+		registry.add(kept);
+		setups.remember(owner, setup);
+		Room room = new Room(conversation, kept);
+		admit(room);
+		panel.keep(room);
+
+		return room;
+	}
 
 	/**
 	 * Gives a room a new setup, which the owner's next room also starts from.
@@ -150,6 +177,7 @@ public class RoomService {
 		registry.remove(channel);
 	}
 
+	// Lets in whom the room's setup and its category do now.
 	private void admit(Room room) {
 		room.getConversation().access(entries.of(room.getKept())).exceptionally(failure -> failed(room, "access", failure));
 	}

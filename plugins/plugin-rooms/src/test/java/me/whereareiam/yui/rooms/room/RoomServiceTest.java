@@ -1,7 +1,9 @@
 package me.whereareiam.yui.rooms.room;
 
+import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.action.ActionButton;
 import me.whereareiam.yui.api.authority.AccessEntry;
+import me.whereareiam.yui.api.authority.AccessRequirements;
 import me.whereareiam.yui.api.authority.type.AccessLevel;
 import me.whereareiam.yui.api.conversation.InMemoryVoiceConversation;
 import me.whereareiam.yui.api.panel.Panel;
@@ -46,6 +48,17 @@ class RoomServiceTest {
 		assertTrue(voice.getAccess().isEmpty());
 		assertEquals(setup, testbed.now(room).setup());
 		assertEquals(List.of("room-" + RoomsTestbed.ROOM), testbed.getPanels().getRedrawn());
+	}
+
+	@Test
+	void anOpenRoom_LetsInWhomItsCategoryDoes_AndFollowsItOnReload() {
+		assertEquals(Requirements.none(), voice.getAccess().getFirst().getRequires());
+
+		Requirements verified = AccessRequirements.of("role", List.of("verified"));
+		testbed.category(new AccessEntry(AccessLevel.READ, verified, null, null));
+		testbed.getRooms().reload();
+
+		assertEquals(List.of(new AccessEntry(AccessLevel.VOICE, verified, null, null)), voice.getAccess());
 	}
 
 	@Test

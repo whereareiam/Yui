@@ -1,10 +1,9 @@
 package me.whereareiam.yui.common.conversation.venue;
 
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.conditia.model.Node;
-import me.whereareiam.conditia.model.Requirements;
 import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.authority.AccessEntry;
+import me.whereareiam.yui.api.authority.AccessRequirements;
 import me.whereareiam.yui.api.authority.ChannelAccess;
 import me.whereareiam.yui.api.authority.type.AccessChange;
 import me.whereareiam.yui.api.authority.type.AccessLevel;
@@ -69,17 +68,10 @@ public class ConversationAccess {
 	) {
 		List<AccessEntry> entries = new ArrayList<>();
 		if (!people.isEmpty())
-			entries.add(new AccessEntry(level, requires("user", people.stream().sorted().map(String::valueOf).toList()), null, null));
-		staff.forEach(role -> entries.add(new AccessEntry(level, requires("role", List.of(role.getText())), null, null)));
+			entries.add(new AccessEntry(level, AccessRequirements.of("user", people.stream().sorted().toList()), null, null));
+		staff.forEach(role -> entries.add(new AccessEntry(level, AccessRequirements.of("role", List.of(role.getText())), null, null)));
 		entries.addAll(own);
 
 		return List.copyOf(entries);
-	}
-
-	// A requires: list of one condition with a list of values, as "- user: [1, 2]" reads.
-	private static Requirements requires(String condition, List<String> values) {
-		Node list = new Node.Sequence(values.stream().<Node>map(Node.Scalar::new).toList());
-
-		return Requirements.of(new Node.Sequence(List.of(Node.Mapping.of(condition, list))));
 	}
 }
