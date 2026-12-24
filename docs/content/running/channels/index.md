@@ -109,6 +109,7 @@ Where a role says the same as an entry, the entry becomes that role's overwrite 
 | `language: [en-US, de, ru]` | the roles whose `when` is `language` of some of these languages |
 | `onboarding:verified: true` | the role whose `when` is the same |
 | `interests:picked: [yui, templify]` | the roles whose `when` is `interests:picked` of some of these items |
+| `links:linked: identica:lantern` | the roles whose `when` is `links:linked` of some of these targets |
 
 A role of [`roles/`](#who-gets-a-role) stands for values when its `when` is that one condition. Every value must have such a role, and the role must exist in Discord; otherwise the entry stays per member. A condition listing several values is one overwrite for each value's role, since Discord lets a member in by any role they hold. An entry of several conditions, such as `[ { language: ru }, { onboarding:verified: true } ]`, asks for all of them, which no single role can say. Yui lays it over another entry where it can (see below); otherwise each member who passes gets an overwrite of their own, as does any member who passes a role's entry without holding its role. Members a role now lets in lose the overwrite Yui had written for them. An entry that denies what another role's entry allows also stays per member, because across roles Discord lets an allow win.
 

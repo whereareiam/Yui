@@ -1,0 +1,65 @@
+package me.whereareiam.yui.links.onboarding;
+
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.api.journey.JourneyKeys;
+import me.whereareiam.yui.api.message.embed.Embeds;
+import me.whereareiam.yui.api.model.ComponentAttributes;
+import me.whereareiam.yui.api.plugin.optional.WithPlugin;
+import me.whereareiam.yui.api.service.InteractionService;
+import me.whereareiam.yui.links.api.model.LinkInvitation;
+import me.whereareiam.yui.links.api.model.LinkTarget;
+import me.whereareiam.yui.links.source.LinkSources;
+import me.whereareiam.yui.onboarding.api.OnboardingService;
+import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.components.actionrow.ActionRow;
+import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.components.buttons.ButtonStyle;
+import net.dv8tion.jda.api.utils.messages.MessageEditBuilder;
+import net.dv8tion.jda.api.utils.messages.MessageEditData;
+import org.jetbrains.annotations.NotNull;
+import org.springframework.stereotype.Component;
+
+/**
+ * Shows the step on the onboarding message: the source's invitation, with its button and one to go on without.
+ */
+@Component
+@RequiredArgsConstructor
+@WithPlugin("onboarding")
+class LinkStepLook {
+	/**
+	 * The path of the button that begins linking.
+	 */
+	static final String LINK = "onboarding-link";
+	/**
+	 * The path of the button that goes on without an account.
+	 */
+	static final String LATER = "onboarding-later";
+
+	private final @NotNull LinkSources sources;
+	private final @NotNull Embeds embeds;
+	private final @NotNull OnboardingService onboarding;
+	private final @NotNull InteractionService interactions;
+
+	/**
+	 * @param target  what is to be linked, which both buttons carry
+	 * @param named   whether the message names the target, since there are several
+	 * @param session the member's journey
+	 * @param reader  the member, the only one who may use the buttons
+	 * @return the message
+	 */
+	@NotNull MessageEditData step(@NotNull LinkTarget target, boolean named, @NotNull String session, long reader) {
+		LinkInvitation invitation = sources.find(target).orElseThrow().invitation(target.getName(), reader);
+		EmbedBuilder embed = embeds.primary().setTitle(invitation.getTitle()).setDescription(invitation.getDescription());
+		if (named) embed.setFooter(target.getName());
+
+		String carried = target.toString();
+		ComponentAttributes attributes = JourneyKeys.forSession(session, reader);
+		Button link = invitation.getPage() == null
+				? interactions.createButton(ButtonStyle.PRIMARY, LINK, invitation.getButton(), carried, attributes).getButton()
+				: Button.link(invitation.getPage(), invitation.getButton());
+		Button later = interactions.createButton(ButtonStyle.SECONDARY, LATER,
+				onboarding.notNow(reader), carried, attributes).getButton();
+
+		return new MessageEditBuilder().setEmbeds(embed.build()).setComponents(ActionRow.of(link, later)).build();
+	}
+}
