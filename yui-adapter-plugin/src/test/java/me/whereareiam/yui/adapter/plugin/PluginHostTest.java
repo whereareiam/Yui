@@ -3,6 +3,8 @@ package me.whereareiam.yui.adapter.plugin;
 import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import io.micrometer.common.KeyValues;
+import io.micrometer.observation.ObservationRegistry;
 import me.whereareiam.chassis.ExtensionContext;
 import me.whereareiam.chassis.testing.ExtensionJar;
 import me.whereareiam.chassis.testing.LeakCheck;
@@ -25,6 +27,7 @@ import me.whereareiam.yui.api.scheduler.Scheduler;
 import me.whereareiam.yui.api.service.IdleInteractionService;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.installation.api.model.Server;
+import org.apache.commons.logging.Log;
 import org.example.greeting.Greeter;
 import org.example.greeting.GreetingPlugin;
 import org.jetbrains.annotations.NotNull;
@@ -164,6 +167,17 @@ class PluginHostTest {
 		assertEquals(ObjectMapper.class, plugin.loadClass(ObjectMapper.class.getName()));
 		assertEquals(JsonDeserializer.class, plugin.loadClass(JsonDeserializer.class.getName()));
 		assertEquals(JsonDeserialize.class, plugin.loadClass(JsonDeserialize.class.getName()));
+	}
+
+	@Test
+	void aPlugin_GetsTheLibrariesSpringsMethodsName() throws Exception {
+		host.start();
+		ClassLoader plugin = registrations.loader;
+
+		// A part of Spring only the plugin loads, such as its web client, passes these to Yui's Spring.
+		assertEquals(Log.class, plugin.loadClass(Log.class.getName()));
+		assertEquals(ObservationRegistry.class, plugin.loadClass(ObservationRegistry.class.getName()));
+		assertEquals(KeyValues.class, plugin.loadClass(KeyValues.class.getName()));
 	}
 
 	@Test

@@ -35,7 +35,7 @@ build-logic/             the build's conventions
 
 Dependencies point one way: the API depends on nothing of Yui's; `yui-common` implements it; `yui-common`, `yui-installation` and each adapter, which holds one technology, know each other only through `yui-api` and `installation-api`; the launcher assembles them. Plugins depend on the API alone, and on another plugin only through its `-api`.
 
-Plugins see only `me.whereareiam.yui.api` of Yui, and the libraries the host hands them (Spring, JDA, Conditia, Semantica, Chassis, Jakarta Persistence and annotations, Jackson's annotations). Whatever a plugin needs from Yui therefore belongs in `yui-api`; a plugin that reaches for `yui-common` will not load.
+Plugins see only `me.whereareiam.yui.api` of Yui, and the libraries the host hands them (Spring, JDA, Conditia, Semantica, Chassis, Jakarta Persistence and annotations, Jackson, and what their own methods name, such as Commons Logging and Micrometer for Spring). Whatever a plugin needs from Yui therefore belongs in `yui-api`; a plugin that reaches for `yui-common` will not load.
 
 ## One context for each server
 
