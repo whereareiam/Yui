@@ -17,6 +17,8 @@ public class Welcome {
 
 Changes to what Yui knows about a member publish two events: one before, named in the present (`FluctlightLanguageChangeEvent`), whose listeners may only veto, and one after, named in the past (`FluctlightLanguageChangedEvent`), once the change is saved. Listen to the after event with `@TransactionalEventListener`, so a side effect happens only for a change that was kept; a listener that fails is logged and does not undo the change.
 
+A listener that fails on any other event is logged with your plugin's id, and Yui and the other plugins carry on: a conversation still closes when your listener of `ConversationClosedEvent` throws. Only an event whose listeners may veto fails with its listener, and what it announced does not happen.
+
 | Events | When |
 | --- | --- |
 | `FluctlightCreatedEvent` | Yui meets a user for the first time |

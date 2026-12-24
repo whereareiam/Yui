@@ -153,6 +153,8 @@ shipshape {
         "A fact source may be a plugin's; what it throws is logged so the other sources, and the change that asked, go on")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.plugin.DefaultPluginRegistrations",
         "A stopping plugin's parts are each undone whatever another throws, so one failure leaves none registered")
+    exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.plugin.part.EventsPart",
+        "An event's listeners are a plugin's code; what one throws is logged so Yui and the other plugins go on, unless it may veto")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.scheduler.TimedJob",
         "Every job and piece of work of the scheduler, Yui's or a plugin's, runs guarded; a failure is logged so the thread and the job's next run go on")
     exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.yui.common.scheduler.DefaultScheduler",
