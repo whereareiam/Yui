@@ -3,8 +3,6 @@ package me.whereareiam.yui.common.conversation.closing;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.conversation.config.ClosingTexts;
 import me.whereareiam.yui.api.message.TextService;
-import me.whereareiam.yui.common.message.ConversationMessages;
-import me.whereareiam.yui.common.message.GeneratedConversationMessages;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
