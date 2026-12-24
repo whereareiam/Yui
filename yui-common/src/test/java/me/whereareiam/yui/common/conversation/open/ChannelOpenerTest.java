@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -96,7 +97,7 @@ class ChannelOpenerTest {
 		assertSame(channel, venue.getChannel());
 		assertEquals(ConversationType.CHANNEL, venue.getType());
 		verify(action).addRolePermissionOverride(100L, null, EnumSet.of(Permission.VIEW_CHANNEL));
-		verify(action).addMemberPermissionOverride(200L, DefaultChannelAccess.SELF, null);
+		verify(action).addMemberPermissionOverride(200L, DefaultChannelAccess.self(Set.of()), null);
 		verify(action).submit();
 		verifyNoMoreInteractions(action);
 		verify(channel).sendMessage("<@7> Welcome");

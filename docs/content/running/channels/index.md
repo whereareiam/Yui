@@ -215,4 +215,4 @@ The settings are in `authority.yml`. The audit trail's `system` category gets `a
 
 ## What Yui needs in Discord
 
-The bot needs **Manage Channels** and **Manage Roles** (shown on a channel as *Manage Permissions*), and every permission a level grants: Discord lets a bot grant only what it has itself. It needs them from its role, on the whole server; **Administrator** is not needed. Yui gives itself an overwrite on each kept channel, so it can see and manage the channel after `@everyone` is shut out.
+The bot needs **Manage Channels** and **Manage Roles** (shown on a channel as *Manage Permissions*), and every permission a level grants: Discord lets a bot grant only what it has itself. It needs them from its role, on the whole server; **Administrator** is not needed. Yui gives itself an overwrite on each kept channel, so it can see and manage the channel after `@everyone` is shut out, and keeps there whatever an entry denies to `@everyone`.

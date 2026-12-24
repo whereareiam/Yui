@@ -18,7 +18,6 @@ import net.dv8tion.jda.api.requests.restaction.ChannelAction;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -68,8 +67,7 @@ class VenueChannelsTest {
 		when(action.addRolePermissionOverride(anyLong(), any(), any())).thenReturn(action);
 		when(action.addMemberPermissionOverride(anyLong(), any(), any())).thenReturn(action);
 
-		EnumSet<Permission> kept = EnumSet.copyOf(DefaultChannelAccess.SELF);
-		kept.add(Permission.VOICE_CONNECT);
+		Set<Permission> kept = DefaultChannelAccess.self(Set.of(Permission.VOICE_CONNECT));
 
 		VenueChannels.shut(action, guild, Set.of(Permission.VIEW_CHANNEL, Permission.VOICE_CONNECT));
 
