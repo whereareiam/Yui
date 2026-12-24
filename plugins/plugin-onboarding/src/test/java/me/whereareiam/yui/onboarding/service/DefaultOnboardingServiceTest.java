@@ -1,13 +1,11 @@
 package me.whereareiam.yui.onboarding.service;
 
 import me.whereareiam.yui.api.conversation.InMemoryConversationService;
-import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.api.event.journey.step.JourneyStepEnteredEvent;
 import me.whereareiam.yui.api.journey.InMemoryJourneyService;
 import me.whereareiam.yui.api.journey.session.model.JourneySession;
 import me.whereareiam.yui.api.journey.session.model.JourneySessionRequest;
 import me.whereareiam.yui.api.journey.type.JourneyStatus;
-import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.service.RecordingAuditService;
 import me.whereareiam.yui.onboarding.api.OnboardingService.Start;
 import me.whereareiam.yui.onboarding.entity.VerifiedMemberEntity;
@@ -16,7 +14,6 @@ import me.whereareiam.yui.onboarding.journey.OnboardingState;
 import me.whereareiam.yui.onboarding.journey.step.WelcomeStep;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.repository.VerifiedMemberRepository;
-import me.whereareiam.yui.onboarding.type.DeadlineAction;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,11 +45,7 @@ class DefaultOnboardingServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		OnboardingSettings onboarding = OnboardingSettings.builder()
-				.followUp(new OnboardingSettings.FollowUp(List.of(),
-						new OnboardingSettings.Deadline(true, Duration.ofDays(1), DeadlineAction.NOTHING)))
-				.build();
-		OnboardingTestbed testbed = new OnboardingTestbed(onboarding, mock(MessageChannel.class));
+		OnboardingTestbed testbed = new OnboardingTestbed(OnboardingSettings.builder().build(), mock(MessageChannel.class));
 		members = testbed.getMembers();
 		conversations = testbed.getConversations();
 		journeys = testbed.getJourneys();
@@ -68,45 +61,6 @@ class DefaultOnboardingServiceTest {
 		assertEquals(Start.STARTED, service.start(MEMBER, MODERATOR).join());
 		assertTrue(journeys.isRunning(MEMBER));
 		assertEquals(List.of("onboarding.started onboarding.audit.started.description <@42> <@7>"), audit.recorded());
-	}
-
-	@Test
-	void aMemberPastTheDeadline_EndsTheOnboardingAndIsPosted() {
-		journeys.start(MEMBER, null, Set.of()).join();
-		audit.recorded().clear();
-
-		assertTrue(service.expire(MEMBER));
-
-		assertFalse(journeys.isRunning(MEMBER));
-		assertEquals(List.of("onboarding.timeout onboarding.audit.timeout.description <@42> none"), audit.recorded());
-	}
-
-	@Test
-	void aConversationThatClosedWhenIdle_MeetsTheDeadline() {
-		journeys.start(MEMBER, null, Set.of()).join();
-		audit.recorded().clear();
-
-		service.closed(MEMBER, ConversationClosedEvent.Reason.IDLE);
-
-		assertFalse(journeys.isRunning(MEMBER));
-		assertEquals(List.of("onboarding.timeout onboarding.audit.timeout.description <@42> none"), audit.recorded());
-	}
-
-	@Test
-	void aConversationClosedAnyOtherWay_EndsTheOnboardingWithoutTheDeadline() {
-		journeys.start(MEMBER, null, Set.of()).join();
-		audit.recorded().clear();
-
-		service.closed(MEMBER, ConversationClosedEvent.Reason.CHANNEL_GONE);
-
-		assertFalse(journeys.isRunning(MEMBER));
-		assertEquals(List.of(), audit.recorded());
-	}
-
-	@Test
-	void aMemberWithoutAnOnboarding_DoesNotExpire() {
-		assertFalse(service.expire(MEMBER));
-		assertEquals(List.of(), audit.recorded());
 	}
 
 	@Test
@@ -140,16 +94,6 @@ class DefaultOnboardingServiceTest {
 
 		assertEquals(Start.REFUSED, service.start(MEMBER, null).join());
 		assertEquals(List.of(), audit.recorded());
-	}
-
-	@Test
-	void aMemberWhoLeftDuringOnboarding_IsPostedAsAbandoned() {
-		journeys.start(MEMBER, null, Set.of()).join();
-
-		service.left(MEMBER);
-
-		assertFalse(journeys.isRunning(MEMBER));
-		assertEquals(List.of("onboarding.abandoned onboarding.audit.abandoned.description <@42> none"), audit.recorded());
 	}
 
 	@Test

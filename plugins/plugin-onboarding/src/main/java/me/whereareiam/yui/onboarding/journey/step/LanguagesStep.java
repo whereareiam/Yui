@@ -22,13 +22,18 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * The second step: the member adds the other languages they speak, one click each, and goes on. Skipped when the
+ * The step {@code languages}: the member adds the other languages they speak, one click each, and goes on. Skipped when the
  * server offers no language they do not speak yet.
  */
 @Component
 @RequiredArgsConstructor
-@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = "languages", order = 20)
+@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = LanguagesStep.ID)
 public class LanguagesStep implements JourneyStepDefinition<OnboardingState> {
+	/**
+	 * The step's id, which {@code settings.yml} lists it by.
+	 */
+	public static final String ID = "languages";
+
 	private final FluctlightService fluctlights;
 	private final LanguagePicker picker;
 	private final LanguageButtons buttons;
@@ -36,10 +41,7 @@ public class LanguagesStep implements JourneyStepDefinition<OnboardingState> {
 
 	@Override
 	public @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull JourneyStepContext<OnboardingState> context) {
-		Fluctlight member = fluctlights.get(context.state().getMember()).orElse(null);
-		if (member == null || choices(member).isEmpty()) return JourneyPolicyDecision.skip();
-
-		return JourneyPolicyDecision.allow();
+		return isOpen(context.state().getMember()) ? JourneyPolicyDecision.allow() : JourneyPolicyDecision.skip();
 	}
 
 	@Override
@@ -65,6 +67,14 @@ public class LanguagesStep implements JourneyStepDefinition<OnboardingState> {
 		show(context, fluctlights.addAdditionalLanguage(member, DiscordLocale.from(locale)));
 
 		return JourneyInstruction.waitForSignal();
+	}
+
+	/**
+	 * @param member a member's user id
+	 * @return whether the server offers a language they do not speak yet
+	 */
+	public boolean isOpen(long member) {
+		return fluctlights.get(member).map(this::choices).filter(choices -> !choices.isEmpty()).isPresent();
 	}
 
 	private void show(JourneyStepContext<OnboardingState> context, Fluctlight member) {

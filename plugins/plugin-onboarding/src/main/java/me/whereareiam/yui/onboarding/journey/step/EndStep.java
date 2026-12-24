@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = EndStep.ID, order = 999)
+@JourneyStep(journeyId = OnboardingJourneys.ID, stepId = EndStep.ID)
 public class EndStep implements JourneyStepDefinition<OnboardingState> {
 	/**
 	 * The step's id.

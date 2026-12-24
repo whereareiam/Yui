@@ -5,7 +5,7 @@ description: Ask members what they are here for in groups of items, each group a
 
 Interests asks members what they are here for. You write groups of items; each group is a question, and a member is asked a group when its conditions hold for them. The first group usually asks everyone why they came, and later groups follow from the answers: someone here for development is asked which of your software they use, and someone here only to play is not.
 
-Interests adds a step to [Onboarding](../onboarding/index.md), after the languages: a page for each group shown to the member, in order, with Back and Next between them and Done on the last. Each pick is saved as it is made, so a group that follows from it appears or drops out at once. Later, `/interests` shows what they picked in each group and lets them change one.
+Interests brings the step `interests` to [Onboarding](../onboarding/index.md), which asks it where you [list it](../onboarding/index.md#steps): a page for each group shown to the member, in order, with Back and Next between them and Done on the last. Each pick is saved as it is made, so a group that follows from it appears or drops out at once. Later, `/interests` shows what they picked in each group and lets them change one.
 
 ## Groups
 
@@ -75,12 +75,17 @@ Without a title, the page shows the group's id; without an item's name, its id; 
 
 ## Members who were there before
 
+Verified members who never saw the groups are asked them once when the step's group in Onboarding's settings says `earlier-members: ask-once`:
+
 ```yaml
-# plugins/interests/settings.yml
-earlier-members: ask-once
+# plugins/onboarding/settings.yml
+steps:
+  - group: profile
+    earlier-members: ask-once
+    steps: [languages, interests]
 ```
 
-`ask-once` asks each verified member who was never asked the groups once, at the first start of Yui that finds them: Onboarding opens its conversation with them and shows only Interests' pages, and they stay verified. Members who went through onboarding with the groups count as asked. `leave`, without the file, leaves them to `/interests`. To try the groups yourself first, start with `leave` and use `/yui clear` on yourself or `/interests`; set `ask-once` when you are ready.
+Onboarding opens its conversation with them and shows only the steps they never saw, and they stay verified. Without it they are left to `/interests`.
 
 ## The command
 

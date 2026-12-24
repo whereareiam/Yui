@@ -32,10 +32,25 @@ final class StepEntry {
 	) {
 		if (depth > JourneyEngine.MAX_TRANSITION_DEPTH) return ending.fail(session, definition);
 
+		return new Turn.Deciding<>(session, stepId,
+				definition.getConfiguration().evaluatePolicy(stepId, StepContexts.of(session, null)), depth);
+	}
+
+	/**
+	 * Goes on once the journey's configuration decided on the step: asks the step's group and the step itself, and enters
+	 * it when both let it.
+	 */
+	<S> @NotNull Turn<S> decided(
+			@NotNull Turn.Deciding<S> asked,
+			@NotNull JourneyPolicyDecision journey,
+			@NotNull JourneyDefinition<Object> definition
+	) {
+		JourneySession<S> session = asked.getSession();
+		String stepId = asked.getStepId();
+		int depth = asked.getDepth();
 		JourneyStepDescriptor<Object> step = definition.findStep(stepId)
 				.orElseThrow(() -> new IllegalStateException("Unknown step id: " + stepId));
 
-		JourneyPolicyDecision journey = definition.getConfiguration().evaluatePolicy(stepId, StepContexts.of(session, null));
 		Turn<S> diverted = divert(session, definition, stepId, journey, depth);
 		if (diverted != null) return diverted;
 

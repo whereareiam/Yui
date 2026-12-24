@@ -7,17 +7,15 @@ import me.whereareiam.yui.api.plugin.Plugin;
 import me.whereareiam.yui.api.plugin.YuiPlugin;
 import me.whereareiam.yui.interests.condition.GroupChecks;
 import me.whereareiam.yui.interests.model.Groups;
-import me.whereareiam.yui.interests.model.InterestsSettings;
 import me.whereareiam.yui.interests.picker.InterestsStep;
 import me.whereareiam.yui.onboarding.api.OnboardingService;
-import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import org.springframework.beans.factory.ObjectProvider;
 
 /**
  * Interests, a plugin of Yui: members say what they are here for in groups of items, each group asked when its
  * {@code requires} holds, as a step of onboarding and later with {@code /interests}, and hold each picked item's role.
  * It gives the condition {@code interests:picked}. Its folder {@code plugins/interests/} holds {@code groups/},
- * {@code settings.yml}, {@code commands.yml} and {@code messages/<locale>/}.
+ * {@code commands.yml} and {@code messages/<locale>/}.
  */
 @Plugin
 @Tables
@@ -28,7 +26,6 @@ public class Interests implements YuiPlugin {
 	 */
 	public static final String ID = "interests";
 
-	private final ObjectProvider<InterestsSettings> settings;
 	private final ObjectProvider<GroupChecks> checks;
 	private final ObjectProvider<Groups> groups;
 	private final ObjectProvider<OnboardingService> onboarding;
@@ -36,7 +33,6 @@ public class Interests implements YuiPlugin {
 	@Override
 	public void enable(ExtensionContext context) {
 		checks.getObject().bind();
-		boolean ask = settings.getObject().getEarlierMembers() == EarlierMembers.ASK_ONCE && !groups.getObject().all().isEmpty();
-		if (ask) onboarding.getObject().askOnce(InterestsStep.ID);
+		onboarding.getObject().offer(InterestsStep.ID, member -> !groups.getObject().all().isEmpty());
 	}
 }

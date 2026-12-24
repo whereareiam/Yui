@@ -6,8 +6,8 @@ import me.whereareiam.yui.api.model.type.Duration;
 import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
 import me.whereareiam.yui.common.configuration.ConfiguraReader;
-import me.whereareiam.yui.onboarding.api.type.EarlierMembers;
 import me.whereareiam.yui.onboarding.type.DeadlineAction;
+import me.whereareiam.yui.onboarding.type.EarlierMembers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +36,10 @@ class OnboardingSettingsTest {
 				  member-join: false
 				  member-cleared: false
 				earlier-members: leave
+				steps:
+				  - group: profile
+				    earlier-members: ask-once
+				    steps: [languages, interests]
 				follow-up:
 				  reminders: [2d, 1d]
 				  deadline:
@@ -49,6 +53,9 @@ class OnboardingSettingsTest {
 		assertFalse(settings.getTriggers().isMemberJoin());
 		assertFalse(settings.getTriggers().isMemberCleared());
 		assertEquals(EarlierMembers.LEAVE, settings.getEarlierMembers());
+		assertEquals(List.of("profile"), settings.getSteps().all().stream().map(StepGroup::getGroup).toList());
+		assertEquals(EarlierMembers.ASK_ONCE, settings.getSteps().all().getFirst().getEarlierMembers());
+		assertEquals(List.of("languages", "interests"), steps(settings));
 		assertEquals(List.of(1L, 2L), settings.getFollowUp().getReminders().stream().map(Duration::toDays).toList());
 		assertEquals(Duration.ofDays(3), settings.getFollowUp().getDeadline().getAfter());
 		assertEquals(DeadlineAction.NOTHING, settings.getFollowUp().getDeadline().getAction());
@@ -69,8 +76,13 @@ class OnboardingSettingsTest {
 
 		assertTrue(settings.getTriggers().isMemberJoin());
 		assertEquals(EarlierMembers.ASK_ONCE, settings.getEarlierMembers());
+		assertEquals(List.of("languages"), steps(settings));
 		assertEquals(List.of(Duration.ofHours(12)), settings.getFollowUp().getReminders());
 		assertEquals(Duration.ofDays(1), settings.getFollowUp().getDeadline().getAfter());
 		assertEquals(DeadlineAction.KICK, settings.getFollowUp().getDeadline().getAction());
+	}
+
+	private static List<String> steps(OnboardingSettings settings) {
+		return settings.getSteps().all().stream().flatMap(group -> group.getSteps().stream()).map(ListedStep::getId).toList();
 	}
 }

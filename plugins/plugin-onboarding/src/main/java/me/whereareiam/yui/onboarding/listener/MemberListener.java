@@ -1,6 +1,7 @@
 package me.whereareiam.yui.onboarding.listener;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.yui.onboarding.journey.UnfinishedOnboardings;
 import me.whereareiam.yui.onboarding.model.OnboardingSettings;
 import me.whereareiam.yui.onboarding.service.DefaultOnboardingService;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class MemberListener extends ListenerAdapter {
 	private final DefaultOnboardingService onboarding;
+	private final UnfinishedOnboardings unfinished;
 	private final ObjectProvider<OnboardingSettings> settings;
 
 	@Override
@@ -27,6 +29,6 @@ public class MemberListener extends ListenerAdapter {
 
 	@Override
 	public void onGuildMemberRemove(@NotNull GuildMemberRemoveEvent event) {
-		onboarding.left(event.getUser().getIdLong());
+		unfinished.left(event.getUser().getIdLong());
 	}
 }

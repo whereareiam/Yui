@@ -2,7 +2,6 @@ package me.whereareiam.yui.common.journey;
 
 import lombok.Getter;
 import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.journey.definition.JourneyConfigurationDefinition;
 import me.whereareiam.yui.api.journey.definition.descriptor.model.JourneyGroupDescriptor;
 import me.whereareiam.yui.api.journey.definition.descriptor.model.JourneyStepDescriptor;
@@ -25,16 +24,14 @@ import java.util.stream.Collectors;
 
 /**
  * Holds the steps, groups and configurations that Yui and its plugins register for each journey, and assembles a
- * journey's {@link JourneyDefinition} from them when it is asked for, caching it until a registration of the journey
- * changes. What a plugin's context registered goes when the context closes.
+ * journey's {@link JourneyDefinition} from them each time it is asked for, the steps placed as the journey's configuration
+ * says then. What a plugin's context registered goes when the context closes.
  */
-@Slf4j
 @Component
 @SuppressWarnings("unchecked")
 public class JourneyDefinitionRegistry {
 	private final @NotNull Map<String, JourneyBucket> journeysById = new ConcurrentHashMap<>();
 	private final @NotNull Map<ApplicationContext, Set<RegistrationRef>> contextIndex = new ConcurrentHashMap<>();
-	private final @NotNull Map<String, JourneyDefinition<Object>> definitionCache = new ConcurrentHashMap<>();
 
 	/**
 	 * Registers a step of a journey.
@@ -99,10 +96,7 @@ public class JourneyDefinitionRegistry {
 	public @NotNull Optional<JourneyDefinition<Object>> get(@Nullable String journeyId) {
 		if (journeyId == null || journeyId.isBlank()) return Optional.empty();
 
-		JourneyDefinition<Object> cached = definitionCache.computeIfAbsent(journeyId, this::buildDefinition);
-		if (cached.getSteps().isEmpty()) return Optional.empty();
-
-		return Optional.of(cached);
+		return Optional.of(buildDefinition(journeyId)).filter(definition -> !definition.getSteps().isEmpty());
 	}
 
 	public @NotNull Collection<JourneyDefinition<Object>> all() {
@@ -118,6 +112,16 @@ public class JourneyDefinitionRegistry {
 	public @NotNull Set<String> configuredBy(@NotNull ApplicationContext context) {
 		return contextIndex.getOrDefault(context, Set.of()).stream()
 				.filter(registration -> registration.type() == RegistrationType.CONFIGURATION)
+				.map(RegistrationRef::journeyId)
+				.collect(Collectors.toUnmodifiableSet());
+	}
+
+	/**
+	 * @return the journeys the context registered steps of
+	 */
+	public @NotNull Set<String> joinedBy(@NotNull ApplicationContext context) {
+		return contextIndex.getOrDefault(context, Set.of()).stream()
+				.filter(registration -> registration.type() == RegistrationType.STEP)
 				.map(RegistrationRef::journeyId)
 				.collect(Collectors.toUnmodifiableSet());
 	}
@@ -142,7 +146,6 @@ public class JourneyDefinitionRegistry {
 
 	private void track(@NotNull ApplicationContext context, @NotNull RegistrationRef registration) {
 		contextIndex.computeIfAbsent(context, _ -> ConcurrentHashMap.newKeySet()).add(registration);
-		invalidate(registration.journeyId());
 	}
 
 	private void unregisterStep(@NotNull String journeyId, @NotNull String stepId) {
@@ -152,7 +155,6 @@ public class JourneyDefinitionRegistry {
 		JourneyStepDescriptor<Object> removed = bucket.stepsById.remove(stepId);
 		if (removed == null) return;
 
-		invalidate(journeyId);
 		cleanupBucketIfEmpty(journeyId, bucket);
 	}
 
@@ -163,7 +165,6 @@ public class JourneyDefinitionRegistry {
 		JourneyGroupDescriptor<Object> removed = bucket.groupsById.remove(groupId);
 		if (removed == null) return;
 
-		invalidate(journeyId);
 		cleanupBucketIfEmpty(journeyId, bucket);
 	}
 
@@ -178,7 +179,6 @@ public class JourneyDefinitionRegistry {
 		}
 		if (removed == null) return;
 
-		invalidate(journeyId);
 		cleanupBucketIfEmpty(journeyId, bucket);
 	}
 
@@ -186,7 +186,11 @@ public class JourneyDefinitionRegistry {
 		JourneyBucket bucket = journeysById.get(journeyId);
 		if (bucket == null) return new JourneyDefinition<>(journeyId, List.of(), List.of(), new JourneyConfigurationDefinition() {});
 
+		JourneyConfigurationDefinition configuration = bucket.getConfiguration() == null
+				? new JourneyConfigurationDefinition() {}
+				: bucket.getConfiguration();
 		List<JourneyStepDescriptor<Object>> steps = bucket.stepsById.values().stream()
+				.map(step -> placed(step, configuration))
 				.sorted(Comparator
 						.comparingInt((JourneyStepDescriptor<Object> step) -> step.getOrder())
 						.thenComparing(JourneyStepDescriptor::getStepId))
@@ -199,11 +203,13 @@ public class JourneyDefinitionRegistry {
 
 		requireKnownGroups(journeyId, steps, groups);
 
-		JourneyConfigurationDefinition configuration = bucket.getConfiguration() == null
-				? new JourneyConfigurationDefinition() {}
-				: bucket.getConfiguration();
-
 		return new JourneyDefinition<>(journeyId, steps, groups, configuration);
+	}
+
+	private static JourneyStepDescriptor<Object> placed(JourneyStepDescriptor<Object> step, JourneyConfigurationDefinition configuration) {
+		int order = configuration.order(step.getStepId(), step.getOrder());
+
+		return new JourneyStepDescriptor<>(step.getStepId(), step.getDefinition(), step.getGroupId(), order);
 	}
 
 	private void requireKnownGroups(
@@ -221,11 +227,6 @@ public class JourneyDefinitionRegistry {
 
 	private @NotNull String key(@NotNull String journeyId, @NotNull String id) {
 		return journeyId + ':' + id;
-	}
-
-	private void invalidate(@NotNull String journeyId) {
-		definitionCache.remove(journeyId);
-		log.debug("Invalidated journey definition cache for {}", journeyId);
 	}
 
 	private void cleanupBucketIfEmpty(@NotNull String journeyId, @NotNull JourneyBucket bucket) {

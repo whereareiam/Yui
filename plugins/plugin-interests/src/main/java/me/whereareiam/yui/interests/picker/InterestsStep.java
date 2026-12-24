@@ -26,14 +26,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A step of onboarding, after the languages: the {@link Picker} on the onboarding message, a page for each group shown
+ * The step {@code interests} of onboarding: the {@link Picker} on the onboarding message, a page for each group shown
  * to the member, in order, each pick saved at once; Done on the last goes on. Skipped while {@code groups/} has none; a
  * member to whom none is shown goes on at once. Entered again after a restart, it starts on the first group, the
  * member's picks kept.
  */
 @Component
 @RequiredArgsConstructor
-@JourneyStep(journeyId = InterestsStep.JOURNEY, stepId = InterestsStep.ID, order = 30)
+@JourneyStep(journeyId = InterestsStep.JOURNEY, stepId = InterestsStep.ID)
 public class InterestsStep implements JourneyStepDefinition<Object> {
 	/**
 	 * Onboarding's journey, which the step joins.
@@ -41,7 +41,7 @@ public class InterestsStep implements JourneyStepDefinition<Object> {
 	public static final String JOURNEY = "onboarding";
 
 	/**
-	 * The step's id, which Onboarding is asked for earlier members.
+	 * The step's id, which Onboarding's settings list it by.
 	 */
 	public static final String ID = "interests";
 

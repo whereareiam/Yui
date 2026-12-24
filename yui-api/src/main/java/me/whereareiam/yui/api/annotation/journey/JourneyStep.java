@@ -8,8 +8,9 @@ import java.lang.annotation.Target;
 
 /**
  * Marks a bean implementing {@link me.whereareiam.yui.api.journey.definition.group.JourneyStepDefinition} as a step of
- * a journey, found when Yui or a plugin starts. Steps run in their order, inside the {@link JourneyGroup} they name,
- * if any; a bean marked so that does not implement the definition stops the start.
+ * a journey, found when Yui or a plugin starts. Steps run in their order, unless the journey's configuration places them
+ * itself, inside the {@link JourneyGroup} they name, if any; a bean marked so that does not implement the definition
+ * stops the start.
  *
  * <pre>{@code
  * @JourneyStep(journeyId = "onboarding", stepId = "welcome", order = 10)

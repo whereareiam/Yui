@@ -5,7 +5,7 @@ import me.whereareiam.yui.api.conversation.Conversation;
 import me.whereareiam.yui.api.conversation.ConversationPart;
 import me.whereareiam.yui.api.event.conversation.ConversationClosedEvent;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
-import me.whereareiam.yui.onboarding.service.DefaultOnboardingService;
+import me.whereareiam.yui.onboarding.journey.UnfinishedOnboardings;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -17,13 +17,13 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ConversationListener {
-	private final DefaultOnboardingService onboarding;
+	private final UnfinishedOnboardings unfinished;
 
 	@EventListener
 	public void onClosed(@NotNull ConversationClosedEvent event) {
 		Conversation conversation = event.getConversation();
 		if (!OnboardingJourneys.ID.equals(conversation.getPurpose())) return;
 
-		conversation.people(ConversationPart.MEMBER).forEach(member -> onboarding.closed(member, event.getReason()));
+		conversation.people(ConversationPart.MEMBER).forEach(member -> unfinished.closed(member, event.getReason()));
 	}
 }

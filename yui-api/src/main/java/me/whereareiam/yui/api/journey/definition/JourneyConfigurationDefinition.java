@@ -24,23 +24,46 @@ public interface JourneyConfigurationDefinition {
 	}
 
 	/**
-	 * Asked before every step of the journey, before the step's group and the step itself: a journey may skip or
-	 * redirect any step, its own or one a plugin added, such as onboarding that asks a verified member only some steps
-	 * again.
+	 * Places a step among the journey's others, its own or one a plugin added, such as in the order a server's settings
+	 * list them. Steps of a {@link me.whereareiam.yui.api.annotation.journey.JourneyGroup} are placed inside their group.
+	 * It is asked each time the journey goes on, so a changed order holds at once.
 	 *
 	 * <pre>{@code
-	 * public JourneyPolicyDecision evaluatePolicy(String stepId, JourneyStepContext<Object> context) {
-	 *     MyState state = (MyState) context.state();
-	 *     return state.asks(stepId) ? JourneyPolicyDecision.allow() : JourneyPolicyDecision.skip();
+	 * public int order(String stepId, int order) {
+	 *     return settings.getSteps().contains(stepId) ? settings.getSteps().indexOf(stepId) : order;
+	 * }
+	 * }</pre>
+	 *
+	 * @param stepId the step
+	 * @param order  the order the step was registered with
+	 * @return its place, lowest first; the default keeps the order it was registered with
+	 */
+	default int order(@NotNull String stepId, int order) {
+		return order;
+	}
+
+	/**
+	 * Asked before every step of the journey, before the step's group and the step itself: a journey may skip or
+	 * redirect any step, its own or one a plugin added, such as onboarding that asks a verified member only some steps
+	 * again. The journey stays where it is until the decision is known, so it may follow from conditions; a signal the
+	 * member sends meanwhile is still heard by the step they are on, and the decision counts only if it moved nothing.
+	 *
+	 * <pre>{@code
+	 * public CompletableFuture<JourneyPolicyDecision> evaluatePolicy(String stepId, JourneyStepContext<Object> context) {
+	 *     return checks.check(place, context.getSession().getParticipantId())
+	 *             .thenApply(verdict -> verdict.passed() ? JourneyPolicyDecision.allow() : JourneyPolicyDecision.skip());
 	 * }
 	 * }</pre>
 	 *
 	 * @param stepId  the step about to be entered
 	 * @param context the session
-	 * @return the decision; the default lets the step and its group decide
+	 * @return the decision; a failure ends the journey as failed, and the default lets the step and its group decide
 	 */
-	default @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull String stepId, @NotNull JourneyStepContext<Object> context) {
-		return JourneyPolicyDecision.allow();
+	default @NotNull CompletableFuture<JourneyPolicyDecision> evaluatePolicy(
+			@NotNull String stepId,
+			@NotNull JourneyStepContext<Object> context
+	) {
+		return CompletableFuture.completedFuture(JourneyPolicyDecision.allow());
 	}
 
 	/**

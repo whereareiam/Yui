@@ -35,7 +35,7 @@ class JourneyAnnotationScannerTest {
 		JourneyPosition position = new JourneyPosition("tour", 1L, "first", Instant.EPOCH, Instant.EPOCH);
 
 		assertEquals("named", configuration.sessionStore());
-		assertEquals(JourneyPolicyDecisionType.SKIP, configuration.evaluatePolicy("first", mock()).getType());
+		assertEquals(JourneyPolicyDecisionType.SKIP, configuration.evaluatePolicy("first", mock()).join().getType());
 		assertTrue(configuration.resume(position).join().isPresent());
 	}
 
@@ -47,8 +47,11 @@ class JourneyAnnotationScannerTest {
 		}
 
 		@Override
-		public @NotNull JourneyPolicyDecision evaluatePolicy(@NotNull String stepId, @NotNull JourneyStepContext<Object> context) {
-			return JourneyPolicyDecision.skip();
+		public @NotNull CompletableFuture<JourneyPolicyDecision> evaluatePolicy(
+				@NotNull String stepId,
+				@NotNull JourneyStepContext<Object> context
+		) {
+			return CompletableFuture.completedFuture(JourneyPolicyDecision.skip());
 		}
 
 		@Override

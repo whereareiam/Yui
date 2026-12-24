@@ -40,7 +40,7 @@ public class JourneyEngine {
 	 * @param session    the session created for the journey
 	 * @param definition the journey
 	 * @param <S>        journey state type
-	 * @return the session once it waits for a signal or ended
+	 * @return the session once it waits, for a signal or a decision, or ended
 	 */
 	public <S> @NotNull JourneySession<S> start(@NotNull JourneySession<S> session, @NotNull JourneyDefinition<Object> definition) {
 		return run.run(session, definition, null, JourneyInstruction.next());
@@ -54,7 +54,7 @@ public class JourneyEngine {
 	 * @param definition its journey
 	 * @param signal     the signal
 	 * @param <S>        journey state type
-	 * @return the session once it waits for a signal again or ended
+	 * @return the session once it waits again, for a signal or a decision, or ended
 	 */
 	/**
 	 * Starts a journey again at the step it stood on, or from its beginning when the step is gone.

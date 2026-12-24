@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 /**
  * Owns which steps of onboarding each member was asked: every step a member enters is recorded, in their onboarding
- * or asked again ({@code OnboardingService#ask}), so that {@code OnboardingService#askOnce} asks nobody a step twice.
+ * or asked again ({@code OnboardingService#ask}), so that {@code OnboardingService#offer} asks nobody a step twice.
  * The steps a running journey asks again are marked, so that the journey rebuilt after a restart asks the same ones, and
  * the welcome step of an onboarding that began for an earlier member is marked so, also over a restart.
  */

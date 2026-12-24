@@ -4,8 +4,10 @@ import net.dv8tion.jda.api.utils.messages.MessageEditData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.LongPredicate;
 
 /**
  * Onboarding of the members of Yui's guild: a member picks their languages in a conversation with Yui and, at the
@@ -48,17 +50,36 @@ public interface OnboardingService {
 	@NotNull CompletableFuture<Start> ask(long member, @NotNull Set<String> steps);
 
 	/**
-	 * Asks a step once of every verified member of the guild who was never asked it, such as a plugin's step added after
-	 * they onboarded, through {@link #ask}. Every step a member enters counts as asked, in their onboarding or asked
-	 * again, so nobody is asked twice, whether they answered or not.
+	 * Says that a step of a plugin can be asked from now on, and of whom, for the members verified before the step was
+	 * there. The server decides in Onboarding's settings whether they are: a step in a group with
+	 * {@code earlier-members: ask-once} is asked once of every verified member who was never asked it, who has something
+	 * to answer in it and whom the group's {@code when} holds for, together with the other steps offered as Yui starts.
+	 * Every step a member enters counts as asked, so nobody is asked twice, whether they answered or not.
 	 *
 	 * <pre>{@code
-	 * if (settings.getEarlierMembers() == EarlierMembers.ASK_ONCE) onboarding.askOnce("interests");
+	 * onboarding.offer("badges", member -> !badges.missing(member).isEmpty());
 	 * }</pre>
 	 *
 	 * @param step the step's id
+	 * @param open whether a member, by their user id, still has something to answer in the step
 	 */
-	void askOnce(@NotNull String step);
+	void offer(@NotNull String step, @NotNull LongPredicate open);
+
+	/**
+	 * Reads the settings written with a step where Onboarding's settings list it, such as
+	 * {@code - badges: { most: 3 }}. Read them as your plugin starts, so a mistake is found then, and each time the step
+	 * needs them, since {@code /yui reload} may change them.
+	 *
+	 * <pre>{@code
+	 * int most = onboarding.settings("badges", BadgesSettings.class).orElseGet(BadgesSettings::new).getMost();
+	 * }</pre>
+	 *
+	 * @param step the step's id
+	 * @param type what the settings are read as
+	 * @return the settings; empty when the step is listed without any, or not listed
+	 * @throws IllegalArgumentException when they do not fit the type, named by where they are written
+	 */
+	<T> @NotNull Optional<T> settings(@NotNull String step, @NotNull Class<T> type);
 
 	/**
 	 * Shows a step's message on the member's onboarding message, the one message every step of the journey edits,

@@ -21,6 +21,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -81,11 +82,13 @@ class JourneyEngineTest {
 				List.of(),
 				new JourneyConfigurationDefinition() {
 					@Override
-					public @NonNull JourneyPolicyDecision evaluatePolicy(
+					public @NonNull CompletableFuture<JourneyPolicyDecision> evaluatePolicy(
 							@NonNull String stepId,
 							@NonNull JourneyStepContext<Object> context
 					) {
-						return stepId.equals("welcome") ? JourneyPolicyDecision.skip() : JourneyPolicyDecision.allow();
+						JourneyPolicyDecision skip = JourneyPolicyDecision.skip();
+
+						return CompletableFuture.completedFuture(stepId.equals("welcome") ? skip : JourneyPolicyDecision.allow());
 					}
 				}
 		);
