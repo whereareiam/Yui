@@ -98,6 +98,14 @@ public interface OnboardingService {
 	@NotNull CompletableFuture<Boolean> show(long member, @NotNull MessageEditData message);
 
 	/**
+	 * The label for the button of a step that goes on without an answer, the same in every step.
+	 *
+	 * @param member the member's user id
+	 * @return the label, in the member's language
+	 */
+	@NotNull String notNow(long member);
+
+	/**
 	 * What {@link #start} did.
 	 */
 	enum Start {

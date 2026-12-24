@@ -2,12 +2,14 @@ package me.whereareiam.yui.onboarding.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.onboarding.api.OnboardingService;
 import me.whereareiam.yui.onboarding.journey.OfferedSteps;
 import me.whereareiam.yui.onboarding.journey.OnboardingJourneys;
 import me.whereareiam.yui.onboarding.journey.step.ListedSteps;
 import me.whereareiam.yui.onboarding.journey.step.WelcomeStep;
+import me.whereareiam.yui.onboarding.message.GeneratedJourneyMessages;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.utils.messages.MessageEditData;
@@ -36,6 +38,7 @@ public class DefaultOnboardingService implements OnboardingService {
 	private final AskedSteps steps;
 	private final ListedSteps listed;
 	private final OfferedSteps offered;
+	private final TextService texts;
 	private final HomeGuild home;
 
 	@Override
@@ -81,6 +84,11 @@ public class DefaultOnboardingService implements OnboardingService {
 	@Override
 	public <T> @NotNull Optional<T> settings(@NotNull String step, @NotNull Class<T> type) {
 		return listed.settings(step, type);
+	}
+
+	@Override
+	public @NotNull String notNow(long member) {
+		return texts.resolve(new GeneratedJourneyMessages().notNow(), member);
 	}
 
 	@Override
