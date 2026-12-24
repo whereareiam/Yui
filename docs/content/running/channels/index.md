@@ -154,14 +154,16 @@ forgejo-theme:
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `id` | none | An existing role Yui takes over instead of making one, an id or an [Atlas](../atlas/index.md) name. Read until Yui keeps the role. |
-| `color` | none | Its colour, such as `"#e67e22"`. |
-| `hoist` | `false` | Whether its members are shown apart in the member list. |
-| `mentionable` | `false` | Whether anyone may mention it. |
+| `color` | as it is | Its colour, such as `"#e67e22"`. |
+| `hoist` | as it is | Whether its members are shown apart in the member list. |
+| `mentionable` | as it is | Whether anyone may mention it. |
 | `when` | none | Who holds the role, see [Who gets a role](#who-gets-a-role); without it, Yui never gives or takes it. |
-| `permissions` | none | The server's permissions it gives, by JDA's names, such as `MESSAGE_SEND`. Yui can give only what it has itself. |
-| `order` | `0` | Where it stands among the declared roles, smallest highest; roles of one order follow their files, then their place in them. |
+| `permissions` | as they are | The server's permissions it gives, by JDA's names, such as `MESSAGE_SEND`; `[]` for none. Yui can give only what it has itself. |
+| `order` | where it is | Where it stands among the declared roles with an `order`, smallest highest; roles of one order follow their files, then their place in them. |
 
-A role's key is lower case letters, digits and `-`, unique across the files, and an Atlas name of a role: a condition `role: anvil` and a channel entry that stands on it all mean the role Yui keeps. Its name is a text, `<key>.name` in `messages/<locale>/roles.yml`, in Yui's own language; without one, the key is its name. Yui makes what is missing, keeps the name, colour, hoist, mentionable and permissions as declared, and puts the declared roles in their order in the places they hold, so roles it does not keep stay where they are. A new role starts at the bottom, and none is ever raised above Yui's own highest role: a declared role at or above it is left as it is, with a warning in the log. Roles you did not declare are never touched. A role Yui kept that left the files waits for confirmation before it is deleted, like a channel. Roles are kept before channels, so a channel's entries can stand on a role from the first start on.
+A role's key is lower case letters, digits and `-`, unique across the files, and an Atlas name of a role: a condition `role: anvil` and a channel entry that stands on it all mean the role Yui keeps. Its name is a text, `<key>.name` in `messages/<locale>/roles.yml`, in Yui's own language.
+
+Yui makes what is missing and keeps what you write of a role: its name, colour, hoist, mentionable, permissions and order. What you do not write stays as it is in Discord, so a role you hand over looks and works as before, and you may change the rest there by hand. A role Yui makes starts with its key as its name, without colour or permissions, at the bottom. The roles with an `order` are put in it in the places they hold, so the others stay where they are, and none is ever raised above Yui's own highest role: a declared role at or above it is left as it is, with a warning in the log. Roles you did not declare are never touched. A role Yui kept that left the files waits for confirmation before it is deleted, like a channel. Roles are kept before channels, so a channel's entries can stand on a role from the first start on.
 
 ### Who gets a role
 

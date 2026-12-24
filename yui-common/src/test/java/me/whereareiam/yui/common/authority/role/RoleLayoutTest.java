@@ -25,6 +25,7 @@ import net.dv8tion.jda.api.requests.restaction.RoleAction;
 import net.dv8tion.jda.api.requests.restaction.order.RoleOrderAction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -110,6 +112,57 @@ class RoleLayoutTest {
 	}
 
 	@Test
+	void whatIsNotWrittenOfARole_StaysAsItIsInDiscord() {
+		Role verified = role(60L, "Verified", true);
+		when(verified.getColorRaw()).thenReturn(0x123456);
+		when(verified.isHoisted()).thenReturn(true);
+		when(verified.getPermissions()).thenReturn(EnumSet.of(Permission.MESSAGE_SEND));
+		RoleManager manager = mock(RoleManager.class, RETURNS_SELF);
+		when(verified.getManager()).thenReturn(manager);
+		order.addAll(List.of(role(61L, "Members", true), verified));
+		stored.madeRole("members", 61L);
+		DeclaredRole declared = new DeclaredRole();
+		declared.setId("60");
+
+		layout.apply(roles(Map.of("verified", declared, "members", new DeclaredRole())));
+
+		verify(verified, never()).getManager();
+		verify(guild.modifyRolePositions(false), never()).selectPosition(any(Role.class));
+
+		declared.setPermissions(List.of());
+		layout.apply(roles(Map.of("verified", declared)));
+
+		verify(manager).setPermissions(EnumSet.noneOf(Permission.class));
+		verify(manager, never()).setName(any());
+		verify(manager, never()).setColor(any(Integer.class));
+		verify(manager, never()).setHoisted(false);
+	}
+
+	@Test
+	void rolesWithAnOrder_AreSortedInThePlacesTheyHold() {
+		Role low = role(1L, "low", true);
+		Role other = role(2L, "other", true);
+		Role high = role(3L, "high", true);
+		order.addAll(List.of(low, other, high));
+		stored.madeRole("low", 1L);
+		stored.madeRole("other", 2L);
+		stored.madeRole("high", 3L);
+		RoleOrderAction positions = guild.modifyRolePositions(false);
+		when(positions.selectPosition(any(Role.class))).thenReturn(positions);
+		Map<String, DeclaredRole> declared = new LinkedHashMap<>();
+		declared.put("high", ordered(1));
+		declared.put("low", ordered(2));
+		declared.put("other", new DeclaredRole());
+
+		layout.apply(roles(declared));
+
+		InOrder moves = inOrder(positions);
+		moves.verify(positions).selectPosition(high);
+		moves.verify(positions).selectPosition(other);
+		moves.verify(positions).selectPosition(low);
+	}
+
+	@Test
 	void aKeptRole_IsChangedOnlyWhereItDiffers() {
 		Role anvil = role(50L, "anvil", true);
 		when(anvil.getColorRaw()).thenReturn(0x123456);
@@ -174,6 +227,13 @@ class RoleLayoutTest {
 		anvil.setMentionable(true);
 
 		return anvil;
+	}
+
+	private static DeclaredRole ordered(int order) {
+		DeclaredRole role = new DeclaredRole();
+		role.setOrder(order);
+
+		return role;
 	}
 
 	private static Roles roles(Map<String, DeclaredRole> roles) {
