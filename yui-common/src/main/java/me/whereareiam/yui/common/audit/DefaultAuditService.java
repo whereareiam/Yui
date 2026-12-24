@@ -27,8 +27,9 @@ import java.util.function.Function;
 /**
  * Posts audit entries to the channel {@code audit.yml} gives their category, or the category the file sends the
  * entry to, and keeps them in the database when {@code store} is on. A channel that cannot be found or written to is
- * logged; the entry is then not posted. An entry the database fails to keep is logged and still posted. An entry
- * built for its locale is built in Yui's default one.
+ * logged; the entry is then not posted. Neither is one whose channel is declared in {@code channels/} and not made yet,
+ * such as the entry of a role or channel Yui makes before it. An entry the database fails to keep is logged and still
+ * posted. An entry built for its locale is built in Yui's default one.
  */
 @Slf4j
 @Service
@@ -107,6 +108,8 @@ public class DefaultAuditService implements AuditService {
 
 	@Override
 	public @NotNull Optional<String> channel(@NotNull AuditCategory category, @NotNull String entry) {
-		return trail.getObject().channel(category, entry).map(channel -> String.valueOf(atlas.id(channel)));
+		return trail.getObject().channel(category, entry)
+				.filter(channel -> !atlas.ids(channel).isEmpty())
+				.map(channel -> String.valueOf(atlas.id(channel)));
 	}
 }

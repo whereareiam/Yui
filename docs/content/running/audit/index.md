@@ -19,7 +19,7 @@ store:
   keep: 90d
 ```
 
-- A category's `channel` is an [Atlas](../atlas/index.md) name or its id; a category without one is not posted.
+- A category's `channel` is an [Atlas](../atlas/index.md) name or its id; a category without one is not posted. It may be a channel of [`channels/`](../channels/index.md): what happens before Yui has made it, such as the roles and channels it makes first, is not posted but still kept in the `store`.
 - `entries` sends one entry to another category's channel, or `off`.
 - `store` keeps entries in the database for `keep`, also those without a channel, and `/yui audit [entry]` searches them, newest first.
 
