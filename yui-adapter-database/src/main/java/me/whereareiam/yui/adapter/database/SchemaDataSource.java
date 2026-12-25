@@ -40,6 +40,17 @@ public final class SchemaDataSource extends AbstractDataSource {
 	}
 
 	/**
+	 * This schema once more, for tables with transactions of their own. Spring keeps a transaction's connection by the data
+	 * source it is of, and refuses a transaction of another manager over the same one meanwhile; over two data sources each
+	 * has its own connection, as with two schemas.
+	 *
+	 * @return the same schema over the same pool, as a data source of its own
+	 */
+	public @NotNull SchemaDataSource again() {
+		return new SchemaDataSource(pool, database, schema);
+	}
+
+	/**
 	 * Another schema of the same database, made when it is missing. In MariaDB, where a schema is a database that every
 	 * user of the server sees, its name starts with the name of Yui's own.
 	 *

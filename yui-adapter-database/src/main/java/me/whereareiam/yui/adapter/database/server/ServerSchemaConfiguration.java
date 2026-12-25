@@ -12,7 +12,8 @@ import javax.sql.DataSource;
 
 /**
  * Where a server's tables are: the host's own server in the database's own schema, each other in one named after its
- * id.
+ * id. The host's server shares that schema with the installation, but not its data source, so its transactions run
+ * beside the installation's as every other server's do.
  */
 @Configuration
 public class ServerSchemaConfiguration {
@@ -24,6 +25,6 @@ public class ServerSchemaConfiguration {
 	@Bean
 	@Primary
 	public DataSource dataSource(@Qualifier(OWN_SCHEMA) @NotNull SchemaDataSource own, @NotNull Server server) {
-		return server.isHost() ? own : own.sibling("server_" + server.getId());
+		return server.isHost() ? own.again() : own.sibling("server_" + server.getId());
 	}
 }

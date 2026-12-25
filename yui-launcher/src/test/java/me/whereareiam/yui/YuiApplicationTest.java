@@ -8,6 +8,7 @@ import me.whereareiam.yui.api.command.CommandTexts;
 import me.whereareiam.yui.api.limit.Subject;
 import me.whereareiam.yui.api.model.config.Settings;
 import me.whereareiam.yui.api.persistence.PluginTables;
+import me.whereareiam.yui.api.persistence.core.AuthorityPersistence;
 import me.whereareiam.yui.api.persistence.core.LimitPersistence;
 import me.whereareiam.yui.api.plugin.PluginBeans;
 import me.whereareiam.yui.api.plugin.PluginManager;
@@ -27,6 +28,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.File;
 import java.io.IOException;
@@ -106,6 +109,21 @@ class YuiApplicationTest {
 
 		assertTrue(server(HOST).getBean(LimitPersistence.class).find("test", member).isPresent());
 		assertTrue(server(GUEST).getBean(LimitPersistence.class).find("test", member).isEmpty());
+	}
+
+	// What follows a changed language, such as the member's roles, runs before the installation's transaction let its connection
+	// go, and reads what the server stores.
+	@Test
+	void whatAServerStores_IsReadWhileATransactionOfTheInstallationRuns() {
+		for (long id : List.of(HOST, GUEST)) {
+			ApplicationContext server = server(id);
+			PlatformTransactionManager installation = server.getBean(Installation.TRANSACTIONS, PlatformTransactionManager.class);
+
+			Map<String, Long> roles = new TransactionTemplate(installation)
+					.execute(status -> server.getBean(AuthorityPersistence.class).madeRoles());
+
+			assertEquals(Map.of(), roles);
+		}
 	}
 
 	@Test
