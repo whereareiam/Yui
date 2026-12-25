@@ -22,7 +22,7 @@ conditia = "0.0.1-dev.27+2c9fa92"
 semantica = "0.0.1-dev.73+cac2ebb"
 attache = "2.0.0-dev.13+89523b1"
 chassis = "0.0.1-dev.36+0398b04"
-parley = "0.0.1-dev.24+0aa6be9"
+parley = "0.0.1-dev.25+d90d4dc"
 # what Parley talks to its models with, for reading what a request cost in the assistant's tests; keep it at Parley's version
 langchain4j = "1.25.0"
 # what Feeds' sources read JSON with: Yui's own Jackson 2, which JDA brings and whose annotations Yui hands plugins;
