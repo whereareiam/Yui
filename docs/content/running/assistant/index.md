@@ -21,7 +21,7 @@ providers:
     key: "${WILLOW_KEY}"
 
 chains:
-  smart: [claude/claude-opus-5-5, willow/gpt-6.2-sol]
+  smart: [claude/claude-opus-5-6, willow/gpt-6.2-sol]
   cheap: [willow/glm-5.4, claude/claude-haiku-5-5]
 ```
 
@@ -31,13 +31,35 @@ chains:
 | `providers.<name>.url` | The API's address, when not the protocol's own. | the protocol's |
 | `providers.<name>.key` | The API key, always as `"${VARIABLE}"`, an environment variable Yui reads; never the key itself. | needed |
 | `providers.<name>.timeout`, `max-tokens` | How long one answer may take, and how long it may be. | `2m`, `4096` |
-| `providers.<name>.thinking` | How many tokens its models may think before they answer, on top of the answer's length (an agent's `max-reply` stays the answer's own); for the `anthropic` protocol. Without it, models do not think. | `0` |
 | `providers.<name>.balance-markers` | Words in the provider's errors that mean its balance ran out, when it words that its own way. | none |
-| `chains.<name>` | Models written `provider/model`, asked in order. | needed |
+| `chains.<name>` | Models written `provider/model`, asked in order; or each as a `model` with its `thinking`: [How far a model thinks](#how-far-a-model-thinks). | needed |
 | `judges.<name>` | A judge that decides what an agent answers of the messages that did not trigger it: `model`, a model of a `typesafe` provider written `provider/model`, or `chain`, a chain asked for yes or no. See [Judging while listening](#judging-while-listening) and [Judging help requests](#judging-help-requests). | none |
 | `health.down`, `rate-limited`, `out-of-balance` | How long a failed provider or model is skipped. | `1m`, `1m`, `30m` |
 
 Without providers, no agent answers.
+
+### How far a model thinks
+
+Some models think before they answer, which makes an answer better, slower and more expensive. Each model of a chain says how far it may, so the same model can answer quickly in one chain and think in another:
+
+```yaml
+chains:
+  chat:
+    - model: claude/claude-haiku-5-5
+      thinking: off
+  help:
+    - model: claude/claude-haiku-5-5
+      thinking: medium
+    - model: claude/claude-opus-5-6
+      thinking: { effort: low, room: 8192 }
+```
+
+| Setting | Means | Default |
+| --- | --- | --- |
+| `thinking`, or `effort` in it | `off`, or `low`, `medium`, `high`, `xhigh`, `max`: the model decides for each message whether to think and how long, more readily the higher the effort. | `default`: as the model does by itself |
+| `room` | How many tokens it may think, on top of the answer's length (an agent's `max-reply` stays the answer's own). A model that does not think by itself can use the room for a longer answer, so write `off` for it. | `4096` |
+
+Not every model takes every effort, and one that does not refuses each message, which Yui's log names. Claude Opus 5.6 and Sonnet 5.6 always think, so they take no `off`; Claude Haiku 5.5 takes them all, but thinks unless told `off`. A model of an `openai` provider decides for itself and takes no `thinking`.
 
 ## Agents
 

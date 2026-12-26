@@ -18,7 +18,7 @@ import java.util.Map;
  *     protocol: anthropic
  *     key: "${CLAUDE_KEY}"
  * chains:
- *   smart: [claude/claude-opus-5-5, willow/gpt-6.2-sol]
+ *   smart: [claude/claude-opus-5-6, willow/gpt-6.2-sol]
  * }</pre>
  */
 @Getter
@@ -27,9 +27,9 @@ public class AssistantSettings {
 	private @NotNull Map<String, ProviderEntry> providers = new HashMap<>();
 
 	/**
-	 * The chains by name, each its models written {@code provider/model}, first asked first.
+	 * The chains by name, each its models, first asked first.
 	 */
-	private @NotNull Map<String, List<String>> chains = new HashMap<>();
+	private @NotNull Map<String, List<ChainModelEntry>> chains = new HashMap<>();
 
 	/**
 	 * The judges by name, which a chat agent's {@code listen-judge} and a help agent's {@code request-judge} name.

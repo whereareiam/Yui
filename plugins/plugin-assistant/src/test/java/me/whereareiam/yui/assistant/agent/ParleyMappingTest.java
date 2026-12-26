@@ -8,6 +8,7 @@ import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.judge.ListenSettings;
+import me.whereareiam.parley.model.provider.ChainModel;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import me.whereareiam.yui.api.config.ConfigPath;
@@ -20,6 +21,7 @@ import me.whereareiam.yui.assistant.agent.standing.model.config.BandEntry;
 import me.whereareiam.yui.assistant.agent.standing.model.config.GrudgeEntry;
 import me.whereareiam.yui.assistant.agent.standing.model.config.StandingEntry;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
+import me.whereareiam.yui.assistant.model.config.ChainModelEntry;
 import me.whereareiam.yui.assistant.model.config.JudgeEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
@@ -70,7 +72,7 @@ class ParleyMappingTest {
 		willow.setBalanceMarkers(List.of("insufficient balance"));
 		AssistantSettings settings = new AssistantSettings();
 		settings.setProviders(Map.of("willow", willow));
-		settings.setChains(Map.of("cheap", List.of("willow/glm-5.4")));
+		settings.setChains(Map.of("cheap", List.of(ChainModelEntry.of("willow/glm-5.4"))));
 
 		ParleySettings parley = ParleyMapping.settings(settings);
 
@@ -78,7 +80,7 @@ class ParleyMappingTest {
 		assertEquals("openai", provider.getProtocol());
 		assertEquals(java.time.Duration.ofSeconds(30), provider.getTimeout());
 		assertEquals(List.of("insufficient balance"), provider.getBalanceMarkers());
-		assertEquals(List.of(ModelReference.parse("willow/glm-5.4")), parley.getChains().getFirst().getModels());
+		assertEquals(List.of(ChainModel.parse("willow/glm-5.4")), parley.getChains().getFirst().getModels());
 		assertEquals(java.time.Duration.ofMinutes(30), parley.getHealth().getOutOfBalance());
 	}
 

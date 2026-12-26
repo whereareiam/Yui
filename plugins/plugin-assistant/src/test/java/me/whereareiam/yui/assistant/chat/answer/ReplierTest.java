@@ -7,9 +7,9 @@ import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.judge.JudgeSettings;
+import me.whereareiam.parley.model.provider.ChainModel;
 import me.whereareiam.parley.model.provider.ChainSettings;
 import me.whereareiam.parley.model.provider.HealthSettings;
-import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import me.whereareiam.parley.testing.MemoryTranscript;
 import me.whereareiam.parley.testing.ScriptedModel;
@@ -628,8 +628,8 @@ class ReplierTest {
 	private RunningAgent agent(String name, AgentEntry entry) {
 		ProviderSettings main = ProviderSettings.builder().name("main").protocol("scripted").key("key").build();
 		ProviderSettings judging = ProviderSettings.builder().name("judging").protocol("scripted").key("key").build();
-		List<ChainSettings> chains = List.of(new ChainSettings("smart", List.of(ModelReference.parse("main/answer"))),
-				new ChainSettings("cheap", List.of(ModelReference.parse("judging/judge"))));
+		List<ChainSettings> chains = List.of(new ChainSettings("smart", List.of(ChainModel.parse("main/answer"))),
+				new ChainSettings("cheap", List.of(ChainModel.parse("judging/judge"))));
 		List<JudgeSettings> judges = List.of(JudgeSettings.chain("quick", "cheap"));
 		ParleySettings models = new ParleySettings(List.of(main, judging), chains, judges, HealthSettings.defaults());
 		Parley parley = Parley.of(models, List.of(scripted), clock);

@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.Delegate;
 import me.whereareiam.parley.ChatProtocol;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.model.provider.Thinking;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -23,8 +24,8 @@ public final class CountedChat implements ChatProtocol {
 	private final @NotNull Budget budget;
 
 	@Override
-	public @NotNull ChatModel model(@NotNull ProviderSettings provider, @NotNull String model) {
-		ChatModel built = protocol.model(provider, model);
+	public @NotNull ChatModel model(@NotNull ProviderSettings provider, @NotNull String model, @NotNull Thinking thinking) {
+		ChatModel built = protocol.model(provider, model, thinking);
 
 		return new ChatModel() {
 			@Override
@@ -64,6 +65,6 @@ public final class CountedChat implements ChatProtocol {
 	}
 
 	private interface Built {
-		ChatModel model(ProviderSettings provider, String model);
+		ChatModel model(ProviderSettings provider, String model, Thinking thinking);
 	}
 }

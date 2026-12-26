@@ -42,12 +42,6 @@ public class ProviderEntry {
 	private int maxTokens = 4096;
 
 	/**
-	 * How many tokens its models may think before they answer, on top of the answer's most, where the protocol lets
-	 * them; 0 for no thinking.
-	 */
-	private int thinking;
-
-	/**
 	 * Words in an error's body that mean the balance ran out, besides those the protocol knows.
 	 */
 	@JsonProperty("balance-markers")
