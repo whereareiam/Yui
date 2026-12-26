@@ -14,10 +14,12 @@ import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.judge.ListenSettings;
+import me.whereareiam.parley.model.provider.ChainModel;
 import me.whereareiam.parley.model.provider.ChainSettings;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.model.provider.Thinking;
 import me.whereareiam.yui.api.config.ConfigPath;
 import me.whereareiam.yui.assistant.agent.knowledge.model.config.KnowledgeEntry;
 import me.whereareiam.yui.assistant.agent.knowledge.model.config.SourceEntry;
@@ -27,9 +29,11 @@ import me.whereareiam.yui.assistant.agent.standing.model.config.AlertEntry;
 import me.whereareiam.yui.assistant.agent.standing.model.config.GrudgeEntry;
 import me.whereareiam.yui.assistant.agent.standing.model.config.StandingEntry;
 import me.whereareiam.yui.assistant.model.config.AssistantSettings;
+import me.whereareiam.yui.assistant.model.config.ChainModelEntry;
 import me.whereareiam.yui.assistant.model.config.HealthEntry;
 import me.whereareiam.yui.assistant.model.config.JudgeEntry;
 import me.whereareiam.yui.assistant.model.config.ProviderEntry;
+import me.whereareiam.yui.assistant.model.config.ThinkingEntry;
 import me.whereareiam.yui.assistant.type.AgentMode;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +60,7 @@ public final class ParleyMapping {
 				.map(entry -> provider(entry.getKey(), entry.getValue()))
 				.toList();
 		List<ChainSettings> chains = settings.getChains().entrySet().stream()
-				.map(entry -> new ChainSettings(entry.getKey(), entry.getValue().stream().map(ModelReference::parse).toList()))
+				.map(entry -> new ChainSettings(entry.getKey(), entry.getValue().stream().map(ParleyMapping::model).toList()))
 				.toList();
 
 		List<JudgeSettings> judges = settings.getJudges().entrySet().stream()
@@ -244,9 +248,14 @@ public final class ParleyMapping {
 				.key(entry.getKey())
 				.timeout(Duration.ofSeconds(entry.getTimeout().getSeconds()))
 				.maxTokens(entry.getMaxTokens())
-				.thinking(entry.getThinking())
 				.balanceMarkers(entry.getBalanceMarkers())
 				.build();
+	}
+
+	private static ChainModel model(ChainModelEntry entry) {
+		ThinkingEntry thinking = entry.getThinking();
+
+		return ChainModel.parse(entry.getModel(), Thinking.of(thinking.getEffort(), thinking.getRoom()));
 	}
 
 	private static JudgeSettings judge(String name, JudgeEntry entry) {

@@ -93,6 +93,42 @@ class ConversationRunTest {
 	}
 
 	@Test
+	void aModelOfAChain_GetsTheRoomItsThinkingSays() throws Exception {
+		write("assistant/agents/chat.yml", AGENT);
+		conversation("""
+				hello:
+				  channel: general
+				  chat:
+				    - { by: Ann, says: "@Yui hi", answers: true }
+				""");
+		Map<String, Integer> mosts = Map.of("off", 400, "\"off\"", 400, "{ effort: off }", 400,
+				"{ effort: low, room: 100 }", 500, "low", 4496);
+		for (Map.Entry<String, Integer> most : mosts.entrySet()) {
+			write("assistant/settings.yml", """
+					providers: { fake: { protocol: scripted, key: "${FAKE_KEY}" } }
+					chains: { answers: [ { model: fake/answers, thinking: %s } ], judge: [fake/judge] }
+					judges: { cheap: { chain: judge } }
+					""".formatted(most.getKey()));
+			answers.says("Hello Ann!");
+
+			assertTrue(play(100_000), this::output);
+			assertEquals(most.getValue(), answers.requests().getLast().maxOutputTokens(), most.getKey());
+		}
+	}
+
+	@Test
+	void anUnknownEffort_IsRefusedWithTheOnesThereAre() throws Exception {
+		write("assistant/settings.yml", """
+				providers: { fake: { protocol: scripted, key: "${FAKE_KEY}" } }
+				chains: { answers: [ { model: fake/answers, thinking: lots } ] }
+				""");
+		conversation("hello: { channel: general, chat: [] }");
+
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> play(1000));
+		assertTrue(refused.getMessage().contains("There is no effort 'lots'; the efforts are [default, off,"), refused.getMessage());
+	}
+
+	@Test
 	void whatIsNotAsExpected_FailsAndIsNamed() throws Exception {
 		conversation("""
 				quiet:
