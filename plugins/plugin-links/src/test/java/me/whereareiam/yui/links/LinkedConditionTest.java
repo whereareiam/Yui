@@ -1,4 +1,4 @@
-package me.whereareiam.yui.links.condition;
+package me.whereareiam.yui.links;
 
 import me.whereareiam.conditia.Conditions;
 import me.whereareiam.conditia.model.Requirements;
@@ -13,6 +13,7 @@ import me.whereareiam.yui.api.type.ConfigurationType;
 import me.whereareiam.yui.common.configuration.ConfiguraConfiguration;
 import me.whereareiam.yui.common.permission.DefaultRequirementChecks;
 import me.whereareiam.yui.common.permission.PermissionConfiguration;
+import me.whereareiam.yui.links.LinkedCondition;
 import me.whereareiam.yui.links.LinksTestbed;
 import me.whereareiam.yui.links.member.LinkedMembers;
 import net.dv8tion.jda.api.entities.Guild;

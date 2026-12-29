@@ -1,4 +1,4 @@
-package me.whereareiam.yui.links.condition;
+package me.whereareiam.yui.links.message;
 
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.declaration.Default;

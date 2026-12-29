@@ -1,4 +1,4 @@
-package me.whereareiam.yui.links.condition;
+package me.whereareiam.yui.links;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;

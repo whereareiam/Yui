@@ -9,6 +9,8 @@ import me.whereareiam.yui.api.plugin.optional.WithPlugin;
 import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.links.api.model.LinkInvitation;
 import me.whereareiam.yui.links.api.model.LinkTarget;
+import me.whereareiam.yui.links.message.GeneratedOnboardingMessages;
+import me.whereareiam.yui.links.message.OnboardingMessages;
 import me.whereareiam.yui.links.source.LinkSources;
 import me.whereareiam.yui.onboarding.api.OnboardingService;
 import net.dv8tion.jda.api.EmbedBuilder;
