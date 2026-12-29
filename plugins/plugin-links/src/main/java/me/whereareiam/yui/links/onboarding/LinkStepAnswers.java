@@ -5,6 +5,7 @@ import me.whereareiam.yui.api.annotation.ComponentListener;
 import me.whereareiam.yui.api.journey.JourneyService;
 import me.whereareiam.yui.api.journey.model.JourneySignal;
 import me.whereareiam.yui.api.journey.type.JourneySignalType;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.model.Key;
 import me.whereareiam.yui.api.plugin.optional.WithPlugin;
 import me.whereareiam.yui.api.scheduler.Scheduler;
@@ -12,6 +13,8 @@ import me.whereareiam.yui.api.service.InteractionService;
 import me.whereareiam.yui.links.api.LinkSource;
 import me.whereareiam.yui.links.api.model.LinkTarget;
 import me.whereareiam.yui.links.member.model.LinkEvent;
+import me.whereareiam.yui.links.message.GeneratedOnboardingMessages;
+import me.whereareiam.yui.links.message.OnboardingMessages;
 import me.whereareiam.yui.links.source.LinkSources;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import org.jetbrains.annotations.NotNull;
@@ -35,10 +38,13 @@ class LinkStepAnswers {
 	 */
 	static final Key<LinkTarget> TARGET = Key.of("links.target", LinkTarget.class);
 
+	private static final OnboardingMessages MESSAGES = new GeneratedOnboardingMessages();
+
 	private final @NotNull AskedTargets targets;
 	private final @NotNull LinkSources sources;
 	private final @NotNull JourneyService journeys;
 	private final @NotNull InteractionService interactions;
+	private final @NotNull TextService texts;
 	private final @NotNull Scheduler scheduler;
 	private final @NotNull Map<Long, Place> places = new ConcurrentHashMap<>();
 
@@ -80,6 +86,32 @@ class LinkStepAnswers {
 		if (source != null) source.begin(target.getName(), event);
 		// The plugin that links it stopped, so there is nothing to wait for.
 		else onLater(event);
+	}
+
+	@ComponentListener(LinkStepLook.CHECK)
+	public void onCheck(@NotNull ButtonInteractionEvent event) {
+		long member = event.getUser().getIdLong();
+		LinkTarget target = target(event);
+		LinkSource source = target == null ? null : sources.find(target).orElse(null);
+		if (source == null) {
+			event.deferEdit().queue();
+			signal(member, target, Signal.LATER);
+			return;
+		}
+
+		event.deferReply(true).queue();
+		source.isLinked(target.getName(), member).whenComplete((linked, failure) -> {
+			if (failure != null) {
+				event.getHook().editOriginal(texts.resolve(MESSAGES.unavailable(), member)).queue();
+				return;
+			}
+			if (Boolean.TRUE.equals(linked)) {
+				event.getHook().deleteOriginal().queue();
+				signal(member, target, Signal.LINKED);
+				return;
+			}
+			event.getHook().editOriginal(texts.resolve(MESSAGES.notLinkedYet(), member)).queue();
+		});
 	}
 
 	@ComponentListener(LinkStepLook.LATER)

@@ -138,17 +138,29 @@ class LinkStepTest {
 	}
 
 	@Test
-	void aPage_IsOpenedByTheButtonItself_AndNotNowStays() {
+	void aPage_IsOpenedByTheButtonItself_WithCheckAndNotNow() {
 		start(ONE);
 		identica.opens("https://example.com/link");
 		assertWaits(step().onEnter(context));
 
 		Button link = shown().getComponentTree().findAll(Button.class).getFirst();
 		assertEquals("https://example.com/link", link.getUrl());
-		assertEquals(List.of("Link account", "Not now"), labels());
+		assertEquals(List.of("Link account", "Check", "Not now"), labels());
 
-		links.links().linked(LANTERN, MEMBER, "a");
+		identica.knows(MEMBER);
+		answers().onCheck(clickButton(1));
 		assertGoesOn(answerLast());
+	}
+
+	@Test
+	void check_WhenNotLinkedYet_StaysOnStep() {
+		start(REQUIRED);
+		identica.opens("https://example.com/link");
+		assertWaits(step().onEnter(context));
+		assertEquals(List.of("Link account", "Check"), labels());
+
+		answers().onCheck(clickButton(1));
+		assertEquals(List.of(), links.getJourneys().signals());
 	}
 
 	@Test
@@ -271,7 +283,11 @@ class LinkStepTest {
 	}
 
 	private ButtonInteractionEvent click() {
-		String id = shown().getComponentTree().findAll(Button.class).getFirst().getCustomId();
+		return clickButton(0);
+	}
+
+	private ButtonInteractionEvent clickButton(int index) {
+		String id = shown().getComponentTree().findAll(Button.class).get(index).getCustomId();
 		User user = mock(User.class);
 		when(user.getIdLong()).thenReturn(MEMBER);
 		ButtonInteractionEvent event = mock(ButtonInteractionEvent.class, Answers.RETURNS_DEEP_STUBS);

@@ -3,7 +3,7 @@ package me.whereareiam.yui.links;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.issue.Issue;
 import me.whereareiam.yui.common.message.PluginTexts;
-import me.whereareiam.yui.links.condition.GeneratedConditionMessages;
+import me.whereareiam.yui.links.message.GeneratedConditionMessages;
 import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.Test;
 
