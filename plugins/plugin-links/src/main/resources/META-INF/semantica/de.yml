@@ -2,3 +2,7 @@ links:
   conditions:
     linked:
       not-linked: "Verknüpfe zuerst deinen Account."
+  onboarding:
+    check: "Prüfen"
+    not-linked-yet: "Dein Account ist noch nicht verknüpft. Verknüpfe ihn auf der Website und versuche es erneut."
+    unavailable: "Dein Account konnte gerade nicht geprüft werden. Versuch es in einer Minute nochmal."

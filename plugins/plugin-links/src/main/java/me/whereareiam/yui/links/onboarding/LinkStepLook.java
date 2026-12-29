@@ -2,6 +2,7 @@ package me.whereareiam.yui.links.onboarding;
 
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.journey.JourneyKeys;
+import me.whereareiam.yui.api.message.TextService;
 import me.whereareiam.yui.api.message.embed.Embeds;
 import me.whereareiam.yui.api.model.ComponentAttributes;
 import me.whereareiam.yui.api.plugin.optional.WithPlugin;
@@ -35,15 +36,22 @@ class LinkStepLook {
 	 */
 	static final String LINK = "onboarding-link";
 	/**
+	 * The path of the button that asks the source right away whether the account is linked.
+	 */
+	static final String CHECK = "onboarding-check";
+	/**
 	 * The path of the button that goes on without an account.
 	 */
 	static final String LATER = "onboarding-later";
+
+	private static final OnboardingMessages MESSAGES = new GeneratedOnboardingMessages();
 
 	private final @NotNull AskedTargets targets;
 	private final @NotNull LinkSources sources;
 	private final @NotNull Embeds embeds;
 	private final @NotNull OnboardingService onboarding;
 	private final @NotNull InteractionService interactions;
+	private final @NotNull TextService texts;
 
 	/**
 	 * @param target  what is to be linked, which the buttons carry
@@ -63,6 +71,9 @@ class LinkStepLook {
 				? interactions.createButton(ButtonStyle.PRIMARY, LINK, invitation.getButton(), carried, attributes).getButton()
 				: Button.link(invitation.getPage(), invitation.getButton());
 		List<Button> buttons = new ArrayList<>(List.of(link));
+		if (invitation.getPage() != null)
+			buttons.add(interactions.createButton(ButtonStyle.SECONDARY, CHECK,
+					texts.resolve(MESSAGES.check(), reader), carried, attributes).getButton());
 		if (!targets.isRequired())
 			buttons.add(interactions.createButton(ButtonStyle.SECONDARY, LATER,
 					onboarding.notNow(reader), carried, attributes).getButton());
