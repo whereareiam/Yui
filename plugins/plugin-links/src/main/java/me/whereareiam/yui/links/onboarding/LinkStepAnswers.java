@@ -101,12 +101,14 @@ class LinkStepAnswers {
 		source.isLinked(target.getName(), member).whenComplete((linked, failure) -> {
 			if (failure != null) {
 				event.getHook().editOriginal(texts.resolve(MESSAGES.unavailable(), member)).queue();
-			} else if (Boolean.TRUE.equals(linked)) {
+				return;
+			}
+			if (Boolean.TRUE.equals(linked)) {
 				event.getHook().deleteOriginal().queue();
 				signal(member, target, Signal.LINKED);
-			} else {
-				event.getHook().editOriginal(texts.resolve(MESSAGES.notLinkedYet(), member)).queue();
+				return;
 			}
+			event.getHook().editOriginal(texts.resolve(MESSAGES.notLinkedYet(), member)).queue();
 		});
 	}
 
