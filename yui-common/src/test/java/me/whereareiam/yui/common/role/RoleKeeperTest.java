@@ -119,6 +119,27 @@ class RoleKeeperTest {
 	}
 
 	@Test
+	void restoreAll_ChecksEveryNonBotMember() {
+		verified.add(MEMBER);
+
+		keeper.restoreAll().join();
+
+		assertEquals(Set.of(roles.get("german"), roles.get("verified"), roles.get("both")), held);
+	}
+
+	@Test
+	void enforce_RestoresARemovedWhenRoleAndIgnoresOthers() {
+		verified.add(MEMBER);
+		held.add(roles.get("staff"));
+
+		keeper.enforce(MEMBER, List.of(IDS.get("german"))).join();
+		assertEquals(Set.of(roles.get("german"), roles.get("staff")), held);
+
+		keeper.enforce(MEMBER, List.of(IDS.get("staff"))).join();
+		assertEquals(Set.of(roles.get("german"), roles.get("staff")), held);
+	}
+
+	@Test
 	void aRoleWhoseConditionIsGone_IsLeftAsItIs() {
 		held.addAll(List.of(roles.get("verified"), roles.get("staff")));
 		plugin.close();
@@ -177,6 +198,7 @@ class RoleKeeperTest {
 		CacheRestAction<Member> retrieval = mock(CacheRestAction.class);
 		when(retrieval.submit()).thenReturn(CompletableFuture.completedFuture(member));
 		when(guild.retrieveMemberById(MEMBER)).thenReturn(retrieval);
+		when(guild.getMembers()).thenReturn(List.of(member));
 		IDS.forEach((key, id) -> {
 			Role role = mock(Role.class);
 			when(role.getName()).thenReturn(key);

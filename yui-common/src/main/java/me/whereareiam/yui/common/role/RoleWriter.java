@@ -3,6 +3,7 @@ package me.whereareiam.yui.common.role;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.yui.api.atlas.Atlas;
+import me.whereareiam.yui.api.atlas.ref.RoleRef;
 import me.whereareiam.yui.api.exception.AtlasException;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -57,6 +58,18 @@ public class RoleWriter {
 		if (member.getRoles().contains(role.get()) == asked.isHeld()) return Optional.empty();
 
 		return Optional.of(new RoleChange(role.get(), asked.isHeld(), asked.getReason()));
+	}
+
+	/**
+	 * @param key a role's key in {@code roles/}
+	 * @return its Discord id, empty when Atlas does not map it
+	 */
+	@NotNull Optional<Long> roleId(@NotNull String key) {
+		try {
+			return Optional.of(atlas.id(RoleRef.of(key)));
+		} catch (AtlasException unknown) {
+			return Optional.empty();
+		}
 	}
 
 	private Optional<Role> role(Guild guild, HeldRole asked) {
