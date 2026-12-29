@@ -11,6 +11,7 @@ import me.whereareiam.yui.common.authority.pending.Pending;
 import me.whereareiam.yui.common.authority.pending.PendingQueue;
 import me.whereareiam.yui.common.authority.role.RoleLayout;
 import me.whereareiam.yui.common.role.RoleConditions;
+import me.whereareiam.yui.common.role.RoleKeeper;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +28,7 @@ import java.util.Map;
 class Layouts {
 	private final @NotNull RolesProvider roles;
 	private final @NotNull RoleConditions roleConditions;
+	private final @NotNull RoleKeeper roleKeeper;
 	private final @NotNull RoleLayout roleLayout;
 	private final @NotNull ChannelLayout channelLayout;
 	private final @NotNull PendingQueue pending;
@@ -44,6 +46,7 @@ class Layouts {
 
 			return kept;
 		});
+		roleKeeper.restoreAll();
 
 		return worker.call("bring the channels in line with channels/", () -> {
 			Map<DeclaredKey, Long> made = channelLayout.apply(channels);

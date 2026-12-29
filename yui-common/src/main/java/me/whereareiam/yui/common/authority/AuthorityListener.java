@@ -4,7 +4,9 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.yui.api.event.FactChangedEvent;
 import me.whereareiam.yui.api.service.HomeGuild;
 import me.whereareiam.yui.common.authority.access.DefaultChannelAccess;
+import me.whereareiam.yui.common.role.RoleKeeper;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.ISnowflake;
 import net.dv8tion.jda.api.events.channel.ChannelDeleteEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
@@ -26,6 +28,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 class AuthorityListener extends ListenerAdapter {
 	private final @NotNull DefaultChannelAccess access;
 	private final @NotNull HomeGuild home;
+	private final @NotNull RoleKeeper roles;
 
 	@TransactionalEventListener(fallbackExecution = true)
 	public void onFactChanged(@NotNull FactChangedEvent event) {
@@ -39,12 +42,18 @@ class AuthorityListener extends ListenerAdapter {
 
 	@Override
 	public void onGuildMemberRoleAdd(@NotNull GuildMemberRoleAddEvent event) {
-		if (ours(event.getGuild())) access.checkMember(event.getUser().getIdLong());
+		if (!ours(event.getGuild())) return;
+
+		access.checkMember(event.getUser().getIdLong());
+		roles.enforce(event.getUser().getIdLong(), event.getRoles().stream().map(ISnowflake::getIdLong).toList());
 	}
 
 	@Override
 	public void onGuildMemberRoleRemove(@NotNull GuildMemberRoleRemoveEvent event) {
-		if (ours(event.getGuild())) access.checkMember(event.getUser().getIdLong());
+		if (!ours(event.getGuild())) return;
+
+		access.checkMember(event.getUser().getIdLong());
+		roles.enforce(event.getUser().getIdLong(), event.getRoles().stream().map(ISnowflake::getIdLong).toList());
 	}
 
 	@Override
