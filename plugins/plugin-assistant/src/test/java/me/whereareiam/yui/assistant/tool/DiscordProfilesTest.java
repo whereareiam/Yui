@@ -2,13 +2,14 @@ package me.whereareiam.yui.assistant.tool;
 
 import me.whereareiam.parley.feature.profile.model.Profile;
 import me.whereareiam.parley.model.chat.Exchange;
-import me.whereareiam.yui.api.service.FluctlightService;
+import me.whereareiam.yui.api.service.InMemoryFluctlightService;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Mentions;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.interactions.DiscordLocale;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -18,7 +19,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -90,10 +90,7 @@ class DiscordProfilesTest {
 	}
 
 	private DiscordProfiles profiles(Message message) {
-		FluctlightService fluctlights = mock(FluctlightService.class);
-		when(fluctlights.get(anyLong())).thenReturn(Optional.empty());
-
-		return new DiscordProfiles(message, fluctlights);
+		return new DiscordProfiles(message, new InMemoryFluctlightService(DiscordLocale.ENGLISH_US));
 	}
 
 	private static Message message(Member author, List<Member> mentions, List<Member> guildMembers, boolean fromGuild) {
