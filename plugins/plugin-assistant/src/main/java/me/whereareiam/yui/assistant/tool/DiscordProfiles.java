@@ -13,14 +13,15 @@ import org.jetbrains.annotations.NotNull;
 
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * What Yui knows about the author of a message and the members it mentions: their languages, when they joined, their
- * roles and when their account was made. Nobody else is looked up.
+ * What Yui knows about the author of a message, the members it mentions, or a single matching member in the guild:
+ * their languages, when they joined, their roles and when their account was made. Ambiguous names return nothing.
  */
 @RequiredArgsConstructor
 public final class DiscordProfiles implements ProfileSource {
@@ -43,12 +44,26 @@ public final class DiscordProfiles implements ProfileSource {
 		if (who.equalsIgnoreCase(SPEAKER)) return Optional.ofNullable(message.getMember());
 
 		String wanted = who.startsWith("@") ? who.substring(1) : who;
+		if (wanted.isBlank()) return Optional.empty();
 
-		return message.getMentions().getMembers().stream()
-				.filter(member -> member.getEffectiveName().equalsIgnoreCase(wanted)
-						|| member.getUser().getName().equalsIgnoreCase(wanted)
-						|| member.getId().equals(wanted))
+		Optional<Member> mentioned = message.getMentions().getMembers().stream()
+				.filter(member -> matches(member, wanted))
 				.findFirst();
+		if (mentioned.isPresent()) return mentioned;
+		if (!message.isFromGuild()) return Optional.empty();
+
+		List<Member> found = message.getGuild().getMembers().stream()
+				.filter(member -> matches(member, wanted))
+				.limit(2)
+				.toList();
+
+		return found.size() == 1 ? Optional.of(found.getFirst()) : Optional.empty();
+	}
+
+	private static boolean matches(Member member, String wanted) {
+		return member.getEffectiveName().equalsIgnoreCase(wanted)
+				|| member.getUser().getName().equalsIgnoreCase(wanted)
+				|| member.getId().equals(wanted);
 	}
 
 	private Profile profile(Member member) {
